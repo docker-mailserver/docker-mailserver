@@ -204,3 +204,4 @@ Here are some tools you can use to verify your configuration:
 5. [internet.nl](https://internet.nl/test-mail/)
 6. [Email Spam Tester](https://email-spam-tester.com/)
 7. [DomainCanary](https://domaincanary.com/tools/spf-dkim-dmarc-checker)
+8. [DMARCmetric](https://dmarcmetric.com/tools/dmarc-checker.html)
