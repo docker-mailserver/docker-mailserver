@@ -85,6 +85,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Account provisioning**
+  - Mailbox ownership repair during startup and account changes now updates only entries with a mismatched UID or GID, instead of recursively rewriting ownership of every message. This avoids redundant metadata writes on NFS while still repairing nested files, directories and symlinks ([#4112](https://github.com/docker-mailserver/docker-mailserver/issues/4112)).
 - **Networking**
   - The container no longer fails to start with `Detecting the container IP address failed` when it has no IPv4 address at its network interface (_e.g. in an IPv6-only network_). The address was looked up even though the default `PERMIT_DOCKER=none` did not need it ([#4634](https://github.com/docker-mailserver/docker-mailserver/issues/4634))
 - **Dovecot**
