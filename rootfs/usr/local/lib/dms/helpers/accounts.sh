@@ -68,7 +68,10 @@ function _create_accounts() {
         cp "/tmp/docker-mailserver/${LOGIN}.dovecot.sieve" "${MAILBOX_HOME}/.dovecot.sieve"
       fi
 
-      chown -R -- "${DMS_VMAIL_UID}:${DMS_VMAIL_GID}" "${MAILBOX}"
+      # Avoid redundant ownership writes for existing mail, especially on NFS.
+      # Like chown -R, do not follow symlinks or change their targets.
+      find "${MAILBOX}" \( \! -uid "${DMS_VMAIL_UID}" -o \! -gid "${DMS_VMAIL_GID}" \) \
+        -exec chown -h -- "${DMS_VMAIL_UID}:${DMS_VMAIL_GID}" {} +
     done < <(_get_valid_lines_from_file "${DATABASE_ACCOUNTS}")
 
     _create_dovecot_alias_dummy_accounts
