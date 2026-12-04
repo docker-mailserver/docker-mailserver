@@ -1,7 +1,7 @@
 #!/bin/bash
 
 declare -a DAEMONS_START
-declare -A DAEMONS_STARTING # PID of the pending `supervisorctl start` => service name
+declare -a DAEMONS_STARTING # service names, indexed by the PID of their pending `supervisorctl start`
 
 function _register_start_daemon() {
   DAEMONS_START+=("${1}")
@@ -27,10 +27,7 @@ function _default_start_daemon() {
 
   (
     local RESULT
-    if ! RESULT=$(supervisorctl start "${1}" 2>&1); then
-      _log 'error' "${RESULT}"
-      exit 1
-    fi
+    RESULT=$(supervisorctl start "${1}" 2>&1) || { _log 'error' "${RESULT}" ; exit 1 ; }
   ) &
 
   DAEMONS_STARTING["${!}"]="${1}"
