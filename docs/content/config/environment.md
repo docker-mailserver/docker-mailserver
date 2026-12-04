@@ -230,10 +230,30 @@ Please read [the SSL page in the documentation][docs-tls] for more information.
 - **empty** => modern
 - `modern` => Limits the cipher suite to secure ciphers only.
 - `intermediate` => Relaxes security by adding additional ciphers for broader compatibility.
+- `hyper-modern` => Like `modern`, but only allows TLS v1.3 with the cipher suites `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`. The hybrid post-quantum key exchange `X25519MLKEM768` is preferred, as with every level.
+- `manual` => DMS does not configure any TLS protocols or cipher suites. The defaults of the image apply (_identical to `modern`_), unless you override them yourself.
 
 !!! info
 
-    In both cases TLS v1.2 is the minimum protocol version supported.
+    With `modern` and `intermediate`, TLS v1.2 is the minimum protocol version supported. `hyper-modern` requires TLS v1.3.
+
+!!! warning
+
+    `TLS_LEVEL=hyper-modern` also applies to outgoing mail. Mail servers (or relay hosts) without TLS v1.3 support receive your mail unencrypted (`smtp_tls_security_level = may`) or not at all (when TLS is mandatory, e.g. a relay host with `encrypt`). Likewise, clients and mail servers that do not support TLS v1.3 cannot use TLS to connect to DMS.
+
+!!! example "Using `TLS_LEVEL=manual`"
+
+    With `manual`, DMS leaves these settings alone, so you can change them with [`postfix-main.cf`][docs-override-postfix], [`dovecot.cf`][docs-override-dovecot] or a [`user-patches.sh`][docs-userpatches] script:
+
+    - **Postfix** (`main.cf`): `smtpd_tls_protocols`, `smtp_tls_protocols`, `smtpd_tls_mandatory_protocols`, `smtp_tls_mandatory_protocols` and `tls_high_cipherlist` (_TLS 1.2 cipher suites_)
+    - **Postfix** (`/etc/postfix/openssl.cf`): `Ciphersuites` (_TLS 1.3 cipher suites_), which `user-patches.sh` has to edit
+    - **Dovecot**: `ssl_min_protocol`, `ssl_cipher_list` (_TLS 1.2 cipher suites_) and `ssl_cipher_suites` (_TLS 1.3 cipher suites_)
+
+    An unknown `TLS_LEVEL` value is not an error for startup: DMS logs an error and also keeps the defaults of the image.
+
+!!! tip
+
+    The level applies to all ports, including port 25. If legacy mail servers fail to deliver mail to DMS because they do not support any cipher suite of `modern`, use `intermediate`.
 
 !!! note
 
@@ -1266,6 +1286,9 @@ Provide the credentials to use with `RELAY_HOST` or `DEFAULT_RELAY_HOST`.
 [docs-dkim-dmarc-spf]: ./best-practices/dkim_dmarc_spf.md
 [docs-getmail]: ./advanced/mail-getmail.md
 [docs-tls]: ./security/ssl.md
+[docs-override-postfix]: ./advanced/override-defaults/postfix.md
+[docs-override-dovecot]: ./advanced/override-defaults/dovecot.md
+[docs-userpatches]: ./advanced/override-defaults/user-patches.md
 [docs-tls-letsencrypt]: ./security/ssl.md#lets-encrypt-recommended
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates

@@ -1,0 +1,23 @@
+# OpenSSL settings for Postfix only (see `tls_config_file` and `tls_config_name` in `main.cf`).
+# ref: https://www.postfix.org/postconf.5.html#tls_config_file
+
+postfix = postfix_settings
+
+[postfix_settings]
+ssl_conf = postfix_ssl_settings
+
+[postfix_ssl_settings]
+system_default = baseline_postfix_settings
+
+[baseline_postfix_settings]
+# TLS 1.3 cipher suites (the OpenSSL default), set by `TLS_LEVEL` (see `_setup_tls_level`).
+# Postfix has no parameter of its own for these, `tls_high_cipherlist` only applies to TLS 1.2.
+Ciphersuites = TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256
+
+# Key exchange groups, `/` separates tiers of descending preference (OpenSSL >= 3.5):
+# 1. Hybrid post-quantum X25519MLKEM768, requested via HelloRetryRequest when a client supports it but sent no key share for it.
+# 2. Elliptic curves (`*` marks the key share a client sends when Postfix delivers mail, avoiding a large ClientHello).
+# 3. Other elliptic curves.
+# 4. Finite field group `ffdhe3072` (`ffdhe2048` is rated insufficient by NCSC-NL).
+# `?` ignores groups the OpenSSL build does not know.
+Groups = ?X25519MLKEM768 / ?*X25519:?secp256r1 / ?X448:?secp384r1:?secp521r1 / ?ffdhe3072
