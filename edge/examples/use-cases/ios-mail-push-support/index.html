@@ -3245,7 +3245,6 @@ plugin {
 <li>
 <p>Create a supervisord file named <code>xapsd.conf</code> in <code>docker-data/dms/config/xaps</code> with the following content:
     <div class="highlight"><span class="filename">xapsd.conf</span><pre><span></span><code>[program:xapsd]
-startsecs=0
 autostart=false
 autorestart=true
 stdout_logfile=/var/log/supervisor/%(program_name)s.log
