@@ -16,9 +16,8 @@ function _setup_tls_level() {
   local PROTOCOL_IGNORE='!SSLv2,!SSLv3,!TLSv1,!TLSv1.1'
   local PROTOCOL_MINIMUM='TLSv1.2'
 
-  # TLS strength/level configuration
   case "${TLS_LEVEL}" in
-    # leave 'obsessive' here for thos who read the code
+    # leave 'obsessive' here as a joke for those who read the code
     ( hyper-modern | obsessive )
       # key exchange (preferring post-quantum `X25519MLKEM768`)
       # is not affected, see ${POSTFIX_CONFIG_OPENSSL}
