@@ -38,6 +38,12 @@ This page contains valuable information when it comes to resolving issues you en
 
 ### Mail sent from DMS does not arrive at destination
 
+Find the test message's Postfix queue ID in the [mail logs](#logs). For each expected recipient, look for a `postfix/smtp` entry with that queue ID and the matching `to=<...>`. Check the latest delivery attempt for that recipient:
+
+- `status=deferred`: Postfix will retry. Read the reason in parentheses and look for a later attempt.
+- `status=bounced`: Delivery failed for this recipient. The diagnostic in parentheses explains why (for example, the receiving server rejected the message because sender authentication failed).
+- `status=sent`: The SMTP server listed in `relay=` accepted the message. If this is an intermediate relay, continue tracing there. If the recipient still cannot find the message, check their spam folder or quarantine.
+
 Some service providers block outbound traffic on port 25. Common hosting providers known to have this issue:
 
 - [Azure](https://docs.microsoft.com/en-us/azure/virtual-network/troubleshoot-outbound-smtp-connectivity)
