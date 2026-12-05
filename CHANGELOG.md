@@ -130,6 +130,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Documentation
 
+- Explain how to trace outbound Postfix delivery per recipient ([#4883](https://github.com/docker-mailserver/docker-mailserver/pull/4883)).
+
 - **Dovecot**
   - The page about overriding the Dovecot defaults describes how the configuration is read (`dovecot.conf`, `features.d/`, `conf.d/`, `local.conf`) and how to add your own files. The pages about mailbox folders, Lua authentication, the iOS push support, and the LDAP ENV were adjusted to the new layout ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
 - **OAuth2**
