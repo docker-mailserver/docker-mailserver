@@ -1,57 +1,62 @@
 #!/bin/bash
 
 # `TLS_LEVEL` is static for the container lifetime, thus this is only applied at startup.
-# Re-applying it during change detection would discard user overrides (eg: `postfix-main.cf`, `user-patches.sh`).
+# Re-applying it during change detection would discard user overrides.
 function _setup_tls_level() {
   local POSTFIX_CONFIG_MAIN='/etc/postfix/main.cf'
   local DOVECOT_CONFIG='/etc/dovecot/dovecot.conf'
+  local POSTFIX_CONFIG_OPENSSL='/etc/postfix/openssl.cf'
 
-  function _apply_tls_level() {
-    local TLS_CIPHERS_ALLOW=$1
-    local TLS_PROTOCOL_IGNORE=$2
-    local TLS_PROTOCOL_MINIMUM=$3
+  local CIPHERS_TLS_1_2_DEFAULT CIPHERS_TLS_1_3_DEFAULT
+  CIPHERS_TLS_1_2_DEFAULT='ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256'
+  CIPHERS_TLS_1_3_DEFAULT=$(openssl ciphers -s -tls1_3)
 
-    # Postfix configuration
-    sed -i -r \
-      -e "s|^(smtpd?_tls_mandatory_protocols =).*|\1 ${TLS_PROTOCOL_IGNORE}|" \
-      -e "s|^(smtpd?_tls_protocols =).*|\1 ${TLS_PROTOCOL_IGNORE}|" \
-      -e "s|^(tls_high_cipherlist =).*|\1 ${TLS_CIPHERS_ALLOW}|" \
-      "${POSTFIX_CONFIG_MAIN}"
+  local CIPHERS_ALLOW=${CIPHERS_TLS_1_2_DEFAULT}
+  local CIPHERS_TLS_1_3=${CIPHERS_TLS_1_3_DEFAULT}
+  local PROTOCOL_IGNORE='!SSLv2,!SSLv3,!TLSv1,!TLSv1.1'
+  local PROTOCOL_MINIMUM='TLSv1.2'
 
-    # Dovecot configuration (secure by default though)
-    sed -i -r \
-      -e "s|^(ssl_min_protocol =).*|\1 ${TLS_PROTOCOL_MINIMUM}|" \
-      -e "s|^(ssl_cipher_list =).*|\1 ${TLS_CIPHERS_ALLOW}|" \
-      "${DOVECOT_CONFIG}"
-  }
-
-  # TLS strength/level configuration
   case "${TLS_LEVEL}" in
-    ( "modern" )
-      local TLS_MODERN_SUITE='ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305'
-      local TLS_MODERN_IGNORE='!SSLv2,!SSLv3,!TLSv1,!TLSv1.1'
-      local TLS_MODERN_MIN='TLSv1.2'
-
-      _apply_tls_level "${TLS_MODERN_SUITE}" "${TLS_MODERN_IGNORE}" "${TLS_MODERN_MIN}"
-
-      _log 'debug' "TLS configured with 'modern' ciphers"
+    # leave 'obsessive' here as a joke for those who read the code
+    ( hyper-modern | obsessive )
+      # key exchange (preferring post-quantum `X25519MLKEM768`)
+      # is not affected, see ${POSTFIX_CONFIG_OPENSSL}
+      CIPHERS_TLS_1_3='TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256'
+      PROTOCOL_IGNORE+=',!TLSv1.2'
+      PROTOCOL_MINIMUM='TLSv1.3'
       ;;
 
-    ( "intermediate" )
-      local TLS_INTERMEDIATE_SUITE='ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-SHA256:ECDHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:ECDHE-ECDSA-AES256-SHA384'
-      local TLS_INTERMEDIATE_IGNORE='!SSLv2,!SSLv3,!TLSv1,!TLSv1.1'
-      local TLS_INTERMEDIATE_MIN='TLSv1.2'
+    ( modern ) ;;
 
-      _apply_tls_level "${TLS_INTERMEDIATE_SUITE}" "${TLS_INTERMEDIATE_IGNORE}" "${TLS_INTERMEDIATE_MIN}"
+    ( intermediate )
+      CIPHERS_ALLOW='ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-SHA256:ECDHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:ECDHE-ECDSA-AES256-SHA384'
+      ;;
 
-      _log 'debug' "TLS configured with 'intermediate' ciphers"
+    ( manual )
+      _log 'info' 'TLS ciphers are set to be configured manually'
+      return 0
       ;;
 
     ( * )
-      _log 'warn' "TLS_LEVEL '${TLS_LEVEL}' not valid"
+      _log 'error' "TLS_LEVEL '${TLS_LEVEL}' not valid - applying defaults"
       ;;
-
   esac
+
+  _log 'info' "Configuring TLS with '${TLS_LEVEL}' ciphers"
+
+  sed -i -r \
+    -e "s|^(smtpd?_tls_mandatory_protocols =).*|\1 ${PROTOCOL_IGNORE}|" \
+    -e "s|^(smtpd?_tls_protocols =).*|\1 ${PROTOCOL_IGNORE}|" \
+    -e "s|^(tls_high_cipherlist =).*|\1 ${CIPHERS_ALLOW}|" \
+    "${POSTFIX_CONFIG_MAIN}"
+  sed -i -r "s|^(Ciphersuites =).*|\1 ${CIPHERS_TLS_1_3}|" \
+    "${POSTFIX_CONFIG_OPENSSL}"
+
+  sed -i -r \
+    -e "s|^(ssl_min_protocol =).*|\1 ${PROTOCOL_MINIMUM}|" \
+    -e "s|^(ssl_cipher_list =).*|\1 ${CIPHERS_ALLOW}|" \
+    -e "s|^(ssl_cipher_suites =).*|\1 ${CIPHERS_TLS_1_3}|" \
+    "${DOVECOT_CONFIG}"
 }
 
 function _setup_ssl() {

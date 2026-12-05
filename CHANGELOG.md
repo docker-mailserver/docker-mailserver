@@ -76,6 +76,18 @@ All notable changes to this project will be documented in this file. The format 
       start_period: 30s
     ```
 
+- **TLS**
+  - Port 25 now follows `TLS_LEVEL` like all other ports, instead of offering Postfix's broader default cipher list. Cipher suites rated insufficient or to be phased out by the [NCSC-NL TLS guidelines](https://www.ncsc.nl/en/transport-layer-security/tls-security-guidelines) (_AES-CCM_8, ARIA, DHE and, with `TLS_LEVEL=modern`, AES-CBC_) are no longer offered on port 25. **Mail servers that only support these cipher suites need `TLS_LEVEL=intermediate`**, otherwise they fall back to unencrypted delivery or fail to deliver ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
+  - `TLS_LEVEL=modern` now prefers AES-256-GCM and ChaCha20-Poly1305 over AES-128-GCM. The cipher suites themselves are unchanged ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
+  - Postfix no longer offers the finite field group `ffdhe2048` for TLS 1.3 key exchange, which NCSC-NL rates insufficient.
+
+### Added
+
+- **TLS**
+  - Postfix now prefers the hybrid post-quantum key exchange `X25519MLKEM768` when the client supports it, as Dovecot already did. The key exchange groups are configured in `/etc/postfix/openssl.cf` ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
+  - New `TLS_LEVEL=hyper-modern`: only allows TLS 1.3 with the cipher suites `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`, for Postfix (incoming **and outgoing** mail) and Dovecot. Servers without TLS 1.3 support receive mail unencrypted or not at all, and cannot use TLS to connect to DMS ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
+  - New `TLS_LEVEL=manual`: DMS does not configure TLS protocols and cipher suites for Postfix and Dovecot. The defaults of the image (_identical to `modern`_) apply, unless you override them (_e.g. with `postfix-main.cf`, `dovecot.cf` or `user-patches.sh`_).
+
 ### Updated
 
 - **Rspamd**
