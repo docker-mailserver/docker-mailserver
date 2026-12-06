@@ -20,7 +20,7 @@ DATABASE_RELAY="${DMS_CONFIG}/postfix-relaymap.cf"
 # Individual scripts with convenience methods to manage operations easier:
 function _db_import_scripts() {
   # This var is stripped by shellcheck from source paths below,
-  # like the shellcheck source-path above, it shouold match this scripts
+  # like the shellcheck source-path above, it should match this scripts
   # parent directory, with the rest of the relative path in the source lines:
   local PATH_TO_SCRIPTS='/usr/local/lib/dms/helpers/database'
 

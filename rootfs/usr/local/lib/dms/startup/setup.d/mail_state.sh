@@ -58,7 +58,7 @@ function _setup_save_states() {
     fi
 
     # Symlink the original file in the container ($SERVICEFILE) to be
-    # sourced from assocaiated path in /var/mail-state/ ($DEST):
+    # sourced from associated path in /var/mail-state/ ($DEST):
     ln -s "${DEST}" "${SERVICEFILE}"
   done
 
