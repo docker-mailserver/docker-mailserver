@@ -414,7 +414,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [rspamd-docs::modules::rbl]: https://rspamd.com/doc/modules/rbl.html
 [rspamd-docs::config-directories]: https://rspamd.com/doc/faq.html#what-are-the-locald-and-overrided-directories
 [rspamd-docs::config::ucl-syntax]: https://rspamd.com/doc/configuration/ucl.html
-[rspamd-docs::config::overview]: https://rspamd.com/doc/configuration/index.html
+[rspamd-docs::config::overview]: https://docs.rspamd.com/configuration/
 [rspamd-docs::config::quickstart]: https://rspamd.com/doc/tutorials/quickstart.html#configuring-rspamd
 [rspamd-docs::config::global]: https://rspamd.com/doc/configuration/options.html
 [rspamd-docs::config::workers]: https://rspamd.com/doc/workers/
