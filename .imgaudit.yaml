@@ -1,0 +1,5 @@
+fail-on: none
+ignore-images:
+  - ghcr.io/docker-mailserver/docker-mailserver*
+exclude:
+  - test/config/oauth2

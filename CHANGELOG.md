@@ -129,6 +129,10 @@ All notable changes to this project will be documented in this file. The format 
 - **Change Detection**
   - Added a page about the change detection service: the monitored files, what is applied for each of them, how the logs and `DMS_CONFIG_POLL` fit in, and the limitations. The note at `DMS_CONFIG_POLL` that change detection is disabled with `ACCOUNT_PROVISIONER=LDAP` was outdated, it now describes what is handled ([#4869](https://github.com/docker-mailserver/docker-mailserver/pull/4869))
 
+### CI
+
+- CI: add an advisory container image audit workflow
+
 ## [v17.0.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v17.0.0)
 
 > [!note]
