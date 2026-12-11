@@ -131,6 +131,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Documentation
 
 - **Dovecot**
+  - Added a guide for shared mailboxes (_IMAP ACL_): sharing a mailbox with other users, with a team mailbox as a regular account ([#3091](https://github.com/docker-mailserver/docker-mailserver/issues/3091)).
   - The page about overriding the Dovecot defaults describes how the configuration is read (`dovecot.conf`, `features.d/`, `conf.d/`, `local.conf`) and how to add your own files. The pages about mailbox folders, Lua authentication, the iOS push support, and the LDAP ENV were adjusted to the new layout ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
 - **OAuth2**
   - Documented how to authenticate against an RFC 7662 `/introspect` endpoint that requires client credentials (_via a `dovecot.cf` override with `introspection_mode = post`_). The page now also explains that `OAUTH2_INTROSPECTION_URL` is the Dovecot `introspection_url` setting, which by default queries a `/userinfo` endpoint ([#4081](https://github.com/docker-mailserver/docker-mailserver/issues/4081))
