@@ -1566,6 +1566,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#local-networks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local Networks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dkim-signing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3364,6 +3375,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#local-networks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local Networks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dkim-signing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3733,6 +3755,16 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 </code></pre></div>
 </details>
 <h2 id="advanced-configuration"><a class="toclink" href="#advanced-configuration">Advanced Configuration</a></h2>
+<h3 id="local-networks"><a class="toclink" href="#local-networks">Local Networks</a></h3>
+<p>DMS sets <a href="https://rspamd.com/doc/configuration/options.html"><code>local_networks</code></a> to IPv4 and IPv6 loopback plus the clients selected by <a href="../../environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a>. By default, only loopback is local. Local clients skip some checks (such as SPF and DMARC), but other spam and malware checks can still apply.</p>
+<p>To set the local networks without changing who can relay mail, add this line to <a href="#with-the-help-of-a-custom-file"><code>rspamd/custom-commands.conf</code></a> in your DMS config volume:</p>
+<div class="highlight"><span class="filename">rspamd/custom-commands.conf</span><pre><span></span><code><span class="na">set-common-option local_networks &quot;127.0.0.0/8,</span><span class="w"> </span><span class="o">:</span><span class="s">:1/128, 192.168.0.0/24&quot;</span>
+</code></pre></div>
+<p>This replaces the entire list. Keep the loopback entries so mail delivered locally by Fetchmail and getmail is still treated as local.</p>
+<div class="admonition warning">
+<p class="admonition-title">Use the actual client IP</p>
+<p>Only add networks whose mail sources you trust. If forwarded mail arrives with the gateway or proxy's IP instead of the client's, preserve the original address with <a href="../../advanced/ipv6/#what-can-go-wrong">native IPv6</a> or <a href="../../../examples/tutorials/mailserver-behind-proxy/">PROXY protocol</a>.</p>
+</div>
 <h3 id="dkim-signing"><a class="toclink" href="#dkim-signing">DKIM Signing</a></h3>
 <p>There is a dedicated <a href="../../best-practices/dkim_dmarc_spf/#dkim">section for setting up DKIM with Rspamd in our documentation</a>.</p>
 <h3 id="arc-authenticated-received-chain"><a class="toclink" href="#arc-authenticated-received-chain">ARC (Authenticated Received Chain)</a></h3>

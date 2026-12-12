@@ -6376,13 +6376,14 @@
 </ul>
 <p>LDAP requires an external service (e.g. <a href="https://hub.docker.com/r/bitnami/openldap/"><code>bitnami/openldap</code></a>).</p>
 <h5 id="dms_trusted_networks"><a class="toclink" href="#dms_trusted_networks">DMS_TRUSTED_NETWORKS</a></h5>
-<p>Configures which clients are trusted: they may send mail without authenticating. This sets the Postfix <a href="https://www.postfix.org/postconf.5.html#mynetworks"><code>mynetworks</code></a> option (which can be overridden in <code>postfix-main.cf</code>), and the same clients are trusted by OpenDKIM and OpenDMARC when they are enabled. Both IPv4 and IPv6 are supported.</p>
+<p>Configures which clients may relay mail without authenticating. This sets the Postfix <a href="https://www.postfix.org/postconf.5.html#mynetworks"><code>mynetworks</code></a> option (which can be overridden in <code>postfix-main.cf</code>), and the same clients are trusted by OpenDKIM and OpenDMARC when they are enabled. Both IPv4 and IPv6 are supported.</p>
+<p>Rspamd treats these clients as <a href="../security/rspamd/#local-networks">local</a>, along with loopback (even when <code>none</code> is set). Some checks, including SPF and DMARC, skip local clients by default. Overriding <code>mynetworks</code> in <code>postfix-main.cf</code> does not change Rspamd's list.</p>
 <div class="admonition warning">
 <p class="admonition-title">Beware of creating an open relay</p>
 <p>Trusting a network that contains untrusted clients creates an <a href="https://en.wikipedia.org/wiki/Open_mail_relay"><strong>open relay</strong></a>. For example, the gateway of a container network may appear as the source of connections that were forwarded from the internet (e.g. when IPv6 is enabled on the host machine but not for the container network). This can happen with <code>subnet</code>, and with rootless Podman. Only trust what you must, and keep this set to <code>none</code> when in doubt.</p>
 </div>
 <ul>
-<li><strong>none</strong> =&gt; Nobody is trusted (not even <code>localhost</code>), every client has to authenticate.</li>
+<li><strong>none</strong> =&gt; No client may relay without authenticating, not even <code>localhost</code>.</li>
 <li>host =&gt; Trust the loopback addresses and the addresses of this container's network interfaces.</li>
 <li>subnet =&gt; Trust the loopback addresses and every network that this container is directly connected to.</li>
 <li>A list of CIDR ranges, separated by spaces and / or commas (e.g. <code>172.16.0.0/12, fd00::/8</code>) =&gt; Trust these networks in addition to <code>localhost</code>.</li>
