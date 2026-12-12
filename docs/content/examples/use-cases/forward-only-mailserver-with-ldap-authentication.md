@@ -4,83 +4,78 @@ title: 'Use Cases | Forward-Only Mail Server with LDAP'
 
 ## Building a Forward-Only Mail Server
 
-A **forward-only** mail server does not have any local mailboxes. Instead, it has only aliases that forward emails to external email accounts (for example to a Gmail account). You can also send email from the localhost (the computer where DMS is installed), using as sender any of the alias addresses.
-
-The important settings for this setup (on `mailserver.env`) are these:
+A **forward-only** mail server uses aliases to forward incoming mail to external accounts. Set `SMTP_ONLY=1` in `mailserver.env` to disable Dovecot, and leave `POSTFIX_DAGENT` unset.
 
 ```env
-DMS_TRUSTED_NETWORKS=subnet
-ENABLE_POP3=
-ENABLE_CLAMAV=0
 SMTP_ONLY=1
-ENABLE_SPAMASSASSIN=0
-ENABLE_FETCHMAIL=0
+# DMS_TRUSTED_NETWORKS=subnet
 ```
 
-Since there are no local mailboxes, we use `SMTP_ONLY=1` to disable `dovecot`. We disable as well the other services that are related to local mailboxes (`POP3`, `ClamAV`, `SpamAssassin`, etc.)
+Inbound forwarding does not require [`DMS_TRUSTED_NETWORKS`][docs::env::dms-trusted-networks]. The optional `subnet` setting allows containers on directly connected networks to relay without authentication on port 25. Leave it at the default (`none`) unless you trust every client on those networks.
 
-We can create aliases with `./setup.sh`, like this:
+Add an alias that points to an external address:
 
 ```sh
-./setup.sh alias add <alias-address> <external-email-account>
+./setup.sh alias add forward@example.org recipient@example.net
 ```
+
+Postfix treats managed virtual domains as alias-only. A recipient at one of these domains without a matching alias is rejected at `RCPT TO` (`550 5.1.1 ... User unknown in virtual alias table`). The [old `postfix-main.cf` workaround][github-comment::smtp-only-workaround] is unnecessary on DMS versions that include the [alias domain fix][github-pr::smtp-only-alias-domains].
 
 ## Authenticating with LDAP
 
-If you want to send emails from outside the mail server you have to authenticate somehow (with a username and password). One way of doing it is described in [this discussion][github-issue-1247]. However if there are many user accounts, it is better to use authentication with LDAP. The settings for this on `mailserver.env` are:
+To let users submit mail on port 465 or 587, use `saslauthd` with an external LDAP directory. Keep `SMTP_ONLY=1` and configure [TLS for SMTP][docs::tls]. This example uses `mail.example.org` as the DMS hostname, so the LDAP provisioner includes `example.org` as a managed domain.
+
+Add these settings to `mailserver.env`. Replace the bind password and use an LDAP server that supports StartTLS with a certificate trusted by DMS:
 
 ```env
 ACCOUNT_PROVISIONER=LDAP
+LDAP_SERVER_HOST=ldap://ldap.example.org
 LDAP_START_TLS=yes
-LDAP_SERVER_HOST=ldap.example.org
+LDAP_TLS_REQUIRE_CERT=yes
 LDAP_SEARCH_BASE=ou=users,dc=example,dc=org
 LDAP_BIND_DN=cn=mailserver,dc=example,dc=org
-LDAP_BIND_PW=pass1234
+LDAP_BIND_PW=<bind-password>
 
 ENABLE_SASLAUTHD=1
 SASLAUTHD_MECHANISMS=ldap
-SASLAUTHD_LDAP_SERVER=ldap.example.org
 SASLAUTHD_LDAP_START_TLS=yes
-SASLAUTHD_LDAP_BIND_DN=cn=mailserver,dc=example,dc=org
-SASLAUTHD_LDAP_PASSWORD=pass1234
-SASLAUTHD_LDAP_SEARCH_BASE=ou=users,dc=example,dc=org
+SASLAUTHD_LDAP_TLS_CHECK_PEER=yes
 SASLAUTHD_LDAP_FILTER=(&(uid=%U)(objectClass=inetOrgPerson))
+
+SPOOF_PROTECTION=1
 ```
 
-My LDAP data structure is very basic, containing only the username, password, and the external email address where to forward emails for this user. An entry looks like this:
+The LDAP entry uses `uid` for the login name and `mail` for the external forwarding address:
 
-```properties
-add uid=username,ou=users,dc=example,dc=org
-uid: username
+```ldif
+dn: uid=username,ou=users,dc=example,dc=org
 objectClass: inetOrgPerson
+uid: username
 sn: username
 cn: username
-userPassword: {SSHA}abcdefghi123456789
-email: external-account@gmail.com
+userPassword: <password-hash>
+mail: external-account@example.net
 ```
 
-This structure is different from what is expected/assumed from the configuration scripts of DMS, so besides `query_filter`, the settings `result_attribute` and `result_format` must be customized as well. This is done per lookup table via `POSTFIX_<KIND>_<SETTING>` ENV. The groups and domains lookup tables are not needed, they are disabled as no query filter is set for them:
+Configure two Postfix LDAP lookups in `mailserver.env`: `aliases` resolves incoming `username@example.org` to the external address, while `senders` tells `SPOOF_PROTECTION=1` that only the authenticated login `username@example.org` may submit mail with that envelope sender. The other LDAP lookup tables are not needed for this example.
 
 ```env
-POSTFIX_USERS_QUERY_FILTER=(uid=%u)
-POSTFIX_USERS_RESULT_ATTRIBUTE=uid
-POSTFIX_USERS_RESULT_FORMAT=%s@example.org
-
 POSTFIX_ALIASES_DOMAIN=example.org
-POSTFIX_ALIASES_QUERY_FILTER=(uid=%u)
+POSTFIX_ALIASES_QUERY_FILTER=(&(uid=%u)(objectClass=inetOrgPerson))
 POSTFIX_ALIASES_RESULT_ATTRIBUTE=mail
+
+POSTFIX_SENDERS_DOMAIN=example.org
+POSTFIX_SENDERS_QUERY_FILTER=(&(uid=%u)(objectClass=inetOrgPerson))
+POSTFIX_SENDERS_RESULT_ATTRIBUTE=uid
+POSTFIX_SENDERS_RESULT_FORMAT=%s@example.org
 ```
 
-The aliases created with `./setup.sh` must still be included, and only the users lookup table should be used for checking the sender. This requires a custom configuration ([via `user-patches.sh`][docs-userpatches]). I created the script `docker-data/dms/config/user-patches.sh`, with content like this:
+The LDAP alias lookup replaces the default file-based alias map. To also use aliases created with `setup alias add`, add this [startup script][docs-userpatches] at `docker-data/dms/config/user-patches.sh`. Postfix checks LDAP first, then the file:
 
 ```bash
 #!/bin/bash
 
-postconf \
-    "virtual_alias_maps = ldap:/etc/postfix/ldap/aliases.cf texthash:/etc/postfix/virtual" \
-    "smtpd_sender_login_maps = ldap:/etc/postfix/ldap/users.cf"
-
-postfix reload
+postconf 'virtual_alias_maps = ldap:/etc/postfix/ldap/aliases.cf texthash:/etc/postfix/virtual'
 ```
 
 !!! note "See also"
@@ -92,4 +87,7 @@ postfix reload
     Another solution that serves as a forward-only mail server is [this](https://gitlab.com/docker-scripts/postfix).
 
 [docs-userpatches]: ../../config/advanced/override-defaults/user-patches.md
-[github-issue-1247]: https://github.com/docker-mailserver/docker-mailserver/issues/1247
+[docs::env::dms-trusted-networks]: ../../config/environment.md#dms_trusted_networks
+[docs::tls]: ../../config/security/ssl.md
+[github-comment::smtp-only-workaround]: https://github.com/docker-mailserver/docker-mailserver/issues/4133#issuecomment-2259617725
+[github-pr::smtp-only-alias-domains]: https://github.com/docker-mailserver/docker-mailserver/pull/4895

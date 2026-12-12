@@ -251,11 +251,14 @@ to unban the IP address.
 
 ### How can I authenticate users with `SMTP_ONLY=1`?
 
-See [#1247][github-issue-1247] for an example.
+With `SMTP_ONLY=1`, Dovecot does not run. To authenticate on the submission ports (465 or 587), set [`ENABLE_SASLAUTHD=1`][docs::env::enable-saslauthd] and choose a backend:
 
-!!! todo
+- `SASLAUTHD_MECHANISMS=ldap`: authenticate against an LDAP directory. See the [LDAP forwarding example][docs::examples::smtp-only-ldap].
+- `SASLAUTHD_MECHANISMS=rimap`: authenticate against an existing IMAP server. Configure its address with [`SASLAUTHD_MECH_OPTIONS`][docs::env::saslauthd-mech-options].
 
-    Write a How-to / Use-Case / Tutorial about authentication with `SMTP_ONLY`.
+Accounts created with `setup email add` (stored in `postfix-accounts.cf`) cannot authenticate in this mode. See [#1247][github-issue-1247] for background and [#3477][github-issue-3477] for work on send-only setups.
+
+If clients on a trusted network need to relay without authentication, use port 25 and restrict [`DMS_TRUSTED_NETWORKS`][docs::env::dms-trusted-networks] to those clients. This does not bypass authentication on ports 465 or 587.
 
 ### Common Errors
 
@@ -502,9 +505,13 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [docs-maintenance]: ./config/advanced/maintenance/update-and-cleanup.md
 [docs-override-postfix]: ./config/advanced/override-defaults/postfix.md
 [docs-userpatches]: ./config/advanced/override-defaults/user-patches.md
+[docs::env::dms-trusted-networks]: ./config/environment.md#dms_trusted_networks
+[docs::env::enable-saslauthd]: ./config/environment.md#enable_saslauthd
 [docs::env::sa_env]: ./config/environment.md#spamassassin
 [docs::env::sa_kill]: ./config/environment.md#sa_kill
+[docs::env::saslauthd-mech-options]: ./config/environment.md#saslauthd_mech_options
 [docs::examples::reverse-proxy]: ./examples/tutorials/mailserver-behind-proxy.md
+[docs::examples::smtp-only-ldap]: ./examples/use-cases/forward-only-mailserver-with-ldap-authentication.md#authenticating-with-ldap
 [github-comment-baredomain]: https://github.com/docker-mailserver/docker-mailserver/issues/3048#issuecomment-1432358353
 [github-comment-override-hostname]: https://github.com/docker-mailserver/docker-mailserver/issues/1731#issuecomment-753968425
 [github-issue-95]: https://github.com/docker-mailserver/docker-mailserver/issues/95
@@ -513,6 +520,7 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [github-issue-1405-comment]: https://github.com/docker-mailserver/docker-mailserver/issues/1405#issuecomment-590106498
 [github-issue-1639]: https://github.com/docker-mailserver/docker-mailserver/issues/1639
 [github-issue-1792]: https://github.com/docker-mailserver/docker-mailserver/pull/1792
+[github-issue-3477]: https://github.com/docker-mailserver/docker-mailserver/issues/3477
 [gh-discussion::dms-avoid-maintaining-internal-dns]: https://github.com/orgs/docker-mailserver/discussions/3959#discussioncomment-8956322
 [gh-discussion::restrict-login-by-ip]: https://github.com/orgs/docker-mailserver/discussions/3847
 [docker-compose::docs::config-dns]: https://docs.docker.com/compose/compose-file/compose-file-v3/#dns
