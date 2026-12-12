@@ -44,7 +44,7 @@ namespace shared {
   separator = /
   prefix = shared/$user/
   mail_path = /var/mail/%{owner_user | domain}/%{owner_user | username}
-  # Private index files: every user has their own flags
+  # Private index files: every user has their own \Seen state
   mail_index_private_path = ~/shared/%{owner_user}
   subscriptions = no
   list = children
@@ -61,7 +61,7 @@ chown docker:docker /var/lib/dovecot/shared-mailboxes
 
 !!! tip "Persistence"
 
-    `/var/lib/dovecot` is part of the [state volume][docs::volumes::state] (`/var/mail-state`).
+    Mount the [state volume][docs::volumes::state] at `/var/mail-state` to persist the sharing map in `/var/lib/dovecot`. Without this mount, shared folders can disappear from IMAP listings after container replacement even though the mailbox ACLs are still present.
 
 ## Granting Access
 
