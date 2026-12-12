@@ -13,9 +13,14 @@ indent_style = space
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-# -----------------------------------------------
-# --- Specific ----------------------------------
-# -----------------------------------------------
+# Put the shellcheck rules into the `[*]` section
+# so that rules apply to all files, even those
+# fed into shellcheck via stdin (e.g., by IDEs)
+shellcheck.enable=all
+shellcheck.extended-analysis=true
+shellcheck.external-sources=true
+shellcheck.source-path=SCRIPTDIR
+shellcheck.disable=SC2030,SC2031,SC2034,SC2155,SC2154,SC2310,SC2311,SC2312
 
 [{Makefile,.gitmodules}]
 indent_style = tab

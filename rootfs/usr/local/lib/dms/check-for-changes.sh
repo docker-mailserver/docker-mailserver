@@ -191,7 +191,7 @@ function _rspamd_changes() {
     # files of removed commands. `rm -f`, as `nullglob` is set by `_monitored_files_checksums`.
     if [[ ${CHANGED} =~ ${RSPAMD_DMS_OVERRIDE_D}/.* ]] || [[ ${CHANGED} =~ ${RSPAMD_DMS_CUSTOM_COMMANDS_F} ]]; then
       _log 'trace' 'Rspamd - Rebuilding configuration overrides'
-      rm -f "${RSPAMD_OVERRIDE_D}"/*
+      rm -f "${RSPAMD_OVERRIDE_D:?}"/*
 
       # Same check as at startup (`__rspamd__run_early_setup_and_checks`): copy if the directory exists and is not empty
       if [[ -d ${RSPAMD_DMS_OVERRIDE_D} ]] && [[ -z $(find "${RSPAMD_DMS_OVERRIDE_D}" -maxdepth 0 -empty) ]]; then

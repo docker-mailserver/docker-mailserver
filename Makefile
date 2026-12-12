@@ -74,19 +74,14 @@ test/%: ALWAYS_RUN
 # -----------------------------------------------
 
 lint: ALWAYS_RUN
-	@ docker run --rm -v "$${REPOSITORY_ROOT}:/tmp:ro" \
+	@ docker run --rm \
+		--volume "$${REPOSITORY_ROOT}:/tmp:ro" \
 		--tmpfs /tmp/docs/site \
 		--tmpfs /tmp/.git \
 		--tmpfs /tmp/test/bats \
 		--tmpfs /tmp/test/duplicate_configs \
 		--tmpfs /tmp/test/helper/bats-assert \
-		--tmpfs /tmp/test/helper/bats-support \
-		-e "ENABLE_ACTIONLINT=$${ENABLE_ACTIONLINT:-true}" \
-		-e "ENABLE_EDITORCONFIG_CHECKER=$${ENABLE_EDITORCONFIG_CHECKER:-true}" \
-		-e "ENABLE_HADOLINT=$${ENABLE_HADOLINT:-true}" \
-		-e "ENABLE_SHELLCHECK=$${ENABLE_SHELLCHECK:-true}" \
-		-e "ENABLE_YAMLLINT=$${ENABLE_YAMLLINT:-false}" \
-		-e "ENABLE_ZIZMOR=$${ENABLE_ZIZMOR:-false}" \
-		-e "HADOLINT_CONFIG=/tmp/.github/linter/hadolint.yaml" \
-		-e "SHELLCHECK_CONFIG=/tmp/.shellcheckrc" \
-		ghcr.io/georglauterbach/linter:0.5.0
+		--env "ENABLE_YAMLLINT=false" \
+		--env "ENABLE_ZIZMOR=false" \
+		--env "HADOLINT_CONFIG=/tmp/.github/linter/hadolint.yaml" \
+		ghcr.io/georglauterbach/linter:0.6.4
