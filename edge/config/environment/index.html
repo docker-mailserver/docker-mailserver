@@ -6507,8 +6507,8 @@ FAIL2BAN_BLOCKTYPE=drop</li>
 </ul>
 <h5 id="smtp_only"><a class="toclink" href="#smtp_only">SMTP_ONLY</a></h5>
 <ul>
-<li><strong>empty</strong> =&gt; all daemons start</li>
-<li>1 =&gt; only launch postfix smtp</li>
+<li><strong>empty</strong> =&gt; Start Dovecot.</li>
+<li>1 =&gt; Disable Dovecot. Without <code>POSTFIX_DAGENT</code>, Postfix treats managed virtual domains as alias-only.</li>
 </ul>
 <h5 id="ssl_type"><a class="toclink" href="#ssl_type">SSL_TYPE</a></h5>
 <p>In the majority of cases, you want <code>letsencrypt</code> or <code>manual</code>.</p>
