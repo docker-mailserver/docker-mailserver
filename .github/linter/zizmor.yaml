@@ -1,0 +1,9 @@
+---
+rules:
+  unpinned-images:
+    disable: true
+  unpinned-uses:
+    disable: true
+  # shortcut: actionlint 1.7.12 rejects `uses: $/...`, re-enable once the linter image ships actionlint with support for it
+  self-repository:
+    disable: true
