@@ -297,6 +297,12 @@ function teardown() {
 
   _repeat_until_success_or_timeout 20 _exec_in_container_bash \
     "doveadm auth test 'some.user@${FQDN_LOCALHOST_A}*newmaster' newpassword | grep 'auth succeeded'"
+
+  _run_in_container setup dovecot-master del newmaster
+  assert_success
+
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "doveadm auth test 'some.user@${FQDN_LOCALHOST_A}*newmaster' newpassword | grep 'auth failed'"
 }
 
 @test "postfix: ldap config overwrites success" {
