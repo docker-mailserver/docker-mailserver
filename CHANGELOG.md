@@ -84,6 +84,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- **Dovecot**
+  - Master accounts (`dovecot-masters.cf`, `setup dovecot-master`) are now supported with `ACCOUNT_PROVISIONER=LDAP`. Changes to `dovecot-masters.cf` are applied by the change detection service regardless of the account provisioner ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
 - **TLS**
   - Postfix now prefers the hybrid post-quantum key exchange `X25519MLKEM768` when the client supports it, as Dovecot already did. The key exchange groups are configured in `/etc/postfix/openssl.cf` ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
   - New `DMS_TLS_LEVEL=hyper-modern`: only allows TLS 1.3 with the cipher suites `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`, for Postfix (incoming **and outgoing** mail) and Dovecot. Peers that lack TLS 1.3 or offer only `TLS_AES_128_GCM_SHA256` cannot connect to DMS over TLS. For mail to those peers, Postfix may retry in plaintext or defer delivery, depending on its TLS policy ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880), [#4882](https://github.com/docker-mailserver/docker-mailserver/pull/4882)).
@@ -133,6 +135,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Documentation
 
+- **Account Management**
+  - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now covers LDAP accounts ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
 - **Auto-discovery**
   - Linked to the maintained `autodiscover-email-settings` fork and clarified which clients discover mail settings automatically and which need a configuration profile ([#4891](https://github.com/docker-mailserver/docker-mailserver/pull/4891)).
 - **Dovecot**
