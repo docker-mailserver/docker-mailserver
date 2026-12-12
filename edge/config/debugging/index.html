@@ -3233,6 +3233,13 @@
 </ul>
 </div>
 <h3 id="mail-sent-from-dms-does-not-arrive-at-destination"><a class="toclink" href="#mail-sent-from-dms-does-not-arrive-at-destination">Mail sent from DMS does not arrive at destination</a></h3>
+<p>Find the test message's Postfix queue ID in the <a href="#logs">mail logs</a>. If Amavis is enabled (<code>ENABLE_AMAVIS=1</code>), look for the <code>postfix/smtp-amavis</code> entry with the original queue ID. A successful handoff to Amavis is not outbound delivery. Use the new ID shown after <code>queued as</code> in the SMTP response to trace the message after Amavis passes it back to Postfix.</p>
+<p>For each expected recipient, look for a <code>postfix/smtp</code> entry with the resulting queue ID and the matching <code>to=&lt;...&gt;</code>. Check the latest delivery attempt for that recipient:</p>
+<ul>
+<li><code>status=deferred</code>: Postfix will retry. Read the reason in parentheses and look for a later attempt.</li>
+<li><code>status=bounced</code>: Delivery failed for this recipient. The diagnostic in parentheses explains why (for example, the receiving server rejected the message because sender authentication failed).</li>
+<li><code>status=sent</code>: The SMTP server listed in <code>relay=</code> accepted the message. If this is an intermediate relay, continue tracing there. If the recipient still cannot find the message, check their spam folder or quarantine.</li>
+</ul>
 <p>Some service providers block outbound traffic on port 25. Common hosting providers known to have this issue:</p>
 <ul>
 <li><a href="https://docs.microsoft.com/en-us/azure/virtual-network/troubleshoot-outbound-smtp-connectivity">Azure</a></li>
