@@ -130,6 +130,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Documentation
 
+- **Auto-discovery**
+  - Linked to the maintained `autodiscover-email-settings` fork and clarified which clients discover mail settings automatically and which need a configuration profile ([#4891](https://github.com/docker-mailserver/docker-mailserver/pull/4891)).
 - **Dovecot**
   - Added a guide for shared mailboxes (_IMAP ACL_): sharing a mailbox with other users, with a team mailbox as a regular account ([#3091](https://github.com/docker-mailserver/docker-mailserver/issues/3091)).
   - The page about overriding the Dovecot defaults describes how the configuration is read (`dovecot.conf`, `features.d/`, `conf.d/`, `local.conf`) and how to add your own files. The pages about mailbox folders, Lua authentication, the iOS push support, and the LDAP ENV were adjusted to the new layout ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
