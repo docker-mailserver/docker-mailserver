@@ -3012,47 +3012,18 @@
 <div class="admonition info">
 <p class="admonition-title">Info</p>
 <p>A <em>team mailbox</em> is a regular DMS account (<code>team@example.com</code>) that other users get rights on. Mail sent to it lands in its <code>INBOX</code>, quota and Sieve work as for any account.</p>
-<p>This guide is for <code>ACCOUNT_PROVISIONER=FILE</code>.</p>
+<p>This feature is only supported with <code>ACCOUNT_PROVISIONER=FILE</code>.</p>
 </div>
 <h2 id="configuration"><a class="toclink" href="#configuration">Configuration</a></h2>
-<p>The shared mailboxes of other users appear below the prefix <code>shared/&lt;owner&gt;/</code>. This needs the hierarchy separator <code>/</code> for all namespaces, whereas Dovecot defaults to <code>.</code> for the <code>maildir</code> format. <strong>Clients will see <code>/</code> instead of <code>.</code> as separator for existing folders</strong> after the change.</p>
-<p>Add to <code>docker-data/dms/config/dovecot.cf</code>:</p>
-<div class="highlight"><span class="filename">dovecot.cf</span><pre><span></span><code>mail_plugins {
-  acl = yes
-}
-protocol imap {
-  mail_plugins {
-    imap_acl = yes
-  }
-}
-
-acl_driver = vfile
-# Lists shared mailboxes of a user. It must be persistent and writable by Dovecot.
-acl_sharing_map {
-  dict file {
-    path = /var/lib/dovecot/shared-mailboxes/sharing.db
-  }
-}
-
-namespace inbox {
-  separator = /
-}
-namespace shared {
-  type = shared
-  separator = /
-  prefix = shared/$user/
-  mail_path = /var/mail/%{owner_user | domain}/%{owner_user | username}
-  # Private index files: every user has their own \Seen state
-  mail_index_private_path = ~/shared/%{owner_user}
-  subscriptions = no
-  list = children
-}
-</code></pre></div>
-<p>Create the directory for the sharing map in <code>docker-data/dms/config/user-patches.sh</code> (<em>make it executable</em>):</p>
-<div class="highlight"><span class="filename">user-patches.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
-mkdir<span class="w"> </span>-p<span class="w"> </span>/var/lib/dovecot/shared-mailboxes
-chown<span class="w"> </span>docker:docker<span class="w"> </span>/var/lib/dovecot/shared-mailboxes
-</code></pre></div>
+<p>Set <a href="../../../environment/#enable_shared_mailboxes"><code>ENABLE_SHARED_MAILBOXES=1</code></a>. The shared mailboxes of other users then appear below the prefix <code>shared/&lt;owner&gt;/</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Folder separator</p>
+<p>DMS then uses <code>/</code> as the hierarchy separator for all folders, whereas Dovecot defaults to <code>.</code> for the <code>maildir</code> format. Before enabling this on an existing installation, update nested folder references in mail clients, Sieve scripts (for example, <code>fileinto "Archive.2024"</code> becomes <code>fileinto "Archive/2024"</code>), and <code>dovecot.cf</code> overrides.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">Technical Details</p>
+<p>The feature loads the Dovecot ACL plugins and a shared namespace (<a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/features/shared-mailboxes.conf"><code>features/shared-mailboxes.conf</code></a>). The users that get access to a mailbox are listed in the sharing map <code>/var/lib/dovecot/shared-mailboxes/sharing.db</code>.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Persistence</p>
 <p>Mount the <a href="../../../advanced/optional-config/#volumes-state">state volume</a> at <code>/var/mail-state</code> to persist the sharing map in <code>/var/lib/dovecot</code>. Without this mount, shared folders can disappear from IMAP listings after container replacement even though the mailbox ACLs are still present.</p>

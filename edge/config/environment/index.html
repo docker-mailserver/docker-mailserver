@@ -984,6 +984,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#enable_shared_mailboxes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ENABLE_SHARED_MAILBOXES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#postfix_message_size_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4923,6 +4934,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#enable_shared_mailboxes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ENABLE_SHARED_MAILBOXES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#postfix_message_size_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6582,6 +6604,16 @@ FAIL2BAN_BLOCKTYPE=drop</li>
 <p class="admonition-title">Compatibility</p>
 <p>This feature is presently only compatible with <code>ACCOUNT_PROVISIONER=FILE</code>.</p>
 <p>When using a different provisioner (or <code>SMTP_ONLY=1</code>) this ENV will instead default to <code>0</code>.</p>
+</div>
+<h5 id="enable_shared_mailboxes"><a class="toclink" href="#enable_shared_mailboxes">ENABLE_SHARED_MAILBOXES</a></h5>
+<ul>
+<li><strong>0</strong> =&gt; Shared mailboxes are disabled</li>
+<li>1 =&gt; Users can share mailboxes with other users (IMAP ACL)</li>
+</ul>
+<p>See <a href="../account-management/supplementary/shared-mailboxes/">shared mailboxes</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Compatibility</p>
+<p>This feature is only compatible with <code>ACCOUNT_PROVISIONER=FILE</code>. Before enabling it on an existing installation, update nested folder references in mail clients, Sieve scripts, and Dovecot overrides: the folder hierarchy separator changes from <code>.</code> to <code>/</code>.</p>
 </div>
 <h5 id="postfix_message_size_limit"><a class="toclink" href="#postfix_message_size_limit">POSTFIX_MESSAGE_SIZE_LIMIT</a></h5>
 <p>Set the message size limit for all users. If set to zero, the size will be unlimited (not recommended!). Size is in bytes.</p>
