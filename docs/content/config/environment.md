@@ -254,7 +254,7 @@ Please read [the SSL page in the documentation][docs-tls] for more information.
 
 !!! note
 
-    Prior to DMS v12.0, the `intermediate` profile also supported TLS versions 1.0 and 1.1. If you still have legacy devices that can only use these versions of TLS, please follow [this workaround advice][gh-issue::tls-legacy-workaround].
+    Prior to DMS v12.0, the `intermediate` profile also supported TLS versions 1.0 and 1.1. If you still need these versions on a private deployment, see the [legacy TLS workaround][docs-tls-legacy].
 
 ##### SPOOF_PROTECTION
 
@@ -1297,6 +1297,7 @@ Provide the credentials to use with `RELAY_HOST` or `DEFAULT_RELAY_HOST`.
 [docs-tls]: ./security/ssl.md
 [docs-override-postfix]: ./advanced/override-defaults/postfix.md
 [docs-tls-letsencrypt]: ./security/ssl.md#lets-encrypt-recommended
+[docs-tls-legacy]: ./security/ssl.md#legacy-tls-10-and-11
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates
 [docs-accounts-quota]: ./account-management/overview.md#quotas
@@ -1309,7 +1310,6 @@ Provide the credentials to use with `RELAY_HOST` or `DEFAULT_RELAY_HOST`.
 [postfix-config::relayhost]: https://www.postfix.org/postconf.5.html#relayhost
 [postfix-config::relayhost_maps]: https://www.postfix.org/postconf.5.html#sender_dependent_relayhost_maps
 [postfix-config::sasl_passwd]: https://www.postfix.org/postconf.5.html#smtp_sasl_password_maps
-[gh-issue::tls-legacy-workaround]: https://github.com/docker-mailserver/docker-mailserver/pull/2945#issuecomment-1949907964
 [gh-issue::hostname-compatibility]: https://github.com/docker-mailserver/docker-mailserver-helm/issues/168#issuecomment-2911782106
 [gh-issue::dms-fqdn]: https://github.com/docker-mailserver/docker-mailserver/issues/3520#issuecomment-1700191973
 [gh-issue::postsrsd-nofile]: https://github.com/docker-mailserver/docker-mailserver/issues/4864
