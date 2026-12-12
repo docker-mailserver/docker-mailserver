@@ -10,7 +10,7 @@ Users can share their mailboxes with other users via the IMAP [ACL extension][rf
 
 A _team mailbox_ is a regular DMS account (`team@example.com`) that other users get rights on. Mail sent to it lands in its `INBOX`, quota and Sieve work as for any account.
 
-This feature is only supported with `ACCOUNT_PROVISIONER=FILE`.
+This feature is supported with `ACCOUNT_PROVISIONER=FILE` and `LDAP` ([see below](#ldap)).
 ///
 
 ## Configuration
@@ -102,6 +102,12 @@ team@example.com|Projects/2026|authenticated|lookup read
 - Shared mailboxes count against the quota of the owner.
 ///
 
+## LDAP
+
+With `ACCOUNT_PROVISIONER=LDAP`, the shared namespace uses the home of the owner from the userdb (`mailHomeDirectory` by default) as its mail location, so the mail storage of each account must be its home (`mailStorageDirectory` equal to `mailHomeDirectory`). Otherwise, override `mail_path` of `namespace shared` in [`dovecot.cf`][docs::dovecot-override].
+
+Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `user` field of the passdb, `uniqueIdentifier` by default), not necessarily an address. `setup share` checks them against the userdb and stores an address as its local part when both resolve to the same account. `setup email del` does not apply to LDAP accounts: remove their shares with `setup share del` before deleting them from the directory.
+
 [docs::env::shared-mailboxes]: ../../environment.md#enable_shared_mailboxes
 [dms::config::shared-mailboxes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/features/shared-mailboxes.conf
 [rfc::4314]: https://datatracker.ietf.org/doc/html/rfc4314
@@ -109,4 +115,5 @@ team@example.com|Projects/2026|authenticated|lookup read
 [dovecot-docs::acl]: https://doc.dovecot.org/main/core/plugins/acl.html
 [dovecot-docs::acl::rights]: https://doc.dovecot.org/main/core/plugins/acl.html#acl-rights
 [docs::change-detection]: ../../advanced/change-detection.md
+[docs::dovecot-override]: ../../advanced/override-defaults/dovecot.md
 [docs::volumes::state]: ../../advanced/optional-config.md#volumes-state

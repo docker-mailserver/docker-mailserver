@@ -139,7 +139,6 @@ function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
     "${ENV_LDAP_CONFIG[@]}"
     "${ENV_SUPPORT[@]}"
-    # Only supported with `ACCOUNT_PROVISIONER=FILE`, must stay disabled:
     --env ENABLE_SHARED_MAILBOXES=1
 
     --hostname "${FQDN_MAIL}"
@@ -533,15 +532,40 @@ function _should_have_matching_setting() {
   assert_output "${KEY_VALUE}"
 }
 
-@test "dovecot: shared mailboxes stay disabled with LDAP" {
+@test "dovecot: shared mailboxes with LDAP" {
   export CONTAINER_NAME=${CONTAINER1_NAME}
+  # LDAP logins need not contain the domain, the owner's home is its mail location:
+  _run_in_container grep -E '^\s*mail_path\s*=\s*%\{owner_home\}$' /etc/dovecot/features.d/shared-mailboxes.conf
+  assert_success
 
-  run docker logs "${CONTAINER_NAME}"
-  assert_output --partial "'ENABLE_SHARED_MAILBOXES=1' is only supported with 'ACCOUNT_PROVISIONER=FILE'"
-  _run_in_container test -f /etc/dovecot/features.d/shared-mailboxes.conf
+  _run_in_container setup share add nobody.here INBOX some.user
   assert_failure
+  assert_output --partial "'nobody.here' does not exist"
+  _run_in_container setup share add some.user INBOX some.other.user
+  assert_success
+  # Addresses that resolve like their local part are stored as the Dovecot username:
+  _run_in_container setup share add "some.user@${FQDN_LOCALHOST_A}" Sent "some.other.user@${FQDN_LOCALHOST_B}" lookup
+  assert_success
+  _run_in_container setup share list some.user
+  assert_success
+  assert_output --partial '* some.user INBOX -> some.other.user: lookup read write-seen'
+  assert_output --partial '* some.user Sent -> some.other.user: lookup'
+  _run_in_container setup share del some.user Sent some.other.user
+  assert_success
+  _run_in_container_bash "doveadm save -u some.user -m INBOX < /tmp/docker-mailserver-test/emails/test-email.txt"
+  assert_success
 
-  _run_in_container setup share add "some.user@${FQDN_LOCALHOST_A}" INBOX "some.other.user@${FQDN_LOCALHOST_B}"
-  assert_failure
-  assert_output --partial 'Shared mailboxes are not enabled'
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "doveadm acl get -u some.user INBOX | grep -F 'user=some.other.user'"
+  _run_in_container doveadm mailbox list -u some.other.user
+  assert_success
+  assert_line 'shared/some.user'
+  _run_in_container doveadm -f flow mailbox status -u some.other.user messages shared/some.user/INBOX
+  assert_success
+  assert_output --regexp '^shared/some.user/INBOX messages=[1-9][0-9]*$'
+
+  _run_in_container setup share del some.user INBOX some.other.user
+  assert_success
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "LIST=\$(doveadm mailbox list -u some.other.user) && ! grep -F 'shared/' <<< \"\${LIST}\""
 }

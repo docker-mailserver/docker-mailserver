@@ -63,7 +63,7 @@ function _apply_dovecot_shares() {
       local RC=0
       doveadm acl delete -u "${OWNER}" "${MAILBOX}" "$(_shares_identifier "${USER}")" &>/dev/null || RC=${?}
       if [[ ! ${RC} =~ ^(0|67|68)$ ]]; then
-        # Temporary failure, keep the entry to retry with the next change:
+        # Temporary failure (e.g. LDAP unavailable), keep it to retry with the next change:
         _log 'warn' "Shared mailboxes - Revoking '${MAILBOX}' of '${OWNER}' from '${USER}' failed (exit code ${RC}), retried with the next change of the config or the next start"
         printf '%s\n' "${APPLIED["${OWNER}|${MAILBOX}|${USER}"]}" >>"${NEW_STATE}"
       fi

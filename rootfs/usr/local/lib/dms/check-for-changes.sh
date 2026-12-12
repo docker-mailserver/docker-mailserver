@@ -32,7 +32,7 @@ _log 'trace' "Using postmaster address '${POSTMASTER_ADDRESS}'"
 _log 'debug' "Changedetector is ready"
 
 # Applies at container (re)start too, as `doveadm` needs the running Dovecot (not available during setup):
-[[ ${SMTP_ONLY} -ne 1 ]] && [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] && _apply_dovecot_shares
+[[ ${SMTP_ONLY} -ne 1 ]] && _apply_dovecot_shares
 
 function _check_for_changes() {
   # get chksum and check it, no need to lock config yet
@@ -76,6 +76,13 @@ function _handle_changes() {
   # TODO: Consider support relay host config change support for other provisioners
   if [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]]; then
     _postfix_dovecot_changes
+  fi
+
+  # Apply shared mailboxes via `helpers/shared-mailboxes.sh` (any provisioner), after the accounts they refer to exist:
+  if [[ ${SMTP_ONLY} -ne 1 ]] \
+  && [[ ${CHANGED} =~ /tmp/docker-mailserver/(dovecot-shares|postfix-accounts)\.cf ]]; then
+    _log 'trace' 'Applying shared mailboxes (Dovecot)'
+    _apply_dovecot_shares
   fi
 
   if [[ ${SMTP_ONLY} -ne 1 ]] && [[ ${CHANGED} =~ /tmp/docker-mailserver/dovecot-masters.cf ]]; then
@@ -130,14 +137,6 @@ function _postfix_dovecot_changes() {
   then
     _log 'trace' 'Regenerating accounts (Dovecot + Postfix)'
     [[ ${SMTP_ONLY} -ne 1 ]] && _create_accounts
-  fi
-
-  # Apply shared mailboxes via `helpers/shared-mailboxes.sh`, after the accounts they refer to exist:
-  if [[ ${SMTP_ONLY} -ne 1 ]] \
-  && { [[ ${CHANGED} =~ ${DMS_DIR}/dovecot-shares.cf ]] || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-accounts.cf ]] ; }
-  then
-    _log 'trace' 'Applying shared mailboxes (Dovecot)'
-    _apply_dovecot_shares
   fi
 
   # Regenerate relay config via `helpers/relay.sh`:

@@ -126,7 +126,7 @@ function _setup_adjust_state_permissions() {
   [[ ${ENABLE_RSPAMD_VALKEY} -eq 1 ]] && chown -R valkey:valkey               "${DMS_STATE_DIR}/lib-valkey"
   [[ ${ENABLE_SPAMASSASSIN}  -eq 1 ]] && chown -R debian-spamd:debian-spamd "${DMS_STATE_DIR}/lib-spamassassin"
 
-  if [[ ${ENABLE_SHARED_MAILBOXES} -eq 1 && ${SMTP_ONLY} -ne 1 && ${ACCOUNT_PROVISIONER} == 'FILE' && -d ${DMS_STATE_DIR}/lib-dovecot/shared-mailboxes ]]; then
+  if [[ ${ENABLE_SHARED_MAILBOXES} -eq 1 && ${SMTP_ONLY} -ne 1 && ${ACCOUNT_PROVISIONER} =~ ^(FILE|LDAP)$ && -d ${DMS_STATE_DIR}/lib-dovecot/shared-mailboxes ]]; then
     chown -R docker:docker "${DMS_STATE_DIR}/lib-dovecot/shared-mailboxes"
   fi
 
