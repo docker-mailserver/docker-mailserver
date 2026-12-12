@@ -101,6 +101,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Changed
 
+- **Release rebuilds**
+  - Conditional rebuilds wait until the published image is at least 5 days old, unless updates from Debian's security repository are pending. <!-- Add PR link when opened. -->
 - **Dovecot**
   - With the build argument `DOVECOT_COMMUNITY_REPO=1`, the build no longer downloads the packages of Debian's Dovecot to extract their config, as DMS provides the complete config itself ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
 - **OpenDKIM**

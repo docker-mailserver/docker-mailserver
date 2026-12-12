@@ -10,9 +10,8 @@ name: Rebuild Supported Releases on Package Updates
 #
 # Only the newest release of a major is rebuilt, as older ones must not move the floating tags.
 #
-# Scheduled runs (daily) first check the published image: a major is only rebuilt if
-# `apt-get upgrade` would change something in it. There is no way to be notified of new Debian
-# packages, so this is as close to "as soon as an update is available" as it gets.
+# Scheduled runs check the published image daily for pending updates. Non-security updates wait
+# until the image is at least 5 days old; updates from Debian's security repository bypass the cooldown.
 # Manual runs always rebuild, unless `only-if-updates` is set.
 
 on: # yamllint disable-line rule:truthy
@@ -23,7 +22,9 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: string
       only-if-updates:
-        description: Only rebuild majors whose published image has pending package updates that were not attempted yet (always the case for scheduled runs)
+        description: >-
+          Only rebuild for pending updates not already attempted, respecting the 5-day cooldown for
+          non-security updates (always enabled for scheduled runs)
         required: false
         type: boolean
         default: false
@@ -45,6 +46,8 @@ env:
   # Drop a major once its Debian release is end of life. Each line is gated on the tests of its own tag.
   # `15` (Debian 12) is not listed, as its tests need `bitnami/openldap:latest`, which no longer exists.
   SUPPORTED_MAJORS: 16 17
+  # Minimum image age for conditional rebuilds, unless Debian security updates are pending.
+  REBUILD_COOLDOWN_DAYS: 5
   # Packages that must not trigger a rebuild. Space separated.
   # - `dovecot-fts-xapian` stays "upgradable" even after a rebuild: v16 builds it from source as
   #   `1.9.1-1~bpo12+1`, which apt sorts below Debian's `1.9.1-1.1`. Not needed for v17+, where Xapian was removed.
@@ -89,14 +92,14 @@ jobs:
         id: resolve
         shell: bash
         run: |
-          # Whether the published image of a release has package updates pending that were not attempted
-          # yet (returns 0 if so). The check uses the amd64 image and what the image's own `apt-get upgrade` would do.
+          # Whether the published image has pending updates and is eligible for a rebuild (returns 0 if so).
+          # The check uses the amd64 image and what its own `apt-get upgrade` would do.
           # A rebuild that fails publishes nothing, and an update may never clear. Either would be retried on every
           # run, so each attempt is recorded (see `record-attempt`) under a name made of the release and the pending
           # updates with their versions. The same updates are not attempted again until the record expires.
           # On success, sets `ATTEMPT_KEY` (that name) and `ATTEMPT_PENDING` (the pending updates) for the caller.
           function needs_rebuild() {
-            local TAG=$1 IMAGE_REF="${IMAGE}:${1#v}" OUTPUT ENTRY PACKAGES KEY ATTEMPTS PENDING=()
+            local TAG=$1 IMAGE_REF="${IMAGE}:${1#v}" OUTPUT ENTRY ORIGINS PACKAGES KEY ATTEMPTS PENDING=() SECURITY=false
 
             if ! OUTPUT=$(docker pull --quiet --platform linux/amd64 "${IMAGE_REF}" 2>&1); then
               if grep -qiE 'not found|manifest unknown' <<< "${OUTPUT}"; then
@@ -110,20 +113,48 @@ jobs:
 
             # A failing `apt-get update` (or `docker run`) must not look like "nothing pending", hence `pipefail`.
             # Without `--error-on=any`, `apt-get update` exits 0 when index downloads fail.
-            # The lines to parse look like `Inst <name> [<installed>] (<candidate> <origin> [<arch>])`:
+            # APT can list multiple origins: `Inst <name> [<installed>] (<candidate> <origins> [<arch>])`.
             PACKAGES=$(docker run --rm --platform linux/amd64 --entrypoint bash "${IMAGE_REF}" \
               -c 'apt-get -qq --error-on=any update >/dev/null && apt-get -s upgrade' \
-              | awk '/^Inst/ { for (i = 3; i <= NF; i++) if ($i ~ /^\(/) { print $2 "=" substr($i, 2); next } }') || exit 1
+              | awk '/^Inst / {
+                  for (i = 3; i <= NF; i++) {
+                    if ($i !~ /^\(/) continue
+                    printf "%s=%s", $2, substr($i, 2)
+                    for (j = i + 1; j <= NF && $j !~ /^\[/; j++) printf " %s", $j
+                    print ""
+                    next
+                  }
+                }') || exit 1
 
-            for ENTRY in ${PACKAGES}; do
-              if [[ " ${IGNORED_PENDING_PACKAGES} " != *" ${ENTRY%%=*} "* ]]; then
-                PENDING+=("${ENTRY}")
+            while read -r ENTRY ORIGINS; do
+              if [[ -z "${ENTRY}" || " ${IGNORED_PENDING_PACKAGES} " == *" ${ENTRY%%=*} "* ]]; then
+                continue
               fi
-            done
+              PENDING+=("${ENTRY}")
+              if [[ "${ORIGINS}" =~ (^|[[:space:],])Debian-Security: ]]; then
+                SECURITY=true
+              fi
+            done <<< "${PACKAGES}"
 
             if (( ${#PENDING[@]} == 0 )); then
               echo "${IMAGE_REF}: up to date"
               return 1
+            fi
+
+            local CREATED NOW AGE_SECONDS
+            CREATED=$(docker image inspect --format '{{.Created}}' "${IMAGE_REF}") || exit 1
+            if [[ -z "${CREATED}" ]] || ! CREATED=$(date -d "${CREATED}" +%s); then
+              echo "${IMAGE_REF}: could not determine the image creation time" >&2
+              exit 1
+            fi
+            NOW=$(date +%s) || exit 1
+            AGE_SECONDS=$(( NOW - CREATED ))
+            if (( AGE_SECONDS < REBUILD_COOLDOWN_DAYS * 86400 )); then
+              if [[ "${SECURITY}" != true ]]; then
+                echo "${IMAGE_REF}: ${#PENDING[@]} pending package updates, but the last build is only $(( AGE_SECONDS / 86400 )) days old (cooldown: ${REBUILD_COOLDOWN_DAYS} days), skipping"
+                return 1
+              fi
+              echo "${IMAGE_REF}: Debian security updates pending, bypassing the ${REBUILD_COOLDOWN_DAYS}-day cooldown"
             fi
 
             KEY="release-rebuild-attempt-${TAG}-$(printf '%s\n' "${PENDING[@]}" | LC_ALL=C sort | sha256sum | cut -c1-16)" || exit 1
