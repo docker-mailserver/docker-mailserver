@@ -1498,6 +1498,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#legacy-tls-10-and-11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Legacy TLS 1.0 and 1.1
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#key-exchange-groups-post-quantum" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3396,6 +3407,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#legacy-tls-10-and-11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Legacy TLS 1.0 and 1.1
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#key-exchange-groups-post-quantum" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4296,6 +4318,38 @@ TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
 </ul>
 <p>The main benefit from client preference is that the client can choose which cipher suite is most optimal / efficient for it to use (<em>Most commonly this would be for devices that would prefer a <code>CHACHA20-POLY1305</code> cipher</em>).</p>
 </details>
+<h3 id="legacy-tls-10-and-11"><a class="toclink" href="#legacy-tls-10-and-11">Legacy TLS 1.0 and 1.1</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Use only on an isolated, private deployment</p>
+<p><a href="https://datatracker.ietf.org/doc/html/rfc8996">RFC 8996</a> deprecates TLS 1.0 and 1.1. Upgrade the client if possible. This workaround lowers the OpenSSL security level to 0 and broadens the cipher lists on <strong>all inbound SMTP and Dovecot TLS listeners</strong>. Do not expose those listeners to the public Internet.</p>
+</div>
+<p>On DMS v18, neither <code>modern</code> nor <code>intermediate</code> enables TLS 1.0 or 1.1. If your device cannot use TLS 1.2, use the following <a href="../../advanced/override-defaults/user-patches/"><code>user-patches.sh</code></a> on a fresh container. Do not combine it with <code>DMS_TLS_LEVEL=hyper-modern</code>. Postfix's outbound TLS policy and the system-wide OpenSSL configuration are unchanged.</p>
+<div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>
+<span class="nb">set</span><span class="w"> </span>-e
+
+postconf<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">&#39;smtpd_tls_protocols = &gt;=TLSv1&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">&#39;smtpd_tls_mandatory_protocols = &gt;=TLSv1&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">&#39;smtpd_tls_ciphers = medium&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">&#39;smtpd_tls_mandatory_ciphers = medium&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">&#39;smtpd_tls_exclude_ciphers = aNULL, SEED, CAMELLIA, RSA+AES&#39;</span>
+
+<span class="nv">LEGACY_TLS_CONFIG</span><span class="o">=</span><span class="s1">&#39;/etc/postfix/openssl-legacy.cf&#39;</span>
+cp<span class="w"> </span>/etc/postfix/openssl.cf<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">LEGACY_TLS_CONFIG</span><span class="si">}</span><span class="s2">&quot;</span>
+sedfile<span class="w"> </span>--strict<span class="w"> </span>-i<span class="w"> </span><span class="s1">&#39;/^\[baseline_postfix_settings\]$/a CipherString = DEFAULT@SECLEVEL=0&#39;</span><span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">LEGACY_TLS_CONFIG</span><span class="si">}</span><span class="s2">&quot;</span>
+
+<span class="c1"># Give postscreen on port 25 its own proxy so outbound SMTP cannot use the legacy settings.</span>
+postconf<span class="w"> </span>-M<span class="w"> </span><span class="s1">&#39;tlsproxy-legacy/unix=tlsproxy-legacy unix - - n - 0 tlsproxy&#39;</span>
+postconf<span class="w"> </span>-P<span class="w"> </span><span class="s1">&#39;smtp/inet/tlsproxy_service_name=tlsproxy-legacy&#39;</span>
+<span class="k">for</span><span class="w"> </span>SERVICE<span class="w"> </span><span class="k">in</span><span class="w"> </span>tlsproxy-legacy/unix<span class="w"> </span>smtpd/pass<span class="w"> </span>submission/inet<span class="w"> </span>submissions/inet<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>postconf<span class="w"> </span>-P<span class="w"> </span><span class="s2">&quot;</span><span class="si">${</span><span class="nv">SERVICE</span><span class="si">}</span><span class="s2">/tls_config_file=</span><span class="si">${</span><span class="nv">LEGACY_TLS_CONFIG</span><span class="si">}</span><span class="s2">&quot;</span>
+<span class="k">done</span>
+
+sedfile<span class="w"> </span>-i<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span><span class="s1">&#39;s/^ssl_min_protocol = .*/ssl_min_protocol = TLSv1/&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span><span class="s1">&#39;s/^ssl_cipher_list = .*/ssl_cipher_list = DEFAULT@SECLEVEL=0/&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>/etc/dovecot/dovecot.conf
+</code></pre></div>
 <h3 id="key-exchange-groups-post-quantum"><a class="toclink" href="#key-exchange-groups-post-quantum">Key exchange groups (post-quantum)</a></h3>
 <p>TLS 1.3 negotiates the key exchange separately from the cipher suite. Both Postfix and Dovecot prefer the hybrid post-quantum group <code>X25519MLKEM768</code> (<em>X25519 combined with ML-KEM-768</em>) when the client supports it, followed by classical elliptic curves. This protects against <a href="https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later">"store now, decrypt later"</a> attacks, and is rated "good" by <a href="https://www.ncsc.nl/en/transport-layer-security/tls-security-guidelines">NCSC-NL</a>.</p>
 <ul>
