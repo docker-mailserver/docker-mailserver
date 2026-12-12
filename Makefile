@@ -81,6 +81,6 @@ lint: ALWAYS_RUN
 		--tmpfs /tmp/test/bats \
 		--tmpfs /tmp/test/duplicate_configs \
 		--tmpfs /tmp/test/helper/bats-assert \
-		--env "ENABLE_ZIZMOR=false" \
-		--env "HADOLINT_CONFIG=/tmp/.github/linter/hadolint.yaml" \
+		--env "CONFIG_FILE_HADOLINT=/tmp/.github/linter/hadolint.yaml" \
+		--env "CONFIG_FILE_ZIZMOR=/tmp/.github/linter/zizmor.yaml" \
 		ghcr.io/georglauterbach/linter:0.6.4

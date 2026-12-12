@@ -31,3 +31,4 @@ jobs:
         uses: georglauterbach/linter@v0.6.4
         env:
           CONFIG_FILE_HADOLINT: .github/linter/hadolint.yaml
+          CONFIG_FILE_ZIZMOR: .github/linter/zizmor.yaml

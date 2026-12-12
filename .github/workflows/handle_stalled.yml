@@ -5,14 +5,19 @@ on: # yamllint disable-line rule:truthy
   schedule:
     - cron: 0 1 * * *
 
-permissions:
-  actions: write
-  contents: read
-  issues: write
-  pull-requests: write
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   stale:
+    name: Handle Stale Issues and Pull Requests
+    permissions:
+      actions: write # Delete the action's cached state.
+      issues: write # Label, comment on, and close stale issues.
+      pull-requests: write # Label, comment on, and close stale PRs.
     runs-on: ubuntu-24.04
     steps:
       - name: Close stale issues

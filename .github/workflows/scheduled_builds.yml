@@ -8,8 +8,6 @@ on: # yamllint disable-line rule:truthy
 
 permissions:
   contents: read
-  packages: write
-  security-events: write
 
 jobs:
   build-image-amd64:
@@ -27,9 +25,19 @@ jobs:
     name: Scan Image for Vulnerabilities
     needs: build-image-amd64
     uses: ./.github/workflows/generic_vulnerability-scan.yml
+    permissions:
+      contents: read
+      security-events: write # Upload the vulnerability report as SARIF.
 
   publish-images:
     name: Publish Images
     needs: [build-image-amd64, build-image-arm64]
     uses: ./.github/workflows/generic_publish.yml
-    secrets: inherit
+    permissions:
+      contents: read
+      packages: write # Publish the image to GHCR.
+    secrets:
+      DOCKER_REPOSITORY: ${{ secrets.DOCKER_REPOSITORY }}
+      GHCR_REPOSITORY: ${{ secrets.GHCR_REPOSITORY }}
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

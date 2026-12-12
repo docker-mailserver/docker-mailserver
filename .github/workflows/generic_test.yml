@@ -33,6 +33,7 @@ jobs:
           ref: ${{ inputs.ref }}
           # Required to retrieve bats (core + extras):
           submodules: recursive
+          persist-credentials: false
 
       # Configures buildx to use `docker-container` driver,
       # Ensures consistent BuildKit version (not coupled to Docker Engine),
@@ -56,4 +57,6 @@ jobs:
           provenance: false
 
       - name: Run tests
-        run: make generate-accounts tests/${{ matrix.part }}
+        env:
+          MATRIX_PART: ${{ matrix.part }}
+        run: make generate-accounts "tests/${MATRIX_PART}"

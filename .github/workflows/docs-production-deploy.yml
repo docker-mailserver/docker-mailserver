@@ -15,6 +15,12 @@ on: # yamllint disable-line rule:truthy
     tags:
       - v[0-9]+.[0-9]+*
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
 env:
   # Default docs version to build and deploy:
   DOCS_VERSION: edge
@@ -25,11 +31,13 @@ env:
 jobs:
   deploy:
     permissions:
-      contents: write
+      contents: write # Publish the built documentation to gh-pages.
     name: Deploy Docs
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Check if deploy is for a `v<major>.<minor>` tag version instead of `edge`
         if: startsWith(github.ref, 'refs/tags/')
@@ -72,7 +80,7 @@ jobs:
 
   add-version-to-docs:
     permissions:
-      contents: write
+      contents: write # Push the updated versions.json to gh-pages.
     name: Update `versions.json` if necessary
     runs-on: ubuntu-24.04
     if: startsWith(github.ref, 'refs/tags/')
@@ -81,12 +89,15 @@ jobs:
     steps:
       - name: Checkout the tagged commit (shallow clone)
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Checkout the docs deployment branch to a subdirectory
         uses: actions/checkout@v7
         with:
           ref: gh-pages
           path: gh-pages
+          persist-credentials: true # Required by the later git push.
 
       # Updates `env.DOCS_VERSION` to the tag version; if invalid exits job early.
       - name: Ensure `versions.json` has `v<major>.<minor>` substring from tag name
@@ -101,15 +112,15 @@ jobs:
         if: ${{ steps.add-version.outcome == 'success' }}
         working-directory: gh-pages
         run: |
-          git config user.name ${{ env.GIT_USER }}
-          git config user.email ${{ env.GIT_EMAIL }}
+          git config user.name "${GIT_USER}"
+          git config user.email "${GIT_EMAIL}"
           git add versions.json
-          git commit -m "chore: Add ${{ env.DOCS_VERSION }} to version selector list"
+          git commit -m "chore: Add ${DOCS_VERSION} to version selector list"
           git push
 
   update-latest-symlink:
     permissions:
-      contents: write
+      contents: write # Push the updated latest symlink to gh-pages.
     name: update `latest` symlink if necessary
     runs-on: ubuntu-24.04
     if: startsWith(github.ref, 'refs/tags/')
@@ -119,6 +130,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: gh-pages
+          persist-credentials: true # Required by the later git push.
 
       - name: Ensure `latest` symlink refers to the substring from tag name
         id: update-latest
@@ -130,8 +142,8 @@ jobs:
 
       - name: Push update for `latest` symlink
         run: |
-          git config user.name ${{ env.GIT_USER }}
-          git config user.email ${{ env.GIT_EMAIL }}
+          git config user.name "${GIT_USER}"
+          git config user.email "${GIT_EMAIL}"
           git add latest
-          git commit -m "chore: Update \`latest\` symlink to point to ${{ env.DOCS_VERSION }}"
+          git commit -m "chore: Update \`latest\` symlink to point to ${DOCS_VERSION}"
           git push

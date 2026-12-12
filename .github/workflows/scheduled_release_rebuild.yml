@@ -38,10 +38,7 @@ on: # yamllint disable-line rule:truthy
     - cron: 35 4 * * *
 
 permissions:
-  # Required to look up the artifacts that record rebuild attempts:
-  actions: read
   contents: read
-  packages: write
 
 env:
   # Majors whose base image (Debian release) still receives security updates. Keep in sync with `SECURITY.md`.
@@ -64,6 +61,10 @@ concurrency:
 jobs:
   resolve:
     name: Resolve Releases and Rebuild Numbers
+    permissions:
+      actions: read # Look up the artifacts that record rebuild attempts.
+      contents: read
+      packages: read # Probe GHCR for existing images, including private packages on forks.
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.resolve.outputs.matrix }}
@@ -253,9 +254,16 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
     uses: ./.github/workflows/generic_release_rebuild.yml
+    permissions:
+      contents: read
+      packages: write # Publish the rebuilt image to GHCR.
     with:
       tag: ${{ matrix.tag }}
       major: ${{ matrix.major }}
       rebuild: ${{ matrix.rebuild }}
       dry-run: ${{ inputs.dry-run == true }}
-    secrets: inherit
+    secrets:
+      DOCKER_REPOSITORY: ${{ secrets.DOCKER_REPOSITORY }}
+      GHCR_REPOSITORY: ${{ secrets.GHCR_REPOSITORY }}
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

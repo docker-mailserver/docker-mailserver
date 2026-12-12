@@ -23,10 +23,18 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: boolean
         default: false
+    secrets:
+      DOCKER_REPOSITORY:
+        required: true
+      GHCR_REPOSITORY:
+        required: true
+      DOCKER_USERNAME:
+        required: true
+      DOCKER_PASSWORD:
+        required: true
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build-image-amd64:
@@ -94,10 +102,17 @@ jobs:
     needs: [build-image-amd64, build-image-arm64, run-tests, check-release]
     if: needs.check-release.outputs.current == 'true'
     uses: ./.github/workflows/generic_publish.yml
+    permissions:
+      contents: read
+      packages: write # Publish the rebuilt image to GHCR.
     with:
       release-tag: ${{ inputs.tag }}
       rebuild: ${{ inputs.rebuild }}
       latest: ${{ needs.check-release.outputs.latest == 'true' }}
       cache-prefix: rebuild-${{ inputs.major }}-
       dry-run: ${{ inputs.dry-run }}
-    secrets: inherit
+    secrets:
+      DOCKER_REPOSITORY: ${{ secrets.DOCKER_REPOSITORY }}
+      GHCR_REPOSITORY: ${{ secrets.GHCR_REPOSITORY }}
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

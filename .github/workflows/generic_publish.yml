@@ -29,14 +29,25 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: boolean
         default: false
+    secrets:
+      DOCKER_REPOSITORY:
+        required: true
+      GHCR_REPOSITORY:
+        required: true
+      DOCKER_USERNAME:
+        required: true
+      DOCKER_PASSWORD:
+        required: true
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   publish-images:
     name: Publish
+    permissions:
+      contents: read
+      packages: write # Publish the image to GHCR.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -44,6 +55,7 @@ jobs:
         with:
           ref: ${{ inputs.release-tag }}
           submodules: recursive
+          persist-credentials: false
 
       # Determines which release is published, as `steps.release.outputs.tag`:
       # - Rebuilds provide `release-tag`. This wins, as they run from `master` and not from the tag.

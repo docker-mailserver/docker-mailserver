@@ -8,8 +8,7 @@ on: # yamllint disable-line rule:truthy
       - .github/workflows/scripts/docs/build-docs.sh
       - .github/workflows/docs-preview-prepare.yml
 
-# If this workflow is triggered while already running for the PR, cancel any earlier running instances:
-# Instances of the 2nd phase of this workflow (via `workflow_run`) lack any concurrency limits due to added complexity.
+# Cancel earlier preview builds for the same PR.
 concurrency:
   group: deploypreview-pullrequest-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -34,6 +33,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # ================== #
       # Build docs preview #
@@ -47,13 +48,12 @@ jobs:
           # Adjust `mkdocs.yml` for the preview build requirements:
           # - Replace production `site_url` with the preview URL (only affects the canonical link: https://en.wikipedia.org/wiki/Canonical_link_element#HTML)
           # - Prepend Netlify logo link to `copyright` content
-          sed -i "s|^site_url:.*|site_url: '${{ env.PREVIEW_URL }}'|" mkdocs.yml
+          sed -i "s|^site_url:.*|site_url: '${PREVIEW_URL}'|" mkdocs.yml
 
           # Insert branding into page content (Netlify OSS plan requirement):
-          # - `mkdocs-material` does not provide a better way to do this.
-          # - Prepends HTML to the copyright text and then aligns the logo to the right-side of the page.
-          NETLIFY_BRANDING='<a href="https://www.netlify.com/"><img alt="Deploys by Netlify" src="https://www.netlify.com/img/global/badges/netlify-color-accent.svg" style="float: right;"></a>'
-          sed -i "s|^copyright: '|copyright: '${NETLIFY_BRANDING}|" mkdocs.yml
+          # Keep the branding free of colon-space so the plain YAML scalar remains valid.
+          NETLIFY_BRANDING='<a href="https://www.netlify.com/"><img alt="Deploys by Netlify" src="https://www.netlify.com/img/global/badges/netlify-color-accent.svg" style="float:right;"></a>'
+          sed -i "s|^copyright: |copyright: ${NETLIFY_BRANDING}|" mkdocs.yml
           # Override a CSS media query for the parent element to always be full width:
           echo '.md-footer-copyright { width: 100%; }' >> content/assets/css/customizations.css
 

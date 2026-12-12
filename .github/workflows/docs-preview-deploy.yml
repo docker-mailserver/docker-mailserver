@@ -2,26 +2,31 @@
 name: Documentation (Deploy)
 
 on: # yamllint disable-line rule:truthy
-  # This workflow runs off the primary branch which provides access to the `secrets` context:
-  workflow_run:
+  # Build PR code without deployment secrets. This default-branch workflow only publishes the resulting artifact.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [Documentation (PR)]
     types:
       - completed
 
-permissions:
-  # Required by `actions/download-artifact`:
-  actions: read
-  # Required by `set-pr-context`:
-  contents: read
-  # Required by `marocchino/sticky-pull-request-comment` (write) + `set-pr-context` (read):
-  pull-requests: write
-  # Required by `myrotvorets/set-commit-status-action`:
-  statuses: write
+concurrency:
+  # Failed or canceled builds must not cancel a deployment from a successful build.
+  group: >-
+    ${{ github.workflow }}-${{
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request')
+        && format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch)
+        || github.run_id
+    }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   # NOTE: This is handled as pre-requisite job to minimize the noise from acquiring these two outputs needed for `deploy-preview` ENV:
   pr-context:
     name: Acquire PR Context
+    permissions:
+      contents: read
+      pull-requests: read # Look up the PR number and head commit.
     runs-on: ubuntu-24.04
     outputs:
       PR_HEADSHA: ${{ steps.set-pr-context.outputs.head-sha }}
@@ -53,6 +58,10 @@ jobs:
 
   deploy-preview:
     name: Deploy Preview
+    permissions:
+      actions: read # Download the preview artifact from the triggering run.
+      pull-requests: write # Post the preview URL on the PR.
+      statuses: write # Set the preview deployment status on the PR commit.
     runs-on: ubuntu-24.04
     needs: [pr-context]
     env:

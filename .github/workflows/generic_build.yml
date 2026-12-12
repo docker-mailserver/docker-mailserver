@@ -44,6 +44,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           submodules: recursive
+          persist-credentials: false
 
       # GitHub cache keys MUST NOT contain commas. Sanitize `linux/amd64` and
       # `linux/amd64,linux/arm64` into `linux-amd64` / `linux-amd64-linux-arm64`.
