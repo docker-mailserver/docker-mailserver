@@ -10,7 +10,7 @@ ssl_conf = postfix_ssl_settings
 system_default = baseline_postfix_settings
 
 [baseline_postfix_settings]
-# TLS 1.3 cipher suites (the OpenSSL default), set by `TLS_LEVEL` (see `_setup_tls_level`).
+# TLS 1.3 cipher suites (the OpenSSL default), set by `DMS_TLS_LEVEL` (see `_setup_tls_level`).
 # Postfix has no parameter of its own for these, `tls_high_cipherlist` only applies to TLS 1.2.
 Ciphersuites = TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256
 

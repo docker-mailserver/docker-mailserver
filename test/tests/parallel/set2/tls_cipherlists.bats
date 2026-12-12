@@ -38,40 +38,40 @@ function teardown_file() {
 
 function teardown() { _default_teardown ; }
 
-@test "'TLS_LEVEL=intermediate' + RSA" {
+@test "'DMS_TLS_LEVEL=intermediate' + RSA" {
   _configure_and_run_dms_container 'intermediate' 'rsa'
   _should_support_expected_cipherlists
 }
 
-@test "'TLS_LEVEL=intermediate' + ECDSA" {
+@test "'DMS_TLS_LEVEL=intermediate' + ECDSA" {
   _configure_and_run_dms_container 'intermediate' 'ecdsa'
   _should_support_expected_cipherlists
 }
 
 # Only ECDSA with an RSA fallback is tested.
 # There isn't a situation where RSA with an ECDSA fallback would make sense.
-@test "'TLS_LEVEL=intermediate' + ECDSA with RSA fallback" {
+@test "'DMS_TLS_LEVEL=intermediate' + ECDSA with RSA fallback" {
   _configure_and_run_dms_container 'intermediate' 'ecdsa' 'rsa'
   _should_support_expected_cipherlists
 }
 
-@test "'TLS_LEVEL=modern' + RSA" {
+@test "'DMS_TLS_LEVEL=modern' + RSA" {
   _configure_and_run_dms_container 'modern' 'rsa'
   _should_support_expected_cipherlists
 }
 
-@test "'TLS_LEVEL=modern' + ECDSA" {
+@test "'DMS_TLS_LEVEL=modern' + ECDSA" {
   _configure_and_run_dms_container 'modern' 'ecdsa'
   _should_support_expected_cipherlists
 }
 
-@test "'TLS_LEVEL=modern' + ECDSA with RSA fallback" {
+@test "'DMS_TLS_LEVEL=modern' + ECDSA with RSA fallback" {
   _configure_and_run_dms_container 'modern' 'ecdsa' 'rsa'
   _should_support_expected_cipherlists
 }
 
 # TLS 1.3 only, no TLS 1.2 cipher suites are offered. Only ECDSA with an RSA fallback is tested (covers both key types).
-@test "'TLS_LEVEL=hyper-modern' + ECDSA with RSA fallback" {
+@test "'DMS_TLS_LEVEL=hyper-modern' + ECDSA with RSA fallback" {
   _configure_and_run_dms_container 'hyper-modern' 'ecdsa' 'rsa'
   _should_support_expected_cipherlists
 
@@ -83,11 +83,11 @@ function teardown() { _default_teardown ; }
 }
 
 function _configure_and_run_dms_container() {
-  local TLS_LEVEL=$1
+  local TLS_PROFILE=$1
   local KEY_TYPE=$2
   local ALT_KEY_TYPE=$3 # Optional parameter
 
-  export TEST_VARIANT="${TLS_LEVEL}-${KEY_TYPE}"
+  export TEST_VARIANT="${TLS_PROFILE}-${KEY_TYPE}"
   if [[ -n ${ALT_KEY_TYPE} ]]; then
     TEST_VARIANT+="-${ALT_KEY_TYPE}"
   fi
@@ -104,7 +104,7 @@ function _configure_and_run_dms_container() {
 
   # The remaining args are dependent upon test case vars:
   CUSTOM_SETUP_ARGUMENTS+=(
-    --env TLS_LEVEL="${TLS_LEVEL}"
+    --env DMS_TLS_LEVEL="${TLS_PROFILE}"
     --env SSL_CERT_PATH="/config/ssl/with_ca/ecdsa/cert.${KEY_TYPE}.pem"
     --env SSL_KEY_PATH="/config/ssl/with_ca/ecdsa/key.${KEY_TYPE}.pem"
   )
@@ -200,7 +200,7 @@ function compare_cipherlist() {
   assert_output "${EXPECTED_CIPHERLIST}"
 }
 
-# Expected cipher lists. Should match `TLS_LEVEL` cipher lists set in `rootfs/usr/local/lib/dms/helpers/ssl.sh`.
+# Expected cipher lists. Should match `DMS_TLS_LEVEL` cipher lists set in `rootfs/usr/local/lib/dms/helpers/ssl.sh`.
 # All ports (including 25) use the same lists.
 # NOTE: If a test fails, look at the `check_ports` params, then update the corresponding associative key's value
 # with the `actual` error value (assuming an update needs to be made, and not a valid security issue to look into).

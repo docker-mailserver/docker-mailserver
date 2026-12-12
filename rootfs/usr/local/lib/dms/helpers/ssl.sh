@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# `TLS_LEVEL` is static for the container lifetime, thus this is only applied at startup.
+# `DMS_TLS_LEVEL` is static for the container lifetime, thus this is only applied at startup.
 # Re-applying it during change detection would discard user overrides.
 function _setup_tls_level() {
   local POSTFIX_CONFIG_MAIN='/etc/postfix/main.cf'
@@ -16,7 +16,7 @@ function _setup_tls_level() {
   local PROTOCOL_IGNORE='!SSLv2,!SSLv3,!TLSv1,!TLSv1.1'
   local PROTOCOL_MINIMUM='TLSv1.2'
 
-  case "${TLS_LEVEL}" in
+  case "${DMS_TLS_LEVEL}" in
     # leave 'obsessive' here as a joke for those who read the code
     ( hyper-modern | obsessive )
       # key exchange (preferring post-quantum `X25519MLKEM768`)
@@ -32,17 +32,12 @@ function _setup_tls_level() {
       CIPHERS_ALLOW='ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-SHA256:ECDHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:ECDHE-ECDSA-AES256-SHA384'
       ;;
 
-    ( manual )
-      _log 'info' 'TLS ciphers are set to be configured manually'
-      return 0
-      ;;
-
     ( * )
-      _log 'error' "TLS_LEVEL '${TLS_LEVEL}' not valid - applying defaults"
+      _log 'error' "DMS_TLS_LEVEL '${DMS_TLS_LEVEL}' not valid - applying defaults"
       ;;
   esac
 
-  _log 'info' "Configuring TLS with '${TLS_LEVEL}' ciphers"
+  _log 'info' "Configuring TLS with '${DMS_TLS_LEVEL}' ciphers"
 
   sed -i -r \
     -e "s|^(smtpd?_tls_mandatory_protocols =).*|\1 ${PROTOCOL_IGNORE}|" \

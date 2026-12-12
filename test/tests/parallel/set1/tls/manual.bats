@@ -23,7 +23,7 @@ function setup_file() {
     --volume "${PWD}/test/fixtures/tls/${TEST_DOMAIN}/with_ca/ecdsa/:/config/ssl/:ro"
     --env LOG_LEVEL='trace'
     --env SSL_TYPE='manual'
-    --env TLS_LEVEL='modern'
+    --env DMS_TLS_LEVEL='modern'
     --env SSL_KEY_PATH="${SSL_KEY_PATH}"
     --env SSL_CERT_PATH="${SSL_CERT_PATH}"
     --env SSL_ALT_KEY_PATH="${SSL_ALT_KEY_PATH}"
