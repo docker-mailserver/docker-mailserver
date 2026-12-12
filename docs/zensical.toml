@@ -3,7 +3,7 @@
 site_name = "docker-mailserver"
 site_description = "A production-ready fullstack but simple containerized mail server that uses only configuration files, no SQL database."
 site_author = "The Docker Mailserver Organization on GitHub"
-copyright = '&copy <a href="https://github.com/docker-mailserver">github.com/docker-mailserver</a>. <a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/LICENSE">MIT</a>.'
+copyright = '&copy <a href="https://github.com/docker-mailserver">The docker-mailserver Organization on GitHub</a>. <a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/LICENSE">MIT</a>.'
 
 docs_dir = "content"
 

@@ -1,4 +1,4 @@
-# :traffic_light: Code of Conduct
+# Contribution Guideline
 
 > [!IMPORTANT]
 >
