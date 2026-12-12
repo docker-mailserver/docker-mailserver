@@ -2926,7 +2926,9 @@
 <h1 id="auto-discovery-of-services"><a class="toclink" href="#auto-discovery-of-services">Auto-Discovery of Services</a></h1>
 <p>Email auto-discovery means a client email is able to automagically find out about what ports and security options to use, based on the mail server URI. It can help simplify the tedious / confusing task of adding own's email account for non-tech savvy users.</p>
 <p>Email clients will search for auto-discoverable settings and prefill almost everything when a user enters its email address <img alt="❤" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/2764.svg" title=":heart:" /></p>
-<p>There exists <a href="https://hub.docker.com/r/monogramm/autodiscover-email-settings/">autodiscover-email-settings</a> on which provides IMAP/POP/SMTP/LDAP autodiscover capabilities on Microsoft Outlook/Apple Mail, autoconfig capabilities for Thunderbird or kmail and configuration profiles for iOS/Apple Mail.</p>
+<p><a href="https://github.com/freifunkMUC/autodiscover-email-settings">autodiscover-email-settings</a> (image <code>ghcr.io/freifunkmuc/autodiscover-email-settings</code>) is a maintained fork of <a href="https://github.com/Monogramm/autodiscover-email-settings">monogramm/autodiscover-email-settings</a>, whose Docker Hub image has not been updated since 2024.
+It provides IMAP, POP3, and SMTP settings through Autodiscover for Outlook and AutoConfig for Thunderbird.
+On iOS, iPadOS, and macOS, users must download and install an Apple Mail configuration profile, which can also include an LDAP address book.</p>
 
 
 
