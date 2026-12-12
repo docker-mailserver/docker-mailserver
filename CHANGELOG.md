@@ -150,6 +150,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Postfix**
   - Documented `setup email restrict`: the syntax, what the `send` and `receive` lists match, where they are stored, when a change takes effect, and the limitations of the command ([#3632](https://github.com/docker-mailserver/docker-mailserver/issues/3632))
   - Explain how to trace outbound Postfix delivery per recipient ([#4883](https://github.com/docker-mailserver/docker-mailserver/pull/4883)).
+  - Updated the SMTP-only forwarding guide and FAQ to explain alias-only domains, trusted relay, and authenticated submission with `saslauthd` ([#4142](https://github.com/docker-mailserver/docker-mailserver/issues/4142), [#4897](https://github.com/docker-mailserver/docker-mailserver/pull/4897)).
 - **Examples**
   - The repository directories `config-examples/` and `demo-setups/` were removed. The `compose.yaml` demos for Fetchmail and Relay Hosts are now part of their documentation pages, together with the commands to verify them. The Fail2Ban page describes how to view the defaults inside the container instead of linking to outdated copies, and the page about user patches no longer references a non-existent `user-patches.sh.dist`. All other example files only repeated what the documentation already shows
 - **Change Detection**
