@@ -20,10 +20,10 @@ While you could configure Rspamd to only replace some of the legacy services, it
 !!! example "Switch to Rspamd"
 
     These ENV values are the defaults. Set them explicitly if you keep your configuration from before v18 (_`mailserver.env` and `compose.yaml` of older releases enable the legacy services_):
-    
+
     ```env
     ENABLE_RSPAMD=1
-    
+
     # Rspamd replaces the functionality of all these anti-spam services, disable them:
     ENABLE_OPENDKIM=0
     ENABLE_OPENDMARC=0
@@ -33,7 +33,7 @@ While you could configure Rspamd to only replace some of the legacy services, it
     # Greylisting is opt-in, if you had enabled Postgrey switch to the Rspamd equivalent:
     ENABLE_POSTGREY=0
     RSPAMD_GREYLISTING=1
-    
+
     # Optional: Add anti-virus support with ClamAV (compatible with Rspamd):
     ENABLE_CLAMAV=1
     ```
@@ -56,7 +56,7 @@ While you could configure Rspamd to only replace some of the legacy services, it
 !!! info "Relevant Environment Variables"
 
     The following environment variables are related to Rspamd:
-    
+
     1. [`ENABLE_RSPAMD`](../environment.md#enable_rspamd)
     2. [`ENABLE_RSPAMD_VALKEY`](../environment.md#enable_rspamd_valkey)
     3. [`RSPAMD_CHECK_AUTHENTICATED`](../environment.md#rspamd_check_authenticated)
@@ -295,10 +295,10 @@ DMS will apply this config when you provide `rspamd/custom-commands.conf` in you
 !!! note "Only use this feature for `option = value` changes"
 
     `custom-commands.conf` is only suitable for adding or replacing simple `option = value` settings for configs at `/etc/rspamd/override.d/`.
-  
+
     - New settings are appended to the associated config file.
     - When replacing an existing setting in an override config, that setting may be any matching line (_allowing for nested scopes, instead of only top-level keys_).
-  
+
     Any changes involving more advanced [UCL config syntax][rspamd-docs::config::ucl-syntax] should instead add UCL config files directly to `rspamd/override.d/` (_in the DMS Config volume_).
 
 !!! info "`custom-commands.conf` syntax"
@@ -443,7 +443,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [www::rbl-vs-dnsbl]: https://forum.eset.com/topic/25277-dnsbl-vs-rbl-mail-security/#comment-119818
 [abusix-web]: https://abusix.com/
 [abusix-web::register]: https://app.abusix.com/
-[abusix-docs::rspamd-integration]: https://abusix.com/docs/rspamd/
+[abusix-docs::rspamd-integration]: https://docs.abusix.com/docs/abusix-mail/mail-server/Rspamd
 [spamhaus::faq::what-is-a-dnsbl]: https://www.spamhaus.org/faqs/dnsbl-usage/#what-is-a-dnsbl
 [docker-docs::compose::default-network]: https://docs.docker.com/reference/compose-file/networks/#the-default-network
 
