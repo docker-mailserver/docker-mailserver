@@ -136,6 +136,7 @@ All notable changes to this project will be documented in this file. The format 
   - Documented how to authenticate against an RFC 7662 `/introspect` endpoint that requires client credentials (_via a `dovecot.cf` override with `introspection_mode = post`_). The page now also explains that `OAUTH2_INTROSPECTION_URL` is the Dovecot `introspection_url` setting, which by default queries a `/userinfo` endpoint ([#4081](https://github.com/docker-mailserver/docker-mailserver/issues/4081))
 - **Postfix**
   - Documented `setup email restrict`: the syntax, what the `send` and `receive` lists match, where they are stored, when a change takes effect, and the limitations of the command ([#3632](https://github.com/docker-mailserver/docker-mailserver/issues/3632))
+  - Explain how to trace outbound Postfix delivery per recipient ([#4883](https://github.com/docker-mailserver/docker-mailserver/pull/4883)).
 - **Examples**
   - The repository directories `config-examples/` and `demo-setups/` were removed. The `compose.yaml` demos for Fetchmail and Relay Hosts are now part of their documentation pages, together with the commands to verify them. The Fail2Ban page describes how to view the defaults inside the container instead of linking to outdated copies, and the page about user patches no longer references a non-existent `user-patches.sh.dist`. All other example files only repeated what the documentation already shows
 - **Change Detection**

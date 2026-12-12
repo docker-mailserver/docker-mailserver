@@ -38,6 +38,14 @@ This page contains valuable information when it comes to resolving issues you en
 
 ### Mail sent from DMS does not arrive at destination
 
+Find the test message's Postfix queue ID in the [mail logs](#logs). If Amavis is enabled (`ENABLE_AMAVIS=1`), look for the `postfix/smtp-amavis` entry with the original queue ID. A successful handoff to Amavis is not outbound delivery. Use the new ID shown after `queued as` in the SMTP response to trace the message after Amavis passes it back to Postfix.
+
+For each expected recipient, look for a `postfix/smtp` entry with the resulting queue ID and the matching `to=<...>`. Check the latest delivery attempt for that recipient:
+
+- `status=deferred`: Postfix will retry. Read the reason in parentheses and look for a later attempt.
+- `status=bounced`: Delivery failed for this recipient. The diagnostic in parentheses explains why (for example, the receiving server rejected the message because sender authentication failed).
+- `status=sent`: The SMTP server listed in `relay=` accepted the message. If this is an intermediate relay, continue tracing there. If the recipient still cannot find the message, check their spam folder or quarantine.
+
 Some service providers block outbound traffic on port 25. Common hosting providers known to have this issue:
 
 - [Azure](https://docs.microsoft.com/en-us/azure/virtual-network/troubleshoot-outbound-smtp-connectivity)
