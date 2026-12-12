@@ -2,7 +2,8 @@
 
 # ? ABOUT: Functions defined here aid with common functionality during tests.
 
-# ! ATTENTION: Functions prefixed with `__` are intended for internal use within this file only, not in tests.
+# ! ATTENTION: Functions prefixed with `__` are intended for internal use
+#   within this file only, not in tests.
 
 # ! -------------------------------------------------------------------
 # ? >> Miscellaneous initialization functionality
@@ -15,7 +16,6 @@
 #
 # This function is internal and should not be used in tests.
 function __load_bats_helper() {
-  load "${REPOSITORY_ROOT}/test/helper/bats-support/load"
   load "${REPOSITORY_ROOT}/test/helper/bats-assert/load"
   load "${REPOSITORY_ROOT}/test/helper/sending"
   load "${REPOSITORY_ROOT}/test/helper/log_and_filtering"
