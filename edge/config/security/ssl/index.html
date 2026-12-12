@@ -1459,10 +1459,21 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#cipher-suite-support-by-tls_level" class="md-nav__link">
+  <a href="#cipher-suite-support-by-dms_tls_level" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cipher suite support by TLS_LEVEL
+        Cipher suite support by DMS_TLS_LEVEL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-exchange-groups-post-quantum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key exchange groups (post-quantum)
       
     </span>
   </a>
@@ -3346,10 +3357,21 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#cipher-suite-support-by-tls_level" class="md-nav__link">
+  <a href="#cipher-suite-support-by-dms_tls_level" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cipher suite support by TLS_LEVEL
+        Cipher suite support by DMS_TLS_LEVEL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-exchange-groups-post-quantum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key exchange groups (post-quantum)
       
     </span>
   </a>
@@ -4198,26 +4220,33 @@ openssl<span class="w"> </span>s_client<span class="w"> </span><span class="se">
 <span class="k">fi</span>
 </code></pre></div>
 <h2 id="dms-tls-technical-details"><a class="toclink" href="#dms-tls-technical-details">DMS - TLS (technical details)</a></h2>
-<h3 id="cipher-suite-support-by-tls_level"><a class="toclink" href="#cipher-suite-support-by-tls_level">Cipher suite support by <code>TLS_LEVEL</code></a></h3>
-<p>Both Postfix and Dovecot are configured with the following cipher lists depending on the <a href="../../environment/#tls_level"><code>TLS_LEVEL</code> ENV</a>, which only affects the authenticated ports (<em><strong>SMTP:</strong> 587 + 465 / <strong>POP3:</strong> 110 + 995 / <strong>IMAP:</strong> 143 + 993</em>):</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># TLS_LEVEL=modern</span>
-ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+<h3 id="cipher-suite-support-by-dms_tls_level"><a class="toclink" href="#cipher-suite-support-by-dms_tls_level">Cipher suite support by <code>DMS_TLS_LEVEL</code></a></h3>
+<p>Both Postfix and Dovecot are configured with the following cipher lists depending on the <a href="../../environment/#dms_tls_level"><code>DMS_TLS_LEVEL</code> ENV</a>, which affects all ports (<em><strong>SMTP:</strong> 25 + 587 + 465 / <strong>POP3:</strong> 110 + 995 / <strong>IMAP:</strong> 143 + 993</em>):</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># DMS_TLS_LEVEL=modern</span>
+ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
 
-<span class="c1"># TLS_LEVEL=intermediate</span>
+<span class="c1"># DMS_TLS_LEVEL=intermediate</span>
 ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-SHA256:ECDHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:ECDHE-ECDSA-AES256-SHA384
 </code></pre></div>
 <p>For clarity, the permitted <a href="https://en.wikipedia.org/wiki/Cipher_suite#Supported_algorithms">cipher suites</a> are comprised of the components:</p>
 <ul>
-<li><strong>Key-Exchange:</strong> ECDHE (<em>port 25 still offers DHE for opportunistic TLS with legacy MTAs</em>)</li>
+<li><strong>Key-Exchange:</strong> ECDHE</li>
 <li><strong>Authentication:</strong> RSA + ECDSA (<em>depending on the key type of your TLS certificate(s)</em>)</li>
 <li><strong>Encryption:</strong> AES-GCM + CHACHA20-POLY1305 + AES-CBC</li>
 </ul>
-<p><code>TLS_LEVEL=intermediate</code> includes 4 additional cipher suites that leverage the AES-CBC encryption cipher. While the AES-CBC cipher in TLS 1.2 should be generally considered secure, it is <a href="https://crypto.stackexchange.com/questions/52566/why-was-aes-cbc-removed-in-tls-1-3/52584#52584">not AEAD</a> (<em>hence their exclusion from <code>TLS_LEVEL=modern</code></em>).</p>
-<p>These are the additional cipher suites supported via <code>TLS_LEVEL=intermediate</code>, they use the <code>ECDHE</code> key-exchange algorithm (<em>which provides <a href="https://en.wikipedia.org/wiki/Forward_secrecy">perfect forward secrecy</a></em>):</p>
+<p><code>DMS_TLS_LEVEL=intermediate</code> includes 4 additional cipher suites that leverage the AES-CBC encryption cipher. While the AES-CBC cipher in TLS 1.2 should be generally considered secure, it is <a href="https://crypto.stackexchange.com/questions/52566/why-was-aes-cbc-removed-in-tls-1-3/52584#52584">not AEAD</a> (<em>hence their exclusion from <code>DMS_TLS_LEVEL=modern</code></em>).</p>
+<p>These are the additional cipher suites supported via <code>DMS_TLS_LEVEL=intermediate</code>, they use the <code>ECDHE</code> key-exchange algorithm (<em>which provides <a href="https://en.wikipedia.org/wiki/Forward_secrecy">perfect forward secrecy</a></em>):</p>
 <ul>
 <li><strong>ECDSA:</strong> <code>ECDHE-ECDSA-AES128-SHA256</code> + <code>ECDHE-ECDSA-AES256-SHA384</code></li>
 <li><strong>RSA:</strong> <code>ECDHE-RSA-AES128-SHA256</code> + <code>ECDHE-RSA-AES256-SHA384</code></li>
 </ul>
+<p><code>DMS_TLS_LEVEL=hyper-modern</code> only allows TLS 1.3 (<em>for incoming and outgoing connections</em>), so the TLS 1.2 cipher lists above do not apply. TLS 1.3 cipher suites are not part of these lists. They are configured separately, with <code>Ciphersuites</code> in <code>/etc/postfix/openssl.cf</code> (<em>Postfix</em>) and <code>ssl_cipher_suites</code> (<em>Dovecot</em>):</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># DMS_TLS_LEVEL=modern and DMS_TLS_LEVEL=intermediate (the OpenSSL default)</span>
+TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256
+
+<span class="c1"># DMS_TLS_LEVEL=hyper-modern (only the suites that NCSC-NL rates as &quot;good&quot;)</span>
+TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
+</code></pre></div>
 <details class="info">
 <summary>Cipher suite negotiation is via server preference</summary>
 <p>The client sends a list of cipher suites it can support negotiating, and the server will compare that with it's own to decide which one to use. Choosing the first compatible cipher suite from the two lists can be configured to prefer the server or the clients cipher list.</p>
@@ -4229,24 +4258,30 @@ ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM
 </ul>
 <p>Server preference prioritizes cipher suites by these factors:</p>
 <ul>
-<li>Cipher: AEAD ciphers sorted by those most commonly supported, with their lower security level variant first (<em>128-bit symmetric security is incredibly secure already</em>). Any non-AEAD cipher suites would be appended to the list with the same sorting rules.</li>
+<li>Cipher: AEAD ciphers come first. <code>DMS_TLS_LEVEL=modern</code> lists the 256-bit AES-GCM and CHACHA20-POLY1305 suites (<em>rated "good" by <a href="https://www.ncsc.nl/en/transport-layer-security/tls-security-guidelines">NCSC-NL</a></em>) before the 128-bit AES-GCM suites. <code>DMS_TLS_LEVEL=intermediate</code> prefers the cipher suites that are most commonly supported, with their lower security level variant first (<em>128-bit symmetric security is incredibly secure already</em>). Non-AEAD cipher suites are appended to the list.</li>
 </ul>
 <hr />
 <p>Client preference should be ok to enable with the cipher lists configured by DMS.</p>
 <ul>
-<li><code>TLS_LEVEL=modern</code> only offers cipher suites that use AEAD ciphers.</li>
-<li><code>TLS_LEVEL=intermediate</code> additionally includes AES-CBC ciphers (non-AEAD) that are known to be secure (<em>but have historically had related cipher suites with a variety of vulnerabilities</em>).</li>
-<li>Port 25 has an even broader cipher list configured than <code>TLS_LEVEL=intermediate</code>, but have likewise been filtered to cipher suites that should be safe. As this port for public ingress is expected to not enforce TLS, there is less value controlling the cipherlist.</li>
+<li><code>DMS_TLS_LEVEL=modern</code> only offers cipher suites that use AEAD ciphers.</li>
+<li><code>DMS_TLS_LEVEL=intermediate</code> additionally includes AES-CBC ciphers (non-AEAD) that are known to be secure (<em>but have historically had related cipher suites with a variety of vulnerabilities</em>).</li>
 </ul>
-<p>The main benefit from client preference is that the client can choose which cipher suite is most optimal / efficient for it to use (<em>Most commonly this would be for devices that would prefer a <code>CHACHA20-POLY1305</code> or <code>CCM</code> cipher</em>).</p>
+<p>The main benefit from client preference is that the client can choose which cipher suite is most optimal / efficient for it to use (<em>Most commonly this would be for devices that would prefer a <code>CHACHA20-POLY1305</code> cipher</em>).</p>
 </details>
+<h3 id="key-exchange-groups-post-quantum"><a class="toclink" href="#key-exchange-groups-post-quantum">Key exchange groups (post-quantum)</a></h3>
+<p>TLS 1.3 negotiates the key exchange separately from the cipher suite. Both Postfix and Dovecot prefer the hybrid post-quantum group <code>X25519MLKEM768</code> (<em>X25519 combined with ML-KEM-768</em>) when the client supports it, followed by classical elliptic curves. This protects against <a href="https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later">"store now, decrypt later"</a> attacks, and is rated "good" by <a href="https://www.ncsc.nl/en/transport-layer-security/tls-security-guidelines">NCSC-NL</a>.</p>
+<ul>
+<li><strong>Dovecot:</strong> <code>ssl_curve_list</code> is unset, thus the defaults of OpenSSL apply.</li>
+</ul>
+<p>The preference for <code>X25519MLKEM768</code> is the same for every <code>DMS_TLS_LEVEL</code>. Classical groups remain as a fallback, so clients without ML-KEM support can still connect, also with <code>DMS_TLS_LEVEL=hyper-modern</code>.
+- <strong>Postfix:</strong> The groups are configured in <code>/etc/postfix/openssl.cf</code> (<em><code>tls_config_file</code></em>), because the default groups of Postfix do not include <code>X25519MLKEM768</code>. For this to take effect, the Postfix parameters <code>tls_eecdh_auto_curves</code> and <code>tls_ffdhe_auto_groups</code> are empty. When delivering mail, Postfix only sends a key share for <code>X25519</code>, and uses <code>X25519MLKEM768</code> when the receiving server asks for it. This avoids the large TLS ClientHello that some servers and firewalls cannot handle.</p>
 <h3 id="using-custom-dh-parameters"><a class="toclink" href="#using-custom-dh-parameters">Using custom DH parameters</a></h3>
 <p>DMS does not ship a DH parameters file. TLS 1.3 uses the RFC 7919 FFDHE groups built into the protocol. For TLS 1.2 DHE:</p>
 <ul>
-<li><strong>Postfix:</strong> <code>smtpd_tls_dh1024_param_file</code> is unset. <a href="https://www.postfix.org/postconf.5.html#smtpd_tls_dh1024_param_file">Since Postfix 3.7 + OpenSSL 3.0</a>, Postfix still negotiates DHE cipher suites on port 25 by sourcing RFC 7919 FFDHE parameters from OpenSSL. The authenticated ports (<code>TLS_LEVEL</code>) no longer list DHE cipher suites, so this fallback does not apply there.</li>
+<li><strong>Postfix:</strong> <code>smtpd_tls_dh1024_param_file</code> is unset. <a href="https://www.postfix.org/postconf.5.html#smtpd_tls_dh1024_param_file">Since Postfix 3.7 + OpenSSL 3.0</a>, Postfix negotiates DHE cipher suites by sourcing RFC 7919 FFDHE parameters from OpenSSL. The <code>DMS_TLS_LEVEL</code> cipher lists (<em>which apply to all ports, including 25</em>) do not list DHE cipher suites, so this fallback does not apply.</li>
 <li><strong>Dovecot:</strong> <code>ssl_server_dh_file</code> is unset. Dovecot has no equivalent fallback.</li>
 </ul>
-<p>To restore DHE on the authenticated ports, re-add the DHE cipher suites to the <code>TLS_LEVEL</code> cipher lists (<em>Postfix <code>tls_high_cipherlist</code> and Dovecot <code>ssl_cipher_list</code></em>) and, for Dovecot, also set a DH parameters file. To pin Postfix (including port 25) to a specific group, provide a PEM encoded file from <a href="https://datatracker.ietf.org/doc/html/rfc7919">IETF RFC 7919</a> (eg <a href="https://github.com/internetstandards/dhe_groups"><code>ffdhe4096</code></a> or <code>ffdhe2048</code>). It is <a href="https://crypto.stackexchange.com/questions/29926/what-diffie-hellman-parameters-should-i-use">discouraged to generate your own DH parameters</a>.</p>
+<p>To restore DHE, re-add the DHE cipher suites to the <code>DMS_TLS_LEVEL</code> cipher lists (<em>Postfix <code>tls_high_cipherlist</code> and Dovecot <code>ssl_cipher_list</code></em>) and, for Dovecot, also set a DH parameters file. To pin Postfix (including port 25) to a specific group, provide a PEM encoded file from <a href="https://datatracker.ietf.org/doc/html/rfc7919">IETF RFC 7919</a> (eg <a href="https://github.com/internetstandards/dhe_groups"><code>ffdhe4096</code></a> or <code>ffdhe2048</code>). It is <a href="https://crypto.stackexchange.com/questions/29926/what-diffie-hellman-parameters-should-i-use">discouraged to generate your own DH parameters</a>.</p>
 <details class="example">
 <summary>Custom DH params with <code>compose.yaml</code></summary>
 <ol>
@@ -4318,7 +4353,7 @@ ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM
 </ul>
 <p>When <code>ssl_server_dh_file</code> is unset, DHE cipher suites will still be offered to clients for negotiation if the Dovecot cipher list (<code>ssl_cipher_list</code>) includes any.
 This misconfiguration <a href="https://github.com/testssl/testssl.sh/issues/2883#issuecomment-3273014938">prevents affected clients from connecting over TLS</a> and affects the accuracy of findings reported by tools like <code>testssl.sh</code>, as the connection failure does not provide adequate context to detect the issue properly.</p>
-<p>To avoid this mishap with Dovecot configuration, ensure that the <code>ssl_cipher_list</code> setting value excludes DHE cipher suites (<em>the DMS <code>TLS_LEVEL</code> lists do this by omitting them; if you re-add DHE suites, also set <code>ssl_server_dh_file</code></em>).</p>
+<p>To avoid this mishap with Dovecot configuration, ensure that the <code>ssl_cipher_list</code> setting value excludes DHE cipher suites (<em>the <code>DMS_TLS_LEVEL</code> lists do this by omitting them; if you re-add DHE suites, also set <code>ssl_server_dh_file</code></em>).</p>
 </details>
 
 
