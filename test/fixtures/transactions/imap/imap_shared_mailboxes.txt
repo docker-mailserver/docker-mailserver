@@ -1,0 +1,8 @@
+a1 LOGIN user2@otherdomain.tld mypassword
+a2 CAPABILITY
+a3 LIST "" "shared/*"
+a4 MYRIGHTS shared/user1@localhost.localdomain/INBOX
+a5 SELECT shared/user1@localhost.localdomain/INBOX
+a6 APPEND shared/user1@localhost.localdomain/INBOX {5+}
+hello
+a7 LOGOUT

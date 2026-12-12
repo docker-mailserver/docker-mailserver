@@ -112,6 +112,8 @@ function _register_functions() {
 
   _register_setup_function '_setup_save_states'
   _register_setup_function '_setup_adjust_state_permissions'
+  # The state directory of the sharing map must exist after `_setup_save_states`
+  [[ ${ENABLE_SHARED_MAILBOXES} -eq 1 && ${SMTP_ONLY} -ne 1 ]] && _register_setup_function '_setup_dovecot_shared_mailboxes'
 
   if [[ ${ENABLE_MTA_STS} -eq 1 ]]; then
     _register_setup_function '_setup_mta_sts'

@@ -130,6 +130,21 @@ function _setup_dovecot_quota() {
     /etc/postfix/main.cf
 }
 
+function _setup_dovecot_shared_mailboxes() {
+  _log 'debug' 'Setting up Dovecot shared mailboxes'
+
+  if [[ ${ACCOUNT_PROVISIONER} != 'FILE' ]]; then
+    _log 'warn' "'ENABLE_SHARED_MAILBOXES=1' is only supported with 'ACCOUNT_PROVISIONER=FILE' - not enabling it"
+    return 0
+  fi
+
+  cp /etc/dovecot/features/shared-mailboxes.conf /etc/dovecot/features.d/shared-mailboxes.conf
+
+  # Persistent with the state volume (`/var/lib/dovecot`), IMAP processes run as `docker` and must write here:
+  mkdir -p /var/lib/dovecot/shared-mailboxes
+  chown docker:docker /var/lib/dovecot/shared-mailboxes
+}
+
 function _setup_dovecot_local_user() {
   [[ ${SMTP_ONLY} -eq 1 ]] && return 0
   [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] || return 0

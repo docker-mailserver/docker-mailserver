@@ -319,6 +319,17 @@ See [mailbox quota][docs-accounts-quota].
 
     When using a different provisioner (or `SMTP_ONLY=1`) this ENV will instead default to `0`.
 
+##### ENABLE_SHARED_MAILBOXES
+
+- **0** => Shared mailboxes are disabled
+- 1 => Users can share mailboxes with other users (IMAP ACL)
+
+See [shared mailboxes][docs-shared-mailboxes].
+
+!!! warning "Compatibility"
+
+    This feature is only compatible with `ACCOUNT_PROVISIONER=FILE`. Before enabling it on an existing installation, update nested folder references in mail clients, Sieve scripts, and Dovecot overrides: the folder hierarchy separator changes from `.` to `/`.
+
 ##### POSTFIX_MESSAGE_SIZE_LIMIT
 
 Set the message size limit for all users. If set to zero, the size will be unlimited (not recommended!). Size is in bytes.
@@ -1286,6 +1297,7 @@ Provide the credentials to use with `RELAY_HOST` or `DEFAULT_RELAY_HOST`.
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates
 [docs-accounts-quota]: ./account-management/overview.md#quotas
+[docs-shared-mailboxes]: ./account-management/supplementary/shared-mailboxes.md
 [docs::account-management::overview]: ./account-management/overview.md
 [docs::relay-host]: ./advanced/mail-forwarding/relay-hosts.md
 [docs::dms-volumes-state]: ./advanced/optional-config.md#volumes-state

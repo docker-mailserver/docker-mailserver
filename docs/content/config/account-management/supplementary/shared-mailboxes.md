@@ -10,54 +10,19 @@ Users can share their mailboxes with other users via the IMAP [ACL extension][rf
 
     A _team mailbox_ is a regular DMS account (`team@example.com`) that other users get rights on. Mail sent to it lands in its `INBOX`, quota and Sieve work as for any account.
 
-    This guide is for `ACCOUNT_PROVISIONER=FILE`.
+    This feature is only supported with `ACCOUNT_PROVISIONER=FILE`.
 
 ## Configuration
 
-The shared mailboxes of other users appear below the prefix `shared/<owner>/`. This needs the hierarchy separator `/` for all namespaces, whereas Dovecot defaults to `.` for the `maildir` format. **Clients will see `/` instead of `.` as separator for existing folders** after the change.
+Set [`ENABLE_SHARED_MAILBOXES=1`][docs::env::shared-mailboxes]. The shared mailboxes of other users then appear below the prefix `shared/<owner>/`.
 
-Add to `docker-data/dms/config/dovecot.cf`:
+!!! warning "Folder separator"
 
-```title="dovecot.cf"
-mail_plugins {
-  acl = yes
-}
-protocol imap {
-  mail_plugins {
-    imap_acl = yes
-  }
-}
+    DMS then uses `/` as the hierarchy separator for all folders, whereas Dovecot defaults to `.` for the `maildir` format. Before enabling this on an existing installation, update nested folder references in mail clients, Sieve scripts (for example, `fileinto "Archive.2024"` becomes `fileinto "Archive/2024"`), and `dovecot.cf` overrides.
 
-acl_driver = vfile
-# Lists shared mailboxes of a user. It must be persistent and writable by Dovecot.
-acl_sharing_map {
-  dict file {
-    path = /var/lib/dovecot/shared-mailboxes/sharing.db
-  }
-}
+!!! info "Technical Details"
 
-namespace inbox {
-  separator = /
-}
-namespace shared {
-  type = shared
-  separator = /
-  prefix = shared/$user/
-  mail_path = /var/mail/%{owner_user | domain}/%{owner_user | username}
-  # Private index files: every user has their own \Seen state
-  mail_index_private_path = ~/shared/%{owner_user}
-  subscriptions = no
-  list = children
-}
-```
-
-Create the directory for the sharing map in `docker-data/dms/config/user-patches.sh` (_make it executable_):
-
-```bash title="user-patches.sh"
-#!/bin/bash
-mkdir -p /var/lib/dovecot/shared-mailboxes
-chown docker:docker /var/lib/dovecot/shared-mailboxes
-```
+    The feature loads the Dovecot ACL plugins and a shared namespace ([`features/shared-mailboxes.conf`][dms::config::shared-mailboxes]). The users that get access to a mailbox are listed in the sharing map `/var/lib/dovecot/shared-mailboxes/sharing.db`.
 
 !!! tip "Persistence"
 
@@ -94,6 +59,8 @@ The mailbox shows up for `bob@example.com` as `shared/team@example.com/INBOX`. F
     - Only `doveadm acl` and IMAP `SETACL` update the sharing map. After losing it, rebuild it per owner with `doveadm acl recalc -u team@example.com`.
     - Shared mailboxes count against the quota of the owner.
 
+[docs::env::shared-mailboxes]: ../../environment.md#enable_shared_mailboxes
+[dms::config::shared-mailboxes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/features/shared-mailboxes.conf
 [rfc::4314]: https://datatracker.ietf.org/doc/html/rfc4314
 [rfc::4314::rights]: https://datatracker.ietf.org/doc/html/rfc4314#section-2.1
 [dovecot-docs::acl]: https://doc.dovecot.org/main/core/plugins/acl.html
