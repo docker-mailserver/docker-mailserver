@@ -146,6 +146,7 @@ nav:
               - 'LDAP Service': config/account-management/provisioner/ldap.md
           - 'Supplementary':
               - 'Master Accounts': config/account-management/supplementary/master-accounts.md
+              - 'Shared Mailboxes': config/account-management/supplementary/shared-mailboxes.md
               - 'OAuth2 Authentication': config/account-management/supplementary/oauth2.md
               - 'Restrict Senders and Recipients': config/account-management/supplementary/restrict-access.md
       - 'Best Practices':
