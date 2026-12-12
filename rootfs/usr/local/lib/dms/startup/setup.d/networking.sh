@@ -28,7 +28,7 @@ function _setup_trusted_networks() {
   _log 'debug' "Setting up trusted networks (DMS_TRUSTED_NETWORKS='${DMS_TRUSTED_NETWORKS}')"
 
   local ENTRY NETWORK
-  local -a NETWORKS=()
+  local -a ENTRIES NETWORKS=()
 
   case "${DMS_TRUSTED_NETWORKS}" in
     ( 'none' )
@@ -43,12 +43,12 @@ function _setup_trusted_networks() {
       postconf "mynetworks_style = ${DMS_TRUSTED_NETWORKS}"
 
       # The warnings (e.g. IPv6 being unavailable) are not relevant here, Postfix repeats them when it starts.
-      read -r -a NETWORKS < <(postconf -h mynetworks 2>/dev/null)
-      for ENTRY in "${NETWORKS[@]}"; do
+      read -r -a ENTRIES < <(postconf -h mynetworks 2>/dev/null)
+      for ENTRY in "${ENTRIES[@]}"; do
         if NETWORK=$(__trusted_networks__normalize "${ENTRY//[\[\]]/}"); then
-          __trusted_networks__add_to_milters "${NETWORK}"
+          NETWORKS+=("${NETWORK}")
         else
-          _log 'warn' "Trusted network '${ENTRY}' (derived by Postfix) is not understood and was not added to OpenDKIM / OpenDMARC"
+          _log 'warn' "Trusted network '${ENTRY}' (derived by Postfix) is not understood and was skipped for OpenDKIM, OpenDMARC and Rspamd"
         fi
       done
       ;;
@@ -57,7 +57,6 @@ function _setup_trusted_networks() {
       local POSTFIX_MYNETWORKS
       POSTFIX_MYNETWORKS=$(postconf -h mynetworks)
 
-      local -a ENTRIES
       IFS=', ' read -r -a ENTRIES <<< "${DMS_TRUSTED_NETWORKS}"
       for ENTRY in "${ENTRIES[@]}"; do
         [[ -z ${ENTRY} ]] && continue
@@ -77,9 +76,19 @@ function _setup_trusted_networks() {
       _log 'trace' "Adding '${NETWORKS[*]}' to Postfix 'main.cf:mynetworks'"
       _adjust_mtime_for_postfix_maincf
       postconf "mynetworks = ${POSTFIX_MYNETWORKS}"
-      for NETWORK in "${NETWORKS[@]}"; do
-        __trusted_networks__add_to_milters "${NETWORK}"
-      done
       ;;
   esac
+
+  local RSPAMD_NETWORKS=''
+  for NETWORK in "${NETWORKS[@]}"; do
+    __trusted_networks__add_to_milters "${NETWORK}"
+    # Loopback is already in Rspamd's local_networks.
+    if [[ ${NETWORK} != '127.0.0.0/8' && ${NETWORK} != '::1/128' ]]; then
+      RSPAMD_NETWORKS+=", ${NETWORK}"
+    fi
+  done
+
+  if [[ ${ENABLE_RSPAMD} -eq 1 && -n ${RSPAMD_NETWORKS} ]]; then
+    sedfile -i -E "s|^(local_networks = \".*)\";$|\1${RSPAMD_NETWORKS}\";|" "${RSPAMD_LOCAL_D}/options.inc"
+  fi
 }
