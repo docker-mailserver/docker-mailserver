@@ -326,9 +326,9 @@ See [mailbox quota][docs-accounts-quota].
 
 See [shared mailboxes][docs-shared-mailboxes].
 
-!!! info "Compatibility"
+!!! warning "Compatibility"
 
-    This feature is only compatible with `ACCOUNT_PROVISIONER=FILE`, and Dovecot then uses `/` instead of `.` as the folder hierarchy separator.
+    This feature is only compatible with `ACCOUNT_PROVISIONER=FILE`. Before enabling it on an existing installation, update nested folder references in mail clients, Sieve scripts, and Dovecot overrides: the folder hierarchy separator changes from `.` to `/`.
 
 ##### POSTFIX_MESSAGE_SIZE_LIMIT
 

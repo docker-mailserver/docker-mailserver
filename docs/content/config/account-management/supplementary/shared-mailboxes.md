@@ -18,7 +18,7 @@ Set [`ENABLE_SHARED_MAILBOXES=1`][docs::env::shared-mailboxes]. The shared mailb
 
 !!! warning "Folder separator"
 
-    DMS then uses `/` as hierarchy separator for all folders, whereas Dovecot defaults to `.` for the `maildir` format. **Clients see this change for existing folders with subfolders.**
+    DMS then uses `/` as the hierarchy separator for all folders, whereas Dovecot defaults to `.` for the `maildir` format. Before enabling this on an existing installation, update nested folder references in mail clients, Sieve scripts (for example, `fileinto "Archive.2024"` becomes `fileinto "Archive/2024"`), and `dovecot.cf` overrides.
 
 !!! info "Technical Details"
 

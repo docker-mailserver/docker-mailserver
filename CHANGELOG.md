@@ -89,7 +89,7 @@ All notable changes to this project will be documented in this file. The format 
   - New `DMS_TLS_LEVEL=hyper-modern`: only allows TLS 1.3 with the cipher suites `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`, for Postfix (incoming **and outgoing** mail) and Dovecot. Peers that lack TLS 1.3 or offer only `TLS_AES_128_GCM_SHA256` cannot connect to DMS over TLS. For mail to those peers, Postfix may retry in plaintext or defer delivery, depending on its TLS policy ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880), [#4882](https://github.com/docker-mailserver/docker-mailserver/pull/4882)).
 
 - **Dovecot**
-  - Users can share mailboxes with other users via IMAP ACL (_`doveadm acl`, `SETACL`_). Opt-in with `ENABLE_SHARED_MAILBOXES=1`, see the [guide](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/shared-mailboxes/) ([#3091](https://github.com/docker-mailserver/docker-mailserver/issues/3091)).
+  - Users can share mailboxes with other users via IMAP ACL (_`doveadm acl`, `SETACL`_). Opt-in with `ENABLE_SHARED_MAILBOXES=1`, see the [guide](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/shared-mailboxes/) ([#4890](https://github.com/docker-mailserver/docker-mailserver/pull/4890)).
 
 ### Updated
 

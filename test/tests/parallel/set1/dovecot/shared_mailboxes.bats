@@ -29,10 +29,11 @@ function __imap_as_user2() {
 @test 'mailbox is not visible before it is shared' {
   __imap_as_user2
   assert_output --partial 'ACL'
-  refute_output --partial '* LIST (\HasNoChildren) "/" shared/'
+  assert_line --regexp '^a3 OK '
+  refute_line --regexp '^\* LIST .* "/" "?shared/'
 }
 
-@test 'user is granted read access to the INBOX of another user' {
+@test 'user can read but cannot append to the shared INBOX' {
   _run_in_container doveadm acl set -u user1@localhost.localdomain INBOX user=user2@otherdomain.tld lookup read
   assert_success
 
@@ -40,10 +41,6 @@ function __imap_as_user2() {
   assert_output --partial '* LIST (\HasNoChildren) "/" shared/user1@localhost.localdomain'
   assert_output --partial '* MYRIGHTS shared/user1@localhost.localdomain/INBOX lr'
   assert_output --partial 'a5 OK [READ-ONLY] Select completed'
-}
-
-@test 'user cannot add mails without the insert right' {
-  __imap_as_user2
   assert_output --partial 'a6 NO [NOPERM]'
 }
 
@@ -52,5 +49,26 @@ function __imap_as_user2() {
   assert_success
 
   __imap_as_user2
-  refute_output --partial '* LIST (\HasNoChildren) "/" shared/'
+  assert_line --regexp '^a3 OK '
+  refute_line --regexp '^\* LIST .* "/" "?shared/'
+}
+
+@test 'marking a shared message as seen does not change the owner read state' {
+  local OWNER='user1@localhost.localdomain' READER='user2@otherdomain.tld'
+  local SHARED_INBOX="shared/${OWNER}/INBOX"
+
+  _run_in_container_bash "doveadm save -u '${OWNER}' -m INBOX < /tmp/docker-mailserver-test/emails/test-email.txt"
+  assert_success
+  _run_in_container doveadm acl set -u "${OWNER}" INBOX "user=${READER}" lookup read write-seen
+  assert_success
+
+  _run_in_container doveadm flags add -u "${READER}" '\Seen' mailbox "${SHARED_INBOX}" all
+  assert_success
+  _run_in_container doveadm search -u "${READER}" mailbox "${SHARED_INBOX}" seen
+  assert_success
+  refute_output ''
+
+  _run_in_container doveadm search -u "${OWNER}" mailbox INBOX seen
+  assert_success
+  assert_output ''
 }
