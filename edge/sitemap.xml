@@ -57,6 +57,10 @@
          <lastmod>2026-12-12</lastmod>
     </url>
     <url>
+         <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/shared-mailboxes/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
          <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/advanced/change-detection/</loc>
          <lastmod>2026-12-12</lastmod>
     </url>
