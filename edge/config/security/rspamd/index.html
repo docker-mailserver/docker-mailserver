@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -6,13 +8,15 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A fullstack but simple mail-server (SMTP, IMAP, LDAP, Anti-spam, Anti-virus, etc.) using Docker.">
+        <meta name="description" content="A production-ready fullstack but simple containerized mail server that uses only configuration files, no SQL database.">
       
       
-        <meta name="author" content="docker-mailserver (Github Organization)">
+        <meta name="author" content="The Docker Mailserver Organization on GitHub">
       
       
         <link rel="canonical" href="https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/">
+      
+      
       
       
         <link rel="prev" href="../mail_crypt/">
@@ -25,18 +29,24 @@
       
       
       <link rel="icon" href="../../../assets/logo/favicon-32x32.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
-        <title>Security | Rspamd - Docker Mailserver</title>
+        <title>Security | Rspamd - docker-mailserver</title>
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
       
       
 
@@ -50,14 +60,14 @@
         
         
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
       
     
     
       <link rel="stylesheet" href="../../../assets/css/customizations.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -73,19 +83,16 @@
     
     
     
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
     <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
-    <label class="md-overlay" for="__drawer"></label>
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
     <div data-md-component="skip">
-      
-        
-        <a href="#about" class="md-skip">
-          Skip to content
-        </a>
-      
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
     </div>
     <div data-md-component="announce">
       
@@ -100,20 +107,21 @@
 
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="Docker Mailserver" class="md-header__button md-logo" aria-label="Docker Mailserver" data-md-component="logo">
+    <a href="../../.." title="docker-mailserver" class="md-header__button md-logo" aria-label="docker-mailserver" data-md-component="logo">
       
-  <img src="../../../assets/logo/dmo-logo-white.min.svg" alt="logo">
+  <img src="../../../assets/logo/dmo-logo.min.svg" alt="docker-mailserver">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
       
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
     </label>
     <div class="md-header__title" data-md-component="header-title">
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Docker Mailserver
+            docker-mailserver
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -132,20 +140,30 @@
     
     
     
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
       </label>
     
   
     
     
     
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="blue"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="light-blue"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
     
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="light-blue"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
       </label>
     
   
@@ -161,55 +179,29 @@
       
         <label class="md-header__button md-icon" for="__search">
           
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
         </label>
-        <div class="md-search" data-md-component="search" role="dialog">
-  <label class="md-search__overlay" for="__search"></label>
-  <div class="md-search__inner" role="search">
-    <form class="md-search__form" name="search">
-      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
-      <label class="md-search__icon md-icon" for="__search">
-        
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
-        
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
-      </label>
-      <nav class="md-search__options" aria-label="Search">
-        
-        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
-          
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </button>
-      </nav>
-      
-    </form>
-    <div class="md-search__output">
-      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
-        <div class="md-search-result" data-md-component="search-result">
-          <div class="md-search-result__meta">
-            Initializing search
-          </div>
-          <ol class="md-search-result__list" role="presentation"></ol>
-        </div>
-      </div>
-    </div>
-  </div>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
 </div>
       
     
-    
-      <div class="md-header__source">
+    <div class="md-header__source">
+      
         <a href="https://github.com/docker-mailserver/docker-mailserver" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
   </div>
   <div class="md-source__repository">
     docker-mailserver
   </div>
 </a>
-      </div>
-    
+      
+    </div>
   </nav>
   
 </header>
@@ -233,9 +225,6 @@
       <a href="../../.." class="md-tabs__link">
         
   
-  
-    
-  
   Home
 
       </a>
@@ -251,9 +240,6 @@
     <li class="md-tabs__item">
       <a href="../../../introduction/" class="md-tabs__link">
         
-  
-  
-    
   
   Introduction
 
@@ -271,9 +257,6 @@
       <a href="../../../usage/" class="md-tabs__link">
         
   
-  
-    
-  
   Usage
 
       </a>
@@ -289,11 +272,13 @@
   
   
     
+      
+    
+    
     
       <li class="md-tabs__item md-tabs__item--active">
         <a href="../../environment/" class="md-tabs__link">
           
-  
   
   Configuration
 
@@ -309,6 +294,9 @@
   
   
     
+      
+    
+    
     
       
   
@@ -316,11 +304,13 @@
   
   
     
+      
+    
+    
     
       <li class="md-tabs__item">
         <a href="../../../examples/tutorials/basic-installation/" class="md-tabs__link">
           
-  
   
   Examples
 
@@ -342,9 +332,6 @@
       <a href="../../../faq/" class="md-tabs__link">
         
   
-  
-    
-  
   FAQ
 
       </a>
@@ -357,18 +344,14 @@
   
   
   
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../../contributing/general/" class="md-tabs__link">
-          
+    <li class="md-tabs__item">
+      <a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/CONTRIBUTING.md" class="md-tabs__link">
+        
   
-  
-  Contributing
+  ↗ Contributing
 
-        </a>
-      </li>
-    
+      </a>
+    </li>
   
 
       
@@ -381,10 +364,7 @@
       <a href="https://hub.docker.com/r/mailserver/docker-mailserver/" class="md-tabs__link">
         
   
-  
-    
-  
-  <span class="icon-external-link"></span>DockerHub
+  ↗ DockerHub
 
       </a>
     </li>
@@ -400,10 +380,7 @@
       <a href="https://github.com/docker-mailserver/docker-mailserver/pkgs/container/docker-mailserver" class="md-tabs__link">
         
   
-  
-    
-  
-  <span class="icon-external-link"></span>GHCR
+  ↗ GHCR
 
       </a>
     </li>
@@ -432,19 +409,19 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="Docker Mailserver" class="md-nav__button md-logo" aria-label="Docker Mailserver" data-md-component="logo">
+    <a href="../../.." title="docker-mailserver" class="md-nav__button md-logo" aria-label="docker-mailserver" data-md-component="logo">
       
-  <img src="../../../assets/logo/dmo-logo-white.min.svg" alt="logo">
+  <img src="../../../assets/logo/dmo-logo.min.svg" alt="docker-mailserver">
 
     </a>
-    Docker Mailserver
+    docker-mailserver
   </label>
   
     <div class="md-nav__source">
       <a href="https://github.com/docker-mailserver/docker-mailserver" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
   </div>
   <div class="md-source__repository">
     docker-mailserver
@@ -468,8 +445,7 @@
   <span class="md-ellipsis">
     
   
-    Home
-  
+  Home
 
     
   </span>
@@ -495,8 +471,7 @@
   <span class="md-ellipsis">
     
   
-    Introduction
-  
+  Introduction
 
     
   </span>
@@ -522,8 +497,7 @@
   <span class="md-ellipsis">
     
   
-    Usage
-  
+  Usage
 
     
   </span>
@@ -568,8 +542,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration
-  
+  Configuration
 
     
   </span>
@@ -579,19 +552,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Configuration
-  
+  Configuration
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -604,8 +577,7 @@
   <span class="md-ellipsis">
     
   
-    Environment Variables
-  
+  Environment Variables
 
     
   </span>
@@ -616,10 +588,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -648,8 +620,7 @@
   <span class="md-ellipsis">
     
   
-    Account Management
-  
+  Account Management
 
     
   </span>
@@ -659,19 +630,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_2">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_2">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Account Management
-  
+  Account Management
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -684,8 +655,7 @@
   <span class="md-ellipsis">
     
   
-    Overview
-  
+  Overview
 
     
   </span>
@@ -696,10 +666,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -728,8 +698,7 @@
   <span class="md-ellipsis">
     
   
-    Provisioner
-  
+  Provisioner
 
     
   </span>
@@ -739,19 +708,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_2_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_2_2">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_2_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Provisioner
-  
+  Provisioner
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -764,8 +733,7 @@
   <span class="md-ellipsis">
     
   
-    File Based
-  
+  File Based
 
     
   </span>
@@ -776,10 +744,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -792,8 +760,7 @@
   <span class="md-ellipsis">
     
   
-    LDAP Service
-  
+  LDAP Service
 
     
   </span>
@@ -804,18 +771,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -844,8 +812,7 @@
   <span class="md-ellipsis">
     
   
-    Supplementary
-  
+  Supplementary
 
     
   </span>
@@ -855,19 +822,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_2_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_2_3">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_2_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_2_3">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Supplementary
-  
+  Supplementary
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -880,8 +847,7 @@
   <span class="md-ellipsis">
     
   
-    Master Accounts
-  
+  Master Accounts
 
     
   </span>
@@ -892,10 +858,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -908,8 +874,7 @@
   <span class="md-ellipsis">
     
   
-    Shared Mailboxes
-  
+  Shared Mailboxes
 
     
   </span>
@@ -920,10 +885,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -936,8 +901,7 @@
   <span class="md-ellipsis">
     
   
-    OAuth2 Authentication
-  
+  OAuth2 Authentication
 
     
   </span>
@@ -948,10 +912,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -964,8 +928,7 @@
   <span class="md-ellipsis">
     
   
-    Restrict Senders and Recipients
-  
+  Restrict Senders and Recipients
 
     
   </span>
@@ -976,26 +939,28 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1024,8 +989,7 @@
   <span class="md-ellipsis">
     
   
-    Best Practices
-  
+  Best Practices
 
     
   </span>
@@ -1035,19 +999,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_3">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Best Practices
-  
+  Best Practices
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1060,8 +1024,7 @@
   <span class="md-ellipsis">
     
   
-    Auto-discovery
-  
+  Auto-discovery
 
     
   </span>
@@ -1072,10 +1035,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1088,8 +1051,7 @@
   <span class="md-ellipsis">
     
   
-    DKIM, DMARC & SPF
-  
+  DKIM, DMARC & SPF
 
     
   </span>
@@ -1100,10 +1062,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1116,8 +1078,7 @@
   <span class="md-ellipsis">
     
   
-    MTA-STS
-  
+  MTA-STS
 
     
   </span>
@@ -1128,18 +1089,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
     
@@ -1168,8 +1130,7 @@
   <span class="md-ellipsis">
     
   
-    Security
-  
+  Security
 
     
   </span>
@@ -1179,19 +1140,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4_4">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4_4">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Security
-  
+  Security
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1204,8 +1165,7 @@
   <span class="md-ellipsis">
     
   
-    Understanding the Ports
-  
+  Understanding the Ports
 
     
   </span>
@@ -1216,10 +1176,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1232,8 +1192,7 @@
   <span class="md-ellipsis">
     
   
-    SSL/TLS
-  
+  SSL/TLS
 
     
   </span>
@@ -1244,10 +1203,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1260,8 +1219,7 @@
   <span class="md-ellipsis">
     
   
-    Fail2Ban
-  
+  Fail2Ban
 
     
   </span>
@@ -1272,10 +1230,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1288,8 +1246,7 @@
   <span class="md-ellipsis">
     
   
-    Mail Encryption
-  
+  Mail Encryption
 
     
   </span>
@@ -1300,10 +1257,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
     
@@ -1312,7 +1269,7 @@
   
     <li class="md-nav__item md-nav__item--active">
       
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
       
       
       
@@ -1323,8 +1280,7 @@
   <span class="md-ellipsis">
     
   
-    Rspamd
-  
+  Rspamd
 
     
   </span>
@@ -1334,15 +1290,14 @@
           <span class="md-nav__icon md-icon"></span>
         </label>
       
-      <a href="./" class="md-nav__link md-nav__link--active">
+      <a href="././" class="md-nav__link md-nav__link--active">
         
   
   
   <span class="md-ellipsis">
     
   
-    Rspamd
-  
+  Rspamd
 
     
   </span>
@@ -1353,23 +1308,24 @@
       
         
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
   
   
   
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
-      Table of contents
+      On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
   <a href="#about" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         About
-      
+      </span>
     </span>
   </a>
   
@@ -1379,9 +1335,9 @@
           <li class="md-nav__item">
   <a href="#rspamd-and-the-legacy-services" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Rspamd and the Legacy Services
-      
+      </span>
     </span>
   </a>
   
@@ -1395,9 +1351,9 @@
         <li class="md-nav__item">
   <a href="#overview-of-rspamd-support" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Overview of Rspamd support
-      
+      </span>
     </span>
   </a>
   
@@ -1407,9 +1363,9 @@
           <li class="md-nav__item">
   <a href="#mode-of-operation" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Mode of Operation
-      
+      </span>
     </span>
   </a>
   
@@ -1418,9 +1374,9 @@
           <li class="md-nav__item">
   <a href="#workers" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Workers
-      
+      </span>
     </span>
   </a>
   
@@ -1429,9 +1385,9 @@
           <li class="md-nav__item">
   <a href="#persistence-with-valkey" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Persistence with Valkey
-      
+      </span>
     </span>
   </a>
   
@@ -1440,9 +1396,9 @@
           <li class="md-nav__item">
   <a href="#web-interface" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Web Interface
-      
+      </span>
     </span>
   </a>
   
@@ -1451,9 +1407,9 @@
           <li class="md-nav__item">
   <a href="#dns" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         DNS
-      
+      </span>
     </span>
   </a>
   
@@ -1462,9 +1418,9 @@
           <li class="md-nav__item">
   <a href="#logs" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Logs
-      
+      </span>
     </span>
   </a>
   
@@ -1473,9 +1429,9 @@
           <li class="md-nav__item">
   <a href="#modules" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Modules
-      
+      </span>
     </span>
   </a>
   
@@ -1485,9 +1441,9 @@
           <li class="md-nav__item">
   <a href="#disabled-by-default" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Disabled By Default
-      
+      </span>
     </span>
   </a>
   
@@ -1496,9 +1452,9 @@
           <li class="md-nav__item">
   <a href="#anti-virus-clamav" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Anti-Virus (ClamAV)
-      
+      </span>
     </span>
   </a>
   
@@ -1507,9 +1463,9 @@
           <li class="md-nav__item">
   <a href="#rspamd-module-rbl" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists)
-      
+      </span>
     </span>
   </a>
   
@@ -1528,9 +1484,9 @@
         <li class="md-nav__item">
   <a href="#providing-custom-settings-overriding-settings" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Providing Custom Settings &amp; Overriding Settings
-      
+      </span>
     </span>
   </a>
   
@@ -1540,9 +1496,9 @@
           <li class="md-nav__item">
   <a href="#with-the-help-of-a-custom-file" class="md-nav__link">
     <span class="md-ellipsis">
-      
-        Using custom-commands.conf
-      
+      <span class="md-typeset">
+        Using <code>custom-commands.conf</code>
+      </span>
     </span>
   </a>
   
@@ -1556,9 +1512,9 @@
         <li class="md-nav__item">
   <a href="#advanced-configuration" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Advanced Configuration
-      
+      </span>
     </span>
   </a>
   
@@ -1568,9 +1524,9 @@
           <li class="md-nav__item">
   <a href="#local-networks" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Local Networks
-      
+      </span>
     </span>
   </a>
   
@@ -1579,9 +1535,9 @@
           <li class="md-nav__item">
   <a href="#dkim-signing" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         DKIM Signing
-      
+      </span>
     </span>
   </a>
   
@@ -1590,9 +1546,9 @@
           <li class="md-nav__item">
   <a href="#arc-authenticated-received-chain" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         ARC (Authenticated Received Chain)
-      
+      </span>
     </span>
   </a>
   
@@ -1601,9 +1557,9 @@
           <li class="md-nav__item">
   <a href="#abusix-integration" class="md-nav__link">
     <span class="md-ellipsis">
-      
-        Abusix Integration
-      
+      <span class="md-typeset">
+        <em>Abusix</em> Integration
+      </span>
     </span>
   </a>
   
@@ -1621,18 +1577,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1645,8 +1602,7 @@
   <span class="md-ellipsis">
     
   
-    Debugging
-  
+  Debugging
 
     
   </span>
@@ -1657,10 +1613,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1673,8 +1629,7 @@
   <span class="md-ellipsis">
     
   
-    Mail Delivery with POP3
-  
+  Mail Delivery with POP3
 
     
   </span>
@@ -1685,10 +1640,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1701,8 +1656,7 @@
   <span class="md-ellipsis">
     
   
-    About setup.sh
-  
+  About setup.sh
 
     
   </span>
@@ -1713,10 +1667,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1745,8 +1699,7 @@
   <span class="md-ellipsis">
     
   
-    Advanced Configuration
-  
+  Advanced Configuration
 
     
   </span>
@@ -1756,19 +1709,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_8">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Advanced Configuration
-  
+  Advanced Configuration
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1781,8 +1734,7 @@
   <span class="md-ellipsis">
     
   
-    Optional Configuration
-  
+  Optional Configuration
 
     
   </span>
@@ -1793,10 +1745,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1809,8 +1761,7 @@
   <span class="md-ellipsis">
     
   
-    Change Detection
-  
+  Change Detection
 
     
   </span>
@@ -1821,10 +1772,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1853,8 +1804,7 @@
   <span class="md-ellipsis">
     
   
-    Maintenance
-  
+  Maintenance
 
     
   </span>
@@ -1864,19 +1814,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_8_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_8_3">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_8_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8_3">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Maintenance
-  
+  Maintenance
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1889,8 +1839,7 @@
   <span class="md-ellipsis">
     
   
-    Update and Cleanup
-  
+  Update and Cleanup
 
     
   </span>
@@ -1901,18 +1850,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1941,8 +1891,7 @@
   <span class="md-ellipsis">
     
   
-    Override the Default Configs
-  
+  Override the Default Configs
 
     
   </span>
@@ -1952,19 +1901,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_8_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_8_4">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_8_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8_4">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Override the Default Configs
-  
+  Override the Default Configs
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1977,8 +1926,7 @@
   <span class="md-ellipsis">
     
   
-    Dovecot
-  
+  Dovecot
 
     
   </span>
@@ -1989,10 +1937,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2005,8 +1953,7 @@
   <span class="md-ellipsis">
     
   
-    Postfix
-  
+  Postfix
 
     
   </span>
@@ -2017,10 +1964,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2033,8 +1980,7 @@
   <span class="md-ellipsis">
     
   
-    Modifications via Script
-  
+  Modifications via Script
 
     
   </span>
@@ -2045,18 +1991,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2069,8 +2016,7 @@
   <span class="md-ellipsis">
     
   
-    Email Filtering with Sieve
-  
+  Email Filtering with Sieve
 
     
   </span>
@@ -2081,10 +2027,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2097,8 +2043,7 @@
   <span class="md-ellipsis">
     
   
-    Email Gathering with Fetchmail
-  
+  Email Gathering with Fetchmail
 
     
   </span>
@@ -2109,10 +2054,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2125,8 +2070,7 @@
   <span class="md-ellipsis">
     
   
-    Email Gathering with Getmail
-  
+  Email Gathering with Getmail
 
     
   </span>
@@ -2137,10 +2081,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2169,8 +2113,7 @@
   <span class="md-ellipsis">
     
   
-    Email Forwarding
-  
+  Email Forwarding
 
     
   </span>
@@ -2180,19 +2123,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_8_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_8_8">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_8_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8_8">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Email Forwarding
-  
+  Email Forwarding
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -2205,8 +2148,7 @@
   <span class="md-ellipsis">
     
   
-    Relay Hosts
-  
+  Relay Hosts
 
     
   </span>
@@ -2217,10 +2159,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2233,8 +2175,7 @@
   <span class="md-ellipsis">
     
   
-    AWS SES
-  
+  AWS SES
 
     
   </span>
@@ -2245,10 +2186,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2261,8 +2202,7 @@
   <span class="md-ellipsis">
     
   
-    Configure Gmail as a relay host
-  
+  Configure Gmail as a relay host
 
     
   </span>
@@ -2273,18 +2213,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2297,8 +2238,7 @@
   <span class="md-ellipsis">
     
   
-    Full-Text Search
-  
+  Full-Text Search
 
     
   </span>
@@ -2309,10 +2249,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2325,8 +2265,7 @@
   <span class="md-ellipsis">
     
   
-    Kubernetes
-  
+  Kubernetes
 
     
   </span>
@@ -2337,10 +2276,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2353,8 +2292,7 @@
   <span class="md-ellipsis">
     
   
-    IPv6
-  
+  IPv6
 
     
   </span>
@@ -2365,10 +2303,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2381,8 +2319,7 @@
   <span class="md-ellipsis">
     
   
-    Podman
-  
+  Podman
 
     
   </span>
@@ -2393,18 +2330,20 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
@@ -2440,8 +2379,7 @@
   <span class="md-ellipsis">
     
   
-    Examples
-  
+  Examples
 
     
   </span>
@@ -2451,19 +2389,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Examples
-  
+  Examples
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -2492,8 +2430,7 @@
   <span class="md-ellipsis">
     
   
-    Tutorials
-  
+  Tutorials
 
     
   </span>
@@ -2503,19 +2440,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_1">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Tutorials
-  
+  Tutorials
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -2528,8 +2465,7 @@
   <span class="md-ellipsis">
     
   
-    Basic Installation
-  
+  Basic Installation
 
     
   </span>
@@ -2540,10 +2476,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2556,8 +2492,7 @@
   <span class="md-ellipsis">
     
   
-    Mailbox Compression
-  
+  Mailbox Compression
 
     
   </span>
@@ -2568,10 +2503,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2584,8 +2519,7 @@
   <span class="md-ellipsis">
     
   
-    Mailserver behind Proxy
-  
+  Mailserver behind Proxy
 
     
   </span>
@@ -2596,10 +2530,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2612,8 +2546,7 @@
   <span class="md-ellipsis">
     
   
-    Crowdsec
-  
+  Crowdsec
 
     
   </span>
@@ -2624,10 +2557,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2640,8 +2573,7 @@
   <span class="md-ellipsis">
     
   
-    Building your own Docker image
-  
+  Building your own Docker image
 
     
   </span>
@@ -2652,10 +2584,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2668,8 +2600,7 @@
   <span class="md-ellipsis">
     
   
-    Blog Posts
-  
+  Blog Posts
 
     
   </span>
@@ -2680,18 +2611,19 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2720,8 +2652,7 @@
   <span class="md-ellipsis">
     
   
-    Use Cases
-  
+  Use Cases
 
     
   </span>
@@ -2731,19 +2662,19 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
-            <span class="md-nav__icon md-icon"></span>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_2">
+              <span class="md-nav__icon md-icon"></span>
+              
   
-    Use Cases
-  
+  Use Cases
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -2756,8 +2687,7 @@
   <span class="md-ellipsis">
     
   
-    Forward-Only Mail-Server with LDAP
-  
+  Forward-Only Mail-Server with LDAP
 
     
   </span>
@@ -2768,10 +2698,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2784,8 +2714,7 @@
   <span class="md-ellipsis">
     
   
-    Customize IMAP Folders
-  
+  Customize IMAP Folders
 
     
   </span>
@@ -2796,10 +2725,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2812,8 +2741,7 @@
   <span class="md-ellipsis">
     
   
-    iOS Mail Push Support
-  
+  iOS Mail Push Support
 
     
   </span>
@@ -2824,10 +2752,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2840,8 +2768,7 @@
   <span class="md-ellipsis">
     
   
-    Lua Authentication
-  
+  Lua Authentication
 
     
   </span>
@@ -2852,10 +2779,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2868,8 +2795,7 @@
   <span class="md-ellipsis">
     
   
-    Bind outbound SMTP to a specific network
-  
+  Bind outbound SMTP to a specific network
 
     
   </span>
@@ -2880,10 +2806,10 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -2896,8 +2822,7 @@
   <span class="md-ellipsis">
     
   
-    Relay inbound and outbound mail for an internal DMS
-  
+  Relay inbound and outbound mail for an internal DMS
 
     
   </span>
@@ -2908,18 +2833,20 @@
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
@@ -2939,8 +2866,7 @@
   <span class="md-ellipsis">
     
   
-    FAQ
-  
+  FAQ
 
     
   </span>
@@ -2954,72 +2880,19 @@
     
       
       
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-          
-        
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
-        
-          
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Contributing
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Contributing
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../../contributing/general/" class="md-nav__link">
+      <a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/CONTRIBUTING.md" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    General Information
-  
+  ↗ Contributing
 
     
   </span>
@@ -3027,70 +2900,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../contributing/tests/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Tests
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../contributing/issues-and-pull-requests/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Issues and Pull Requests
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -3109,8 +2918,7 @@
   <span class="md-ellipsis">
     
   
-    <span class="icon-external-link"></span>DockerHub
-  
+  ↗ DockerHub
 
     
   </span>
@@ -3136,8 +2944,7 @@
   <span class="md-ellipsis">
     
   
-    <span class="icon-external-link"></span>GHCR
-  
+  ↗ GHCR
 
     
   </span>
@@ -3159,26 +2966,38 @@
               
               <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
                 <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
                   <div class="md-sidebar__inner">
                     
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
   
   
   
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
-      Table of contents
+      On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
   <a href="#about" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         About
-      
+      </span>
     </span>
   </a>
   
@@ -3188,9 +3007,9 @@
           <li class="md-nav__item">
   <a href="#rspamd-and-the-legacy-services" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Rspamd and the Legacy Services
-      
+      </span>
     </span>
   </a>
   
@@ -3204,9 +3023,9 @@
         <li class="md-nav__item">
   <a href="#overview-of-rspamd-support" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Overview of Rspamd support
-      
+      </span>
     </span>
   </a>
   
@@ -3216,9 +3035,9 @@
           <li class="md-nav__item">
   <a href="#mode-of-operation" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Mode of Operation
-      
+      </span>
     </span>
   </a>
   
@@ -3227,9 +3046,9 @@
           <li class="md-nav__item">
   <a href="#workers" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Workers
-      
+      </span>
     </span>
   </a>
   
@@ -3238,9 +3057,9 @@
           <li class="md-nav__item">
   <a href="#persistence-with-valkey" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Persistence with Valkey
-      
+      </span>
     </span>
   </a>
   
@@ -3249,9 +3068,9 @@
           <li class="md-nav__item">
   <a href="#web-interface" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Web Interface
-      
+      </span>
     </span>
   </a>
   
@@ -3260,9 +3079,9 @@
           <li class="md-nav__item">
   <a href="#dns" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         DNS
-      
+      </span>
     </span>
   </a>
   
@@ -3271,9 +3090,9 @@
           <li class="md-nav__item">
   <a href="#logs" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Logs
-      
+      </span>
     </span>
   </a>
   
@@ -3282,9 +3101,9 @@
           <li class="md-nav__item">
   <a href="#modules" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Modules
-      
+      </span>
     </span>
   </a>
   
@@ -3294,9 +3113,9 @@
           <li class="md-nav__item">
   <a href="#disabled-by-default" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Disabled By Default
-      
+      </span>
     </span>
   </a>
   
@@ -3305,9 +3124,9 @@
           <li class="md-nav__item">
   <a href="#anti-virus-clamav" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Anti-Virus (ClamAV)
-      
+      </span>
     </span>
   </a>
   
@@ -3316,9 +3135,9 @@
           <li class="md-nav__item">
   <a href="#rspamd-module-rbl" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists)
-      
+      </span>
     </span>
   </a>
   
@@ -3337,9 +3156,9 @@
         <li class="md-nav__item">
   <a href="#providing-custom-settings-overriding-settings" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Providing Custom Settings &amp; Overriding Settings
-      
+      </span>
     </span>
   </a>
   
@@ -3349,9 +3168,9 @@
           <li class="md-nav__item">
   <a href="#with-the-help-of-a-custom-file" class="md-nav__link">
     <span class="md-ellipsis">
-      
-        Using custom-commands.conf
-      
+      <span class="md-typeset">
+        Using <code>custom-commands.conf</code>
+      </span>
     </span>
   </a>
   
@@ -3365,9 +3184,9 @@
         <li class="md-nav__item">
   <a href="#advanced-configuration" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Advanced Configuration
-      
+      </span>
     </span>
   </a>
   
@@ -3377,9 +3196,9 @@
           <li class="md-nav__item">
   <a href="#local-networks" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         Local Networks
-      
+      </span>
     </span>
   </a>
   
@@ -3388,9 +3207,9 @@
           <li class="md-nav__item">
   <a href="#dkim-signing" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         DKIM Signing
-      
+      </span>
     </span>
   </a>
   
@@ -3399,9 +3218,9 @@
           <li class="md-nav__item">
   <a href="#arc-authenticated-received-chain" class="md-nav__link">
     <span class="md-ellipsis">
-      
+      <span class="md-typeset">
         ARC (Authenticated Received Chain)
-      
+      </span>
     </span>
   </a>
   
@@ -3410,9 +3229,9 @@
           <li class="md-nav__item">
   <a href="#abusix-integration" class="md-nav__link">
     <span class="md-ellipsis">
-      
-        Abusix Integration
-      
+      <span class="md-typeset">
+        <em>Abusix</em> Integration
+      </span>
     </span>
   </a>
   
@@ -3435,14 +3254,17 @@
             <div class="md-content" data-md-component="content">
               
               <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
                 
                   
-
 
   
     <a href="https://github.com/docker-mailserver/docker-mailserver/edit/master/docs/content/config/security/rspamd.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
     </a>
   
   
@@ -3451,16 +3273,19 @@
     
     <a href="https://github.com/docker-mailserver/docker-mailserver/raw/master/docs/content/config/security/rspamd.md" title="View source of this page" class="md-content__button md-icon">
       
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-code-2" viewBox="0 0 24 24"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5M5 16l-3 3 3 3M9 22l3-3-3-3"/></svg>
+      </span>
+      <span class="md-visually-hidden">View source of this page</span>
     </a>
   
 
 
   <h1>Rspamd</h1>
 
-<h2 id="about"><a class="toclink" href="#about">About</a></h2>
+<h2 id="about">About</h2>
 <p>Rspamd is a <a href="https://rspamd.com/">"fast, free and open-source spam filtering system"</a>. DMS integrates Rspamd like any other service. We provide a basic but easy to maintain setup of Rspamd. If you want to take a look at the default configuration files for Rspamd that DMS adds, navigate to <a href="https://github.com/docker-mailserver/docker-mailserver/tree/v17.0.0/target/rspamd"><code>rootfs/etc/rspamd/</code> inside the repository</a>.</p>
-<h3 id="rspamd-and-the-legacy-services"><a class="toclink" href="#rspamd-and-the-legacy-services">Rspamd and the Legacy Services</a></h3>
+<h3 id="rspamd-and-the-legacy-services">Rspamd and the Legacy Services</h3>
 <p>Rspamd is the default anti-spam service in DMS since v18, it does not need to be enabled.</p>
 <p>DMS offers two anti-spam solutions:</p>
 <ul>
@@ -3516,8 +3341,8 @@
 <li><a href="../../environment/#mark_spam_as_read"><code>MARK_SPAM_AS_READ</code></a></li>
 </ol>
 </div>
-<h2 id="overview-of-rspamd-support"><a class="toclink" href="#overview-of-rspamd-support">Overview of Rspamd support</a></h2>
-<h3 id="mode-of-operation"><a class="toclink" href="#mode-of-operation">Mode of Operation</a></h3>
+<h2 id="overview-of-rspamd-support">Overview of Rspamd support</h2>
+<h3 id="mode-of-operation">Mode of Operation</h3>
 <div class="admonition note">
 <p class="admonition-title">Attention</p>
 <p>Read this section carefully if you want to understand how Rspamd is integrated into DMS and how it works (on a surface level).</p>
@@ -3543,10 +3368,10 @@
 <hr />
 <p>There is more to spam analysis than meets the eye: we have not covered the <a href="https://rspamd.com/doc/configuration/statistic.html">Bayes training and filters</a> here, nor have we discussed <a href="../../environment/#move_spam_to_junk">Sieve rules for e-mails that are marked as spam</a>.</p>
 <p>Even the calculation of the score with the individual symbols has been presented to you in a simplified manner. But with the knowledge from above, you're equipped to read on and use Rspamd confidently. Keep on reading to understand the integration even better - you will want to know about your anti-spam software, not only to keep the bad e-mail out, but also to make sure the good e-mail arrive properly!</p>
-<h3 id="workers"><a class="toclink" href="#workers">Workers</a></h3>
+<h3 id="workers">Workers</h3>
 <p>The proxy worker operates in <a href="https://rspamd.com/doc/workers/rspamd_proxy.html#self-scan-mode">self-scan mode</a>. This simplifies the setup as we do not require a normal worker. You can easily change this though by <a href="#providing-custom-settings-overriding-settings">overriding the configuration by DMS</a>.</p>
 <p>DMS does not set a default password for the controller worker. You may want to do that yourself. In setups where you already have an authentication provider in front of the Rspamd webpage, you may want to <a href="#with-the-help-of-a-custom-file">set the <code>secure_ip</code> option to <code>"0.0.0.0/0"</code> for the controller worker</a> to disable password authentication inside Rspamd completely.</p>
-<h3 id="persistence-with-valkey"><a class="toclink" href="#persistence-with-valkey">Persistence with Valkey</a></h3>
+<h3 id="persistence-with-valkey">Persistence with Valkey</h3>
 <p>When Rspamd is enabled, we implicitly also start an instance of Valkey in the container:</p>
 <ul>
 <li>Valkey is configured to persist its data via RDB snapshots to disk in the directory <code>/var/lib/valkey</code> (<em>or the <a href="../../advanced/optional-config/#volumes-state"><code>/var/mail-state/</code></a> volume when present</em>).</li>
@@ -3559,14 +3384,14 @@
 <li>We adjust this file when enabling the internal Valkey service.</li>
 <li>If you have an external instance of Valkey (or Redis) to use, the internal Valkey service can be opt-out via setting the ENV <a href="../../environment/#enable_rspamd_valkey"><code>ENABLE_RSPAMD_VALKEY=0</code></a> (<em>link also details required changes to the DMS Rspamd config</em>).</li>
 </ul>
-<h3 id="web-interface"><a class="toclink" href="#web-interface">Web Interface</a></h3>
+<h3 id="web-interface">Web Interface</h3>
 <p>Rspamd provides a <a href="https://rspamd.com/webui/">web interface</a>, which contains statistics and data Rspamd collects. The interface is enabled by default and reachable on port 11334.</p>
 <p><img alt="Rspamd Web Interface" src="https://rspamd.com/img/webui.png" /></p>
 <p>To use the web interface you will need to configure a password, <a href="https://www.rspamd.com/doc/tutorials/quickstart.html#setting-the-controller-password">otherwise you won't be able to log in</a>.</p>
 <details class="example">
 <summary>Set a custom password</summary>
 <p>Add this line to <a href="#with-the-help-of-a-custom-file">your Rspamd <code>custom-commands.conf</code> config</a> which sets the <code>password</code> option of the <em>controller worker</em>:</p>
-<div class="highlight"><pre><span></span><code>set-option-for-controller password &quot;your hashed password here&quot;
+<div class="highlight"><pre><span></span><code>set-option-for-controller password "your hashed password here"
 </code></pre></div>
 <p>The password hash can be generated via the <code>rspamadm pw</code> command:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>&lt;CONTAINER_NAME&gt;<span class="w"> </span>rspamadm<span class="w"> </span>pw
@@ -3574,7 +3399,7 @@
 <hr />
 <p><strong>Related:</strong> A minimal Rspamd <code>compose.yaml</code> <a href="https://github.com/orgs/docker-mailserver/discussions/4269#discussioncomment-11329588">example with a reverse-proxy for web access</a>.</p>
 </details>
-<h3 id="dns"><a class="toclink" href="#dns">DNS</a></h3>
+<h3 id="dns">DNS</h3>
 <p>DMS does not supply custom values for DNS servers (to Rspamd). If you need to use custom DNS servers, which could be required when using <a href="#rspamd-module-rbl">DNS-based deny/allowlists</a>, you need to adjust <a href="https://rspamd.com/doc/configuration/options.html"><code>options.inc</code></a> yourself. Make sure to also read our <a href="../../../faq/#what-about-dns-servers">FAQ page on DNS servers</a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
@@ -3597,7 +3422,7 @@
 <span class="w">  </span><span class="c1"># Append these settings to your real `compose.yaml`</span>
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">dns</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;10.10.10.10&quot;</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"10.10.10.10"</span>
 <span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dns-recursor</span>
 
@@ -3610,7 +3435,7 @@
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">powerdns/pdns-recursor-master:latest</span>
 <span class="w">    </span><span class="c1"># Uncomment `command` to enable logging:</span>
 <span class="w">    </span><span class="c1"># https://doc.powerdns.com/recursor/settings.html#quiet</span>
-<span class="w">    </span><span class="c1">#command: &#39;--quiet=no&#39;</span>
+<span class="w">    </span><span class="c1">#command: '--quiet=no'</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always</span>
 <span class="w">    </span><span class="nt">stop_grace_period</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0s</span>
 <span class="w">    </span><span class="nt">networks</span><span class="p">:</span>
@@ -3624,7 +3449,7 @@
 <span class="w">    </span><span class="nt">ipam</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">driver</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">default</span>
 <span class="w">      </span><span class="nt">config</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">subnet</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;10.10.10.0/24&quot;</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">subnet</span><span class="p">:</span><span class="w"> </span><span class="s">"10.10.10.0/24"</span>
 </code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">Docker Compose includes embedded DNS</p>
@@ -3637,15 +3462,15 @@
 <p>If your host does not have an IPv6 enabled interface or you have <code>"userland-proxy": false</code> configured in <code>/etc/docker/daemon.json</code>, this is additional setting is not required.</p>
 </div>
 </details>
-<h3 id="logs"><a class="toclink" href="#logs">Logs</a></h3>
+<h3 id="logs">Logs</h3>
 <p>You can find the Rspamd logs at <code>/var/log/mail/rspamd.log</code>, and the corresponding logs for <a href="#persistence-with-valkey">Valkey</a>, if it is enabled, at <code>/var/log/supervisor/rspamd-valkey.log</code>. We recommend inspecting these logs (with <code>docker exec -it &lt;CONTAINER NAME&gt; less /var/log/mail/rspamd.log</code>) in case Rspamd does not work as expected.</p>
-<h3 id="modules"><a class="toclink" href="#modules">Modules</a></h3>
+<h3 id="modules">Modules</h3>
 <p>You can find a list of all Rspamd modules <a href="https://rspamd.com/doc/modules/">on their website</a>.</p>
-<h4 id="disabled-by-default"><a class="toclink" href="#disabled-by-default">Disabled By Default</a></h4>
+<h4 id="disabled-by-default">Disabled By Default</h4>
 <p>DMS disables certain modules (<code>clickhouse</code>, <code>elastic</code>, <code>neural</code>, <code>reputation</code>, <code>spamassassin</code>, <code>url_redirector</code>, <code>metric_exporter</code>) by default. We believe these are not required in a standard setup, and they would otherwise needlessly use system resources.</p>
-<h4 id="anti-virus-clamav"><a class="toclink" href="#anti-virus-clamav">Anti-Virus (ClamAV)</a></h4>
+<h4 id="anti-virus-clamav">Anti-Virus (ClamAV)</h4>
 <p>You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable <code>ENABLE_CLAMAV=1</code>.</p>
-<h4 id="rspamd-module-rbl"><a class="toclink" href="#rspamd-module-rbl">RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists)</a></h4>
+<h4 id="rspamd-module-rbl">RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists)</h4>
 <p>The <a href="https://rspamd.com/doc/modules/rbl.html">RBL module</a> is enabled by default. As a consequence, Rspamd will perform DNS lookups to various blacklists. Whether an RBL or a DNSBL is queried depends on where the domain name was obtained: RBL servers are queried with IP addresses extracted from message headers, DNSBL server are queried with domains and IP addresses extracted from the message body (<a href="https://forum.eset.com/topic/25277-dnsbl-vs-rbl-mail-security/#comment-119818">source</a>).</p>
 <details class="warning">
 <summary>Rspamd &amp; DNS Blocklists</summary>
@@ -3657,7 +3482,7 @@
 <p>DNSBL services are rate-limited, thus if your DNS queries are forwarded through a public resolver (<em>like Cloudflare's <code>1.1.1.1</code> or Google's <code>8.8.8.8</code></em>) caching the DNSBL service responses received from a public DNS resolver will not be reliable when public load has triggered a rate limit.</p>
 <p>Instead of relying on forwarding DNS queries, they must be resolved recursively (directly) via running your own private recursive DNS service (<em>See the <a href="#dns">DNS section</a> for an example of how to do this</em>).</p>
 </div>
-<h2 id="providing-custom-settings-overriding-settings"><a class="toclink" href="#providing-custom-settings-overriding-settings">Providing Custom Settings &amp; Overriding Settings</a></h2>
+<h2 id="providing-custom-settings-overriding-settings">Providing Custom Settings &amp; Overriding Settings</h2>
 <div class="admonition info">
 <p class="admonition-title">Rspamd config overriding precedence</p>
 <p>Rspamd has a layered approach for configuration with <a href="https://rspamd.com/doc/faq.html#what-are-the-locald-and-overrided-directories"><code>local.d</code> and <code>override.d</code> config directories</a>.</p>
@@ -3688,7 +3513,7 @@
 <li>Use <code>--show-help</code> to include inline documentation for many settings.</li>
 </ul>
 </div>
-<h3 id="with-the-help-of-a-custom-file"><a class="toclink" href="#with-the-help-of-a-custom-file">Using <code>custom-commands.conf</code></a></h3>
+<h3 id="with-the-help-of-a-custom-file">Using <code>custom-commands.conf</code></h3>
 <p>For convenience DMS provides a single config file that will directly create or modify multiple configs at <code>/etc/rspamd/override.d/</code>. This is handled as the final rspamd configuration step during container startup.</p>
 <p>DMS will apply this config when you provide <code>rspamd/custom-commands.conf</code> in your DMS Config volume. Configure it with directive lines as documented below.</p>
 <div class="admonition note">
@@ -3731,18 +3556,18 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 </div>
 <details class="example">
 <summary>Example</summary>
-<div class="highlight"><span class="filename">rspamd/custom-commands.conf</span><pre><span></span><code><span class="c1"># If you&#39;re confident you&#39;ve properly secured access to the rspamd web service/API (Default port: 11334)</span>
+<div class="highlight"><span class="filename">rspamd/custom-commands.conf</span><pre><span></span><code><span class="c1"># If you're confident you've properly secured access to the rspamd web service/API (Default port: 11334)</span>
 <span class="c1"># with your own auth layer (eg: reverse-proxy) you can bypass rspamd requiring credentials:</span>
 <span class="c1"># https://rspamd.com/doc/workers/controller.html#controller-configuration</span>
-<span class="na">set-option-for-controller secure_ip &quot;0.0.0.0/0&quot;</span>
+<span class="na">set-option-for-controller secure_ip "0.0.0.0/0"</span>
 
-<span class="c1"># Some settings aren&#39;t documented well, you may find them in snippets or Rspamds default config files:</span>
+<span class="c1"># Some settings aren't documented well, you may find them in snippets or Rspamds default config files:</span>
 <span class="c1"># https://rspamd.com/doc/tutorials/quickstart.html#using-of-milter-protocol-for-rspamd--16</span>
 <span class="c1"># /etc/rspamd/worker-proxy.inc</span>
-<span class="na">set-option-for-proxy reject_message &quot;Rejected - Detected as spam&quot;</span>
+<span class="na">set-option-for-proxy reject_message "Rejected - Detected as spam"</span>
 
 <span class="c1"># Equivalent to the previous example, but `add-line` is more verbose:</span>
-<span class="na">add-line worker-proxy.inc reject_message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;Rejected - Detected as spam&quot;</span>
+<span class="na">add-line worker-proxy.inc reject_message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Rejected - Detected as spam"</span>
 
 <span class="c1"># Enable Bayes auto-learning feature to classify spam based on Rspamd action/score results:</span>
 <span class="c1"># NOTE: The statistics module imports a separate file for classifier-bayes config</span>
@@ -3754,20 +3579,20 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 <span class="na">disable-module chartable</span>
 </code></pre></div>
 </details>
-<h2 id="advanced-configuration"><a class="toclink" href="#advanced-configuration">Advanced Configuration</a></h2>
-<h3 id="local-networks"><a class="toclink" href="#local-networks">Local Networks</a></h3>
+<h2 id="advanced-configuration">Advanced Configuration</h2>
+<h3 id="local-networks">Local Networks</h3>
 <p>DMS sets <a href="https://rspamd.com/doc/configuration/options.html"><code>local_networks</code></a> to IPv4 and IPv6 loopback plus the clients selected by <a href="../../environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a>. By default, only loopback is local. Local clients skip some checks (such as SPF and DMARC), but other spam and malware checks can still apply.</p>
 <p>To set the local networks without changing who can relay mail, add this line to <a href="#with-the-help-of-a-custom-file"><code>rspamd/custom-commands.conf</code></a> in your DMS config volume:</p>
-<div class="highlight"><span class="filename">rspamd/custom-commands.conf</span><pre><span></span><code><span class="na">set-common-option local_networks &quot;127.0.0.0/8,</span><span class="w"> </span><span class="o">:</span><span class="s">:1/128, 192.168.0.0/24&quot;</span>
+<div class="highlight"><span class="filename">rspamd/custom-commands.conf</span><pre><span></span><code><span class="na">set-common-option local_networks "127.0.0.0/8,</span><span class="w"> </span><span class="o">:</span><span class="s">:1/128, 192.168.0.0/24"</span>
 </code></pre></div>
 <p>This replaces the entire list. Keep the loopback entries so mail delivered locally by Fetchmail and getmail is still treated as local.</p>
 <div class="admonition warning">
 <p class="admonition-title">Use the actual client IP</p>
 <p>Only add networks whose mail sources you trust. If forwarded mail arrives with the gateway or proxy's IP instead of the client's, preserve the original address with <a href="../../advanced/ipv6/#what-can-go-wrong">native IPv6</a> or <a href="../../../examples/tutorials/mailserver-behind-proxy/">PROXY protocol</a>.</p>
 </div>
-<h3 id="dkim-signing"><a class="toclink" href="#dkim-signing">DKIM Signing</a></h3>
+<h3 id="dkim-signing">DKIM Signing</h3>
 <p>There is a dedicated <a href="../../best-practices/dkim_dmarc_spf/#dkim">section for setting up DKIM with Rspamd in our documentation</a>.</p>
-<h3 id="arc-authenticated-received-chain"><a class="toclink" href="#arc-authenticated-received-chain">ARC (Authenticated Received Chain)</a></h3>
+<h3 id="arc-authenticated-received-chain">ARC (Authenticated Received Chain)</h3>
 <p><a href="https://en.wikipedia.org/wiki/Authenticated_Received_Chain">ARC</a> support in DMS is opt-in via config file. <a href="https://rspamd.com/doc/modules/arc.html">Enable the ARC Rspamd module</a> by creating a config file at <code>docker-data/dms/config/rspamd/override.d/arc.conf</code>.</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
@@ -3777,8 +3602,8 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 
 <span class="na">domain {</span>
 <span class="w">    </span><span class="na">example.com {</span>
-<span class="w">        </span><span class="na">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;/tmp/docker-mailserver/rspamd/dkim/example.com-mail.private&quot;</span><span class="c1">;</span>
-<span class="w">        </span><span class="na">selector</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;mail&quot;</span><span class="c1">;</span>
+<span class="w">        </span><span class="na">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/tmp/docker-mailserver/rspamd/dkim/example.com-mail.private"</span><span class="c1">;</span>
+<span class="w">        </span><span class="na">selector</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"mail"</span><span class="c1">;</span>
 <span class="w">    </span><span class="na">}</span>
 <span class="na">}</span>
 </code></pre></div>
@@ -3788,7 +3613,7 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 <p>As with DKIM, the keypair can be shared across your configured domains.</p>
 <p>Your ARC config can share the same DKIM private key + selector (<em>with associated DNS record for the public key</em>).</p>
 </div>
-<h3 id="abusix-integration"><a class="toclink" href="#abusix-integration"><em>Abusix</em> Integration</a></h3>
+<h3 id="abusix-integration"><em>Abusix</em> Integration</h3>
 <p>This subsection provides information about the integration of <a href="https://abusix.com/">Abusix</a>, "a set of blocklists that work as an additional email security layer for your existing mail environment". The setup is straight-forward and well documented:</p>
 <ol>
 <li><a href="https://app.abusix.com/">Create an account</a></li>
@@ -3798,6 +3623,8 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 </ol>
 <p>We recommend mounting the files directly into the container, as they are rather big and not manageable with our <a href="#with-the-help-of-a-custom-file"><code>custom-command.conf</code> script</a>. If mounted to the correct location, Rspamd will automatically pick them up.</p>
 <p>While <em>Abusix</em> can be integrated into Postfix, Postscreen and a multitude of other software, we recommend integrating <em>Abusix</em> only into a single piece of software running in your mail server - everything else would be excessive and wasting queries. Moreover, we recommend the integration into suitable filtering software and not Postfix itself, as software like Postscreen or Rspamd can properly evaluate the return codes and other configuration.</p>
+
+
 
 
 
@@ -3823,7 +3650,7 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
         
           <button type="button" class="md-top md-icon" data-md-component="top" hidden>
   
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
   Back to top
 </button>
         
@@ -3836,13 +3663,13 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      <p>&copy <a href="https://github.com/docker-mailserver"><em>Docker Mailserver Organization</em></a><br/><span>This project is licensed under the MIT license.</span></p>
+      &copy <a href="https://github.com/docker-mailserver">github.com/docker-mailserver</a>. <a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/LICENSE">MIT</a>.
     </div>
   
   
     Made with
-    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
-      Material for MkDocs
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
     </a>
   
 </div>
@@ -3852,7 +3679,7 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 </footer>
       
     </div>
-    <div class="md-dialog" data-md-component="dialog">
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
       <div class="md-dialog__inner md-typeset"></div>
     </div>
     
@@ -3860,10 +3687,15 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.top", "navigation.expand", "navigation.instant", "content.action.edit", "content.action.view", "content.code.annotate"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["navigation.tabs","navigation.top","navigation.expand","navigation.instant","content.action.edit","content.action.view","content.code.annotate"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"provider":"mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
       
     
   </body>
