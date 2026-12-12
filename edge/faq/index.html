@@ -4021,11 +4021,13 @@ Few examples of symptoms can be found <a href="https://github.com/docker-mailser
 </code></pre></div>
 <p>to unban the IP address.</p>
 <h3 id="how-can-i-authenticate-users-with-smtp_only1"><a class="toclink" href="#how-can-i-authenticate-users-with-smtp_only1">How can I authenticate users with <code>SMTP_ONLY=1</code>?</a></h3>
-<p>See <a href="https://github.com/docker-mailserver/docker-mailserver/issues/1247">#1247</a> for an example.</p>
-<div class="admonition todo">
-<p class="admonition-title">Todo</p>
-<p>Write a How-to / Use-Case / Tutorial about authentication with <code>SMTP_ONLY</code>.</p>
-</div>
+<p>With <code>SMTP_ONLY=1</code>, Dovecot does not run. To authenticate on the submission ports (465 or 587), set <a href="../config/environment/#enable_saslauthd"><code>ENABLE_SASLAUTHD=1</code></a> and choose a backend:</p>
+<ul>
+<li><code>SASLAUTHD_MECHANISMS=ldap</code>: authenticate against an LDAP directory. See the <a href="../examples/use-cases/forward-only-mailserver-with-ldap-authentication/#authenticating-with-ldap">LDAP forwarding example</a>.</li>
+<li><code>SASLAUTHD_MECHANISMS=rimap</code>: authenticate against an existing IMAP server. Configure its address with <a href="../config/environment/#saslauthd_mech_options"><code>SASLAUTHD_MECH_OPTIONS</code></a>.</li>
+</ul>
+<p>Accounts created with <code>setup email add</code> (stored in <code>postfix-accounts.cf</code>) cannot authenticate in this mode. See <a href="https://github.com/docker-mailserver/docker-mailserver/issues/1247">#1247</a> for background and <a href="https://github.com/docker-mailserver/docker-mailserver/issues/3477">#3477</a> for work on send-only setups.</p>
+<p>If clients on a trusted network need to relay without authentication, use port 25 and restrict <a href="../config/environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a> to those clients. This does not bypass authentication on ports 465 or 587.</p>
 <h3 id="common-errors"><a class="toclink" href="#common-errors">Common Errors</a></h3>
 <h4 id="creating-an-alias-or-account-with-an-address-for-hostname"><a class="toclink" href="#creating-an-alias-or-account-with-an-address-for-hostname">Creating an alias or account with an address for <code>hostname</code></a></h4>
 <p>Normally you will assign DMS a <code>hostname</code> such as <code>mail.example.com</code>. If you instead use a bare domain (<em>such as <code>example.com</code></em>) or add an alias / account with the same value as your <code>hostname</code>, this can cause a conflict for mail addressed to <code>@hostname</code> as Postfix gets confused where to deliver the mail (<em><code>hostname</code> is configured for only system accounts via the Postfix <code>main.cf</code> setting <code>mydestination</code></em>).</p>
