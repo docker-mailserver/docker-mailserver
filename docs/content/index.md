@@ -54,15 +54,3 @@ You might also want to check out:
 [docs-optionalconfig]: ./config/advanced/optional-config.md
 [docs-faq]: ./faq.md
 [docs-debugging]: ./config/debugging.md
-
-### Tests
-
-DMS employs a variety of tests. If you want to know more about our test suite, view our [testing docs][docs-tests].
-
-[docs-tests]: ./contributing/tests.md
-
-### Contributing
-
-We are always happy to welcome new contributors. For guidelines and entrypoints please have a look at the [Contributing section][docs-contributing].
-
-[docs-contributing]: ./contributing/issues-and-pull-requests.md

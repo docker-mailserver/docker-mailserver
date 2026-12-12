@@ -26,7 +26,7 @@ This page provides a guide for configuring DMS to use [GMAIL as an SMTP relay ho
     ```
 
 !!! tip
-    
+
     - As per our main [relay host docs page][docs::relay], you may prefer to configure your credentials via `setup relay add-auth` instead of the `RELAY_USER` + `RELAY_PASSWORD` ENV.
     - If you configure for `smtp-relay.gmail.com`, the `DEFAULT_RELAY_HOST` ENV should be all you need as shown in the above example. Credentials can be optional when using Google Workspace (`smtp-relay.gmail.com`), which supports restricting connections to trusted IP addresses.
 
@@ -36,7 +36,7 @@ This page provides a guide for configuring DMS to use [GMAIL as an SMTP relay ho
 
     You will also see the connection to the Gmail relay host (`smtp.gmail.com`) in the mail logs:
 
-    ```log
+    ```txt
     postfix/smtp[910]: Trusted TLS connection established to smtp.gmail.com[64.233.188.109]:587:
       TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
     postfix/smtp[910]: 4BCB547D9D: to=<username@gmail.com>, relay=smtp.gmail.com[64.233.188.109]:587,

@@ -27,7 +27,7 @@ This guide applies to DMS 16 and later, which uses Dovecot 2.4 and the [`mail-co
 
 Create `docker-data/dms/config/dovecot/90-mail-compress.conf` with the following configuration:
 
-```conf
+```ini
 # Enable the compression plugin globally for reading and writing:
 mail_plugins {
   mail_compress = yes

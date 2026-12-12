@@ -43,7 +43,7 @@ An [FQDN](https://en.wikipedia.org/wiki/Fully_qualified_domain_name) (_Fully Qua
 
     or
 
-    ```yml
+    ```yaml
     # compose.yaml
     services:
       mailserver:
@@ -213,7 +213,7 @@ Obtain a Cloudflare API token:
 
 7. You should see the following log output:
 
-    ```log
+    ```txt
     Saving debug log to /var/log/letsencrypt/letsencrypt. log | Requesting a certificate for mail.example.com
     Waiting 10 seconds for DNS changes to propagate
     Successfully received certificate.
@@ -233,7 +233,7 @@ After completing the steps above, your certificate should be ready to use.
 
     In the following example, add a new service (`certbot-cloudflare-renew`) into `compose.yaml` that will handle certificate renewals:
 
-    ```yml
+    ```yaml
     services:
       certbot-cloudflare-renew:
         image: certbot/dns-cloudflare:latest
@@ -255,7 +255,7 @@ After completing the steps above, your certificate should be ready to use.
     You should see the following output
     (The following log was generated with `--dry-run` options)
 
-    ```log
+    ```txt
     Saving debug log to /var/log/letsencrypt/letsencrypt.log
 
     - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -513,7 +513,7 @@ DSM-generated letsencrypt certificates get auto-renewed every three months.
 
     An explicit entry in your `Caddyfile` config will have Caddy provision and renew a certificate for your DMS FQDN:
 
-    ```caddyfile title="Caddyfile"
+    ```ini title="Caddyfile"
     mail.example.com {
       # Optionally provision RSA 2048-bit certificate instead of ECDSA P-256:
       tls {
@@ -788,7 +788,7 @@ The local and internal paths may be whatever you prefer, so long as both `SSL_CE
 
 Add this to `docker-data/dms/config/dovecot.cf`:
 
-```cf
+```ini
 ssl = yes
 auth_allow_cleartext = yes
 ```

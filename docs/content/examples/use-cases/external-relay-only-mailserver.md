@@ -34,7 +34,7 @@ Follow our [standard guidance][docs::usage-dns-setup] for DNS setup.
 Set your A, MX and PTR records for the _public server_ as if it were running DMS.
 
 !!! example "DNS Zone file example"
-    
+
     For this guide, we assume DNS is configured with:
 
     - A public reachable IP address of `192.0.2.3`
@@ -65,7 +65,7 @@ It's necessary to adjust some settings afterwards.
 
         ??? example "Create or replace `/etc/postfix/main.cf`"
 
-            ```cf
+            ```ini
             # See /usr/share/postfix/main.cf.dist for a commented, more complete version
 
             smtpd_banner = $myhostname ESMTP $mail_name (Debian/GNU)

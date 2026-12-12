@@ -78,7 +78,7 @@ These config files belong to the [Config Volume][docs::volumes::config].
 
     In this example DMS manages mail for the domain `example.com`:
 
-    ```cf title="postfix-accounts.cf"
+    ```ini title="postfix-accounts.cf"
     hello@example.com|{SHA512-CRYPT}$6$W4rxRQwI6HNMt9n3$riCi5/OqUxnU8eZsOlZwoCnrNgu1gBGPkJc.ER.LhJCu7sOg9i1kBrRIistlBIp938GdBgMlYuoXYUU5A4Qiv0
     ```
 
@@ -110,7 +110,7 @@ These config files belong to the [Config Volume][docs::volumes::config].
 
     In this example DMS manages mail for the domain `example.com`:
 
-    ```cf-extra title="postfix-virtual.cf"
+    ```ini-extra title="postfix-virtual.cf"
     # Alias delivers to an existing account:
     alias1@example.com hello@example.com
 
@@ -163,7 +163,7 @@ These config files belong to the [Config Volume][docs::volumes::config].
 
     Deliver all mail for `test` users to `qa@example.com` instead:
 
-    ```cf-extra title="postfix-regexp.cf"
+    ```ini-extra title="postfix-regexp.cf"
     # Remember to escape regex tokens like `.` => `\.`, otherwise
     # your alias pattern may be more permissive than you intended:
     /^test[0-9][0-9]*@example\.com/ qa@example.com
@@ -192,7 +192,7 @@ These config files belong to the [Config Volume][docs::volumes::config].
 
     For the account with the mailbox address of `hello@example.com`, it may not exceed 5 GiB in storage:
 
-    ```cf-extra title="dovecot-quotas.cf"
+    ```ini-extra title="dovecot-quotas.cf"
     hello@example.com:5G
     ```
 

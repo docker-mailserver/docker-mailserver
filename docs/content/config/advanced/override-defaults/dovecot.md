@@ -20,7 +20,7 @@ Your DMS folder structure should look like this example:
 
 One common option to change is the maximum number of connections per user:
 
-```cf
+```ini
 mail_max_userip_connections = 100
 ```
 

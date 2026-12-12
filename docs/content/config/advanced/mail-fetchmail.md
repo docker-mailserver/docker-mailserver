@@ -29,7 +29,7 @@ Configuration options for `fetchmail.cf` are covered at the [official fetchmail 
 
     Retrieve mail from `remote-user@somewhere.com` and deliver it to `dms-user@example.com`:
 
-    ```fetchmailrc
+    ```txt
     poll 'mail.somewhere.com'
     proto imap
     user 'remote-user'
@@ -54,7 +54,7 @@ Configuration options for `fetchmail.cf` are covered at the [official fetchmail 
 
     === "Minimal syntax"
 
-        ```fetchmailrc
+        ```txt
         poll 'mail.somewhere.com' proto imap
           user 'john.doe' pass 'secret' is 'johnny@example.com'
           user 'jane.doe' pass 'secret' is 'jane@example.com'
@@ -68,7 +68,7 @@ Configuration options for `fetchmail.cf` are covered at the [official fetchmail 
         - `#` for adding comments.
         - The config file may include "noise" keywords to improve readability.
 
-        ```fetchmailrc
+        ```txt
         # Retrieve mail for users `john.doe` and `jane.doe` via IMAP at this remote mail server:
         poll 'mail.somewhere.com' with proto imap wants:
           user 'john.doe' with pass 'secret', is 'johnny@example.com' here
@@ -102,7 +102,7 @@ docker exec -it dms-container-name setup debug fetchmail
 
 ??? example "Sample output of `setup debug fetchmail`"
 
-    ```log
+    ```txt
     fetchmail: 6.3.26 querying outlook.office365.com (protocol POP3) at Mon Aug 29 22:11:09 2016: poll started
     Trying to connect to 132.245.48.18/995...connected.
     fetchmail: Server certificate:

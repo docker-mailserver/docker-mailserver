@@ -169,7 +169,7 @@ To use a bare domain (_where the host name is `example.com` and the domain is al
 
 Add the latter line to `docker-data/dms/config/postfix-main.cf`. If that doesn't work, make sure that [`OVERRIDE_HOSTNAME` is blank in your `mailserver.env` file][github-comment-override-hostname]. Without these changes there will be warnings in the logs like:
 
-```log
+```txt
 warning: do not list domain example.com in BOTH mydestination and virtual_mailbox_domains
 ```
 
@@ -188,7 +188,7 @@ Also you need to define `hostname: example.com` in your `compose.yaml`.
 
 Considering you want to redirect all incoming e-mails for the domain `example.com` to `user1@example.com`, add the following line to `docker-data/dms/config/postfix-virtual.cf`:
 
-```cf
+```ini
 @example.com user1@example.com
 ```
 
@@ -198,13 +198,13 @@ Accounts of that domain (`setup email add`) keep receiving their own mail, only 
 
 First of all, create a special alias named `devnull` by editing `docker-data/dms/config/postfix-aliases.cf`:
 
-```cf
+```ini
 devnull: /dev/null
 ```
 
 Considering you want to delete all the e-mails received for `baduser@example.com`, add the following line to `docker-data/dms/config/postfix-virtual.cf`:
 
-```cf
+```ini
 baduser@example.com devnull
 ```
 
@@ -212,7 +212,7 @@ baduser@example.com devnull
 
     If you use a catch-all rule for the main/sub domain, you need another entry in `docker-data/dms/config/postfix-virtual.cf`:
 
-    ```cf
+    ```ini
     @mail.example.com hello@example.com
     baduser@example.com devnull
     devnull@mail.example.com devnull
@@ -268,7 +268,7 @@ Normally you will assign DMS a `hostname` such as `mail.example.com`. If you ins
 
 When this conflict is detected you'll find logs similar to this:
 
-```log
+```txt
 warning: do not list domain mail.example.com in BOTH mydestination and virtual_mailbox_domains
 ...
 NOQUEUE: reject: RCPT from HOST[IP]: 550 5.1.1 <RECIPIENT>: Recipient address rejected: User unknown in local recipient table; ...
@@ -276,7 +276,7 @@ NOQUEUE: reject: RCPT from HOST[IP]: 550 5.1.1 <RECIPIENT>: Recipient address re
 
 Opt-out of mail being directed to services by excluding `$myhostname` as a destination with a [`postfix-main.cf`][docs-override-postfix] override config:
 
-```cf
+```ini
 mydestination = localhost.$mydomain, localhost
 ```
 
@@ -292,7 +292,7 @@ mydestination = localhost.$mydomain, localhost
 
 [Using `user-patches.sh`][docs-userpatches], update the container file `/etc/postfix/main.cf` to include:
 
-```cf
+```ini
 proxy_interfaces = X.X.X.X (your public IP)
 ```
 
@@ -399,7 +399,7 @@ Put received spams in `.Junk/` imap folder using `SPAMASSASSIN_SPAM_TO_INBOX=1` 
 
     **NOTE:** This example assumes you have a [`/var/mail-state` volume][docs::dms-volumes-state] mounted.
 
-    ```conf
+    ```ini
     # m h dom mon dow command
     # Everyday 2:00AM, learn spam from a specific user
     0 2 * * * docker exec mailserver sa-learn --spam /var/mail/example.com/username/.Junk --dbpath /var/mail-state/lib-amavis/.spamassassin
@@ -425,7 +425,7 @@ The following configuration works nicely:
 
     Edit the system cron file `nano ./docker-data/dms/cron/sa-learn`, and set an appropriate configuration:
 
-    ```conf
+    ```ini
     # '> /dev/null' to send error notifications from 'stderr' to 'postmaster@example.com'
     #
     # m h dom mon dow user command
@@ -491,7 +491,7 @@ SPAM and INFECTED emails that [reach the `SA_KILL` threshold are archived into q
 
 Instead of a quarantine folder, you can use a dedicated mailbox instead. Create an account like `quarantine@example.com` and create `docker-data/dms/config/amavis.cf`:
 
-```cf
+```ini
 $clean_quarantine_to      = "quarantine\@example.com";
 $virus_quarantine_to      = "quarantine\@example.com";
 $banned_quarantine_to     = "quarantine\@example.com";

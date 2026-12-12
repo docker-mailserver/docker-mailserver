@@ -147,7 +147,7 @@ An IdP can offer an [RFC 7662][rfc::7662] `/introspect` endpoint. Unlike `/useri
 
 `OAUTH2_INTROSPECTION_URL` cannot switch Dovecot to `POST` requests, and anyone who can inspect the container can read a secret from its ENV. Configure the `oauth2` settings with a [`dovecot.cf`][docs::override-dovecot] override instead:
 
-```cf title="docker-data/dms/config/dovecot.cf"
+```ini title="docker-data/dms/config/dovecot.cf"
 oauth2 {
   introspection_mode = post
   introspection_url = https://dms-dovecot:hunter2@auth.example.com/oauth2/introspect

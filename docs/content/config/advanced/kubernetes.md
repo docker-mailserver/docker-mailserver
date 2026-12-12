@@ -734,7 +734,7 @@ Kubernetes provides multiple ways to address this; each has its upsides and down
 
                 For Dovecot, you can configure [`dovecot.cf`][docs-dovecot] to look like this:
 
-                ```cf
+                ```ini
                 haproxy_trusted_networks = <YOUR POD CIDR>
 
                 service imap-login {

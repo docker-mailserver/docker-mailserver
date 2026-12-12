@@ -59,7 +59,7 @@ The lists are stored in the [config volume][docs::optional-config::volumes-confi
 
 Each line holds an address and the result:
 
-```cf title="docker-data/dms/config/postfix-send-access.cf"
+```ini title="docker-data/dms/config/postfix-send-access.cf"
 spammer@example.com    REJECT
 ```
 
