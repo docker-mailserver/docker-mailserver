@@ -78,13 +78,15 @@ LDAP requires an external service (e.g. [`bitnami/openldap`](https://hub.docker.
 
 ##### DMS_TRUSTED_NETWORKS
 
-Configures which clients are trusted: they may send mail without authenticating. This sets the Postfix [`mynetworks`][postfix-docs::mynetworks] option (which can be overridden in `postfix-main.cf`), and the same clients are trusted by OpenDKIM and OpenDMARC when they are enabled. Both IPv4 and IPv6 are supported.
+Configures which clients may relay mail without authenticating. This sets the Postfix [`mynetworks`][postfix-docs::mynetworks] option (which can be overridden in `postfix-main.cf`), and the same clients are trusted by OpenDKIM and OpenDMARC when they are enabled. Both IPv4 and IPv6 are supported.
+
+Rspamd treats these clients as [local][docs-rspamd-local-networks], along with loopback (even when `none` is set). Some checks, including SPF and DMARC, skip local clients by default. Overriding `mynetworks` in `postfix-main.cf` does not change Rspamd's list.
 
 !!! warning "Beware of creating an open relay"
 
     Trusting a network that contains untrusted clients creates an [**open relay**](https://en.wikipedia.org/wiki/Open_mail_relay). For example, the gateway of a container network may appear as the source of connections that were forwarded from the internet (e.g. when IPv6 is enabled on the host machine but not for the container network). This can happen with `subnet`, and with rootless Podman. Only trust what you must, and keep this set to `none` when in doubt.
 
-- **none** => Nobody is trusted (not even `localhost`), every client has to authenticate.
+- **none** => No client may relay without authenticating, not even `localhost`.
 - host => Trust the loopback addresses and the addresses of this container's network interfaces.
 - subnet => Trust the loopback addresses and every network that this container is directly connected to.
 - A list of CIDR ranges, separated by spaces and / or commas (e.g. `172.16.0.0/12, fd00::/8`) => Trust these networks in addition to `localhost`.
@@ -1289,6 +1291,7 @@ Provide the credentials to use with `RELAY_HOST` or `DEFAULT_RELAY_HOST`.
 [gh-issue::vmail-uid-cannot-be-root]: https://github.com/docker-mailserver/docker-mailserver/issues/4098#issuecomment-2257201025
 
 [docs-rspamd]: ./security/rspamd.md
+[docs-rspamd-local-networks]: ./security/rspamd.md#local-networks
 [docs-dkim-dmarc-spf]: ./best-practices/dkim_dmarc_spf.md
 [docs-getmail]: ./advanced/mail-getmail.md
 [docs-tls]: ./security/ssl.md

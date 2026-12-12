@@ -362,6 +362,22 @@ DMS will apply this config when you provide `rspamd/custom-commands.conf` in you
 
 ## Advanced Configuration
 
+### Local Networks
+
+DMS sets [`local_networks`][rspamd-docs::config::global] to IPv4 and IPv6 loopback plus the clients selected by [`DMS_TRUSTED_NETWORKS`][docs::env::trusted-networks]. By default, only loopback is local. Local clients skip some checks (such as SPF and DMARC), but other spam and malware checks can still apply.
+
+To set the local networks without changing who can relay mail, add this line to [`rspamd/custom-commands.conf`](#with-the-help-of-a-custom-file) in your DMS config volume:
+
+```conf title="rspamd/custom-commands.conf"
+set-common-option local_networks "127.0.0.0/8, ::1/128, 192.168.0.0/24"
+```
+
+This replaces the entire list. Keep the loopback entries so mail delivered locally by Fetchmail and getmail is still treated as local.
+
+!!! warning "Use the actual client IP"
+
+    Only add networks whose mail sources you trust. If forwarded mail arrives with the gateway or proxy's IP instead of the client's, preserve the original address with [native IPv6][docs::ipv6::security-risks] or [PROXY protocol][docs::proxy-protocol].
+
 ### DKIM Signing
 
 There is a dedicated [section for setting up DKIM with Rspamd in our documentation][docs::dkim-with-rspamd].
@@ -436,10 +452,12 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [gh-dms::guide::rspamd-web]: https://github.com/orgs/docker-mailserver/discussions/4269#discussioncomment-11329588
 
 [docs::env::enable-valkey]: ../environment.md#enable_rspamd_valkey
+[docs::env::trusted-networks]: ../environment.md#dms_trusted_networks
 [docs::spam-to-junk]: ../environment.md#move_spam_to_junk
 [docs::dkim-dmarc-spf]: ../best-practices/dkim_dmarc_spf.md
 [docs::dkim-with-rspamd]: ../best-practices/dkim_dmarc_spf.md#dkim
 [docs::ipv6::security-risks]: ../advanced/ipv6.md#what-can-go-wrong
+[docs::proxy-protocol]: ../../examples/tutorials/mailserver-behind-proxy.md
 [docs::dms-volumes-config]: ../advanced/optional-config.md#volumes-config
 [docs::dms-volumes-state]: ../advanced/optional-config.md#volumes-state
 [docs::faq::dns-servers]: ../../faq.md#what-about-dns-servers

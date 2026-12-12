@@ -18,6 +18,7 @@ function teardown() { _default_teardown ; }
   # Without a network, Docker does not add the hostname to `/etc/hosts`, so `hostname -f` could not resolve it.
   local CUSTOM_SETUP_ARGUMENTS=(
     --network none
+    --env ENABLE_RSPAMD=1
     --env OVERRIDE_HOSTNAME=mail.example.test
   )
   _init_with_defaults
@@ -27,6 +28,10 @@ function teardown() { _default_teardown ; }
   _run_in_container postconf -h mynetworks
   assert_success
   assert_output ''
+
+  _run_in_container grep '^local_networks = ' /etc/rspamd/local.d/options.inc
+  assert_success
+  assert_output 'local_networks = "127.0.0.0/8, ::1/128";'
 }
 
 @test "should trust the container itself for 'host'" {
@@ -36,6 +41,7 @@ function teardown() { _default_teardown ; }
     --env DMS_TRUSTED_NETWORKS=host
     --env ENABLE_OPENDKIM=1
     --env ENABLE_OPENDMARC=1
+    --env ENABLE_RSPAMD=1
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -51,17 +57,22 @@ function teardown() { _default_teardown ; }
   assert_success
   _run_in_container grep -Fx "${CONTAINER_IP}/32" /etc/opendkim/TrustedHosts
   assert_success
+
+  _run_in_container grep '^local_networks = ' /etc/rspamd/local.d/options.inc
+  assert_success
+  assert_output --partial ", ${CONTAINER_IP}/32"
 }
 
 # OpenDKIM and OpenDMARC match the text form of the client address (lower case, compressed IPv6) with a prefix length
 # against their lists, so the configured ranges have to be normalized, not just copied.
-@test "should trust a list of CIDR ranges, normalized for Postfix, OpenDKIM and OpenDMARC" {
+@test "should trust a list of CIDR ranges, normalized for Postfix, OpenDKIM, OpenDMARC and Rspamd" {
   export CONTAINER_NAME='dms-test_trusted-networks_cidr-list'
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --env DMS_TRUSTED_NETWORKS='192.0.2.77/24, 2001:DB8:0::5/32 198.51.100.0/24'
     --env ENABLE_OPENDKIM=1
     --env ENABLE_OPENDMARC=1
+    --env ENABLE_RSPAMD=1
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -82,6 +93,14 @@ function teardown() { _default_teardown ; }
     _run_in_container grep -F -e '192.0.2.77' -e 'DB8' "${FILE}"
     assert_failure
   done
+
+  local RSPAMD_LOCAL_NETWORKS='local_networks = "127.0.0.0/8, ::1/128, 192.0.2.0/24, 2001:db8::/32, 198.51.100.0/24";'
+  _run_in_container grep -Fx "${RSPAMD_LOCAL_NETWORKS}" /etc/rspamd/local.d/options.inc
+  assert_success
+
+  _run_in_container rspamadm configdump options
+  assert_success
+  assert_line "${RSPAMD_LOCAL_NETWORKS}"
 }
 
 @test "should refuse to start when the value is neither a keyword nor a CIDR range" {
