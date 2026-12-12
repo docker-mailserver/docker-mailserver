@@ -86,7 +86,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - **TLS**
   - Postfix now prefers the hybrid post-quantum key exchange `X25519MLKEM768` when the client supports it, as Dovecot already did. The key exchange groups are configured in `/etc/postfix/openssl.cf` ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
-  - New `DMS_TLS_LEVEL=hyper-modern`: only allows TLS 1.3 with the cipher suites `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`, for Postfix (incoming **and outgoing** mail) and Dovecot. Servers without TLS 1.3 support receive mail unencrypted or not at all, and cannot use TLS to connect to DMS ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
+  - New `DMS_TLS_LEVEL=hyper-modern`: only allows TLS 1.3 with the cipher suites `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`, for Postfix (incoming **and outgoing** mail) and Dovecot. Peers that lack TLS 1.3 or offer only `TLS_AES_128_GCM_SHA256` cannot connect to DMS over TLS. For mail to those peers, Postfix may retry in plaintext or defer delivery, depending on its TLS policy ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880), [#4882](https://github.com/docker-mailserver/docker-mailserver/pull/4882)).
 
 ### Updated
 

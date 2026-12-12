@@ -240,7 +240,9 @@ Please read [the SSL page in the documentation][docs-tls] for more information.
 
 !!! warning
 
-    `DMS_TLS_LEVEL=hyper-modern` also applies to outgoing mail. Mail servers (or relay hosts) without TLS v1.3 support receive your mail unencrypted (`smtp_tls_security_level = may`) or not at all (when TLS is mandatory, e.g. a relay host with `encrypt`). Likewise, clients and mail servers that do not support TLS v1.3 cannot use TLS to connect to DMS.
+    `DMS_TLS_LEVEL=hyper-modern` also applies to outgoing mail. A destination cannot negotiate TLS if it does not support TLS 1.3 or only offers `TLS_AES_128_GCM_SHA256` (the mandatory-to-implement TLS 1.3 cipher suite). In either case, Postfix may retry in plaintext with opportunistic TLS (`smtp_tls_security_level = may`) or defer delivery when TLS is mandatory (e.g. a relay host with `encrypt`).
+
+    The same protocol and cipher requirements apply to clients and mail servers connecting to DMS.
 
 !!! tip "Legacy SMTP compatibility"
 

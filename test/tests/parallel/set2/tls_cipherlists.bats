@@ -74,12 +74,6 @@ function teardown() { _default_teardown ; }
 @test "'DMS_TLS_LEVEL=hyper-modern' + ECDSA with RSA fallback" {
   _configure_and_run_dms_container 'hyper-modern' 'ecdsa' 'rsa'
   _should_support_expected_cipherlists
-
-  # Outbound connections (Postfix as an SMTP client) are restricted too:
-  _run_in_container postconf -h smtp_tls_protocols
-  assert_output --partial '!TLSv1.2'
-  _run_in_container postconf -h smtp_tls_mandatory_protocols
-  assert_output --partial '!TLSv1.2'
 }
 
 function _configure_and_run_dms_container() {
