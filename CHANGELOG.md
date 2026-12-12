@@ -76,6 +76,18 @@ All notable changes to this project will be documented in this file. The format 
       start_period: 30s
     ```
 
+- **TLS**
+  - `TLS_LEVEL` has been renamed to `DMS_TLS_LEVEL`. A non-empty `TLS_LEVEL` logs an error and is ignored. **Set `DMS_TLS_LEVEL` to keep using `intermediate` or `hyper-modern`; otherwise `modern` applies** ([#4882](https://github.com/docker-mailserver/docker-mailserver/pull/4882)).
+  - Port 25 now follows `DMS_TLS_LEVEL` for inbound TLS 1.2 instead of offering Postfix's broader default cipher list. `intermediate` restores only the four ECDHE AES-CBC suites; it does not restore DHE, ARIA, or AES-CCM suites (including AES-CCM_8, which the [NCSC-NL TLS guidelines](https://www.ncsc.nl/en/transport-layer-security/tls-security-guidelines) rate insufficient). If needed, set `smtpd_tls_ciphers = medium` in `postfix-main.cf` to use the broader list on port 25 without changing submission or re-enabling TLS 1.2 where disabled. With no shared cipher suite, peers may retry in plaintext or defer delivery ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
+  - `DMS_TLS_LEVEL=modern` now prefers AES-256-GCM and ChaCha20-Poly1305 over AES-128-GCM. The cipher suites themselves are unchanged ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
+  - Postfix no longer offers the finite field group `ffdhe2048` for TLS 1.3 key exchange, which NCSC-NL rates insufficient.
+
+### Added
+
+- **TLS**
+  - Postfix now prefers the hybrid post-quantum key exchange `X25519MLKEM768` when the client supports it, as Dovecot already did. The key exchange groups are configured in `/etc/postfix/openssl.cf` ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
+  - New `DMS_TLS_LEVEL=hyper-modern`: only allows TLS 1.3 with the cipher suites `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`, for Postfix (incoming **and outgoing** mail) and Dovecot. Peers that lack TLS 1.3 or offer only `TLS_AES_128_GCM_SHA256` cannot connect to DMS over TLS. For mail to those peers, Postfix may retry in plaintext or defer delivery, depending on its TLS policy ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880), [#4882](https://github.com/docker-mailserver/docker-mailserver/pull/4882)).
+
 ### Updated
 
 - **Rspamd**

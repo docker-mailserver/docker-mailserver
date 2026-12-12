@@ -49,6 +49,10 @@ function __environment_variables_backwards_compatibility() {
     _log 'error' "'NETWORK_INTERFACE' has been removed since DMS v18, it is no longer needed"
   fi
 
+  if [[ -n ${TLS_LEVEL:-} ]]; then
+    _log 'error' "'TLS_LEVEL' has been renamed to 'DMS_TLS_LEVEL' since DMS v18; 'TLS_LEVEL' is ignored"
+  fi
+
   # Rspamd replaces OpenDKIM by default since DMS v18. Without this check, a setup that relied on the old
   # default would silently stop signing outbound mail with the existing keys. Only an unset (or empty)
   # `ENABLE_OPENDKIM` is caught, as it is evaluated before `__environment_variables_general_setup` applies the default.
@@ -156,7 +160,7 @@ function __environment_variables_general_setup() {
   VARS[OVERRIDE_HOSTNAME]="${OVERRIDE_HOSTNAME:-}"
   VARS[RELAY_HOST]="${RELAY_HOST:=}"
   VARS[SSL_TYPE]="${SSL_TYPE:=}"
-  VARS[TLS_LEVEL]="${TLS_LEVEL:=modern}"
+  VARS[DMS_TLS_LEVEL]="${DMS_TLS_LEVEL:=modern}"
 
   _log 'trace' 'Setting Dovecot- and Postfix-specific environment variables'
 

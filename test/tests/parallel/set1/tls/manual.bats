@@ -23,7 +23,7 @@ function setup_file() {
     --volume "${PWD}/test/fixtures/tls/${TEST_DOMAIN}/with_ca/ecdsa/:/config/ssl/:ro"
     --env LOG_LEVEL='trace'
     --env SSL_TYPE='manual'
-    --env TLS_LEVEL='modern'
+    --env DMS_TLS_LEVEL='modern'
     --env SSL_KEY_PATH="${SSL_KEY_PATH}"
     --env SSL_CERT_PATH="${SSL_CERT_PATH}"
     --env SSL_ALT_KEY_PATH="${SSL_ALT_KEY_PATH}"
@@ -104,6 +104,23 @@ function teardown_file() { _default_teardown ; }
   assert docker exec "${CONTAINER_NAME}" [ -f "${CA_CERT}" ]
   RESULT=$(docker exec "${CONTAINER_NAME}" "${TEST_COMMAND[@]}" -CAfile "${CA_CERT}" | grep 'Verification: OK')
   assert_equal "${RESULT}" 'Verification: OK'
+}
+
+@test "post-quantum key exchange is preferred by Postfix and Dovecot" {
+  _wait_for_tcp_port_in_container 25
+  _wait_for_tcp_port_in_container 993
+
+  # The client supports both groups, but only sends a key share for the first one (`X25519`).
+  # The server has to prefer `X25519MLKEM768` and request it (HelloRetryRequest), tolerating it is not enough.
+  local CLIENT_COMMAND='openssl s_client -groups X25519:X25519MLKEM768'
+
+  _run_in_container_bash "${CLIENT_COMMAND} -connect localhost:25 -starttls smtp </dev/null 2>&1"
+  assert_success
+  assert_output --partial 'Negotiated TLS1.3 group: X25519MLKEM768'
+
+  _run_in_container_bash "${CLIENT_COMMAND} -connect localhost:993 </dev/null 2>&1"
+  assert_success
+  assert_output --partial 'Negotiated TLS1.3 group: X25519MLKEM768'
 }
 
 @test "manual cert changes are picked up by check-for-changes" {

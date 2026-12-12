@@ -42,12 +42,22 @@ smtp_tls_loglevel = 1
 # Reduce opportunities for a potential CPU exhaustion attack with `NO_RENEGOTIATION`
 tls_ssl_options = NO_COMPRESSION, NO_RENEGOTIATION
 
-tls_high_cipherlist = ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+# Key exchange groups (incl. post-quantum X25519MLKEM768) are configured in `openssl.cf`.
+# Both Postfix defaults must be empty for OpenSSL to apply them.
+tls_config_file = ${config_directory}/openssl.cf
+tls_config_name = postfix
+tls_eecdh_auto_curves =
+tls_ffdhe_auto_groups =
+
+tls_high_cipherlist = ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
 tls_preempt_cipherlist = yes
 smtpd_tls_protocols = !SSLv2,!SSLv3,!TLSv1,!TLSv1.1
 smtp_tls_protocols = !SSLv2,!SSLv3,!TLSv1,!TLSv1.1
+# Both the opportunistic (port 25) and the mandatory (587, 465) inbound ports use `tls_high_cipherlist` (set by `DMS_TLS_LEVEL`)
+smtpd_tls_ciphers = high
 smtpd_tls_mandatory_ciphers = high
 smtpd_tls_mandatory_protocols = !SSLv2,!SSLv3,!TLSv1,!TLSv1.1
+smtp_tls_mandatory_protocols = !SSLv2,!SSLv3,!TLSv1,!TLSv1.1
 smtpd_tls_exclude_ciphers = aNULL, SEED, CAMELLIA, RSA+AES, SHA1
 smtpd_tls_CApath = /etc/ssl/certs
 smtp_tls_CApath = /etc/ssl/certs

@@ -42,7 +42,7 @@ If using our Helm chart is not viable for you, here is some guidance to start wi
             immutable: false
 
             data:
-              TLS_LEVEL: modern
+              DMS_TLS_LEVEL: modern
               POSTSCREEN_ACTION: drop
               OVERRIDE_HOSTNAME: mail.example.com
               FAIL2BAN_BLOCKTYPE: drop
