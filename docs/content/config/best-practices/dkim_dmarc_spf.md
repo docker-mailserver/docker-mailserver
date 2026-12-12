@@ -149,7 +149,7 @@ DKIM is currently supported by either OpenDKIM or Rspamd:
         setup config dkim keytype ed25519 selector mail-ed25519
         ```
 
-        ```conf
+        ```ini
         domain {
             example.com {
                 selectors [
@@ -291,7 +291,7 @@ When using the legacy SPF service (`ENABLE_POLICYD_SPF=1`), for whitelisting an 
 
 **Example:** Create and edit a `policyd-spf.conf` file at `docker-data/dms/config/postfix-policyd-spf.conf`:
 
-```conf
+```ini
 debugLevel = 1
 #0(only errors)-4(complete data received)
 

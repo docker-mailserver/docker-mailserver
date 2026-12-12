@@ -168,7 +168,7 @@ It is necessary for F2B to have access to the real source IP addresses in order 
 
         This changes the port driver for all rootless containers managed by Docker. Per container configuration is not supported, if you need that consider Podman instead.
 
-    ```cf
+    ```ini
     [Service]
     Environment="DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=slirp4netns"
     ```

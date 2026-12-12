@@ -47,9 +47,9 @@ jobs:
           echo "DOCS_VERSION=${DOCS_VERSION}" >> "${GITHUB_ENV}"
 
           # Docs should build referencing the tagged version instead:
-          sed -i "s|^\(site_url:.*\)edge|\1${DOCS_VERSION}|" mkdocs.yml
+          sed -i "s|^\(site_url = .*\)edge|\1${DOCS_VERSION}|" zensical.toml
 
-      - name: Build with mkdocs-material via Docker
+      - name: Build with Zensical via Docker
         working-directory: docs
         run: ../.github/workflows/scripts/docs/build-docs.sh
 
@@ -62,7 +62,7 @@ jobs:
           rm 404.html
 
           # Replace the tagged '${DOCS_VERSION}' in the 'canonical' link element of HTML files,
-          # to point to the 'edge' version of docs as the authoritative source:
+          # to point to the 'latest' version of docs as the authoritative source:
           find . -type f -name "*.html" -exec \
             sed -i "s|^\(.*<link rel=\"canonical\".*\)${DOCS_VERSION}|\1latest|" \
             {} +

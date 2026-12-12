@@ -20,7 +20,7 @@ Docker Mailserver (DMS) is a single-container mail server (Postfix, Dovecot, Rsp
 | `test/tests/{parallel,serial}/` | BATS integration tests |
 | `test/helper/` | Test helpers; read their doc comments before writing tests. Also holds the `bats-support` and `bats-assert` submodules |
 | `test/fixtures/` | Read-only files that tests mount into containers at `/tmp/docker-mailserver-test`: `emails/` (for `_send_email --data`), `transactions/{smtp,imap,pop3,policy}/` (for `_send_raw_transaction*`), `tls/` (certificates) |
-| `docs/content/` | MkDocs Material sources (`docs/site/` is build output, do not edit) |
+| `docs/content/` | Zensical sources (`docs/site/` is build output, do not edit) |
 | `mailserver.env` | User-facing ENV reference with inline documentation |
 
 ## Startup Flow
@@ -76,8 +76,8 @@ When renaming or removing a variable, add an error to `__environment_variables_b
 
 ## Docs
 
-- use MkDocs Material admonitions (`!!! note`) and reference-style links collected at the bottom of each page, as existing pages do
-- preview locally: `docker run --rm -it -p 8000:8000 -v "./docs:/docs" docker.io/squidfunk/mkdocs-material:9.7`
+- use admonitions (`!!! note`) and reference-style links collected at the bottom of each page, as existing pages do
+- preview locally: `docker run --rm -it -p 8000:8000 -v "./docs:/docs" docker.io/zensical/zensical:0.1.6`
 
 ## Commits and PRs
 

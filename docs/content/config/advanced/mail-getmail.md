@@ -37,7 +37,7 @@ A detailed description of the configuration options can be found in the [online 
 
 The default options added to each `getmail` config are:
 
-```getmailrc
+```ini
 [options]
 verbose = 0
 read_all = false
@@ -61,7 +61,7 @@ The DMS integration for Getmail generates a `getmailrc` config that prepends the
     2. Retrieve mail from the gmail account `alice` with password `notsecure`.
     3. Store any mail retrieved from the remote mail-server into DMS for the `user1@example.com` account that DMS manages.
 
-    ```getmailrc
+    ```ini
     [retriever]
     type = SimpleIMAPSSLRetriever
     server = imap.gmail.com
@@ -78,7 +78,7 @@ The DMS integration for Getmail generates a `getmailrc` config that prepends the
 
     Just like the IMAP example above, but instead via POP3 protocol if you prefer that over IMAP.
 
-    ```getmailrc
+    ```ini
     [retriever]
     type = SimplePOP3SSLRetriever
     server = pop3.gmail.com

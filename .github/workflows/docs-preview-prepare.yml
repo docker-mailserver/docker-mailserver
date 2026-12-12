@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Build output directory (created by the mkdocs-material container, keep this in sync with `build-docs.sh`):
+  # Build output directory (created by the Zensical container, keep this in sync with `build-docs.sh`):
   BUILD_DIR: docs/site/
   # These two are only needed to construct `PREVIEW_URL`:
   PREVIEW_SITE_NAME: dms-doc-previews
@@ -40,22 +40,22 @@ jobs:
       # Build docs preview #
       # ================== #
 
-      - name: Build with mkdocs-material via Docker
+      - name: Build with Zensical via Docker
         working-directory: docs/
         env:
           PREVIEW_URL: https://${{ env.PREVIEW_SITE_PREFIX }}--${{ env.PREVIEW_SITE_NAME }}.netlify.app/
         run: |
-          # Adjust `mkdocs.yml` for the preview build requirements:
-          # - Replace production `site_url` with the preview URL (only affects the canonical link: https://en.wikipedia.org/wiki/Canonical_link_element#HTML)
+          # Adjust `zensical.toml` for the preview build requirements:
+          # - Use the preview URL as the base for canonical links and the sitemap.
           # - Prepend Netlify logo link to `copyright` content
-          sed -i "s|^site_url:.*|site_url: '${PREVIEW_URL}'|" mkdocs.yml
+          sed -i "s|^site_url = .*|site_url = '${PREVIEW_URL}'|" zensical.toml
 
           # Insert branding into page content (Netlify OSS plan requirement):
-          # Keep the branding free of colon-space so the plain YAML scalar remains valid.
+          # Keep the badge free of single quotes so the TOML literal string remains valid.
           NETLIFY_BRANDING='<a href="https://www.netlify.com/"><img alt="Deploys by Netlify" src="https://www.netlify.com/img/global/badges/netlify-color-accent.svg" style="float:right;"></a>'
-          sed -i "s|^copyright: |copyright: ${NETLIFY_BRANDING}|" mkdocs.yml
+          sed -i "s|^copyright = '|copyright = '${NETLIFY_BRANDING}|" zensical.toml
           # Override a CSS media query for the parent element to always be full width:
-          echo '.md-footer-copyright { width: 100%; }' >> content/assets/css/customizations.css
+          echo '.md-copyright { width: 100%; }' >> content/assets/css/customizations.css
 
           # Build and prepare for upload:
           echo "::group::Build (stdout)"

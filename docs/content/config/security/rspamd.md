@@ -336,7 +336,7 @@ DMS will apply this config when you provide `rspamd/custom-commands.conf` in you
 
 ??? example
 
-    ```conf title="rspamd/custom-commands.conf"
+    ```ini title="rspamd/custom-commands.conf"
     # If you're confident you've properly secured access to the rspamd web service/API (Default port: 11334)
     # with your own auth layer (eg: reverse-proxy) you can bypass rspamd requiring credentials:
     # https://rspamd.com/doc/workers/controller.html#controller-configuration
@@ -368,7 +368,7 @@ DMS sets [`local_networks`][rspamd-docs::config::global] to IPv4 and IPv6 loopba
 
 To set the local networks without changing who can relay mail, add this line to [`rspamd/custom-commands.conf`](#with-the-help-of-a-custom-file) in your DMS config volume:
 
-```conf title="rspamd/custom-commands.conf"
+```ini title="rspamd/custom-commands.conf"
 set-common-option local_networks "127.0.0.0/8, ::1/128, 192.168.0.0/24"
 ```
 
@@ -390,7 +390,7 @@ There is a dedicated [section for setting up DKIM with Rspamd in our documentati
 
     For each mail domain you have DMS manage, add the equivalent `example.com` sub-section to `domain` and adjust the `path` + `selector` fields as necessary.
 
-    ```conf title="rspamd/override.d/arc.conf"
+    ```ini title="rspamd/override.d/arc.conf"
     sign_local = true;
     sign_authenticated = true;
 

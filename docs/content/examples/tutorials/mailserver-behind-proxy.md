@@ -179,7 +179,7 @@ The below guidance is focused on configuring [Traefik][traefik-web], but the adv
 
     Postfix via [`postfix-master.cf`][docs::overrides::postfix]:
 
-    ```cf title="docker-data/dms/config/postfix-master.cf"
+    ```ini title="docker-data/dms/config/postfix-master.cf"
     smtp/inet/postscreen_upstream_proxy_protocol=haproxy
     submission/inet/smtpd_upstream_proxy_protocol=haproxy
     submissions/inet/smtpd_upstream_proxy_protocol=haproxy
@@ -191,7 +191,7 @@ The below guidance is focused on configuring [Traefik][traefik-web], but the adv
 
     Dovecot via [`dovecot.cf`][docs::overrides::dovecot]:
 
-    ```cf  title="docker-data/dms/config/dovecot.cf"
+    ```ini  title="docker-data/dms/config/dovecot.cf"
     haproxy_trusted_networks = 172.16.42.2
 
     service imap-login {
@@ -277,7 +277,7 @@ The below guidance is focused on configuring [Traefik][traefik-web], but the adv
     - Add the new port assignment.
     - Set [`ssl = yes`][dovecot-docs::service-config::ssl] when implicit TLS is needed.
 
-    ```cf  title="docker-data/dms/config/dovecot.cf"
+    ```ini  title="docker-data/dms/config/dovecot.cf"
     haproxy_trusted_networks = 172.16.42.2
 
     service imap-login {

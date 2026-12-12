@@ -138,6 +138,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Documentation
 
+- **Documentation Site**
+  - The site is now built with [Zensical](https://zensical.org/docs/get-started/) and uses its modern theme.
 - **Account Management**
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
 - **Auto-discovery**

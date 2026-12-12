@@ -60,7 +60,7 @@ We provide this support via two config files:
 
     While you can edit those configs directly, DMS provides these helpful config management commands:
 
-    ```cli-syntax
+    ```bash
     # Configure a sender domain to use a specific relay host:
     setup relay add-domain <domain> <host> [<port>]
 
@@ -74,7 +74,7 @@ We provide this support via two config files:
 
 !!! example "Config file: `postfix-sasl-password.cf`"
 
-    ```cf-extra title="docker-data/dms/config/postfix-sasl-password.cf"
+    ```ini-extra title="docker-data/dms/config/postfix-sasl-password.cf"
     @domain1.com        mailgun-user:secret
     @domain2.com        sendgrid-user:secret
 
@@ -92,7 +92,7 @@ We provide this support via two config files:
 
 !!! example "Config file: `postfix-relaymap.cf`"
 
-    ```cf-extra title="docker-data/dms/config/postfix-relaymap.cf"
+    ```ini-extra title="docker-data/dms/config/postfix-relaymap.cf"
     @domain1.com        [smtp.mailgun.org]:587
     @domain2.com        [smtp.sendgrid.net]:2525
 
@@ -290,7 +290,7 @@ We provide this support via two config files:
 
     The `relay.sh` script manages configuring these Postfix settings:
 
-    ```cf-extra
+    ```ini-extra
     # Send all outbound mail through this relay service:
     relayhost = [smtp.relay-service.com]:587
 

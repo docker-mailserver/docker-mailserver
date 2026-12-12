@@ -32,7 +32,7 @@ title: 'Mail Forwarding | AWS SES'
 
     You will also see the connection to SES in the mail logs:
 
-    ```log
+    ```txt
     postfix/smtp[692]: Trusted TLS connection established to email-smtp.us-west-1.amazonaws.com[107.20.142.169]:25:
       TLSv1.2 with cipher ECDHE-RSA-AES256-GCM-SHA384 (256/256 bits)
     postfix/smtp[692]: 8C82A7E7: to=<someone@example.com>, relay=email-smtp.us-west-1.amazonaws.com[107.20.142.169]:25,

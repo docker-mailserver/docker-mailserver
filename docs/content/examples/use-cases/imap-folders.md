@@ -16,7 +16,7 @@ See the `namespace inbox` section of [`rootfs/etc/dovecot/dovecot.conf`][github-
 
 The `Archive` special IMAP folder may be useful to enable. To do so, add the `Archive` mailbox definition in a Dovecot config file of your own. Mail clients should understand that this folder is intended for archiving mail due to the [`\Archive` _"SPECIAL-USE"_ attribute][rfc-6154].
 
-```cf title="docker-data/dms/config/dovecot/90-mailboxes.conf"
+```ini title="docker-data/dms/config/dovecot/90-mailboxes.conf"
 namespace inbox {
   mailbox Archive {
     auto = subscribe

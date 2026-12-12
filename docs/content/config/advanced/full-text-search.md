@@ -47,7 +47,7 @@ Dovecot supports a variety of community-supported [FTS indexing backends][doveco
 
         Create a `fts-flatcurve-plugin.conf` file in your `./docker-data/dms/config/dovecot/` folder with the following content:
 
-        ```conf
+        ```ini
         # Enable FTS Flatcurve
         mail_plugins {
           fts = yes
@@ -210,7 +210,7 @@ Dovecot supports a variety of community-supported [FTS indexing backends][doveco
 
             Create a `90-fts-solr.conf` file in your `./docker-data/dms/config/dovecot/` folder with this content:
 
-            ```conf
+            ```ini
             language en {
               default = yes
             }
@@ -238,7 +238,7 @@ Dovecot supports a variety of community-supported [FTS indexing backends][doveco
 
             Starting with dovecot 2.4 dovecot fts-solr needs a default language to initialize solr searching. In this example langcode `en` was set as default, but any langcode will do. If you want to enable additional languages add them like this:
 
-            ```conf
+            ```ini
             language de {
             }
             ```

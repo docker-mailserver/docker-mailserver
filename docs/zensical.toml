@@ -1,0 +1,169 @@
+[project]
+# Site metadata. The preview workflow prepends the Netlify badge inside the single quotes.
+site_name = "docker-mailserver"
+site_description = "A production-ready fullstack but simple containerized mail server that uses only configuration files, no SQL database."
+site_author = "The Docker Mailserver Organization on GitHub"
+copyright = '&copy <a href="https://github.com/docker-mailserver">github.com/docker-mailserver</a>. <a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/LICENSE">MIT</a>.'
+
+docs_dir = "content"
+
+# The edit button points to master (the edge docs) even when viewing a release.
+repo_name = "docker-mailserver"
+repo_url = "https://github.com/docker-mailserver/docker-mailserver"
+edit_uri = "edit/master/docs/content"
+
+# Base URL for generated canonical links and the sitemap. CI sets this for releases and previews.
+site_url = "https://docker-mailserver.github.io/docker-mailserver/edge/"
+
+extra_css = ["assets/css/customizations.css"]
+
+# Top-level entries are tabs; nested sections are expanded in the sidebar.
+# List each page only once so it has a single place in the navigation.
+nav = [
+  { "Home" = "index.md" },
+  { "Introduction" = "introduction.md" },
+  { "Usage" = "usage.md" },
+  { "Configuration" = [
+    { "Environment Variables" = "config/environment.md" },
+    { "Account Management" = [
+      { "Overview" = "config/account-management/overview.md" },
+      { "Provisioner" = [
+        { "File Based" = "config/account-management/provisioner/file.md" },
+        { "LDAP Service" = "config/account-management/provisioner/ldap.md" },
+      ] },
+      { "Supplementary" = [
+        { "Master Accounts" = "config/account-management/supplementary/master-accounts.md" },
+        { "Shared Mailboxes" = "config/account-management/supplementary/shared-mailboxes.md" },
+        { "OAuth2 Authentication" = "config/account-management/supplementary/oauth2.md" },
+        { "Restrict Senders and Recipients" = "config/account-management/supplementary/restrict-access.md" },
+      ] },
+    ] },
+    { "Best Practices" = [
+      { "Auto-discovery" = "config/best-practices/autodiscover.md" },
+      { "DKIM, DMARC & SPF" = "config/best-practices/dkim_dmarc_spf.md" },
+      { "MTA-STS" = "config/best-practices/mta-sts.md" },
+    ] },
+    { "Security" = [
+      { "Understanding the Ports" = "config/security/understanding-the-ports.md" },
+      { "SSL/TLS" = "config/security/ssl.md" },
+      { "Fail2Ban" = "config/security/fail2ban.md" },
+      { "Mail Encryption" = "config/security/mail_crypt.md" },
+      { "Rspamd" = "config/security/rspamd.md" },
+    ] },
+    { "Debugging" = "config/debugging.md" },
+    { "Mail Delivery with POP3" = "config/pop3.md" },
+    { "About setup.sh" = "config/setup.sh.md" },
+    { "Advanced Configuration" = [
+      { "Optional Configuration" = "config/advanced/optional-config.md" },
+      { "Change Detection" = "config/advanced/change-detection.md" },
+      { "Maintenance" = [
+        { "Update and Cleanup" = "config/advanced/maintenance/update-and-cleanup.md" },
+      ] },
+      { "Override the Default Configs" = [
+        { "Dovecot" = "config/advanced/override-defaults/dovecot.md" },
+        { "Postfix" = "config/advanced/override-defaults/postfix.md" },
+        { "Modifications via Script" = "config/advanced/override-defaults/user-patches.md" },
+      ] },
+      { "Email Filtering with Sieve" = "config/advanced/mail-sieve.md" },
+      { "Email Gathering with Fetchmail" = "config/advanced/mail-fetchmail.md" },
+      { "Email Gathering with Getmail" = "config/advanced/mail-getmail.md" },
+      { "Email Forwarding" = [
+        { "Relay Hosts" = "config/advanced/mail-forwarding/relay-hosts.md" },
+        { "AWS SES" = "config/advanced/mail-forwarding/aws-ses.md" },
+        { "Configure Gmail as a relay host" = "config/advanced/mail-forwarding/gmail-smtp.md" },
+      ] },
+      { "Full-Text Search" = "config/advanced/full-text-search.md" },
+      { "Kubernetes" = "config/advanced/kubernetes.md" },
+      { "IPv6" = "config/advanced/ipv6.md" },
+      { "Podman" = "config/advanced/podman.md" },
+    ] },
+  ] },
+  { "Examples" = [
+    { "Tutorials" = [
+      { "Basic Installation" = "examples/tutorials/basic-installation.md" },
+      { "Mailbox Compression" = "examples/tutorials/mailbox-compression.md" },
+      { "Mailserver behind Proxy" = "examples/tutorials/mailserver-behind-proxy.md" },
+      { "Crowdsec" = "examples/tutorials/crowdsec.md" },
+      { "Building your own Docker image" = "examples/tutorials/docker-build.md" },
+      { "Blog Posts" = "examples/tutorials/blog-posts.md" },
+    ] },
+    { "Use Cases" = [
+      { "Forward-Only Mail-Server with LDAP" = "examples/use-cases/forward-only-mailserver-with-ldap-authentication.md" },
+      { "Customize IMAP Folders" = "examples/use-cases/imap-folders.md" },
+      { "iOS Mail Push Support" = "examples/use-cases/ios-mail-push-support.md" },
+      { "Lua Authentication" = "examples/use-cases/auth-lua.md" },
+      { "Bind outbound SMTP to a specific network" = "examples/use-cases/bind-smtp-network-interface.md" },
+      { "Relay inbound and outbound mail for an internal DMS" = "examples/use-cases/external-relay-only-mailserver.md" },
+    ] },
+  ] },
+  { "FAQ" = "faq.md" },
+  { "↗ Contributing" = "https://github.com/docker-mailserver/docker-mailserver/blob/master/CONTRIBUTING.md" },
+  { '↗ DockerHub' = "https://hub.docker.com/r/mailserver/docker-mailserver/" },
+  { '↗ GHCR' = "https://github.com/docker-mailserver/docker-mailserver/pkgs/container/docker-mailserver" },
+]
+
+[project.theme]
+variant = "modern"
+custom_dir = "overrides"
+favicon = "assets/logo/favicon-32x32.png"
+logo = "assets/logo/dmo-logo.min.svg"
+icon.repo = "fontawesome/brands/github"
+features = [
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.expand",
+  "navigation.instant",
+  "content.action.edit",
+  "content.action.view",
+  "content.code.annotate",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+accent = "light blue"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+accent = "light blue"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+# Enable the version selector, but use our own versions.json and subdirectories on gh-pages.
+[project.extra.version]
+provider = "mike"
+
+[project.markdown_extensions]
+abbr = {}
+attr_list = {}
+admonition = {}
+pymdownx.details = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.magiclink = {}
+pymdownx.inlinehilite = {}
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+
+# Map code fence names to Pygments lexers.
+pymdownx.highlight.extend_pygments_lang = [
+  { name = "env", lang = "properties" },
+  # Highlight PHP snippets without requiring an opening <?php tag.
+  { name = "php", lang = "php", options = { startinline = true } }
+]

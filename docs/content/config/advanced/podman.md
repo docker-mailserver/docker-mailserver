@@ -176,7 +176,7 @@ docker compose ps
 ??? info "Systemd specifiers"
 
     Systemd has a [variety of specifiers][systemd-docs::config-specifiers] (_prefixed with `%`_) that help manage configs.
-    
+
     Here are the ones used in the Quadlet config example:
 
     - **`%h`:** Location of the users home directory. Use this instead of `~` (_which would only work in a shell, not this config_).
@@ -304,7 +304,7 @@ The `DMS_TRUSTED_NETWORKS` variable in the `mailserver.env` file allows to speci
 Since [Podman 5.0][gh::podman::release-5.0] the default rootless network driver is now `pasta` instead of `slirp4netns`. These two drivers [have some differences][rhel-docs::podman::slirp4netns-vs-pasta]:
 
 > Notable differences of `pasta` network mode compared to `slirp4netns` include:
-> 
+>
 > - `pasta` supports IPv6 port forwarding.
 > - `pasta` is more efficient than `slirp4netns`.
 > - `pasta` copies IP addresses from the host, while `slirp4netns` uses a predefined IPv4 address.
