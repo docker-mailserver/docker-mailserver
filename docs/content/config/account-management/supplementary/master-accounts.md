@@ -6,10 +6,6 @@ hide:
 
 This feature is useful for administrative tasks like hot backups.
 
-!!! note
-
-    This feature is presently [not supported with `ACCOUNT_PROVISIONER=LDAP`][dms::feature::dovecot-master-accounts::caveat-ldap].
-
 !!! info
 
     A _Master Account_:
@@ -46,11 +42,12 @@ This feature is useful for administrative tasks like hot backups.
 
 !!! example "Verify login functionality"
 
-    In the DMS container, you can verify with the `testsaslauthd` command:
+    In the DMS container, you can verify with the `doveadm auth test` command:
 
     ```bash
     # Prerequisites:
-    # A regular DMS account to test login through a Master Account:
+    # A regular DMS account to test login through a Master Account
+    # (with `ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):
     setup email add user@example.com secret
     # Add a new Master Account:
     setup dovecot-master add admin top-secret
@@ -58,13 +55,12 @@ This feature is useful for administrative tasks like hot backups.
 
     ```bash
     # Login with credentials format as described earlier:
-    testsaslauthd -u 'user@example.com*admin' -p 'top-secret'
+    doveadm auth test 'user@example.com*admin' 'top-secret'
     ```
 
     Alternatively, any mail client should be able to login the equivalent credentials.
 
 [dms::feature::dovecot-master-accounts]: https://github.com/docker-mailserver/docker-mailserver/pull/2535
-[dms::feature::dovecot-master-accounts::caveat-ldap]: https://github.com/docker-mailserver/docker-mailserver/pull/2535#issuecomment-1118056745
 [dovecot-docs::auth::master-users]: https://doc.dovecot.org/configuration_manual/authentication/master_users/
 [dovecot-docs::config::auth-master-user-separator]: https://doc.dovecot.org/settings/core/#core_setting-auth_master_user_separator
 [docs::account-management::file::accounts]: ../provisioner/file.md#accounts
