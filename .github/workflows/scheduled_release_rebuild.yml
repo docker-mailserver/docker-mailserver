@@ -1,4 +1,5 @@
-name: 'Rebuild Supported Releases on Package Updates'
+---
+name: Rebuild Supported Releases on Package Updates
 
 # Debian security fixes land continuously, but a release image is only built once.
 # This rebuilds the newest release of every supported major version from its tag, ignoring
@@ -14,7 +15,7 @@ name: 'Rebuild Supported Releases on Package Updates'
 # packages, so this is as close to "as soon as an update is available" as it gets.
 # Manual runs always rebuild, unless `only-if-updates` is set.
 
-on:
+on: # yamllint disable-line rule:truthy
   workflow_dispatch:
     inputs:
       major:
@@ -22,12 +23,12 @@ on:
         required: false
         type: string
       only-if-updates:
-        description: 'Only rebuild majors whose published image has pending package updates that were not attempted yet (always the case for scheduled runs)'
+        description: Only rebuild majors whose published image has pending package updates that were not attempted yet (always the case for scheduled runs)
         required: false
         type: boolean
         default: false
       dry-run:
-        description: 'Build and test, but do not push any image'
+        description: Build and test, but do not push any image
         required: false
         type: boolean
         default: false
@@ -46,13 +47,13 @@ env:
   # Majors whose base image (Debian release) still receives security updates. Keep in sync with `SECURITY.md`.
   # Drop a major once its Debian release is end of life. Each line is gated on the tests of its own tag.
   # `15` (Debian 12) is not listed, as its tests need `bitnami/openldap:latest`, which no longer exists.
-  SUPPORTED_MAJORS: '16 17'
+  SUPPORTED_MAJORS: 16 17
   # Packages that must not trigger a rebuild. Space separated.
   # - `dovecot-fts-xapian` stays "upgradable" even after a rebuild: v16 builds it from source as
   #   `1.9.1-1~bpo12+1`, which apt sorts below Debian's `1.9.1-1.1`. Not needed for v17+, where Xapian was removed.
   # - `rspamd`: v16 installs it from the rspamd.com apt repository, so every upstream release would show up as
   #   pending. Rebuilds should only pick up Debian updates. From v17 on, Rspamd is a pinned `.deb` (no apt repository).
-  IGNORED_PENDING_PACKAGES: 'dovecot-fts-xapian rspamd'
+  IGNORED_PENDING_PACKAGES: dovecot-fts-xapian rspamd
 
 # Two overlapping runs would probe the same rebuild number and the second push would overwrite the first.
 # GitHub keeps only one pending run per group, so a pending manual run can be replaced by a later scheduled one.
@@ -62,14 +63,14 @@ concurrency:
 
 jobs:
   resolve:
-    name: 'Resolve Releases and Rebuild Numbers'
+    name: Resolve Releases and Rebuild Numbers
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.resolve.outputs.matrix }}
       rebuild-needed: ${{ steps.resolve.outputs.rebuild-needed }}
     steps:
       # Required to see private packages (eg on forks) when probing for existing tags:
-      - name: 'Login to GitHub Container Registry'
+      - name: Login to GitHub Container Registry
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -83,7 +84,7 @@ jobs:
       #   fails the job, as continuing could overwrite an existing, supposedly immutable tag.
       # - `attempt` is the name of the artifact that `record-attempt` creates, `pending` its content (the pending
       #   updates as `name=version`). Both are empty if the rebuild was not conditional on pending updates.
-      - name: 'Resolve releases and rebuild numbers'
+      - name: Resolve releases and rebuild numbers
         id: resolve
         shell: bash
         run: |
@@ -221,7 +222,7 @@ jobs:
   # It runs in parallel to `rebuild` on purpose, so the attempt is recorded whatever the outcome is.
   # The record expires after `retention-days`, which is when the same updates are attempted again.
   record-attempt:
-    name: 'Record Attempt for ${{ matrix.tag }}'
+    name: Record Attempt for ${{ matrix.tag }}
     needs: resolve
     if: needs.resolve.outputs.rebuild-needed == 'true'
     runs-on: ubuntu-24.04
@@ -229,13 +230,13 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
     steps:
-      - name: 'Write the pending updates'
+      - name: Write the pending updates
         if: matrix.attempt != ''
         run: tr ' ' '\n' <<< "${PENDING}" >attempt.txt
         env:
           PENDING: ${{ matrix.pending }}
 
-      - name: 'Upload the record'
+      - name: Upload the record
         if: matrix.attempt != ''
         uses: actions/upload-artifact@v7
         with:
@@ -244,7 +245,7 @@ jobs:
           retention-days: 7
 
   rebuild:
-    name: 'Rebuild ${{ matrix.tag }}'
+    name: Rebuild ${{ matrix.tag }}
     needs: resolve
     if: needs.resolve.outputs.rebuild-needed == 'true'
     strategy:

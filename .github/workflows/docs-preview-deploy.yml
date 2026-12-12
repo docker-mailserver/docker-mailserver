@@ -1,9 +1,10 @@
-name: 'Documentation (Deploy)'
+---
+name: Documentation (Deploy)
 
-on:
+on: # yamllint disable-line rule:truthy
   # This workflow runs off the primary branch which provides access to the `secrets` context:
   workflow_run:
-    workflows: ['Documentation (PR)']
+    workflows: [Documentation (PR)]
     types:
       - completed
 
@@ -20,14 +21,14 @@ permissions:
 jobs:
   # NOTE: This is handled as pre-requisite job to minimize the noise from acquiring these two outputs needed for `deploy-preview` ENV:
   pr-context:
-    name: 'Acquire PR Context'
+    name: Acquire PR Context
     runs-on: ubuntu-24.04
     outputs:
       PR_HEADSHA: ${{ steps.set-pr-context.outputs.head-sha }}
-      PR_NUMBER:  ${{ steps.set-pr-context.outputs.number   }}
+      PR_NUMBER: ${{ steps.set-pr-context.outputs.number   }}
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' }}
     steps:
-      - name: 'Get PR context'
+      - name: Get PR context
         id: set-pr-context
         env:
           # Token is required for the GH CLI:
@@ -51,7 +52,7 @@ jobs:
             >> "${GITHUB_OUTPUT}"
 
   deploy-preview:
-    name: 'Deploy Preview'
+    name: Deploy Preview
     runs-on: ubuntu-24.04
     needs: [pr-context]
     env:
@@ -59,11 +60,11 @@ jobs:
       BUILD_DIR: docs/site/
       # PR head SHA (latest commit):
       PR_HEADSHA: ${{ needs.pr-context.outputs.PR_HEADSHA }}
-      PR_NUMBER:  ${{ needs.pr-context.outputs.PR_NUMBER  }}
+      PR_NUMBER: ${{ needs.pr-context.outputs.PR_NUMBER  }}
       # Deploy URL preview prefix (the site name for this prefix is managed at Netlify):
       PREVIEW_SITE_PREFIX: pullrequest-${{ needs.pr-context.outputs.PR_NUMBER }}
     steps:
-      - name: 'Retrieve and extract the built docs preview'
+      - name: Retrieve and extract the built docs preview
         uses: actions/download-artifact@v8
         with:
           name: preview-build
@@ -83,21 +84,21 @@ jobs:
       #   This adds our own status check for this 2nd half of the workflow starting as `pending`, followed by `success` / `failure` at the end.
       # - `enable-commit-status` from `nwtgck/actions-netlify` would have handled this,
       #   but the context `github.sha` that action tries to use references the primary branch commit that this workflow runs from, not the relevant PR commit.
-      - name: 'Commit Status (1/2) - Set Workflow Status as Pending'
+      - name: Commit Status (1/2) - Set Workflow Status as Pending
         uses: myrotvorets/set-commit-status-action@v2.0.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           status: pending
           sha: ${{ env.PR_HEADSHA }}
-          context: 'Deploy Preview (pull_request => workflow_run)'
+          context: Deploy Preview (pull_request => workflow_run)
 
-      - name: 'Send preview build to Netlify'
+      - name: Send preview build to Netlify
         uses: nwtgck/actions-netlify@v4.0
         id: preview-netlify
         timeout-minutes: 1
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID:    ${{ secrets.NETLIFY_SITE_ID    }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID    }}
         with:
           # Fail the job when the required Netlify credentials are missing from ENV:
           fails-without-credentials: true
@@ -138,7 +139,7 @@ jobs:
           # If ever switching from Github Pages, enable this only when not deploying a preview build (false by default):
           # production-deploy: false
 
-      - name: 'Comment on PR with preview link'
+      - name: Comment on PR with preview link
         uses: marocchino/sticky-pull-request-comment@v3
         with:
           number: ${{ env.PR_NUMBER }}
@@ -150,7 +151,7 @@ jobs:
             Built with commit: ${{ env.PR_HEADSHA }}
 
       # Manage workflow deployment status (Part 2/2):
-      - name: 'Commit Status (2/2) - Update deployment status'
+      - name: Commit Status (2/2) - Update deployment status
         uses: myrotvorets/set-commit-status-action@v2.0.1
         # Always run this step regardless of the job failing early:
         if: ${{ always() }}
@@ -162,5 +163,5 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           status: ${{ job.status == 'success' && 'success' || 'failure' }}
           sha: ${{ env.PR_HEADSHA }}
-          context: 'Deploy Preview (pull_request => workflow_run)'
+          context: Deploy Preview (pull_request => workflow_run)
           description: ${{ job.status == 'success' && env.DEPLOY_SUCCESS || env.DEPLOY_FAILURE }}

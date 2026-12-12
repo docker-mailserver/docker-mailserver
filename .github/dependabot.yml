@@ -1,15 +1,16 @@
+---
 version: 2
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    labels:
-      - "area::ci"
-
-  - package-ecosystem: "docker"
+  - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: "weekly"
+      interval: weekly
     labels:
-      - "area::ci"
+      - area::ci
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - area::ci

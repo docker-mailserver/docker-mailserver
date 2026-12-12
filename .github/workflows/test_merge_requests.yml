@@ -1,6 +1,7 @@
-name: "Test Merge Requests"
+---
+name: Test Merge Requests
 
-on:
+on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   pull_request:
     paths:
@@ -25,16 +26,16 @@ concurrency:
 
 jobs:
   build-image-amd64:
-    name: "Build AMD64 Image"
+    name: Build AMD64 Image
     uses: ./.github/workflows/generic_build.yml
 
   run-tests:
-    name: "Test AMD64 Image"
+    name: Test AMD64 Image
     needs: build-image-amd64
     uses: ./.github/workflows/generic_test.yml
 
   job-build-arm:
-    name: "Build ARM64 Image"
+    name: Build ARM64 Image
     uses: ./.github/workflows/generic_build.yml
     with:
       platforms: linux/arm64

@@ -1,6 +1,7 @@
-name: 'Deploy :edge on Schedule'
+---
+name: Deploy :edge on Schedule
 
-on:
+on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   schedule:
     - cron: 0 0 * * 5
@@ -12,23 +13,23 @@ permissions:
 
 jobs:
   build-image-amd64:
-    name: 'Build AMD64 Image'
+    name: Build AMD64 Image
     uses: ./.github/workflows/generic_build.yml
 
   build-image-arm64:
-    name: 'Build ARM64 Image'
+    name: Build ARM64 Image
     uses: ./.github/workflows/generic_build.yml
     with:
       platforms: linux/arm64
       runner: ubuntu-24.04-arm
 
   scan-image:
-    name: 'Scan Image for Vulnerabilities'
+    name: Scan Image for Vulnerabilities
     needs: build-image-amd64
     uses: ./.github/workflows/generic_vulnerability-scan.yml
 
   publish-images:
-    name: 'Publish Images'
+    name: Publish Images
     needs: [build-image-amd64, build-image-arm64]
     uses: ./.github/workflows/generic_publish.yml
     secrets: inherit

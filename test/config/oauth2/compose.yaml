@@ -1,3 +1,4 @@
+---
 # Provides support for running this container outside of tests
 # Run this with `docker compose up`
 services:
@@ -5,7 +6,8 @@ services:
     image: caddy:2.7
     container_name: dms-oauth2
     ports:
-      - "80:80"
+      - target: 80
+        published: 80
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
 

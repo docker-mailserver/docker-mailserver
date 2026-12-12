@@ -1,6 +1,7 @@
-name: 'Test the DMS Container Image'
+---
+name: Test the DMS Container Image
 
-on:
+on: # yamllint disable-line rule:truthy
   workflow_call:
     inputs:
       # Git ref (eg a release tag) to test instead of the triggering ref:
@@ -19,7 +20,7 @@ permissions:
 
 jobs:
   run-tests:
-    name: 'Test'
+    name: Test
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -36,12 +37,12 @@ jobs:
       # Configures buildx to use `docker-container` driver,
       # Ensures consistent BuildKit version (not coupled to Docker Engine),
       # and increased compatibility of the build cache vs mixing buildx drivers.
-      - name: 'Set up Docker Buildx'
+      - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
 
       # Importing from the cache should create the image within approx 30 seconds:
       # NOTE: `qemu` step is not needed as we only test for AMD64.
-      - name: 'Build AMD64 image from cache'
+      - name: Build AMD64 image from cache
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
@@ -54,5 +55,5 @@ jobs:
           # Disable provenance attestation: https://docs.docker.com/build/attestations/slsa-provenance/
           provenance: false
 
-      - name: 'Run tests'
+      - name: Run tests
         run: make generate-accounts tests/${{ matrix.part }}

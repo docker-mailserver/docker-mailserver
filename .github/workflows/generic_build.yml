@@ -1,6 +1,7 @@
-name: 'Build the DMS Container Image'
+---
+name: Build the DMS Container Image
 
-on:
+on: # yamllint disable-line rule:truthy
   workflow_call:
     inputs:
       platforms:
@@ -35,10 +36,10 @@ permissions:
 
 jobs:
   build-image:
-    name: 'Build'
+    name: Build
     runs-on: ${{ inputs.runner }}
     steps:
-      - name: 'Checkout'
+      - name: Checkout
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
@@ -46,7 +47,7 @@ jobs:
 
       # GitHub cache keys MUST NOT contain commas. Sanitize `linux/amd64` and
       # `linux/amd64,linux/arm64` into `linux-amd64` / `linux-amd64-linux-arm64`.
-      - name: 'Derive cache scope from platforms'
+      - name: Derive cache scope from platforms
         id: cache-scope
         shell: bash
         run: echo "name=${CACHE_PREFIX}$(tr ',/' '--' <<< "${PLATFORMS}")" >>"${GITHUB_OUTPUT}"
@@ -55,16 +56,16 @@ jobs:
           CACHE_PREFIX: ${{ inputs.cache-prefix }}
 
       # Native ARM64 runners do not need QEMU. AMD64-only builds skip it too.
-      - name: 'Set up QEMU'
+      - name: Set up QEMU
         if: contains(inputs.platforms, 'arm64') && runner.arch != 'ARM64'
         uses: docker/setup-qemu-action@v4.4.0
         with:
           platforms: arm64
 
-      - name: 'Set up Docker Buildx'
+      - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
 
-      - name: 'Build images'
+      - name: Build images
         uses: docker/build-push-action@v7.4.0
         with:
           context: .

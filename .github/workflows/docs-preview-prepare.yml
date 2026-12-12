@@ -1,11 +1,12 @@
-name: 'Documentation (PR)'
+---
+name: Documentation (PR)
 
-on:
+on: # yamllint disable-line rule:truthy
   pull_request:
     paths:
-      - 'docs/**'
-      - '.github/workflows/scripts/docs/build-docs.sh'
-      - '.github/workflows/docs-preview-prepare.yml'
+      - docs/**
+      - .github/workflows/scripts/docs/build-docs.sh
+      - .github/workflows/docs-preview-prepare.yml
 
 # If this workflow is triggered while already running for the PR, cancel any earlier running instances:
 # Instances of the 2nd phase of this workflow (via `workflow_run`) lack any concurrency limits due to added complexity.
@@ -29,7 +30,7 @@ permissions:
 
 jobs:
   prepare-preview:
-    name: 'Build Preview'
+    name: Build Preview
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -38,10 +39,10 @@ jobs:
       # Build docs preview #
       # ================== #
 
-      - name: 'Build with mkdocs-material via Docker'
+      - name: Build with mkdocs-material via Docker
         working-directory: docs/
         env:
-          PREVIEW_URL: 'https://${{ env.PREVIEW_SITE_PREFIX }}--${{ env.PREVIEW_SITE_NAME }}.netlify.app/'
+          PREVIEW_URL: https://${{ env.PREVIEW_SITE_PREFIX }}--${{ env.PREVIEW_SITE_NAME }}.netlify.app/
         run: |
           # Adjust `mkdocs.yml` for the preview build requirements:
           # - Replace production `site_url` with the preview URL (only affects the canonical link: https://en.wikipedia.org/wiki/Canonical_link_element#HTML)
@@ -66,7 +67,7 @@ jobs:
       # ============================== #
 
       # Archives directory `path` into a ZIP file:
-      - name: 'Upload artifact for workflow transfer'
+      - name: Upload artifact for workflow transfer
         uses: actions/upload-artifact@v7
         with:
           name: preview-build

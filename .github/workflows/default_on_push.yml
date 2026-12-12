@@ -1,6 +1,7 @@
-name: 'Build, Test & Deploy'
+---
+name: Build, Test & Deploy
 
-on:
+on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   push:
     branches:
@@ -21,23 +22,23 @@ permissions:
 
 jobs:
   build-image:
-    name: 'Build AMD64 Image'
+    name: Build AMD64 Image
     uses: ./.github/workflows/generic_build.yml
 
   build-image-arm64:
-    name: 'Build ARM64 Image'
+    name: Build ARM64 Image
     uses: ./.github/workflows/generic_build.yml
     with:
       platforms: linux/arm64
       runner: ubuntu-24.04-arm
 
   run-tests:
-    name: 'Test AMD64 Image'
+    name: Test AMD64 Image
     needs: build-image
     uses: ./.github/workflows/generic_test.yml
 
   publish-images:
-    name: 'Publish AMD64 and ARM64 Image'
+    name: Publish AMD64 and ARM64 Image
     needs: [build-image, build-image-arm64, run-tests]
     uses: ./.github/workflows/generic_publish.yml
     secrets: inherit

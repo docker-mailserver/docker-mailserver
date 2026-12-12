@@ -1,3 +1,4 @@
+---
 services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
@@ -5,14 +6,25 @@ services:
     # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
     hostname: mail.example.com
     env_file: mailserver.env
-    # More information about the mail-server ports:
-    # https://docker-mailserver.github.io/docker-mailserver/latest/config/security/understanding-the-ports/
+    # > https://docker-mailserver.github.io/docker-mailserver/latest/config/security/understanding-the-ports/
+    # ! Quote the mapping when using the short `<HOST>:<CONTAINER>`
+    #   syntax to avoid conflicts with YAML base-60 float
     ports:
-      - "25:25"    # SMTP  (explicit TLS => STARTTLS, Authentication is DISABLED => use port 465/587 instead)
-      - "143:143"  # IMAP4 (explicit TLS => STARTTLS)
-      - "465:465"  # ESMTP (implicit TLS)
-      - "587:587"  # ESMTP (explicit TLS => STARTTLS)
-      - "993:993"  # IMAP4 (implicit TLS)
+      # ESMTP with explicit TLS (STARTTLS), Authentication is DISABLED
+      - target: 25
+        published: 25
+      # IMAP4 with explicit TLS (STARTTLS)
+      - target: 143
+        published: 143
+      # ESMTP with implicit TLS
+      - target: 465
+        published: 465
+      # ESMTP with explicit TLS (STARTTLS)
+      - target: 587
+        published: 587
+      # IMAP4 with implicit TLS
+      - target: 993
+        published: 993
     volumes:
       - ./docker-data/dms/mail-data/:/var/mail/
       - ./docker-data/dms/mail-state/:/var/mail-state/
@@ -21,10 +33,8 @@ services:
       - /etc/localtime:/etc/localtime:ro
     restart: always
     stop_grace_period: 1m
-    # Uncomment if using `ENABLE_FAIL2BAN=1`:
-    # cap_add:
-    #   - NET_ADMIN
-    # The image does not configure a healthcheck (it is not part of the OCI image spec), `dms-healthcheck` checks all enabled services:
+    # Add NET_ADMIN when using `ENABLE_FAIL2BAN=1`
+    cap_add: []
     healthcheck:
       test: dms-healthcheck
       start_period: 30s
