@@ -75,6 +75,11 @@ function _handle_changes() {
     _postfix_dovecot_changes
   fi
 
+  if [[ ${SMTP_ONLY} -ne 1 ]] && [[ ${CHANGED} =~ /tmp/docker-mailserver/dovecot-masters.cf ]]; then
+    _log 'trace' 'Regenerating master accounts (Dovecot)'
+    _create_masters
+  fi
+
   _rspamd_changes
 
   _log 'debug' 'Reloading services due to detected changes'
@@ -118,8 +123,7 @@ function _postfix_dovecot_changes() {
   if [[ ${CHANGED} =~ ${DMS_DIR}/postfix-accounts.cf ]] \
   || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-virtual.cf  ]] \
   || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-aliases.cf  ]] \
-  || [[ ${CHANGED} =~ ${DMS_DIR}/dovecot-quotas.cf   ]] \
-  || [[ ${CHANGED} =~ ${DMS_DIR}/dovecot-masters.cf  ]]
+  || [[ ${CHANGED} =~ ${DMS_DIR}/dovecot-quotas.cf   ]]
   then
     _log 'trace' 'Regenerating accounts (Dovecot + Postfix)'
     [[ ${SMTP_ONLY} -ne 1 ]] && _create_accounts

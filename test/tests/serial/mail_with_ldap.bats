@@ -277,16 +277,26 @@ function teardown() {
 
 @test "dovecot: ldap authentication with master account works" {
   export CONTAINER_NAME=${CONTAINER3_NAME}
-    
-  _run_in_container doveconf -n
+
+  _run_in_container doveadm auth test "some.user@${FQDN_LOCALHOST_A}*masterusername" masterpassword
+  assert_output --partial 'auth succeeded'
+
+  _run_in_container doveadm auth test "some.user@${FQDN_LOCALHOST_A}*masterusername" wrongpassword
+  assert_output --partial 'auth failed'
+
+  # The login user must exist in LDAP:
+  _run_in_container doveadm auth test "unknown.user@${FQDN_LOCALHOST_A}*masterusername" masterpassword
+  assert_output --partial 'auth failed'
+}
+
+@test "dovecot: ldap master account changes are applied by change detection" {
+  export CONTAINER_NAME=${CONTAINER3_NAME}
+
+  _run_in_container setup dovecot-master add newmaster newpassword
   assert_success
-  assert_output --partial 'bind = yes'
-    
-  _run_in_container_bash "doveadm auth test 'some.user@${FQDN_LOCALHOST_A}*masterusername' masterpassword | grep 'auth succeeded'"
-  assert_success
-    
-  _run_in_container_bash "doveadm auth test 'some.user@${FQDN_LOCALHOST_A}*masterusername' wrongpassword | grep 'auth failed'"
-  assert_success
+
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "doveadm auth test 'some.user@${FQDN_LOCALHOST_A}*newmaster' newpassword | grep 'auth succeeded'"
 }
 
 @test "postfix: ldap config overwrites success" {
@@ -311,8 +321,11 @@ function teardown() {
 }
 
 @test "dovecot: ldap imap connection and authentication with master account works" {
+  export CONTAINER_NAME=${CONTAINER3_NAME}
+
   _send_raw_transaction 'transactions/imap/imap-ldap-master-account-auth.txt' '-w 1 0.0.0.0 143'
   assert_success
+  assert_output --partial 'a1 OK'
 }
 
 @test "dovecot: ldap mail delivery works" {

@@ -43,7 +43,8 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 | `postfix-accounts.cf`, `postfix-virtual.cf`       | The managed domains (_`/etc/postfix/vhost`_), the Dovecot and Postfix accounts, the virtual aliases, the relay config |
 | `postfix-aliases.cf`                              | The Dovecot and Postfix accounts, the system aliases (_`/etc/aliases`_)                                          |
 | `postfix-regexp.cf`                               | The regexp aliases                                                                                               |
-| `dovecot-quotas.cf`, `dovecot-masters.cf`         | The Dovecot and Postfix accounts                                                                                 |
+| `dovecot-quotas.cf`                               | The Dovecot and Postfix accounts                                                                                 |
+| `dovecot-masters.cf`                              | The Dovecot master accounts                                                                                      |
 | `postfix-relaymap.cf`, `postfix-sasl-password.cf` | The relay config                                                                                                 |
 | Files in `rspamd/`                                | A change in `override.d/` or to `custom-commands.conf` rebuilds `/etc/rspamd/override.d/`: its contents are replaced with `override.d/`, and `custom-commands.conf` is applied on top. Then Rspamd is reloaded |
 | Certificate files of `SSL_TYPE=manual`            | The certificates are copied to the directory that Postfix and Dovecot use                                        |
@@ -53,7 +54,7 @@ Every detected change ends with a reload of Postfix and (_unless `SMTP_ONLY=1`_)
 
 !!! note "`ACCOUNT_PROVISIONER=LDAP`"
 
-    With the LDAP provisioner only the TLS certificates and the `rspamd/` files are handled (_plus the reloads_). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.
+    With the LDAP provisioner only the TLS certificates, `dovecot-masters.cf` and the `rspamd/` files are handled (_plus the reloads_). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.
 
 ## Other Files
 

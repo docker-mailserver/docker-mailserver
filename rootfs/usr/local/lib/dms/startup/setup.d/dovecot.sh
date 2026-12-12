@@ -56,6 +56,8 @@ function _setup_dovecot() {
   fi
 
   [[ -f /tmp/docker-mailserver/dovecot.cf ]] && cp /tmp/docker-mailserver/dovecot.cf /etc/dovecot/local.conf
+
+  _create_masters
 }
 
 # The `sieve` plugin is always enabled in DMS, this method handles user supplied sieve scripts + ManageSieve protocol

@@ -13,9 +13,6 @@ function _create_accounts() {
   : >/etc/postfix/vmailbox
   : >"${DOVECOT_USERDB_FILE}"
 
-  # Manage master accounts unconditionaly
-  _create_masters
-
   [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] || return 0
 
   local DATABASE_ACCOUNTS='/tmp/docker-mailserver/postfix-accounts.cf'
@@ -151,7 +148,6 @@ function _create_dovecot_alias_dummy_accounts() {
 }
 
 # Support Dovecot master user: https://doc.dovecot.org/configuration_manual/authentication/master_users/
-# Supporting LDAP users requires `passdb_ldap_bind = yes` in `auth-ldap.conf`, see docker-mailserver/docker-mailserver/pull/2535 for details
 function _create_masters() {
   : >"${DOVECOT_MASTERDB_FILE}"
 

@@ -42,11 +42,12 @@ This feature is useful for administrative tasks like hot backups.
 
 !!! example "Verify login functionality"
 
-    In the DMS container, you can verify with the `testsaslauthd` command:
+    In the DMS container, you can verify with the `doveadm auth test` command:
 
     ```bash
     # Prerequisites:
-    # A regular DMS account to test login through a Master Account:
+    # A regular DMS account to test login through a Master Account
+    # (with `ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):
     setup email add user@example.com secret
     # Add a new Master Account:
     setup dovecot-master add admin top-secret
@@ -54,7 +55,7 @@ This feature is useful for administrative tasks like hot backups.
 
     ```bash
     # Login with credentials format as described earlier:
-    testsaslauthd -u 'user@example.com*admin' -p 'top-secret'
+    doveadm auth test 'user@example.com*admin' 'top-secret'
     ```
 
     Alternatively, any mail client should be able to login the equivalent credentials.

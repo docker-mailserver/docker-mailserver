@@ -136,7 +136,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Documentation
 
 - **Account Management**
-  - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now covers LDAP accounts ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
+  - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
 - **Auto-discovery**
   - Linked to the maintained `autodiscover-email-settings` fork and clarified which clients discover mail settings automatically and which need a configuration profile ([#4891](https://github.com/docker-mailserver/docker-mailserver/pull/4891)).
 - **Dovecot**
