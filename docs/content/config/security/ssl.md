@@ -966,6 +966,42 @@ TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
 
     The main benefit from client preference is that the client can choose which cipher suite is most optimal / efficient for it to use (_Most commonly this would be for devices that would prefer a `CHACHA20-POLY1305` cipher_).
 
+### Legacy TLS 1.0 and 1.1
+
+!!! warning "Use only on an isolated, private deployment"
+
+    [RFC 8996][ietf::rfc::deprecated-tls] deprecates TLS 1.0 and 1.1. Upgrade the client if possible. This workaround lowers the OpenSSL security level to 0 and broadens the cipher lists on **all inbound SMTP and Dovecot TLS listeners**. Do not expose those listeners to the public Internet.
+
+On DMS v18, neither `modern` nor `intermediate` enables TLS 1.0 or 1.1. If your device cannot use TLS 1.2, use the following [`user-patches.sh`][docs::dms-override-config::user-patches] on a fresh container. Do not combine it with `DMS_TLS_LEVEL=hyper-modern`. Postfix's outbound TLS policy and the system-wide OpenSSL configuration are unchanged.
+
+```bash
+#!/bin/bash
+set -e
+
+postconf \
+  'smtpd_tls_protocols = >=TLSv1' \
+  'smtpd_tls_mandatory_protocols = >=TLSv1' \
+  'smtpd_tls_ciphers = medium' \
+  'smtpd_tls_mandatory_ciphers = medium' \
+  'smtpd_tls_exclude_ciphers = aNULL, SEED, CAMELLIA, RSA+AES'
+
+LEGACY_TLS_CONFIG='/etc/postfix/openssl-legacy.cf'
+cp /etc/postfix/openssl.cf "${LEGACY_TLS_CONFIG}"
+sedfile --strict -i '/^\[baseline_postfix_settings\]$/a CipherString = DEFAULT@SECLEVEL=0' "${LEGACY_TLS_CONFIG}"
+
+# Give postscreen on port 25 its own proxy so outbound SMTP cannot use the legacy settings.
+postconf -M 'tlsproxy-legacy/unix=tlsproxy-legacy unix - - n - 0 tlsproxy'
+postconf -P 'smtp/inet/tlsproxy_service_name=tlsproxy-legacy'
+for SERVICE in tlsproxy-legacy/unix smtpd/pass submission/inet submissions/inet; do
+  postconf -P "${SERVICE}/tls_config_file=${LEGACY_TLS_CONFIG}"
+done
+
+sedfile -i \
+  -e 's/^ssl_min_protocol = .*/ssl_min_protocol = TLSv1/' \
+  -e 's/^ssl_cipher_list = .*/ssl_cipher_list = DEFAULT@SECLEVEL=0/' \
+  /etc/dovecot/dovecot.conf
+```
+
 ### Key exchange groups (post-quantum)
 
 TLS 1.3 negotiates the key exchange separately from the cipher suite. Both Postfix and Dovecot prefer the hybrid post-quantum group `X25519MLKEM768` (_X25519 combined with ML-KEM-768_) when the client supports it, followed by classical elliptic curves. This protects against ["store now, decrypt later"][tls::store-now-decrypt-later] attacks, and is rated "good" by [NCSC-NL][ncsc-nl::tls-guidelines].
@@ -1067,6 +1103,7 @@ DMS leaves DH parameter files unset. Authenticated ports no longer list DHE ciph
 [docs::dms-volumes-config]: ../advanced/optional-config.md#volumes-config
 [docs::dms-override-config::dovecot]: ../advanced/override-defaults/dovecot.md
 [docs::dms-override-config::postfix]: ../advanced/override-defaults/postfix.md
+[docs::dms-override-config::user-patches]: ../advanced/override-defaults/user-patches.md
 
 [github-file-compose]: https://github.com/docker-mailserver/docker-mailserver/blob/master/compose.yaml
 [github-file::tls-readme]: https://github.com/docker-mailserver/docker-mailserver/blob/3b8059f2daca80d967635e04d8d81e9abb755a4d/test/test-files/ssl/example.test/README.md
@@ -1074,6 +1111,7 @@ DMS leaves DH parameter files unset. Authenticated ports no longer list DHE ciph
 
 [traefik::github]: https://github.com/containous/traefik
 [ietf::rfc::acme]: https://datatracker.ietf.org/doc/html/rfc8555
+[ietf::rfc::deprecated-tls]: https://datatracker.ietf.org/doc/html/rfc8996
 
 [tls::cipher-suites]: https://en.wikipedia.org/wiki/Cipher_suite#Supported_algorithms
 [tls::cbc-not-aead]: https://crypto.stackexchange.com/questions/52566/why-was-aes-cbc-removed-in-tls-1-3/52584#52584
