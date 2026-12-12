@@ -13,6 +13,8 @@ DATABASE_DOVECOT_MASTERS="${DMS_CONFIG}/dovecot-masters.cf"
 DATABASE_VIRTUAL="${DMS_CONFIG}/postfix-virtual.cf"
 # Dovecot Quota support:
 DATABASE_QUOTA="${DMS_CONFIG}/dovecot-quotas.cf"
+# Dovecot shared mailboxes (ENABLE_SHARED_MAILBOXES):
+DATABASE_SHARES="${DMS_CONFIG}/dovecot-shares.cf"
 # Relay-Host support:
 DATABASE_PASSWD="${DMS_CONFIG}/postfix-sasl-password.cf"
 DATABASE_RELAY="${DMS_CONFIG}/postfix-relaymap.cf"
@@ -25,6 +27,7 @@ function _db_import_scripts() {
   local PATH_TO_SCRIPTS='/usr/local/lib/dms/helpers/database'
 
   source "${PATH_TO_SCRIPTS}/manage/dovecot-quotas.sh"
+  source "${PATH_TO_SCRIPTS}/manage/dovecot-shares.sh"
   source "${PATH_TO_SCRIPTS}/manage/postfix-accounts.sh"
   source "${PATH_TO_SCRIPTS}/manage/postfix-virtual.sh"
 }

@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# shellcheck source=../lib/dms/helpers/index.sh
+source /usr/local/lib/dms/helpers/index.sh
+
+function _main() {
+  _require_n_parameters_or_print_usage 0 "${@}"
+
+  local OWNER_FILTER="${1:-}"
+  _list_entries "${DATABASE_SHARES}" "${OWNER_FILTER,,}"
+}
+
+function __usage() {
+  printf '%s' "${PURPLE}listshare${RED}(${YELLOW}8${RED})
+
+${ORANGE}USAGE${RESET}
+    ./setup.sh share list [<OWNER>]
+
+${ORANGE}OPTIONS${RESET}
+    ${BLUE}Generic Program Information${RESET}
+        help       Print the usage information.
+
+${ORANGE}DESCRIPTION${RESET}
+    List the shares configured with 'setup share add', optionally only those
+    of one owner.
+
+${ORANGE}EXAMPLES${RESET}
+    ${LWHITE}./setup.sh share list owner@example.com${RESET}
+        * owner@example.com INBOX -> user@example.com: lookup read write-seen
+
+${ORANGE}EXIT STATUS${RESET}
+    Exit status is 0 if command was successful. If wrong arguments are provided
+    or arguments contain errors, the script will exit early with exit status 1.
+
+"
+}
+
+function _list_entries() {
+  local DATABASE=${1}
+  local OWNER_FILTER=${2}
+  _db_should_exist_with_content "${DATABASE}"
+
+  local OWNER MAILBOX SHARE_USER RIGHTS
+  while IFS='|' read -r OWNER MAILBOX SHARE_USER RIGHTS; do
+    [[ -n ${OWNER_FILTER} && ${OWNER,,} != "${OWNER_FILTER}" ]] && continue
+    echo -e "* ${OWNER} ${MAILBOX} -> ${SHARE_USER}: ${RIGHTS}\n"
+  done < <(_get_valid_lines_from_file "${DATABASE}")
+}
+
+_main "${@}"

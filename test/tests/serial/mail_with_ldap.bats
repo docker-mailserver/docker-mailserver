@@ -139,6 +139,8 @@ function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
     "${ENV_LDAP_CONFIG[@]}"
     "${ENV_SUPPORT[@]}"
+    # Only supported with `ACCOUNT_PROVISIONER=FILE`, must stay disabled:
+    --env ENABLE_SHARED_MAILBOXES=1
 
     --hostname "${FQDN_MAIL}"
     --network "${DMS_TEST_NETWORK}"
@@ -529,4 +531,17 @@ function _should_have_matching_setting() {
   _run_in_container_bash "grep -E '^${KEY}[[:space:]]*=' '${CONFIG_FILE}' | sed -E 's/[[:space:]]*=[[:space:]]*/ = /'"
   assert_success
   assert_output "${KEY_VALUE}"
+}
+
+@test "dovecot: shared mailboxes stay disabled with LDAP" {
+  export CONTAINER_NAME=${CONTAINER1_NAME}
+
+  run docker logs "${CONTAINER_NAME}"
+  assert_output --partial "'ENABLE_SHARED_MAILBOXES=1' is only supported with 'ACCOUNT_PROVISIONER=FILE'"
+  _run_in_container test -f /etc/dovecot/features.d/shared-mailboxes.conf
+  assert_failure
+
+  _run_in_container setup share add "some.user@${FQDN_LOCALHOST_A}" INBOX "some.other.user@${FQDN_LOCALHOST_B}"
+  assert_failure
+  assert_output --partial "require 'ENABLE_SHARED_MAILBOXES=1' and 'ACCOUNT_PROVISIONER=FILE'"
 }

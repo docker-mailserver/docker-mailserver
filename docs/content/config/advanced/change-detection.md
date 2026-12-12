@@ -26,6 +26,7 @@ These files in `docker-data/dms/config/` (_`/tmp/docker-mailserver/` in the cont
 - `postfix-sasl-password.cf`
 - `dovecot-quotas.cf`
 - `dovecot-masters.cf`
+- `dovecot-shares.cf`
 - Every file in the `rspamd/` directory (_only with `ENABLE_RSPAMD=1`_)
 
 A file that does not exist is skipped. When it is created later, that counts as a change.
@@ -46,6 +47,7 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 | `postfix-regexp.cf`                               | The regexp aliases                                                                                               |
 | `dovecot-quotas.cf`                               | The Dovecot and Postfix accounts                                                                                 |
 | `dovecot-masters.cf`                              | The Dovecot master accounts                                                                                      |
+| `dovecot-shares.cf`                               | The shared mailbox rights (_`ENABLE_SHARED_MAILBOXES=1`_)                                                        |
 | `postfix-relaymap.cf`, `postfix-sasl-password.cf` | The relay config                                                                                                 |
 | Files in `rspamd/`                                | A change in `override.d/` or to `custom-commands.conf` rebuilds `/etc/rspamd/override.d/`: its contents are replaced with `override.d/`, and `custom-commands.conf` is applied on top. Then Rspamd is reloaded |
 | Certificate files of `SSL_TYPE=manual`            | The certificates are copied to the directory that Postfix and Dovecot use                                        |

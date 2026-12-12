@@ -1,0 +1,101 @@
+#!/bin/bash
+
+# shellcheck source=../lib/dms/helpers/index.sh
+source /usr/local/lib/dms/helpers/index.sh
+
+# Support for toggling ENABLE_SHARED_MAILBOXES during tests:
+# shellcheck source=/dev/null
+source /etc/dms-settings 2>/dev/null
+
+readonly VALID_RIGHTS='lookup read write write-seen write-deleted insert post expunge create delete admin'
+
+function _main() {
+  _require_n_parameters_or_print_usage 3 "${@}"
+
+  local OWNER="${1,,}"
+  local MAILBOX="${2}"
+  local SHARE_USER="${3,,}"
+  shift 3
+  local RIGHTS="${*}"
+  [[ -z ${RIGHTS} ]] && RIGHTS='lookup read write-seen'
+
+  _validate_parameters
+
+  _manage_dovecot_shares_update "${OWNER}" "${MAILBOX}" "${SHARE_USER}" "${RIGHTS}" \
+    || _exit_with_error "The share could not be added"
+}
+
+function __usage() {
+  printf '%s' "${PURPLE}addshare${RED}(${YELLOW}8${RED})
+
+${ORANGE}USAGE${RESET}
+    ./setup.sh share add <OWNER> <MAILBOX> <USER> [<RIGHT> ${RED}...${RESET} ]
+
+${ORANGE}OPTIONS${RESET}
+    ${BLUE}Generic Program Information${RESET}
+        help       Print the usage information.
+
+${ORANGE}DESCRIPTION${RESET}
+    Share a mailbox (folder) of an existing mail account with another account,
+    or with every user on the server by using the keyword 'authenticated'.
+    An existing share for the same <OWNER>, <MAILBOX> and <USER> is replaced.
+
+    <MAILBOX> uses '/' as separator (INBOX, Team, Projects/2026). Rights are not
+    inherited by subfolders. Without <RIGHT> arguments 'lookup read write-seen' is used.
+    Valid rights: ${VALID_RIGHTS}
+
+    Requires ENABLE_SHARED_MAILBOXES=1 and ACCOUNT_PROVISIONER=FILE.
+    The share is applied when the change detection picks up the change.
+
+${ORANGE}EXAMPLES${RESET}
+    ${LWHITE}./setup.sh share add owner@example.com INBOX user@example.com${RESET}
+        The account 'user@example.com' can read the inbox of 'owner@example.com'.
+
+    ${LWHITE}./setup.sh share add owner@example.com Team authenticated lookup read write-seen write insert${RESET}
+        Every user on the server can read and write the folder 'Team' of 'owner@example.com'.
+
+${ORANGE}EXIT STATUS${RESET}
+    Exit status is 0 if command was successful. If wrong arguments are provided
+    or arguments contain errors, the script will exit early with exit status 1.
+
+"
+}
+
+function _validate_parameters() {
+  if [[ ${ENABLE_SHARED_MAILBOXES:-0} -ne 1 || ${ACCOUNT_PROVISIONER:-FILE} != 'FILE' ]]; then
+    _exit_with_error "Shared mailboxes require 'ENABLE_SHARED_MAILBOXES=1' and 'ACCOUNT_PROVISIONER=FILE'"
+  fi
+
+  local MAIL_ACCOUNT
+
+  # OWNER
+  MAIL_ACCOUNT=${OWNER}
+  _arg_expect_mail_account
+  _account_should_already_exist
+
+  # USER
+  if [[ ${SHARE_USER} != 'authenticated' ]]; then
+    MAIL_ACCOUNT=${SHARE_USER}
+    _arg_expect_mail_account
+    _account_should_already_exist
+  fi
+  [[ ${SHARE_USER} == "${OWNER}" ]] && { __usage ; _exit_with_error 'The user must differ from the owner' ; }
+
+  # MAILBOX
+  [[ -z ${MAILBOX} ]] && { __usage ; _exit_with_error 'The mailbox must not be empty' ; }
+  if [[ ${MAILBOX} == *['|*%']* || ${MAILBOX} == *[$'\n\r']* ]]; then
+    __usage
+    _exit_with_error "The mailbox must not contain '|', '*', '%' or line breaks"
+  fi
+
+  # RIGHTS
+  local RIGHT
+  for RIGHT in ${RIGHTS}; do
+    if [[ ! " ${VALID_RIGHTS} " == *" ${RIGHT} "* ]]; then
+      __usage
+      _exit_with_error "Invalid right '${RIGHT}'. Valid rights: ${VALID_RIGHTS}"
+    fi
+  done
+}
+
+_main "${@}"

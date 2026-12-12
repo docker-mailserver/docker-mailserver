@@ -29,21 +29,33 @@ The feature loads the Dovecot ACL plugins and a shared namespace ([`features/sha
 
 /// tip | Persistence
 
-Mount the [state volume][docs::volumes::state] at `/var/mail-state` to persist the sharing map in `/var/lib/dovecot`. Without this mount, shared folders can disappear from IMAP listings after container replacement even though the mailbox ACLs are still present.
-///
+    Mount the [state volume][docs::volumes::state] at `/var/mail-state` to persist the sharing map in `/var/lib/dovecot`. Without this mount, shared folders can disappear from IMAP listings after container replacement even though the mailbox ACLs are still present. It also holds the grants applied from `dovecot-shares.cf`, which are needed to revoke a removed line after a container replacement.
 
 ## Granting Access
 
-/// tab | `doveadm`
+=== "`setup share`"
 
-```bash
-# Allow bob to see, read and keep his own read state (\Seen) of the team INBOX:
-docker exec mailserver doveadm acl set -u team@example.com INBOX user=bob@example.com lookup read write-seen
-# Show and remove rights:
-docker exec mailserver doveadm acl get -u team@example.com INBOX
-docker exec mailserver doveadm acl delete -u team@example.com INBOX user=bob@example.com
-```
-///
+    ```bash
+    # Allow bob to see, read and keep his own read state (\Seen) of the team INBOX (default rights):
+    docker exec mailserver setup share add team@example.com INBOX bob@example.com
+    # Choose the rights explicitly:
+    docker exec mailserver setup share add team@example.com Sent bob@example.com lookup read write write-seen
+    # Every user on the server (only admins can set this):
+    docker exec mailserver setup share add team@example.com Announcements authenticated lookup read
+    # List and remove grants:
+    docker exec mailserver setup share list team@example.com
+    docker exec mailserver setup share del team@example.com INBOX bob@example.com
+    ```
+
+    The grants are stored in [`dovecot-shares.cf`](#config-file) and applied by the [change detection][docs::change-detection] service, so they are recreated from the config volume. Adding a grant for the same owner, mailbox and user replaces its rights.
+
+=== "`doveadm`"
+
+    ```bash
+    docker exec mailserver doveadm acl set -u team@example.com INBOX user=bob@example.com lookup read write-seen
+    docker exec mailserver doveadm acl get -u team@example.com INBOX
+    docker exec mailserver doveadm acl delete -u team@example.com INBOX user=bob@example.com
+    ```
 
 /// tab | IMAP
 
@@ -58,17 +70,43 @@ a3 DELETEACL INBOX bob@example.com
 The rights `lrs` mean lookup, read and keeping the `\Seen` flag. Add `w` (_flags_), `i` (_insert_), `t` (_delete flag_) and `e` (_expunge_) to allow changes. See [RFC 4314][rfc::4314::rights] and the [Dovecot ACL plugin][dovecot-docs::acl].
 ///
 
-The mailbox shows up for `bob@example.com` as `shared/team@example.com/INBOX`. Folders other than `INBOX` need their own rights (_rights are not inherited_), e.g. `doveadm acl set -u team@example.com Sent user=bob@example.com lookup read`.
+The mailbox shows up for `bob@example.com` as `shared/team@example.com/INBOX`. Folders other than `INBOX` need their own rights (_rights are not inherited_).
+
+!!! tip "Prefer `setup share` for admin-managed grants"
+
+    Grants made with `doveadm` or IMAP are not recorded in the config volume. Dovecot refuses `authenticated` and `anyone` in IMAP `SETACL`, so a grant to all users needs `setup share` or `doveadm`.
+
+## Config File
+
+`dovecot-shares.cf` in the config volume has one grant per line: `<OWNER>|<MAILBOX>|<USER>|<RIGHTS>`. Empty lines and lines starting with `#` are ignored.
+
+```cf-extra title="dovecot-shares.cf"
+# Team members get the default rights on the team INBOX:
+team@example.com|INBOX|bob@example.com|lookup read write-seen
+# Everyone on the server may read a subfolder:
+team@example.com|Projects/2026|authenticated|lookup read
+```
+
+- `OWNER` and `USER` are existing accounts in lower case. `USER` can also be `authenticated` (_every user on the server_).
+- `MAILBOX` is a folder of the owner with `/` as separator. Rights are not inherited by subfolders.
+- `RIGHTS` is a space-separated list of `lookup`, `read`, `write`, `write-seen`, `write-deleted`, `insert`, `post`, `expunge`, `create`, `delete` and `admin` (_the [Dovecot rights][dovecot-docs::acl::rights]_). `setup share add` uses `lookup read write-seen` when none are given.
+
+!!! info
+
+    - The file only controls its own entries. Removing a line revokes that grant, while grants that users made via IMAP are left alone.
+    - `setup email del` removes the lines where the account is owner or user, and revokes all grants to the account (_also those made via IMAP_).
+    - Changes are applied when the container starts and when `dovecot-shares.cf` or `postfix-accounts.cf` changes. A grant for a missing account or mailbox is skipped with a warning in the logs.
 
 /// warning
 
-- Only `doveadm acl` and IMAP `SETACL` update the sharing map. After losing it, rebuild it per owner with `doveadm acl recalc -u team@example.com`.
-- Shared mailboxes count against the quota of the owner.
-///
+    - Only `doveadm acl`, `setup share` and IMAP `SETACL` update the sharing map. After losing it, rebuild it per owner with `doveadm acl recalc -u team@example.com`.
+    - Shared mailboxes count against the quota of the owner.
 
 [docs::env::shared-mailboxes]: ../../environment.md#enable_shared_mailboxes
 [dms::config::shared-mailboxes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/features/shared-mailboxes.conf
 [rfc::4314]: https://datatracker.ietf.org/doc/html/rfc4314
 [rfc::4314::rights]: https://datatracker.ietf.org/doc/html/rfc4314#section-2.1
 [dovecot-docs::acl]: https://doc.dovecot.org/main/core/plugins/acl.html
+[dovecot-docs::acl::rights]: https://doc.dovecot.org/main/core/plugins/acl.html#acl-rights
+[docs::change-detection]: ../../advanced/change-detection.md
 [docs::volumes::state]: ../../advanced/optional-config.md#volumes-state

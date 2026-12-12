@@ -92,6 +92,7 @@ This is a list of all configuration files and directories which are optional, au
 - **amavis.cf:** replaces the `/etc/amavis/conf.d/50-user` file
 - **dovecot.cf:** replaces `/etc/dovecot/local.conf`. (Docs: [Override Dovecot Defaults][docs-override-dovecot])
 - **dovecot-quotas.cf:** list of custom quotas per mailbox. (Docs: [Accounts][docs-accounts-quota])
+- **dovecot-shares.cf:** list of shared mailbox rights. (Docs: [Shared Mailboxes][docs-shared-mailboxes])
 - **user-patches.sh:** this file will be run after all configuration files are set up, but before the postfix, amavis and other daemons are started. (Docs: [FAQ - How to adjust settings with the `user-patches.sh` script][docs-faq-userpatches])
 - **rspamd/custom-commands.conf:** list of simple commands to adjust Rspamd modules in an easy way (Docs: [Rspamd][docs-rspamd-commands])
 
@@ -114,3 +115,4 @@ This is a list of all configuration files and directories which are optional, au
 [docs-rspamd-override-d]: ../security/rspamd.md#providing-custom-settings-overriding-settings
 [docs-rspamd-commands]: ../security/rspamd.md#with-the-help-of-a-custom-file
 [docs-ldap-postfix]: ../../config/account-management/provisioner/ldap.md#postfix_kind_query_filter
+[docs-shared-mailboxes]: ../../config/account-management/supplementary/shared-mailboxes.md
