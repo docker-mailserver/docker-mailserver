@@ -2,14 +2,14 @@ load "${REPOSITORY_ROOT}/test/helper/common"
 load "${REPOSITORY_ROOT}/test/helper/setup"
 
 BATS_TEST_NAME_PREFIX='[SMTP-Only] '
-CONTAINER_NAME='dms-test_env-smtp-only'
+CONTAINER_NAME='dms-test_smtp-only-alias-domains'
 
 function setup_file() {
   _init_with_defaults
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --env SMTP_ONLY=1
-    --env DMS_TRUSTED_NETWORKS=172.16.0.0/12
+    --env DMS_TRUSTED_NETWORKS=none
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -23,6 +23,27 @@ function teardown_file() { _default_teardown ; }
   _run_in_container postconf
   assert_success
   refute_output --partial "check_policy_service inet:localhost:65265'"
+}
+
+@test "managed domains are virtual alias domains" {
+  _run_in_container postconf -h virtual_alias_domains
+  assert_success
+  assert_output '/etc/postfix/vhost'
+
+  _run_in_container postconf -h virtual_mailbox_domains
+  assert_success
+  assert_output ''
+}
+
+@test "rejects an unknown recipient at RCPT" {
+  _send_email --expect-rejection --from '<>' --to unknown@localhost.localdomain --quit-after RCPT
+  assert_failure
+  assert_output --partial 'User unknown in virtual alias table'
+}
+
+@test "accepts a known forwarding alias at RCPT" {
+  _send_email --from '<>' --to alias2@localhost.localdomain --quit-after RCPT
+  assert_output --partial '250 2.1.5 Ok'
 }
 
 # TODO: needs complete rework when proper DNS container is running for tests

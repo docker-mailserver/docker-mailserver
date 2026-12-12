@@ -85,6 +85,19 @@ EOF
   if [[ -n ${POSTFIX_DAGENT} ]]; then
     __postfix__log 'trace' "Changing virtual transport to '${POSTFIX_DAGENT}'"
     postconf "virtual_transport = ${POSTFIX_DAGENT}"
+  elif [[ ${SMTP_ONLY} -eq 1 ]]; then
+    __postfix__log 'trace' 'Configuring managed domains as virtual alias domains'
+
+    # Preserve the LDAP domain lookup, if it was added by _setup_ldap.
+    local MAILBOX_DOMAINS
+    _adjust_mtime_for_postfix_maincf
+    MAILBOX_DOMAINS=$(postconf -h virtual_mailbox_domains) || _dms_panic__fail_init 'Postfix virtual domain lookup'
+
+    # An interrupted initial setup may already have moved the domains.
+    if [[ -n ${MAILBOX_DOMAINS} ]]; then
+      postconf "virtual_alias_domains = ${MAILBOX_DOMAINS}" 'virtual_mailbox_domains =' \
+        || _dms_panic__fail_init 'Postfix virtual alias domain setup'
+    fi
   fi
 }
 
