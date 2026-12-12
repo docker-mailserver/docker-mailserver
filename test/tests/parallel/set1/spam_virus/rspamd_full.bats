@@ -95,10 +95,9 @@ function teardown_file() { _default_teardown ; }
   assert_success
   assert_output 'PONG'
 
-  _run_in_container grep -Fx 'pidfile /run/valkey.pid' /etc/valkey/valkey.conf
+  _run_in_container ps -o user= -C valkey-server
   assert_success
-  _run_in_container test -f /run/valkey.pid
-  assert_success
+  assert_output 'valkey'
 
   _run_in_container rspamadm configdump redis
   assert_success

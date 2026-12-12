@@ -103,6 +103,7 @@ EOF
     # Here we adjust the Valkey default configuration that we supply to Valkey when starting it.
     # NOTE: `/var/lib/valkey/` is symlinked to `/var/mail-state/lib-valkey/` when DMS is started
     # with a volume mounted to `/var/mail-state/` for data persistence.
+    # NOTE: Valkey runs as user `valkey`, which cannot write a PID file to `/run/`; supervisord does not need one.
     sedfile -i -E                              \
       -e 's|^(bind).*|\1 127.0.0.1|g'          \
       -e 's|^(daemonize).*|\1 no|g'            \
@@ -111,7 +112,7 @@ EOF
       -e 's|^(logfile).*|\1 ""|g'              \
       -e 's|^(dir).*|\1 /var/lib/valkey|g'     \
       -e 's|^(dbfilename).*|\1 dms-dump.rdb|g' \
-      -e 's|^(pidfile).*|\1 /run/valkey.pid|g' \
+      -e 's|^(pidfile).*|\1 ""|g'              \
       /etc/valkey/valkey.conf
   else
     __rspamd__log 'debug' 'Rspamd will not use internal Valkey (which has been disabled)'
