@@ -12,13 +12,12 @@
 # > execute "postmap /etc/postfix/vmailbox" after changing the vmailbox file,
 # > and execute the command "postfix reload" after changing the main.cf file.
 #
-# - virtual_alias_domains is not used by docker-mailserver at present, although LDAP docs reference it.
 # - `postmap` only seems relevant when the lookup type is one of these `file_type` values: http://www.postfix.org/postmap.1.html
 #   Should not be a concern for most types used by `docker-mailserver`: texthash, ldap, pcre, tcp, unionmap, unix.
 #   The only other type in use by `docker-mailserver` is the hash type for /etc/aliases, which `postalias` handles.
 
 function _create_postfix_vhost() {
-  # `main.cf` configures `virtual_mailbox_domains = /etc/postfix/vhost`
+  # Used by `virtual_mailbox_domains`, or `virtual_alias_domains` with `SMTP_ONLY=1` and no `POSTFIX_DAGENT`.
   # NOTE: Amavis also consumes this file.
   local DATABASE_VHOST='/etc/postfix/vhost'
   local TMP_VHOST='/tmp/vhost.postfix.tmp'

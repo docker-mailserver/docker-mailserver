@@ -208,8 +208,8 @@ FAIL2BAN_BLOCKTYPE=drop
 
 ##### SMTP_ONLY
 
-- **empty** => all daemons start
-- 1 => only launch postfix smtp
+- **empty** => Start Dovecot.
+- 1 => Disable Dovecot. Without `POSTFIX_DAGENT`, Postfix treats managed virtual domains as alias-only.
 
 ##### SSL_TYPE
 
