@@ -2987,10 +2987,6 @@
   <h1>Master Accounts</h1>
 
 <p>This feature is useful for administrative tasks like hot backups.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>This feature is presently <a href="https://github.com/docker-mailserver/docker-mailserver/pull/2535#issuecomment-1118056745">not supported with <code>ACCOUNT_PROVISIONER=LDAP</code></a>.</p>
-</div>
 <div class="admonition info">
 <p class="admonition-title">Info</p>
 <p>A <em>Master Account</em>:</p>
@@ -3021,15 +3017,16 @@
 </div>
 <div class="admonition example">
 <p class="admonition-title">Verify login functionality</p>
-<p>In the DMS container, you can verify with the <code>testsaslauthd</code> command:</p>
+<p>In the DMS container, you can verify with the <code>doveadm auth test</code> command:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Prerequisites:</span>
-<span class="c1"># A regular DMS account to test login through a Master Account:</span>
+<span class="c1"># A regular DMS account to test login through a Master Account</span>
+<span class="c1"># (with `ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):</span>
 setup<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>user@example.com<span class="w"> </span>secret
 <span class="c1"># Add a new Master Account:</span>
 setup<span class="w"> </span>dovecot-master<span class="w"> </span>add<span class="w"> </span>admin<span class="w"> </span>top-secret
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="c1"># Login with credentials format as described earlier:</span>
-testsaslauthd<span class="w"> </span>-u<span class="w"> </span><span class="s1">&#39;user@example.com*admin&#39;</span><span class="w"> </span>-p<span class="w"> </span><span class="s1">&#39;top-secret&#39;</span>
+doveadm<span class="w"> </span>auth<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="s1">&#39;user@example.com*admin&#39;</span><span class="w"> </span><span class="s1">&#39;top-secret&#39;</span>
 </code></pre></div>
 <p>Alternatively, any mail client should be able to login the equivalent credentials.</p>
 </div>

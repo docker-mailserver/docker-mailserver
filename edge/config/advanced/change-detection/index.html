@@ -3177,8 +3177,12 @@
 <td style="text-align: left;">The regexp aliases</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>dovecot-quotas.cf</code>, <code>dovecot-masters.cf</code></td>
+<td style="text-align: left;"><code>dovecot-quotas.cf</code></td>
 <td style="text-align: left;">The Dovecot and Postfix accounts</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dovecot-masters.cf</code></td>
+<td style="text-align: left;">The Dovecot master accounts</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>postfix-relaymap.cf</code>, <code>postfix-sasl-password.cf</code></td>
@@ -3201,7 +3205,7 @@
 <p>Every detected change ends with a reload of Postfix and (<em>unless <code>SMTP_ONLY=1</code></em>) Dovecot. With <code>ENABLE_AMAVIS=1</code>, Amavis is reloaded too when the managed domains changed. Changed <code>.pem</code> files in <code>/etc/letsencrypt/live/</code> (<em>without <code>acme.json</code></em>) only trigger these reloads.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>ACCOUNT_PROVISIONER=LDAP</code></p>
-<p>With the LDAP provisioner only the TLS certificates and the <code>rspamd/</code> files are handled (<em>plus the reloads</em>). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.</p>
+<p>With the LDAP provisioner only the TLS certificates, <code>dovecot-masters.cf</code> and the <code>rspamd/</code> files are handled (<em>plus the reloads</em>). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.</p>
 </div>
 <h2 id="other-files"><a class="toclink" href="#other-files">Other Files</a></h2>
 <p>Changes to files that are not monitored, like <code>postfix-main.cf</code>, <code>postfix-master.cf</code>, <code>dovecot.cf</code> or <code>user-patches.sh</code>, are only applied when a new container starts. Restarting an existing container skips most of the setup, so recreate it (<em>for example with <code>docker compose up -d --force-recreate</code></em>).</p>
