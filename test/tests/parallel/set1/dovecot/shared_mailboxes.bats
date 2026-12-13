@@ -323,3 +323,106 @@ function __imap_as_user2() {
   _repeat_until_success_or_timeout 30 _exec_in_container_bash \
     "doveadm search -u '${READER}' mailbox 'shared/${OWNER}/INBOX' header Message-ID dms-test-shared-delivery | grep -q ."
 }
+
+# Fails while the ACL still lists the ID, or while the ACL cannot be read (container or Dovecot not ready yet).
+function __acl_readable_without() {
+  _exec_in_container_bash "doveadm acl get -u '${1}' '${2}' >/tmp/acl.out && ! grep -q '${3}' /tmp/acl.out"
+}
+
+function __state_has() { _exec_in_container grep -qF "${1}" /var/lib/dovecot/shared-mailboxes/dms-shares.cf ; }
+function __state_has_not() { ! __state_has "${1}" ; }
+
+# Any change of the file makes the change detector reconcile all entries:
+function __touch_shares_file() {
+  __run_and_wait_for_change_detection bash -c "echo '# change' >>'${SHARES_FILE}'"
+}
+
+@test 'a failed revocation is retried with the next change' {
+  local LINE="${OWNER}|Locked|${GRANTEE}|lookup"
+  local MAILBOX_DIR="/var/mail/localhost.localdomain/user3/.Locked"
+
+  _run_in_container doveadm mailbox create -u "${OWNER}" Locked
+  assert_success
+  __run_and_wait_for_change_detection setup share add "${OWNER}" Locked "${GRANTEE}" lookup
+  _repeat_until_success_or_timeout 20 __acl_has "${OWNER}" Locked "user=${GRANTEE}"
+  _repeat_until_success_or_timeout 20 __state_has "${LINE}"
+
+  # The ACL file cannot be updated (doveadm exits with 75, which is not "unknown account / mailbox"):
+  _run_in_container chmod 555 "${MAILBOX_DIR}"
+  assert_success
+  __run_and_wait_for_change_detection setup share del "${OWNER}" Locked "${GRANTEE}"
+
+  __acl_has "${OWNER}" Locked "user=${GRANTEE}"
+  __state_has "${LINE}"
+  _run_in_container_bash "grep -c 'Revoking .Locked. of .${OWNER}. from .${GRANTEE}. failed (exit code 75)' /var/log/supervisor/changedetector.log"
+  assert_output --regexp '^[1-9]'
+
+  _run_in_container chmod 755 "${MAILBOX_DIR}"
+  assert_success
+  __touch_shares_file
+  _repeat_until_success_or_timeout 20 __acl_has_not "${OWNER}" Locked "user=${GRANTEE}"
+  __state_has_not "${LINE}"
+}
+
+@test 'a grant that cannot be applied again is kept and still revoked later' {
+  local LINE="${OWNER}|Gone|${GRANTEE}|lookup"
+
+  _run_in_container doveadm mailbox create -u "${OWNER}" Gone
+  assert_success
+  __run_and_wait_for_change_detection setup share add "${OWNER}" Gone "${GRANTEE}" lookup
+  _repeat_until_success_or_timeout 20 __acl_has "${OWNER}" Gone "user=${GRANTEE}"
+  _repeat_until_success_or_timeout 20 __state_has "${LINE}"
+
+  # Applying the line fails now, as the mailbox does not exist anymore:
+  _run_in_container doveadm mailbox delete -u "${OWNER}" Gone
+  assert_success
+  __touch_shares_file
+  _run_in_container_bash "grep -c \"Could not share 'Gone' of '${OWNER}' with '${GRANTEE}'\" /var/log/supervisor/changedetector.log"
+  assert_output --regexp '^[1-9]'
+  __state_has "${LINE}"
+
+  # Removing the line still reaches the revocation (nothing left to revoke), then the entry is dropped:
+  __run_and_wait_for_change_detection setup share del "${OWNER}" Gone "${GRANTEE}"
+  __state_has_not "${LINE}"
+  _run_in_container grep -F "|Gone|" "${SHARES_FILE}"
+  assert_failure
+}
+
+@test 'a line removed from the config while the container is stopped is revoked at startup' {
+  local LINE="${OWNER}|Restart|${GRANTEE}|lookup"
+
+  _run_in_container doveadm mailbox create -u "${OWNER}" Restart
+  assert_success
+  __run_and_wait_for_change_detection setup share add "${OWNER}" Restart "${GRANTEE}" lookup
+  _repeat_until_success_or_timeout 20 __acl_has "${OWNER}" Restart "user=${GRANTEE}"
+  _repeat_until_success_or_timeout 20 __state_has "${LINE}"
+
+  run docker stop -t 60 "${CONTAINER_NAME}"
+  assert_success
+  sed -i '/|Restart|/d' "${TEST_TMP_CONFIG}/dovecot-shares.cf"
+  run grep -F '|Restart|' "${TEST_TMP_CONFIG}/dovecot-shares.cf"
+  assert_failure
+  run docker start "${CONTAINER_NAME}"
+  assert_success
+
+  _repeat_until_success_or_timeout 120 __acl_readable_without "${OWNER}" Restart "user=${GRANTEE}"
+  _repeat_until_success_or_timeout 20 __state_has_not "${LINE}"
+
+  # Grants that are still configured stay in place:
+  __acl_has "${OWNER}" INBOX 'user=user1@localhost.localdomain'
+}
+
+@test 'setup email del -n revokes grants made via IMAP on the mailboxes of the owner' {
+  local TMP_ACCOUNT='share_owner@localhost.localdomain'
+
+  __run_and_wait_for_change_detection setup email add "${TMP_ACCOUNT}" 'secret_password'
+  _run_in_container doveadm acl set -u "${TMP_ACCOUNT}" INBOX "user=${GRANTEE}" lookup read
+  assert_success
+  _run_in_container doveadm acl set -u "${TMP_ACCOUNT}" INBOX authenticated lookup
+  assert_success
+
+  __run_and_wait_for_change_detection setup email del -n "${TMP_ACCOUNT}"
+  __run_and_wait_for_change_detection setup email add "${TMP_ACCOUNT}" 'secret_password'
+  __acl_has_not "${TMP_ACCOUNT}" INBOX "user=${GRANTEE}"
+  __acl_has_not "${TMP_ACCOUNT}" INBOX 'authenticated'
+}
