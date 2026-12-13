@@ -3815,7 +3815,7 @@ find<span class="w"> </span><span class="s2">"</span><span class="si">${</span><
 <p>Considering you want to delete all the e-mails received for <code>baduser@example.com</code>, add the following line to <code>docker-data/dms/config/postfix-virtual.cf</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="na">baduser@example.com devnull</span>
 </code></pre></div>
-<div class="admonition important">
+<div class="admonition tip">
 <p class="admonition-title">Important</p>
 <p>If you use a catch-all rule for the main/sub domain, you need another entry in <code>docker-data/dms/config/postfix-virtual.cf</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="na">@mail.example.com hello@example.com</span>
@@ -3898,7 +3898,7 @@ cat<span class="w"> </span>/tmp/docker-mailserver/user-patches.sh
 </code></pre></div>
 <p>You can do a lot of things with such a script. You can find an example <code>user-patches.sh</code> script here: <a href="https://github.com/hanscees/dockerscripts/blob/master/scripts/tomav-user-patches.sh">example <code>user-patches.sh</code> script</a>.</p>
 <p>We also have a <a href=".././config/advanced/override-defaults/user-patches/">very similar docs page</a> specifically about this feature!</p>
-<div class="admonition attention">
+<div class="admonition warning">
 <p class="admonition-title">Special use-case - patching the <code>supervisord</code> configuration</p>
 <p>It seems worth noting, that the <code>user-patches.sh</code> gets executed through <code>supervisord</code>. If you need to patch some supervisord config (e.g. <code>/etc/supervisor/conf.d/saslauth.conf</code>), the patching happens too late.</p>
 <p>An easy workaround is to make the <code>user-patches.sh</code> reload the supervisord config after patching it:</p>

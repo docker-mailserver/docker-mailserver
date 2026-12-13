@@ -2739,7 +2739,7 @@
 <span class="na">postscreen_dnsbl_threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4</span>
 </code></pre></div>
 </div>
-<div class="admonition help">
+<div class="admonition question">
 <p class="admonition-title">How are your changes applied?</p>
 <p>The custom configuration you supply is appended to the default configuration located at <code>/etc/postfix/main.cf</code>, and then <code>postconf -nf</code> is run to remove earlier duplicate entries that have since been replaced. This happens early during container startup before Postfix is started.</p>
 </div>
@@ -2748,7 +2748,7 @@
 <div class="highlight"><pre><span></span><code><span class="c1"># adjust the submission "reject_unlisted_recipient" option</span>
 <span class="na">submission/inet/smtpd_reject_unlisted_recipient</span><span class="o">=</span><span class="s">no</span>
 </code></pre></div>
-<div class="admonition attention">
+<div class="admonition warning">
 <p class="admonition-title">Attention</p>
 <p>There should be no space between the parameter and the value.</p>
 </div>
