@@ -31,6 +31,9 @@ _log 'trace' "Using postmaster address '${POSTMASTER_ADDRESS}'"
 
 _log 'debug' "Changedetector is ready"
 
+# Applies at container (re)start too, as `doveadm` needs the running Dovecot (not available during setup):
+[[ ${SMTP_ONLY} -ne 1 ]] && [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] && _apply_dovecot_shares
+
 function _check_for_changes() {
   # get chksum and check it, no need to lock config yet
   _monitored_files_checksums >"${CHKSUM_FILE}.new"
@@ -127,6 +130,14 @@ function _postfix_dovecot_changes() {
   then
     _log 'trace' 'Regenerating accounts (Dovecot + Postfix)'
     [[ ${SMTP_ONLY} -ne 1 ]] && _create_accounts
+  fi
+
+  # Apply shared mailboxes via `helpers/shared-mailboxes.sh`, after the accounts they refer to exist:
+  if [[ ${SMTP_ONLY} -ne 1 ]] \
+  && { [[ ${CHANGED} =~ ${DMS_DIR}/dovecot-shares.cf ]] || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-accounts.cf ]] ; }
+  then
+    _log 'trace' 'Applying shared mailboxes (Dovecot)'
+    _apply_dovecot_shares
   fi
 
   # Regenerate relay config via `helpers/relay.sh`:

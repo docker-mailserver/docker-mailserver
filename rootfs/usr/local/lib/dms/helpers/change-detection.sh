@@ -38,6 +38,7 @@ function _monitored_files_checksums() {
       "${DMS_DIR}/postfix-sasl-password.cf"
       "${DMS_DIR}/dovecot-quotas.cf"
       "${DMS_DIR}/dovecot-masters.cf"
+      "${DMS_DIR}/dovecot-shares.cf"
     )
 
     # Check whether Rspamd is used and if so, monitor it's changes as well

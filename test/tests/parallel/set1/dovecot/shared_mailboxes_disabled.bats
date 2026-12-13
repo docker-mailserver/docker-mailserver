@@ -25,3 +25,11 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'CAPABILITY'
   refute_output --partial ' ACL'
 }
+
+@test 'setup share add fails when the feature is disabled' {
+  _run_in_container setup share add user1@localhost.localdomain INBOX user2@otherdomain.tld
+  assert_failure
+
+  _run_in_container_bash 'grep -s . /tmp/docker-mailserver/dovecot-shares.cf'
+  assert_failure
+}

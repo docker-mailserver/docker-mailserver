@@ -15,7 +15,7 @@ ${ORANGE}NAME${RESET}
 ${ORANGE}SYNOPSIS${RESET}
     setup [ OPTIONS${RED}...${RESET} ] COMMAND [ help ${RED}|${RESET} ARGUMENTS${RED}...${RESET} ]
 
-    COMMAND ${RED}:=${RESET} { email ${RED}|${RESET} alias ${RED}|${RESET} quota ${RED}|${RESET} dovecot-master ${RED}|${RESET} config ${RED}|${RESET} relay ${RED}|${RESET} debug } SUBCOMMAND
+    COMMAND ${RED}:=${RESET} { email ${RED}|${RESET} alias ${RED}|${RESET} quota ${RED}|${RESET} share ${RED}|${RESET} dovecot-master ${RED}|${RESET} config ${RED}|${RESET} relay ${RED}|${RESET} debug } SUBCOMMAND
 
 ${ORANGE}DESCRIPTION${RESET}
     This is the main administration command that you use for all your interactions with
@@ -40,6 +40,11 @@ ${RED}[${ORANGE}SUB${RED}]${ORANGE}COMMANDS${RESET}
     ${LBLUE}COMMAND${RESET} quota ${RED}:=${RESET}
         setup quota ${CYAN}set${RESET} <EMAIL ADDRESS> [<QUOTA>]
         setup quota ${CYAN}del${RESET} <EMAIL ADDRESS>
+
+    ${LBLUE}COMMAND${RESET} share ${RED}:=${RESET}
+        setup share ${CYAN}add${RESET} <OWNER> <MAILBOX> <USER> [<RIGHT>${RED}...${RESET}]
+        setup share ${CYAN}del${RESET} <OWNER> <MAILBOX> <USER>
+        setup share ${CYAN}list${RESET} [<OWNER>]
 
     ${LBLUE}COMMAND${RESET} dovecot-master ${RED}:=${RESET}
         setup dovecot-master ${CYAN}add${RESET} <USERNAME> [<PASSWORD>]
@@ -118,6 +123,15 @@ function _main() {
       case ${2:-} in
         ( set      ) shift 2 ; setquota "${@}" ;;
         ( del      ) shift 2 ; delquota "${@}" ;;
+        ( *        ) _invalid_command "${@}" ;;
+      esac
+      ;;
+
+    ( share )
+      case ${2:-} in
+        ( add      ) shift 2 ; addshare "${@}" ;;
+        ( del      ) shift 2 ; delshare "${@}" ;;
+        ( list     ) shift 2 ; listshare "${@}" ;;
         ( *        ) _invalid_command "${@}" ;;
       esac
       ;;

@@ -1,0 +1,5 @@
+a1 LOGIN user1@localhost.localdomain mypassword
+a2 SETACL SharedViaImap user2@otherdomain.tld lr
+a3 GETACL SharedViaImap
+a4 SETACL SharedViaImap authenticated lr
+a5 LOGOUT

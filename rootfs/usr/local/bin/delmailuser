@@ -33,11 +33,15 @@ function _main() {
     _manage_dovecot_quota_delete "${MAIL_ACCOUNT}" \
       || _exit_with_error "Quota for '${MAIL_ACCOUNT}' could not be deleted"
 
+    _revoke_dovecot_shares_of_account "${MAIL_ACCOUNT}"
+    _manage_dovecot_shares_delete_account "${MAIL_ACCOUNT}" \
+      || _exit_with_error "Shares for '${MAIL_ACCOUNT}' could not be deleted"
+
     # Performed last, avoids breaking command if a prior failure occurred
     _manage_accounts_delete "${MAIL_ACCOUNT}" \
       || _exit_with_error "'${MAIL_ACCOUNT}' could not be deleted"
 
-    _log 'info' "'${MAIL_ACCOUNT}' and associated data (aliases, quotas) deleted"
+    _log 'info' "'${MAIL_ACCOUNT}' and associated data (aliases, quotas, shares) deleted"
   done
 }
 
@@ -57,7 +61,7 @@ ${ORANGE}OPTIONS${RESET}
         help       Print the usage information.
 
 ${ORANGE}DESCRIPTION${RESET}
-    Delete a mail account, including associated data (aliases, quotas) and
+    Delete a mail account, including associated data (aliases, quotas, shares) and
     optionally the mailbox data for that account.
 
 ${ORANGE}EXAMPLES${RESET}

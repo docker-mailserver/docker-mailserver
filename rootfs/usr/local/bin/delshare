@@ -1,0 +1,54 @@
+#!/bin/bash
+
+# shellcheck source=../lib/dms/helpers/index.sh
+source /usr/local/lib/dms/helpers/index.sh
+
+function _main() {
+  _require_n_parameters_or_print_usage 3 "${@}"
+
+  local OWNER="${1,,}"
+  local MAILBOX="${2}"
+  local SHARE_USER="${3,,}"
+
+  _share_should_exist
+
+  _manage_dovecot_shares_delete "${OWNER}" "${MAILBOX}" "${SHARE_USER}" \
+    || _exit_with_error "The share could not be deleted"
+}
+
+function __usage() {
+  printf '%s' "${PURPLE}delshare${RED}(${YELLOW}8${RED})
+
+${ORANGE}USAGE${RESET}
+    ./setup.sh share del <OWNER> <MAILBOX> <USER>
+
+${ORANGE}OPTIONS${RESET}
+    ${BLUE}Generic Program Information${RESET}
+        help       Print the usage information.
+
+${ORANGE}DESCRIPTION${RESET}
+    Remove a share created with 'setup share add'. <USER> may be 'authenticated'.
+    The share is revoked when the change detection picks up the change.
+
+${ORANGE}EXAMPLES${RESET}
+    ${LWHITE}./setup.sh share del owner@example.com INBOX user@example.com${RESET}
+
+${ORANGE}EXIT STATUS${RESET}
+    Exit status is 0 if command was successful. If wrong arguments are provided
+    or arguments contain errors, the script will exit early with exit status 1.
+
+"
+}
+
+function _share_should_exist() {
+  local FOUND=0
+  if [[ -f ${DATABASE_SHARES} ]]; then
+    FOUND=$(_get_valid_lines_from_file "${DATABASE_SHARES}" \
+      | O="${OWNER}" M="${MAILBOX}" U="${SHARE_USER}" awk -F '|' \
+        'tolower($1) == ENVIRON["O"] && $2 == ENVIRON["M"] && tolower($3) == ENVIRON["U"] { N++ } END { print N+0 }')
+  fi
+
+  [[ ${FOUND} -gt 0 ]] || { __usage ; _exit_with_error "No share of '${MAILBOX}' of '${OWNER}' for '${SHARE_USER}' exists" ; }
+}
+
+_main "${@}"
