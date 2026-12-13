@@ -2966,6 +2966,7 @@
 <li><code>postfix-sasl-password.cf</code></li>
 <li><code>dovecot-quotas.cf</code></li>
 <li><code>dovecot-masters.cf</code></li>
+<li><code>dovecot-shares.cf</code></li>
 <li>Every file in the <code>rspamd/</code> directory (<em>only with <code>ENABLE_RSPAMD=1</code></em>)</li>
 </ul>
 <p>A file that does not exist is skipped. When it is created later, that counts as a change.</p>
@@ -3003,6 +3004,10 @@
 <tr>
 <td style="text-align: left;"><code>dovecot-masters.cf</code></td>
 <td style="text-align: left;">The Dovecot master accounts</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dovecot-shares.cf</code></td>
+<td style="text-align: left;">The shared mailbox rights (<em><code>ENABLE_SHARED_MAILBOXES=1</code></em>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>postfix-relaymap.cf</code>, <code>postfix-sasl-password.cf</code></td>

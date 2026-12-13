@@ -939,6 +939,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#config-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Config File
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2784,6 +2795,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#config-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Config File
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2844,15 +2866,26 @@
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Persistence</p>
-<p>Mount the <a href="../../../advanced/optional-config/#volumes-state">state volume</a> at <code>/var/mail-state</code> to persist the sharing map in <code>/var/lib/dovecot</code>. Without this mount, shared folders can disappear from IMAP listings after container replacement even though the mailbox ACLs are still present.</p>
+<p>Mount the <a href="../../../advanced/optional-config/#volumes-state">state volume</a> at <code>/var/mail-state</code> to persist the sharing map in <code>/var/lib/dovecot</code>. Without this mount, shared folders can disappear from IMAP listings after container replacement even though the mailbox ACLs are still present. It also holds the grants applied from <code>dovecot-shares.cf</code>, which are needed to revoke a removed line after a container replacement.</p>
 </div>
 <h2 id="granting-access">Granting Access</h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="doveadm" name="__tabbed_1" type="radio" /><input id="imap" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="doveadm"><code>doveadm</code></label><label for="imap">IMAP</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="setup-share" name="__tabbed_1" type="radio" /><input id="doveadm" name="__tabbed_1" type="radio" /><input id="imap" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="setup-share"><code>setup share</code></label><label for="doveadm"><code>doveadm</code></label><label for="imap">IMAP</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="c1"># Allow bob to see, read and keep his own read state (\Seen) of the team INBOX:</span>
-docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>doveadm<span class="w"> </span>acl<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-u<span class="w"> </span>team@example.com<span class="w"> </span>INBOX<span class="w"> </span><span class="nv">user</span><span class="o">=</span>bob@example.com<span class="w"> </span>lookup<span class="w"> </span><span class="nb">read</span><span class="w"> </span>write-seen
-<span class="c1"># Show and remove rights:</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Allow bob to see, read and keep his own read state (\Seen) of the team INBOX (default rights):</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>setup<span class="w"> </span>share<span class="w"> </span>add<span class="w"> </span>team@example.com<span class="w"> </span>INBOX<span class="w"> </span>bob@example.com
+<span class="c1"># Choose the rights explicitly:</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>setup<span class="w"> </span>share<span class="w"> </span>add<span class="w"> </span>team@example.com<span class="w"> </span>Sent<span class="w"> </span>bob@example.com<span class="w"> </span>lookup<span class="w"> </span><span class="nb">read</span><span class="w"> </span>write<span class="w"> </span>write-seen
+<span class="c1"># Every user on the server (only admins can set this):</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>setup<span class="w"> </span>share<span class="w"> </span>add<span class="w"> </span>team@example.com<span class="w"> </span>Announcements<span class="w"> </span>authenticated<span class="w"> </span>lookup<span class="w"> </span><span class="nb">read</span>
+<span class="c1"># List and remove grants:</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>setup<span class="w"> </span>share<span class="w"> </span>list<span class="w"> </span>team@example.com
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>setup<span class="w"> </span>share<span class="w"> </span>del<span class="w"> </span>team@example.com<span class="w"> </span>INBOX<span class="w"> </span>bob@example.com
+</code></pre></div>
+<p>The grants are stored in <a href="#config-file"><code>dovecot-shares.cf</code></a> and applied by the <a href="../../../advanced/change-detection/">change detection</a> service, so they are recreated from the config volume. Adding a grant for the same owner, mailbox and user replaces its rights.</p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>doveadm<span class="w"> </span>acl<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-u<span class="w"> </span>team@example.com<span class="w"> </span>INBOX<span class="w"> </span><span class="nv">user</span><span class="o">=</span>bob@example.com<span class="w"> </span>lookup<span class="w"> </span><span class="nb">read</span><span class="w"> </span>write-seen
 docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>doveadm<span class="w"> </span>acl<span class="w"> </span>get<span class="w"> </span>-u<span class="w"> </span>team@example.com<span class="w"> </span>INBOX
 docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>doveadm<span class="w"> </span>acl<span class="w"> </span>delete<span class="w"> </span>-u<span class="w"> </span>team@example.com<span class="w"> </span>INBOX<span class="w"> </span><span class="nv">user</span><span class="o">=</span>bob@example.com
 </code></pre></div>
@@ -2867,11 +2900,35 @@ a3 DELETEACL INBOX bob@example.com
 </div>
 </div>
 </div>
-<p>The mailbox shows up for <code>bob@example.com</code> as <code>shared/team@example.com/INBOX</code>. Folders other than <code>INBOX</code> need their own rights (<em>rights are not inherited</em>), e.g. <code>doveadm acl set -u team@example.com Sent user=bob@example.com lookup read</code>.</p>
+<p>The mailbox shows up for <code>bob@example.com</code> as <code>shared/team@example.com/INBOX</code>. Folders other than <code>INBOX</code> need their own rights (<em>rights are not inherited</em>).</p>
+<div class="admonition tip">
+<p class="admonition-title">Prefer <code>setup share</code> for admin-managed grants</p>
+<p>Grants made with <code>doveadm</code> or IMAP are not recorded in the config volume. Dovecot refuses <code>authenticated</code> and <code>anyone</code> in IMAP <code>SETACL</code>, so a grant to all users needs <code>setup share</code> or <code>doveadm</code>.</p>
+</div>
+<h2 id="config-file">Config File</h2>
+<p><code>dovecot-shares.cf</code> in the config volume has one grant per line: <code>&lt;OWNER&gt;|&lt;MAILBOX&gt;|&lt;USER&gt;|&lt;RIGHTS&gt;</code>. Empty lines and lines starting with <code>#</code> are ignored.</p>
+<div class="highlight"><span class="filename">dovecot-shares.cf</span><pre><span></span><code># Team members get the default rights on the team INBOX:
+team@example.com|INBOX|bob@example.com|lookup read write-seen
+# Everyone on the server may read a subfolder:
+team@example.com|Projects/2026|authenticated|lookup read
+</code></pre></div>
+<ul>
+<li><code>OWNER</code> and <code>USER</code> are existing accounts in lower case. <code>USER</code> can also be <code>authenticated</code> (<em>every user on the server</em>).</li>
+<li><code>MAILBOX</code> is a folder of the owner with <code>/</code> as separator. Rights are not inherited by subfolders.</li>
+<li><code>RIGHTS</code> is a space-separated list of <code>lookup</code>, <code>read</code>, <code>write</code>, <code>write-seen</code>, <code>write-deleted</code>, <code>insert</code>, <code>post</code>, <code>expunge</code>, <code>create</code>, <code>delete</code> and <code>admin</code> (<em>the <a href="https://doc.dovecot.org/main/core/plugins/acl.html#acl-rights">Dovecot rights</a></em>). <code>setup share add</code> uses <code>lookup read write-seen</code> when none are given.</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">Info</p>
+<ul>
+<li>The file only controls its own entries. Removing a line revokes that grant, while grants that users made via IMAP are left alone, unless they have the same owner, mailbox and user as a line in the file.</li>
+<li><code>setup email del</code> removes the lines where the account is owner or user, and revokes all grants of the account as owner and to the account (<em>also those made via IMAP</em>), so they do not return with a new account of the same address.</li>
+<li>Changes are applied when the container starts and when <code>dovecot-shares.cf</code> or <code>postfix-accounts.cf</code> changes. A grant for a missing account or mailbox is skipped with a warning in the logs.</li>
+</ul>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <ul>
-<li>Only <code>doveadm acl</code> and IMAP <code>SETACL</code> update the sharing map. After losing it, rebuild it per owner with <code>doveadm acl recalc -u team@example.com</code>.</li>
+<li>Only <code>doveadm acl</code>, <code>setup share</code> and IMAP <code>SETACL</code> update the sharing map. After losing it, rebuild it per owner with <code>doveadm acl recalc -u team@example.com</code>.</li>
 <li>Shared mailboxes count against the quota of the owner.</li>
 </ul>
 </div>
