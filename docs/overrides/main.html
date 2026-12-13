@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {{ super() }}
+  {% if 'class="mermaid"' in page.content %}
+    <script>
+      // Instant navigation replays content scripts, but the theme initializes Mermaid only once.
+      if (window.mermaid?.render) {
+        document.getElementById("dms-mermaid-script")?.removeAttribute("src");
+      }
+    </script>
+    <script id="dms-mermaid-script" src="{{ 'assets/javascripts/mermaid.min.js' | url }}"></script>
+  {% endif %}
+{% endblock %}
