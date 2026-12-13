@@ -94,7 +94,7 @@ team@example.com|Projects/2026|authenticated|lookup read
 !!! info
 
     - The file only controls its own entries. Removing a line revokes that grant, while grants that users made via IMAP are left alone.
-    - `setup email del` removes the lines where the account is owner or user, and revokes all grants to the account (_also those made via IMAP_).
+    - `setup email del` removes the lines where the account is owner or user, and revokes all grants of the account as owner and to the account (_also those made via IMAP_), so they do not return with a new account of the same address.
     - Changes are applied when the container starts and when `dovecot-shares.cf` or `postfix-accounts.cf` changes. A grant for a missing account or mailbox is skipped with a warning in the logs.
 
 /// warning

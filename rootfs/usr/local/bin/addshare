@@ -3,10 +3,6 @@
 # shellcheck source=../lib/dms/helpers/index.sh
 source /usr/local/lib/dms/helpers/index.sh
 
-# Support for toggling ENABLE_SHARED_MAILBOXES during tests:
-# shellcheck source=/dev/null
-source /etc/dms-settings 2>/dev/null
-
 readonly VALID_RIGHTS='lookup read write write-seen write-deleted insert post expunge create delete admin'
 
 function _main() {
@@ -62,8 +58,9 @@ ${ORANGE}EXIT STATUS${RESET}
 }
 
 function _validate_parameters() {
-  if [[ ${ENABLE_SHARED_MAILBOXES:-0} -ne 1 || ${ACCOUNT_PROVISIONER:-FILE} != 'FILE' ]]; then
-    _exit_with_error "Shared mailboxes require 'ENABLE_SHARED_MAILBOXES=1' and 'ACCOUNT_PROVISIONER=FILE'"
+  # Same condition as for applying the shares (not enabled with SMTP_ONLY=1 or another account provisioner):
+  if [[ ! -f /etc/dovecot/features.d/shared-mailboxes.conf ]]; then
+    _exit_with_error "Shared mailboxes are not enabled (requires 'ENABLE_SHARED_MAILBOXES=1', 'ACCOUNT_PROVISIONER=FILE' and SMTP_ONLY=0)"
   fi
 
   local MAIL_ACCOUNT

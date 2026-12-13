@@ -14,7 +14,10 @@ function _manage_dovecot_shares() {
   # Only for ACTION 'update':
   local RIGHTS=${5}
 
-  [[ -f ${DATABASE_SHARES} ]] || { [[ ${ACTION} == 'update' ]] && : >"${DATABASE_SHARES}" ; } || return 0
+  if [[ ! -f ${DATABASE_SHARES} ]]; then
+    [[ ${ACTION} == 'update' ]] || return 0
+    : >"${DATABASE_SHARES}" || return 1
+  fi
 
   local KEEP_LINES
   case "${ACTION}" in

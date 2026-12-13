@@ -10,9 +10,12 @@ SHARES_APPLIED_STATE='/var/lib/dovecot/shared-mailboxes/dms-shares.cf'
 
 # `doveadm` needs the auth service of Dovecot (userdb lookup), which may not be ready yet
 function _shares_wait_for_dovecot_auth() {
-  local ATTEMPT
+  local ATTEMPT RC
   for (( ATTEMPT = 0 ; ATTEMPT < 30 ; ATTEMPT++ )); do
-    [[ -S /run/dovecot/auth-userdb ]] && return 0
+    # Exit code 67 is an unknown user (the auth service answers), 75 is a failed connection (e.g. stale socket):
+    RC=0
+    doveadm user 'dms-auth-probe' &>/dev/null || RC=${?}
+    [[ ${RC} =~ ^(0|67)$ ]] && return 0
     sleep 2
   done
 
@@ -55,10 +58,14 @@ function _apply_dovecot_shares() {
       APPLIED["${OWNER}|${MAILBOX}|${USER}"]="${OWNER}|${MAILBOX}|${USER}|${RIGHTS}"
       [[ -n ${CONFIGURED["${OWNER}|${MAILBOX}|${USER}"]+set} ]] && continue
 
-      # Exit code is 0 for an absent entry; a failure means the account or mailbox is gone, nothing left to revoke
+      # Exit code is 0 for an absent entry, 67 / 68 for an unknown account / mailbox (nothing left to revoke)
       _log 'debug' "Shared mailboxes - Revoking '${MAILBOX}' of '${OWNER}' from '${USER}'"
-      if ! doveadm acl delete -u "${OWNER}" "${MAILBOX}" "$(_shares_identifier "${USER}")" &>/dev/null; then
-        _log 'debug' "Shared mailboxes - Revoking '${MAILBOX}' of '${OWNER}' from '${USER}' failed (ignored)"
+      local RC=0
+      doveadm acl delete -u "${OWNER}" "${MAILBOX}" "$(_shares_identifier "${USER}")" &>/dev/null || RC=${?}
+      if [[ ! ${RC} =~ ^(0|67|68)$ ]]; then
+        # Temporary failure, keep the entry to retry with the next change:
+        _log 'warn' "Shared mailboxes - Revoking '${MAILBOX}' of '${OWNER}' from '${USER}' failed (exit code ${RC}), retrying later"
+        printf '%s\n' "${APPLIED["${OWNER}|${MAILBOX}|${USER}"]}" >>"${NEW_STATE}"
       fi
     done <"${SHARES_APPLIED_STATE}"
   fi
@@ -93,22 +100,23 @@ function _apply_dovecot_shares() {
   rm -f "${NEW_STATE}"
 }
 
-# Used by delmailuser (while the account still exists): revokes the configured grants of ACCOUNT as owner
-# (the ACLs stay in a kept maildir) and every grant to ACCOUNT, also those made via IMAP (SETACL),
-# so that an account created later with the same address does not inherit access.
+# Used by delmailuser (while the account still exists): revokes every grant on the mailboxes of ACCOUNT as owner
+# except its own rights (the ACLs stay in a kept maildir) and every grant to ACCOUNT, also those made via IMAP
+# (SETACL), so that an account created later with the same address does not inherit access.
 function _revoke_dovecot_shares_of_account() {
   local ACCOUNT=${1,,}
   local SHARING_MAP='/var/lib/dovecot/shared-mailboxes/sharing.db'
   [[ -f /etc/dovecot/features.d/shared-mailboxes.conf ]] || return 0
 
-  local OWNER MAILBOX USER RIGHTS
-  if [[ -f ${DATABASE_SHARES} ]]; then
-    while IFS='|' read -r OWNER MAILBOX USER RIGHTS; do
-      [[ ${OWNER,,} == "${ACCOUNT}" ]] || continue
-      doveadm acl delete -u "${ACCOUNT}" "${MAILBOX}" "$(_shares_identifier "${USER,,}")" &>/dev/null \
-        || _log 'warn' "Shared mailboxes - Could not revoke '${MAILBOX}' of '${ACCOUNT}' from '${USER}'"
-    done < <(_get_valid_lines_from_file "${DATABASE_SHARES}")
-  fi
+  local OWNER MAILBOX USER ID
+  while read -r MAILBOX; do
+    # Tab format: a header line, then `<ID>\t<global>\t<rights>`:
+    while IFS=$'\t' read -r ID _; do
+      [[ ${ID} == 'ID' || ${ID} == 'owner' || ${ID} == "user=${ACCOUNT}" || -z ${ID} ]] && continue
+      doveadm acl delete -u "${ACCOUNT}" "${MAILBOX}" "${ID}" &>/dev/null \
+        || _log 'warn' "Shared mailboxes - Could not revoke '${MAILBOX}' of '${ACCOUNT}' from '${ID}'"
+    done < <(doveadm -f tab acl get -u "${ACCOUNT}" "${MAILBOX}" 2>/dev/null)
+  done < <(doveadm mailbox list -u "${ACCOUNT}" 2>/dev/null | grep -v '^shared/')
 
   [[ -f ${SHARING_MAP} ]] || return 0
   USER=${ACCOUNT}
