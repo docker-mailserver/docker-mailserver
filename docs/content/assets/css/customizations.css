@@ -1,3 +1,8 @@
 .md-typeset a {
   text-decoration: none;
 }
+
+:root {
+  --md-text-font: -apple-system, ui-sans-serif, sans-serif;
+  --md-code-font: ui-monospace, monospace;
+}

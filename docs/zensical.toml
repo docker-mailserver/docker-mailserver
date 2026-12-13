@@ -117,6 +117,7 @@ features = [
   "content.action.view",
   "content.code.annotate",
 ]
+font = false
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"

@@ -131,8 +131,6 @@ Valkey uses `/etc/valkey/valkey.conf` for configuration:
 
 Rspamd provides a [web interface][rspamd-docs::web-ui], which contains statistics and data Rspamd collects. The interface is enabled by default and reachable on port 11334.
 
-![Rspamd Web Interface](https://rspamd.com/img/webui.png)
-
 To use the web interface you will need to configure a password, [otherwise you won't be able to log in][rspamd-docs::web-ui::password].
 
 ??? example "Set a custom password"
