@@ -1139,7 +1139,7 @@ DMS leaves DH parameter files unset. Authenticated ports no longer list DHE ciph
 [certbot::renew]: https://certbot.eff.org/docs/using.html#renewing-certificates
 [certbot::automated-renewal]: https://certbot.eff.org/docs/using.html#automated-renewals
 [certbot::automated-renewal::example-systemd-timer]: https://github.com/orgs/docker-mailserver/discussions/3917#discussioncomment-8661690
-[certbot::custom-ca]: https://certbot.eff.org/docs/using.htmlchanging-the-acme-server
+[certbot::custom-ca]: https://certbot.eff.org/docs/using.html#changing-the-acme-server
 [certbot::webroot]: https://certbot.eff.org/docs/using.html#webroot
 
 [nginx-proxy::github]: https://github.com/nginx-proxy/nginx-proxy
