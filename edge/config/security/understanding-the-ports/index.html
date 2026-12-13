@@ -3018,6 +3018,7 @@
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
+  
                   
 
   
@@ -3222,6 +3223,16 @@
 
 
                 
+  
+    <script>
+      // Instant navigation replays content scripts, but the theme initializes Mermaid only once.
+      if (window.mermaid?.render) {
+        document.getElementById("dms-mermaid-script")?.removeAttribute("src");
+      }
+    </script>
+    <script id="dms-mermaid-script" src="../../../assets/javascripts/mermaid.min.js"></script>
+  
+
               </article>
             </div>
           
