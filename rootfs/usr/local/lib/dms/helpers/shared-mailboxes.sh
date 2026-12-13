@@ -64,7 +64,7 @@ function _apply_dovecot_shares() {
       doveadm acl delete -u "${OWNER}" "${MAILBOX}" "$(_shares_identifier "${USER}")" &>/dev/null || RC=${?}
       if [[ ! ${RC} =~ ^(0|67|68)$ ]]; then
         # Temporary failure, keep the entry to retry with the next change:
-        _log 'warn' "Shared mailboxes - Revoking '${MAILBOX}' of '${OWNER}' from '${USER}' failed (exit code ${RC}), retrying later"
+        _log 'warn' "Shared mailboxes - Revoking '${MAILBOX}' of '${OWNER}' from '${USER}' failed (exit code ${RC}), retried with the next change of the config or the next start"
         printf '%s\n' "${APPLIED["${OWNER}|${MAILBOX}|${USER}"]}" >>"${NEW_STATE}"
       fi
     done <"${SHARES_APPLIED_STATE}"
@@ -109,10 +109,10 @@ function _revoke_dovecot_shares_of_account() {
   [[ -f /etc/dovecot/features.d/shared-mailboxes.conf ]] || return 0
 
   local OWNER MAILBOX USER ID
-  while read -r MAILBOX; do
+  while IFS= read -r MAILBOX; do
     # Tab format: a header line, then `<ID>\t<global>\t<rights>`:
     while IFS=$'\t' read -r ID _; do
-      [[ ${ID} == 'ID' || ${ID} == 'owner' || ${ID} == "user=${ACCOUNT}" || -z ${ID} ]] && continue
+      [[ ${ID,,} == 'id' || ${ID} == 'owner' || ${ID} == "user=${ACCOUNT}" || -z ${ID} ]] && continue
       doveadm acl delete -u "${ACCOUNT}" "${MAILBOX}" "${ID}" &>/dev/null \
         || _log 'warn' "Shared mailboxes - Could not revoke '${MAILBOX}' of '${ACCOUNT}' from '${ID}'"
     done < <(doveadm -f tab acl get -u "${ACCOUNT}" "${MAILBOX}" 2>/dev/null)
@@ -122,7 +122,7 @@ function _revoke_dovecot_shares_of_account() {
   USER=${ACCOUNT}
   # The sharing map has a line `shared/shared-boxes/user/<USER>/<OWNER>` for each owner that shares with USER:
   while read -r OWNER; do
-    while read -r MAILBOX; do
+    while IFS= read -r MAILBOX; do
       doveadm acl delete -u "${OWNER}" "${MAILBOX}" "user=${USER}" &>/dev/null \
         || _log 'warn' "Shared mailboxes - Could not revoke '${MAILBOX}' of '${OWNER}' from '${USER}'"
     done < <(doveadm mailbox list -u "${OWNER}" 2>/dev/null | grep -v '^shared/')

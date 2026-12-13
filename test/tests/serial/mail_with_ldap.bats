@@ -543,5 +543,5 @@ function _should_have_matching_setting() {
 
   _run_in_container setup share add "some.user@${FQDN_LOCALHOST_A}" INBOX "some.other.user@${FQDN_LOCALHOST_B}"
   assert_failure
-  assert_output --partial "require 'ENABLE_SHARED_MAILBOXES=1' and 'ACCOUNT_PROVISIONER=FILE'"
+  assert_output --partial 'Shared mailboxes are not enabled'
 }
