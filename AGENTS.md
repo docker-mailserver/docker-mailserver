@@ -76,7 +76,8 @@ When renaming or removing a variable, add an error to `__environment_variables_b
 
 ## Docs
 
-- use admonitions (`!!! note`) and reference-style links collected at the bottom of each page, as existing pages do
+- use PyMdown Blocks for admonitions (`/// note | Title`); use longer fences for outer blocks when nesting
+- use reference-style links collected at the bottom of each page, as existing pages do
 - preview locally: `docker run --rm -it -p 8000:8000 -v "./docs:/docs" docker.io/zensical/zensical:0.1.6`
 
 ## Commits and PRs

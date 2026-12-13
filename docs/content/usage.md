@@ -21,11 +21,12 @@ There are a few requirements for a suitable host system:
 2. The host should be able to send/receive on the [necessary ports for mail][docs-ports-overview]
 3. You should be able to set a `PTR` record for your host; security-hardened mail servers might otherwise reject your mail server as the IP address of your host does not resolve correctly/at all to the DNS name of your server.
 
-!!! note "About the Container Runtime"
+/// note | About the Container Runtime
 
-    On the host, you need to have a suitable container runtime (like _Docker_ or _Podman_) installed. We assume [_Docker Compose_][docker-compose] is [installed][docker-compose-installation]. We have aligned file names and configuration conventions with the latest [Docker Compose (currently V2) specification][docker-compose-specification].
+On the host, you need to have a suitable container runtime (like _Docker_ or _Podman_) installed. We assume [_Docker Compose_][docker-compose] is [installed][docker-compose-installation]. We have aligned file names and configuration conventions with the latest [Docker Compose (currently V2) specification][docker-compose-specification].
 
-    If you're using podman, make sure to read the related [documentation][docs-podman].
+If you're using podman, make sure to read the related [documentation][docs-podman].
+///
 
 [docs-ports-overview]: ./config/security/understanding-the-ports.md#overview-of-email-ports
 [docker-compose]: https://docs.docker.com/compose/
@@ -52,16 +53,17 @@ We will later dig into DKIM, DMARC & SPF, but for now, these are the records tha
 - The **A record** tells everyone which IP address the DNS name `mail.example.com` resolves to.
 - The **PTR record** is the counterpart of the A record, telling everyone what name the IP address `192.0.2.3` resolves to.
 
-!!! note "About The Mail Server's Fully Qualified Domain Name"
+/// note | About The Mail Server's Fully Qualified Domain Name
 
-    The mail server's fully qualified domain name (FQDN) in our example above is `mail.example.com`. Please note though that this is more of a convention, and not due to technical restrictions. One could also run the mail server
+The mail server's fully qualified domain name (FQDN) in our example above is `mail.example.com`. Please note though that this is more of a convention, and not due to technical restrictions. One could also run the mail server
 
-    1. on `foo.example.com`: you would just need to change your `MX` record;
-    2. on `example.com` directly: you would need to change your `MX` record and probably [read our docs on bare domain setups][docs-faq-bare-domain], as these setups are called "bare domain" setups.
+1. on `foo.example.com`: you would just need to change your `MX` record;
+2. on `example.com` directly: you would need to change your `MX` record and probably [read our docs on bare domain setups][docs-faq-bare-domain], as these setups are called "bare domain" setups.
 
-    The FQDN is what is relevant for TLS certificates, it has no (inherent/technical) relation to the email addresses and accounts DMS manages. That is to say: even though DMS runs on `mail.example.com`, or `foo.example.com`, or `example.com`, there is nothing that prevents it from managing mail for `barbaz.org` - `barbaz.org` will just need to set its `MX` record to `mail.example.com` (or `foo.example.com` or `example.com`).
+The FQDN is what is relevant for TLS certificates, it has no (inherent/technical) relation to the email addresses and accounts DMS manages. That is to say: even though DMS runs on `mail.example.com`, or `foo.example.com`, or `example.com`, there is nothing that prevents it from managing mail for `barbaz.org` - `barbaz.org` will just need to set its `MX` record to `mail.example.com` (or `foo.example.com` or `example.com`).
 
-    [docs-faq-bare-domain]: ./faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname
+[docs-faq-bare-domain]: ./faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname
+///
 
 If you setup everything, it should roughly look like this:
 
@@ -91,14 +93,15 @@ All workflows are using the tagging convention listed below. It is subsequently 
 | `push` a tag (`v1.2.3`) | `1.2.3`, `1.2`, `1`, `latest`, `1.2.3-r0` |
 | Package updates         | `1.2.3`, `1.2`, `1`, `latest`, `1.2.3-rN` |
 
-!!! info "Rebuilds of supported releases on package updates"
+/// info | Rebuilds of supported releases on package updates
 
-    The newest release of every supported major version (_currently `v16` and `v17`_) is checked daily for pending Debian package updates. When a rebuild is due, the image is rebuilt without cached layers, tested, and published again:
+The newest release of every supported major version (_currently `v16` and `v17`_) is checked daily for pending Debian package updates. When a rebuild is due, the image is rebuilt without cached layers, tested, and published again:
 
-    - Non-security updates wait until the published image is at least 5 days old, even if it is the original `-r0` build. Updates from Debian's security repository bypass the cooldown.
-    - The tags `X.Y.Z`, `X.Y` and `X` of the rebuilt release are moved to the rebuilt image. `latest` is only moved when the rebuilt release is the newest overall. Older minor and patch releases within a major are not rebuilt and keep their last image.
-    - Each build also receives an immutable `X.Y.Z-rN` tag (`-r0` is the original release build, rebuilds count up from `-r1`). Use it to pin an exact build or to roll back, or pin the image digest.
-    - A given set of pending updates is not retried until the set changes or the 7-day attempt record expires, even if the rebuild fails or the updates stay pending afterward. To retry earlier, re-run the failed jobs or dispatch the workflow manually without `only-if-updates`.
+- Non-security updates wait until the published image is at least 5 days old, even if it is the original `-r0` build. Updates from Debian's security repository bypass the cooldown.
+- The tags `X.Y.Z`, `X.Y` and `X` of the rebuilt release are moved to the rebuilt image. `latest` is only moved when the rebuilt release is the newest overall. Older minor and patch releases within a major are not rebuilt and keep their last image.
+- Each build also receives an immutable `X.Y.Z-rN` tag (`-r0` is the original release build, rebuilds count up from `-r1`). Use it to pin an exact build or to roll back, or pin the image digest.
+- A given set of pending updates is not retried until the set changes or the 7-day attempt record expires, even if the rebuild fails or the updates stay pending afterward. To retry earlier, re-run the failed jobs or dispatch the workflow manually without `only-if-updates`.
+///
 
 [github-ci]: https://github.com/docker-mailserver/docker-mailserver/actions
 [dockerhub-image]: https://hub.docker.com/r/mailserver/docker-mailserver
@@ -129,36 +132,39 @@ wget "${DMS_GITHUB_URL}/mailserver.env"
 
 ### Get Up and Running
 
-!!! danger "Using the Correct Commands For Stopping and Starting DMS"
+/// danger | Using the Correct Commands For Stopping and Starting DMS
 
-    **Use `docker compose up / down`, not `docker compose start / stop`**. Otherwise, the container is not properly destroyed and you may experience problems during startup because of inconsistent state.
+**Use `docker compose up / down`, not `docker compose start / stop`**. Otherwise, the container is not properly destroyed and you may experience problems during startup because of inconsistent state.
 
-    Using `Ctrl+C` **is not supported either**!
+Using `Ctrl+C` **is not supported either**!
+///
 
 For an overview of commands to manage DMS config, run: `docker exec -it <CONTAINER NAME> setup help`.
 
-??? info "Usage of `setup.sh` when no DMS Container Is Running"
+/// details | Usage of `setup.sh` when no DMS Container Is Running
+    type: info
 
-    We encourage you to directly use `setup` inside the container (like shown above). If you still want to use `setup.sh`, here's some information about it.
+We encourage you to directly use `setup` inside the container (like shown above). If you still want to use `setup.sh`, here's some information about it.
 
-    If no DMS container is running, any `./setup.sh` command will check online for the `:latest` image tag (the current _stable_ release), performing a `docker pull ...` if necessary followed by running the command in a temporary container:
+If no DMS container is running, any `./setup.sh` command will check online for the `:latest` image tag (the current _stable_ release), performing a `docker pull ...` if necessary followed by running the command in a temporary container:
 
-    ```console
-    $ ./setup.sh help
-    Image 'ghcr.io/docker-mailserver/docker-mailserver:latest' not found. Pulling ...
-    SETUP(1)
+```console
+$ ./setup.sh help
+Image 'ghcr.io/docker-mailserver/docker-mailserver:latest' not found. Pulling ...
+SETUP(1)
 
-    NAME
-        setup - 'docker-mailserver' Administration & Configuration script
-    ...
+NAME
+    setup - 'docker-mailserver' Administration & Configuration script
+...
 
-    $ docker run --rm ghcr.io/docker-mailserver/docker-mailserver:latest setup help
-    SETUP(1)
+$ docker run --rm ghcr.io/docker-mailserver/docker-mailserver:latest setup help
+SETUP(1)
 
-    NAME
-        setup - 'docker-mailserver' Administration & Configuration script
-    ...
-    ```
+NAME
+    setup - 'docker-mailserver' Administration & Configuration script
+...
+```
+///
 
 On first start, you will need to add at least one email account (unless you're using LDAP). You have two minutes to do so, otherwise DMS will shutdown and restart. You can add accounts by running `docker exec -ti <CONTAINER NAME> setup email add user@example.com`. **That's it! It really is that easy**.
 

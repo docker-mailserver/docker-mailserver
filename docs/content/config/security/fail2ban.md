@@ -4,52 +4,58 @@ hide:
   - toc # Hide Table of Contents for this page
 ---
 
-!!! quote "What is Fail2Ban (F2B)?"
+/// quote | What is Fail2Ban (F2B)?
 
-    Fail2ban is an intrusion prevention software framework. Written in the Python programming language, it is designed to prevent against brute-force attacks. It is able to run on POSIX systems that have an interface to a packet-control system or firewall installed locally, such as \[NFTables\] or TCP Wrapper.
+Fail2ban is an intrusion prevention software framework. Written in the Python programming language, it is designed to prevent against brute-force attacks. It is able to run on POSIX systems that have an interface to a packet-control system or firewall installed locally, such as \[NFTables\] or TCP Wrapper.
 
-    [Source][wikipedia-fail2ban]
+[Source][wikipedia-fail2ban]
 
-    [wikipedia-fail2ban]: https://en.wikipedia.org/wiki/Fail2ban
+[wikipedia-fail2ban]: https://en.wikipedia.org/wiki/Fail2ban
+///
 
 ## Configuration
 
 Enabling Fail2Ban support can be done via ENV, but also requires granting at least the `NET_ADMIN` capability to interact with the kernel and ban IP addresses.
 
-!!! example
+//// example
 
-    === "Docker Compose"
+/// tab | Docker Compose
 
-        ```yaml title="compose.yaml"
-        services:
-          mailserver:
-            environment:
-              - ENABLE_FAIL2BAN=1
-            cap_add:
-              - NET_ADMIN
-        ```
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    environment:
+      - ENABLE_FAIL2BAN=1
+    cap_add:
+      - NET_ADMIN
+```
+///
 
-    === "Docker CLI"
+/// tab | Docker CLI
 
-        ```bash
-        docker run --rm -it \
-          --cap-add=NET_ADMIN \
-          --env ENABLE_FAIL2BAN=1
-        ```
+```bash
+docker run --rm -it \
+  --cap-add=NET_ADMIN \
+  --env ENABLE_FAIL2BAN=1
+```
+///
+////
 
-!!! warning "Security risk of adding non-default capabilities"
+/// warning | Security risk of adding non-default capabilities
 
-    DMS bundles F2B into the image for convenience to simplify integration and deployment.
+DMS bundles F2B into the image for convenience to simplify integration and deployment.
 
-    The [`NET_ADMIN`][security::cap-net-admin] and [`NET_RAW`][security::cap-net-raw] capabilities are not granted by default to the container root user, as they can be used to compromise security.
+The [`NET_ADMIN`][security::cap-net-admin] and [`NET_RAW`][security::cap-net-raw] capabilities are not granted by default to the container root user, as they can be used to compromise security.
 
-    If this risk concerns you, it may be wiser to instead prefer only granting these capabilities to a dedicated Fail2Ban container ([example][lsio:f2b-image]).
+If this risk concerns you, it may be wiser to instead prefer only granting these capabilities to a dedicated Fail2Ban container ([example][lsio:f2b-image]).
+///
 
-!!! bug "Running Fail2Ban on Older Kernels"
+/// bug | Running Fail2Ban on Older Kernels
 
-    DMS configures F2B to use [NFTables][network::nftables], not [IPTables (legacy)][network::iptables-legacy].
+DMS configures F2B to use [NFTables][network::nftables], not [IPTables (legacy)][network::iptables-legacy].
 
-    We have observed that older systems (for example NAS systems), do not support the modern NFTables rules. You will need to configure F2B to use legacy IPTables again, for example by changing `banaction` in `fail2ban-jail.cf`, see the [section on configuration further down below](#custom-files).
+We have observed that older systems (for example NAS systems), do not support the modern NFTables rules. You will need to configure F2B to use legacy IPTables again, for example by changing `banaction` in `fail2ban-jail.cf`, see the [section on configuration further down below](#custom-files).
+///
 
 [security::cap-net-admin]: https://0xn3va.gitbook.io/cheat-sheets/container/escaping/excessive-capabilities#cap_net_admin
 [security::cap-net-raw]: https://0xn3va.gitbook.io/cheat-sheets/container/escaping/excessive-capabilities#cap_net_raw
@@ -63,7 +69,8 @@ DMS will automatically ban IP addresses of hosts that have generated 6 failed at
 
 ### Custom Files
 
-!!! question "What is [`docker-data/dms/config/`][docs::dms-volumes-config]?"
+/// question | What is [`docker-data/dms/config/`][docs::dms-volumes-config]?
+///
 
 This following configuration files inside the `docker-data/dms/config/` volume will be copied inside the container during startup
 
@@ -81,12 +88,13 @@ docker exec <CONTAINER NAME> cat /etc/fail2ban/jail.local
 docker exec <CONTAINER NAME> cat /etc/fail2ban/fail2ban.conf
 ```
 
-!!! example "Increase the log level of F2B"
+/// example | Increase the log level of F2B
 
-    ```ini title="docker-data/dms/config/fail2ban-fail2ban.cf"
-    [DEFAULT]
-    loglevel = DEBUG
-    ```
+```ini title="docker-data/dms/config/fail2ban-fail2ban.cf"
+[DEFAULT]
+loglevel = DEBUG
+```
+///
 
 [docs::dms-volumes-config]: ../advanced/optional-config.md#volumes-config
 
@@ -133,16 +141,17 @@ docker exec <CONTAINER NAME> setup fail2ban [<ignore|consider> <IP OR CIDR RANGE
 
 `ignore` adds the address to the ignore list of every jail, `consider` removes it again. Hostnames are not accepted. Ignoring an address does not lift an existing ban, so unban it as well if needed. `setup fail2ban status` shows what each jail ignores.
 
-!!! note "Ignored addresses are not persisted"
+/// note | Ignored addresses are not persisted
 
-    Bans are stored in the F2B database, ignored addresses are not. They are lost when F2B reloads its configuration or the container restarts.
+Bans are stored in the F2B database, ignored addresses are not. They are lost when F2B reloads its configuration or the container restarts.
 
-    To ignore an address permanently, set `ignoreip` in [`fail2ban-jail.cf`](#custom-files). This replaces the DMS default, so keep `127.0.0.1/8` in the list:
+To ignore an address permanently, set `ignoreip` in [`fail2ban-jail.cf`](#custom-files). This replaces the DMS default, so keep `127.0.0.1/8` in the list:
 
-    ```ini title="docker-data/dms/config/fail2ban-jail.cf"
-    [DEFAULT]
-    ignoreip = 127.0.0.1/8 192.0.2.0/24
-    ```
+```ini title="docker-data/dms/config/fail2ban-jail.cf"
+[DEFAULT]
+ignoreip = 127.0.0.1/8 192.0.2.0/24
+```
+///
 
 ### Viewing the Log File
 
@@ -160,43 +169,48 @@ It is necessary for F2B to have access to the real source IP addresses in order 
 [rootless::port-drivers]: https://github.com/rootless-containers/rootlesskit/blob/v0.14.5/docs/port.md#port-drivers
 [rootless::slirp4netns]: https://github.com/rootless-containers/slirp4netns
 
-=== "Docker"
+//// tab | Docker
 
-    For [rootless mode][rootless::docker] in Docker, create `~/.config/systemd/user/docker.service.d/override.conf` with the following content:
+For [rootless mode][rootless::docker] in Docker, create `~/.config/systemd/user/docker.service.d/override.conf` with the following content:
 
-    !!! danger inline end
+/// danger
+    attrs: {class: inline end}
 
-        This changes the port driver for all rootless containers managed by Docker. Per container configuration is not supported, if you need that consider Podman instead.
+This changes the port driver for all rootless containers managed by Docker. Per container configuration is not supported, if you need that consider Podman instead.
+///
 
-    ```ini
-    [Service]
-    Environment="DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=slirp4netns"
-    ```
+```ini
+[Service]
+Environment="DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=slirp4netns"
+```
 
-    And then restart the daemon:
+And then restart the daemon:
 
-    ```console
-    $ systemctl --user daemon-reload
-    $ systemctl --user restart docker
-    ```
+```console
+$ systemctl --user daemon-reload
+$ systemctl --user restart docker
+```
 
-    [rootless::docker]: https://docs.docker.com/engine/security/rootless
+[rootless::docker]: https://docs.docker.com/engine/security/rootless
+////
 
-=== "Podman"
+//// tab | Podman
 
-    [Rootless Podman][rootless::podman] requires adding the value `slirp4netns:port_handler=slirp4netns` to the `--network` CLI option, or `network_mode` setting in your `compose.yaml`:
+[Rootless Podman][rootless::podman] requires adding the value `slirp4netns:port_handler=slirp4netns` to the `--network` CLI option, or `network_mode` setting in your `compose.yaml`:
 
-    !!! example
+/// example
 
-        ```yaml
-        services:
-          mailserver:
-            network_mode: "slirp4netns:port_handler=slirp4netns"
-            environment:
-              - ENABLE_FAIL2BAN=1
-              ...
-        ```
+```yaml
+services:
+  mailserver:
+    network_mode: "slirp4netns:port_handler=slirp4netns"
+    environment:
+      - ENABLE_FAIL2BAN=1
+      ...
+```
+///
 
-    `slirp4netns` is not compatible with user-defined networks!
+`slirp4netns` is not compatible with user-defined networks!
 
-    [rootless::podman]: https://github.com/containers/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net
+[rootless::podman]: https://github.com/containers/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net
+////

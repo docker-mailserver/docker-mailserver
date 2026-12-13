@@ -35,9 +35,11 @@ END
 
 And you're done. The user patches script runs right before starting daemons. That means, all the other configuration is in place, so the script can make final adjustments.
 
-!!! note
+/// note
+///
 Many "patches" can already be done with the Docker Compose-/Stack-file. Adding hostnames to `/etc/hosts` is done with the `#!yaml extra_hosts:` section, `sysctl` commands can be managed with the `#!yaml sysctls:` section, etc.
 
-!!! tip "Patching the supervisord configuration"
+/// tip | Patching the supervisord configuration
 
-    If the script modifies any supervisord configuration, run `supervisorctl update` or `supervisorctl reload` at the end of it.
+If the script modifies any supervisord configuration, run `supervisorctl update` or `supervisorctl reload` at the end of it.
+///

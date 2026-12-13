@@ -62,15 +62,17 @@ Take care to test localized names work well as well.
 - If a new mail account is added after the `SPECIAL-USE` attribute is enabled for archives:
     - **Thunderbird**, **Outlook for Android** and **Spark for Android** will use the mailbox folder name assigned.
 
-!!! caution "Windows Mail"
+/// warning | Windows Mail
 
-    **Windows Mail** has been said to ignore `SPECIAL-USE` attribute and look only at the mailbox folder name assigned.
+**Windows Mail** has been said to ignore `SPECIAL-USE` attribute and look only at the mailbox folder name assigned.
+///
 
-!!! note "Needs citation"
+/// note | Needs citation
 
-    This information is provided by the community.
+This information is provided by the community.
 
-    It presently lacks references to confirm the behavior. If any information is incorrect please let us know! :smile:
+It presently lacks references to confirm the behavior. If any information is incorrect please let us know! 😄
+///
 
 
 [docs-config-overrides-dovecot]: ../../config/advanced/override-defaults/dovecot.md#override-configuration

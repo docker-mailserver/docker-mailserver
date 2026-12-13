@@ -2,11 +2,12 @@
 title: 'Advanced | iOS Mail Push Support'
 ---
 
-!!! warning "Status - August 2025"
+/// warning | Status - August 2025
 
-    Apple has since deprecated their API used for certificate renewal (_see [this Apple Developer thread][apple::dev-push-issue-reference]_) as it is currently implemented in `dovecot-xaps-daemon` for `XAPPLEPUSHSERVICE`. There is no actionable resolution for this issue known at this time.
+Apple has since deprecated their API used for certificate renewal (_see [this Apple Developer thread][apple::dev-push-issue-reference]_) as it is currently implemented in `dovecot-xaps-daemon` for `XAPPLEPUSHSERVICE`. There is no actionable resolution for this issue known at this time.
 
-    [Apple has communicated plans][apple::push-open-standard] to implement an open IETF standard for push notifications.
+[Apple has communicated plans][apple::push-open-standard] to implement an open IETF standard for push notifications.
+///
 
 [apple::dev-push-issue-reference]: https://developer.apple.com/forums/thread/778671?answerId=850357022#850357022
 [apple::push-open-standard]: https://github.com/stalwartlabs/stalwart/issues/747#issuecomment-3142925679

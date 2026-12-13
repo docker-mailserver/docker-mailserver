@@ -17,64 +17,68 @@ DMS offers two anti-spam solutions:
 
 While you could configure Rspamd to only replace some of the legacy services, it is advised to only use Rspamd with the legacy services disabled.
 
-!!! example "Switch to Rspamd"
+/// example | Switch to Rspamd
 
-    These ENV values are the defaults. Set them explicitly if you keep your configuration from before v18 (_`mailserver.env` and `compose.yaml` of older releases enable the legacy services_):
+These ENV values are the defaults. Set them explicitly if you keep your configuration from before v18 (_`mailserver.env` and `compose.yaml` of older releases enable the legacy services_):
 
-    ```env
-    ENABLE_RSPAMD=1
+```env
+ENABLE_RSPAMD=1
 
-    # Rspamd replaces the functionality of all these anti-spam services, disable them:
-    ENABLE_OPENDKIM=0
-    ENABLE_OPENDMARC=0
-    ENABLE_POLICYD_SPF=0
-    ENABLE_AMAVIS=0
-    ENABLE_SPAMASSASSIN=0
-    # Greylisting is opt-in, if you had enabled Postgrey switch to the Rspamd equivalent:
-    ENABLE_POSTGREY=0
-    RSPAMD_GREYLISTING=1
+# Rspamd replaces the functionality of all these anti-spam services, disable them:
+ENABLE_OPENDKIM=0
+ENABLE_OPENDMARC=0
+ENABLE_POLICYD_SPF=0
+ENABLE_AMAVIS=0
+ENABLE_SPAMASSASSIN=0
+# Greylisting is opt-in, if you had enabled Postgrey switch to the Rspamd equivalent:
+ENABLE_POSTGREY=0
+RSPAMD_GREYLISTING=1
 
-    # Optional: Add anti-virus support with ClamAV (compatible with Rspamd):
-    ENABLE_CLAMAV=1
-    ```
+# Optional: Add anti-virus support with ClamAV (compatible with Rspamd):
+ENABLE_CLAMAV=1
+```
+///
 
-!!! example "Keep using the legacy services"
+/// example | Keep using the legacy services
 
-    The legacy services are disabled by default, enable each of them explicitly:
+The legacy services are disabled by default, enable each of them explicitly:
 
-    ```env
-    ENABLE_RSPAMD=0
+```env
+ENABLE_RSPAMD=0
 
-    ENABLE_AMAVIS=1
-    ENABLE_OPENDKIM=1
-    ENABLE_OPENDMARC=1
-    ENABLE_POLICYD_SPF=1
-    # Optional, requires ENABLE_AMAVIS=1:
-    ENABLE_SPAMASSASSIN=1
-    ```
+ENABLE_AMAVIS=1
+ENABLE_OPENDKIM=1
+ENABLE_OPENDMARC=1
+ENABLE_POLICYD_SPF=1
+# Optional, requires ENABLE_AMAVIS=1:
+ENABLE_SPAMASSASSIN=1
+```
+///
 
-!!! info "Relevant Environment Variables"
+/// info | Relevant Environment Variables
 
-    The following environment variables are related to Rspamd:
+The following environment variables are related to Rspamd:
 
-    1. [`ENABLE_RSPAMD`](../environment.md#enable_rspamd)
-    2. [`ENABLE_RSPAMD_VALKEY`](../environment.md#enable_rspamd_valkey)
-    3. [`RSPAMD_CHECK_AUTHENTICATED`](../environment.md#rspamd_check_authenticated)
-    4. [`RSPAMD_GREYLISTING`](../environment.md#rspamd_greylisting)
-    5. [`RSPAMD_HFILTER`](../environment.md#rspamd_hfilter)
-    6. [`RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE`](../environment.md#rspamd_hfilter_hostname_unknown_score)
-    7. [`RSPAMD_LEARN`](../environment.md#rspamd_learn)
-    8. [`SPAM_SUBJECT`](../environment.md#spam_subject)
-    9. [`MOVE_SPAM_TO_JUNK`][docs::spam-to-junk]
-    10. [`MARK_SPAM_AS_READ`](../environment.md#mark_spam_as_read)
+1. [`ENABLE_RSPAMD`](../environment.md#enable_rspamd)
+2. [`ENABLE_RSPAMD_VALKEY`](../environment.md#enable_rspamd_valkey)
+3. [`RSPAMD_CHECK_AUTHENTICATED`](../environment.md#rspamd_check_authenticated)
+4. [`RSPAMD_GREYLISTING`](../environment.md#rspamd_greylisting)
+5. [`RSPAMD_HFILTER`](../environment.md#rspamd_hfilter)
+6. [`RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE`](../environment.md#rspamd_hfilter_hostname_unknown_score)
+7. [`RSPAMD_LEARN`](../environment.md#rspamd_learn)
+8. [`SPAM_SUBJECT`](../environment.md#spam_subject)
+9. [`MOVE_SPAM_TO_JUNK`][docs::spam-to-junk]
+10. [`MARK_SPAM_AS_READ`](../environment.md#mark_spam_as_read)
+///
 
 ## Overview of Rspamd support
 
 ### Mode of Operation
 
-!!! note "Attention"
+/// note | Attention
 
-    Read this section carefully if you want to understand how Rspamd is integrated into DMS and how it works (on a surface level).
+Read this section carefully if you want to understand how Rspamd is integrated into DMS and how it works (on a surface level).
+///
 
 Rspamd is integrated as a milter into DMS. When enabled, Postfix's `main.cf` configuration file includes the parameter `rspamd_milter = inet:localhost:11332`, which is added to `smtpd_milters`. As a milter, Rspamd can inspect incoming and outgoing e-mails.
 
@@ -133,98 +137,106 @@ Rspamd provides a [web interface][rspamd-docs::web-ui], which contains statistic
 
 To use the web interface you will need to configure a password, [otherwise you won't be able to log in][rspamd-docs::web-ui::password].
 
-??? example "Set a custom password"
+/// details | Set a custom password
+    type: example
 
-    Add this line to [your Rspamd `custom-commands.conf` config](#with-the-help-of-a-custom-file) which sets the `password` option of the _controller worker_:
+Add this line to [your Rspamd `custom-commands.conf` config](#with-the-help-of-a-custom-file) which sets the `password` option of the _controller worker_:
 
-    ```
-    set-option-for-controller password "your hashed password here"
-    ```
+```
+set-option-for-controller password "your hashed password here"
+```
 
-    The password hash can be generated via the `rspamadm pw` command:
+The password hash can be generated via the `rspamadm pw` command:
 
-    ```bash
-    docker exec -it <CONTAINER_NAME> rspamadm pw
-    ```
+```bash
+docker exec -it <CONTAINER_NAME> rspamadm pw
+```
 
-    ---
+---
 
-    **Related:** A minimal Rspamd `compose.yaml` [example with a reverse-proxy for web access][gh-dms::guide::rspamd-web].
+**Related:** A minimal Rspamd `compose.yaml` [example with a reverse-proxy for web access][gh-dms::guide::rspamd-web].
+///
 
 ### DNS
 
 DMS does not supply custom values for DNS servers (to Rspamd). If you need to use custom DNS servers, which could be required when using [DNS-based deny/allowlists](#rspamd-module-rbl), you need to adjust [`options.inc`][rspamd-docs::config::global] yourself. Make sure to also read our [FAQ page on DNS servers][docs::faq::dns-servers].
 
-!!! warning
+/// warning
 
-    Rspamd heavily relies on a properly working DNS server that it can use to resolve DNS queries. If your DNS server is misconfigured, you will encounter issues when Rspamd queries DNS to assess if mail is spam. Legitimate mail is then unintentionally marked as spam or worse, rejected entirely.
+Rspamd heavily relies on a properly working DNS server that it can use to resolve DNS queries. If your DNS server is misconfigured, you will encounter issues when Rspamd queries DNS to assess if mail is spam. Legitimate mail is then unintentionally marked as spam or worse, rejected entirely.
 
-    When Rspamd is deciding if mail is spam, it will check DNS records for SPF, DKIM and DMARC. Each of those has an associated symbol for DNS temporary errors with a non-zero weight assigned. That weight contributes towards the spam score assessed by Rspamd which is normally desirable - provided your network DNS is functioning correctly, otherwise when DNS is broken all mail is biased towards spam due to these failed DNS lookups.
+When Rspamd is deciding if mail is spam, it will check DNS records for SPF, DKIM and DMARC. Each of those has an associated symbol for DNS temporary errors with a non-zero weight assigned. That weight contributes towards the spam score assessed by Rspamd which is normally desirable - provided your network DNS is functioning correctly, otherwise when DNS is broken all mail is biased towards spam due to these failed DNS lookups.
+///
 
-!!! danger
+/// danger
 
-    While we do not provide values for custom DNS servers by default, we set `soft_reject_on_timeout = true;` by default. This setting will cause a soft reject if a task (presumably a DNS request) timeout takes place.
+While we do not provide values for custom DNS servers by default, we set `soft_reject_on_timeout = true;` by default. This setting will cause a soft reject if a task (presumably a DNS request) timeout takes place.
 
-    This setting is enabled to not allow spam to proceed just because DNS requests did not succeed. It could deny legitimate e-mails to pass though too in case your DNS setup is incorrect or not functioning properly.
+This setting is enabled to not allow spam to proceed just because DNS requests did not succeed. It could deny legitimate e-mails to pass though too in case your DNS setup is incorrect or not functioning properly.
+///
 
-??? example "Setup a recursive DNS resolver for DMS to use"
+//// details | Setup a recursive DNS resolver for DMS to use
+    type: example
 
-    This example is specifically focused on how to run a local DNS service capable of recursive resolution to [properly support DNSBL services](#rspamd-module-rbl) such as [SpamHaus][spamhaus::faq::what-is-a-dnsbl].
+This example is specifically focused on how to run a local DNS service capable of recursive resolution to [properly support DNSBL services](#rspamd-module-rbl) such as [SpamHaus][spamhaus::faq::what-is-a-dnsbl].
 
-    ---
+---
 
-    Configure your DMS container (`mailserver`) to forward DNS queries through to the added `dns-recursor` container via adding the `dns` service setting as shown below.
+Configure your DMS container (`mailserver`) to forward DNS queries through to the added `dns-recursor` container via adding the `dns` service setting as shown below.
 
-    This `dns` setting requires an explicit IP address. The [implicit `default` network][docker-docs::compose::default-network] is explicitly configured with a subnet, so that a specific IP address can then be assigned to the `dns-recursor` container.
+This `dns` setting requires an explicit IP address. The [implicit `default` network][docker-docs::compose::default-network] is explicitly configured with a subnet, so that a specific IP address can then be assigned to the `dns-recursor` container.
 
-    In this example PowerDNS Recursor was chosen for the `dns-recursor` service, however you can use any DNS server that's capable of functioning as a recursive resolver (_eg: Bind 9, Knot, Technitium, Unbound_).
+In this example PowerDNS Recursor was chosen for the `dns-recursor` service, however you can use any DNS server that's capable of functioning as a recursive resolver (_eg: Bind 9, Knot, Technitium, Unbound_).
 
-    ```yaml title="compose.yaml"
-    services:
-      # Append these settings to your real `compose.yaml`
-      mailserver:
-        dns:
-          - "10.10.10.10"
-        depends_on:
-          - dns-recursor
+```yaml title="compose.yaml"
+services:
+  # Append these settings to your real `compose.yaml`
+  mailserver:
+    dns:
+      - "10.10.10.10"
+    depends_on:
+      - dns-recursor
 
-      dns-recursor:
-        # NOTE: `-master:latest` is the equivalent of DMS `:edge`,
-        # PowerDNS stable releases have a naming convention like: `powerdns/pdns-recursor-53:5.3.5`
-        # To track the latest stable release, follow their changelog:
-        # https://doc.powerdns.com/recursor/changelog/index.html
-        # https://github.com/PowerDNS/pdns/blob/master/Docker-README.md
-        image: powerdns/pdns-recursor-master:latest
-        # Uncomment `command` to enable logging:
-        # https://doc.powerdns.com/recursor/settings.html#quiet
-        #command: '--quiet=no'
-        restart: always
-        stop_grace_period: 0s
-        networks:
-          default:
-            ipv4_address: 10.10.10.10
-
+  dns-recursor:
+    # NOTE: `-master:latest` is the equivalent of DMS `:edge`,
+    # PowerDNS stable releases have a naming convention like: `powerdns/pdns-recursor-53:5.3.5`
+    # To track the latest stable release, follow their changelog:
+    # https://doc.powerdns.com/recursor/changelog/index.html
+    # https://github.com/PowerDNS/pdns/blob/master/Docker-README.md
+    image: powerdns/pdns-recursor-master:latest
+    # Uncomment `command` to enable logging:
+    # https://doc.powerdns.com/recursor/settings.html#quiet
+    #command: '--quiet=no'
+    restart: always
+    stop_grace_period: 0s
     networks:
       default:
-        # Advised if your container host can be reached via IPv6:
-        enable_ipv6: true
-        ipam:
-          driver: default
-          config:
-            - subnet: "10.10.10.0/24"
-    ```
+        ipv4_address: 10.10.10.10
 
-    !!! info "Docker Compose includes embedded DNS"
+networks:
+  default:
+    # Advised if your container host can be reached via IPv6:
+    enable_ipv6: true
+    ipam:
+      driver: default
+      config:
+        - subnet: "10.10.10.0/24"
+```
 
-        Docker Compose with user-defined networks (default) first route DNS queries internally to resolve IPs to containers, or perform rDNS on container IPs.
+/// info | Docker Compose includes embedded DNS
 
-        If there is no match by the embedded DNS service (_`127.0.0.11:53`, only reachable within the container_), the DNS query will be forwarded to the configured `dns` service.
+Docker Compose with user-defined networks (default) first route DNS queries internally to resolve IPs to containers, or perform rDNS on container IPs.
 
-    !!! warning "Ensure IPv6 support if your container host routes IPv6"
+If there is no match by the embedded DNS service (_`127.0.0.11:53`, only reachable within the container_), the DNS query will be forwarded to the configured `dns` service.
+///
 
-        `enable_ipv6: true` will [prevent a security risk][docs::ipv6::security-risks] for published ports that are reachable via IPv6 connections to the container host. This concern isn't specific to the `dns-recursor` service itself, but rather the standard DMS container when publishing ports to it's internal network and the default `0.0.0.0` binding (all interfaces).
+/// warning | Ensure IPv6 support if your container host routes IPv6
 
-        If your host does not have an IPv6 enabled interface or you have `"userland-proxy": false` configured in `/etc/docker/daemon.json`, this is additional setting is not required.
+`enable_ipv6: true` will [prevent a security risk][docs::ipv6::security-risks] for published ports that are reachable via IPv6 connections to the container host. This concern isn't specific to the `dns-recursor` service itself, but rather the standard DMS container when publishing ports to it's internal network and the default `0.0.0.0` binding (all interfaces).
+
+If your host does not have an IPv6 enabled interface or you have `"userland-proxy": false` configured in `/etc/docker/daemon.json`, this is additional setting is not required.
+///
+////
 
 ### Logs
 
@@ -246,43 +258,49 @@ You can choose to enable ClamAV, and Rspamd will then use it to check for viruse
 
 The [RBL module][rspamd-docs::modules::rbl] is enabled by default. As a consequence, Rspamd will perform DNS lookups to various blacklists. Whether an RBL or a DNSBL is queried depends on where the domain name was obtained: RBL servers are queried with IP addresses extracted from message headers, DNSBL server are queried with domains and IP addresses extracted from the message body ([source][www::rbl-vs-dnsbl]).
 
-??? warning "Rspamd & DNS Blocklists"
+/// details | Rspamd & DNS Blocklists
+    type: warning
 
-    When the RBL module is enabled, Rspamd will do a variety of DNS requests to (amongst other things) DNSBLs. There are a [variety of issues involved when using DNSBLs][spamhaus::faq::what-is-a-dnsbl]. Rspamd will try to mitigate some of them by properly evaluating all return codes. This evaluation is a best effort though, so if the DNSBL operators change or add return codes, it may take a while for Rspamd to adjust as well.
+When the RBL module is enabled, Rspamd will do a variety of DNS requests to (amongst other things) DNSBLs. There are a [variety of issues involved when using DNSBLs][spamhaus::faq::what-is-a-dnsbl]. Rspamd will try to mitigate some of them by properly evaluating all return codes. This evaluation is a best effort though, so if the DNSBL operators change or add return codes, it may take a while for Rspamd to adjust as well.
+///
 
-!!! danger "Properly querying DNS Blocklists"
+/// danger | Properly querying DNS Blocklists
 
-    To use DNS Blocklists (DNSBLs) properly, DMS must use a **private and recursive** DNS resolver.
+To use DNS Blocklists (DNSBLs) properly, DMS must use a **private and recursive** DNS resolver.
 
-    DNSBL services are rate-limited, thus if your DNS queries are forwarded through a public resolver (_like Cloudflare's `1.1.1.1` or Google's `8.8.8.8`_) caching the DNSBL service responses received from a public DNS resolver will not be reliable when public load has triggered a rate limit.
+DNSBL services are rate-limited, thus if your DNS queries are forwarded through a public resolver (_like Cloudflare's `1.1.1.1` or Google's `8.8.8.8`_) caching the DNSBL service responses received from a public DNS resolver will not be reliable when public load has triggered a rate limit.
 
-    Instead of relying on forwarding DNS queries, they must be resolved recursively (directly) via running your own private recursive DNS service (_See the [DNS section](#dns) for an example of how to do this_).
+Instead of relying on forwarding DNS queries, they must be resolved recursively (directly) via running your own private recursive DNS service (_See the [DNS section](#dns) for an example of how to do this_).
+///
 
 ## Providing Custom Settings & Overriding Settings
 
-!!! info "Rspamd config overriding precedence"
+/// info | Rspamd config overriding precedence
 
-    Rspamd has a layered approach for configuration with [`local.d` and `override.d` config directories][rspamd-docs::config-directories].
+Rspamd has a layered approach for configuration with [`local.d` and `override.d` config directories][rspamd-docs::config-directories].
 
-    - DMS [extends the Rspamd default configs via `/etc/rspamd/local.d/`][dms-repo::default-rspamd-configuration].
-    - User config changes should be handled separately as overrides via the [DMS Config Volume][docs::dms-volumes-config] (`docker-data/dms/config/`) with either:
-        - `./rspamd/override.d/` - Config files placed here are copied to `/etc/rspamd/override.d/` during container startup.
-        - [`./rspamd/custom-commands.conf`](#with-the-help-of-a-custom-file) - Applied after copying any provided configs from `rspamd/override.d/` (DMS Config volume) to `/etc/rspamd/override.d/`.
+- DMS [extends the Rspamd default configs via `/etc/rspamd/local.d/`][dms-repo::default-rspamd-configuration].
+- User config changes should be handled separately as overrides via the [DMS Config Volume][docs::dms-volumes-config] (`docker-data/dms/config/`) with either:
+    - `./rspamd/override.d/` - Config files placed here are copied to `/etc/rspamd/override.d/` during container startup.
+    - [`./rspamd/custom-commands.conf`](#with-the-help-of-a-custom-file) - Applied after copying any provided configs from `rspamd/override.d/` (DMS Config volume) to `/etc/rspamd/override.d/`.
+///
 
-!!! abstract "Reference docs for Rspamd config"
+/// abstract | Reference docs for Rspamd config
 
-    - [Config Overview][rspamd-docs::config::overview], [Quickstart guide][rspamd-docs::config::quickstart], and [Config Syntax (UCL)][rspamd-docs::config::ucl-syntax]
-    - Global Options ([`options.inc`][rspamd-docs::config::global])
-    - [Workers][rspamd-docs::config::workers] ([`worker-controller.inc`][rspamd-docs::config::worker-controller], [`worker-proxy.inc`][rspamd-docs::config::worker-proxy])
-    - [Modules][rspamd-docs::modules] (_view each module page for their specific config options_)
+- [Config Overview][rspamd-docs::config::overview], [Quickstart guide][rspamd-docs::config::quickstart], and [Config Syntax (UCL)][rspamd-docs::config::ucl-syntax]
+- Global Options ([`options.inc`][rspamd-docs::config::global])
+- [Workers][rspamd-docs::config::workers] ([`worker-controller.inc`][rspamd-docs::config::worker-controller], [`worker-proxy.inc`][rspamd-docs::config::worker-proxy])
+- [Modules][rspamd-docs::modules] (_view each module page for their specific config options_)
+///
 
-!!! tip "View rendered config"
+/// tip | View rendered config
 
-    `rspamadm configdump` will output the full rspamd configuration that is used should you need it for troubleshooting / inspection.
+`rspamadm configdump` will output the full rspamd configuration that is used should you need it for troubleshooting / inspection.
 
-    - You can also see which modules are enabled / disabled via `rspamadm configdump --modules-state`
-    - Specific config sections like `dkim` or `worker` can also be used to filter the output to just those sections: `rspamadm configdump dkim worker`
-    - Use `--show-help` to include inline documentation for many settings.
+- You can also see which modules are enabled / disabled via `rspamadm configdump --modules-state`
+- Specific config sections like `dkim` or `worker` can also be used to filter the output to just those sections: `rspamadm configdump dkim worker`
+- Use `--show-help` to include inline documentation for many settings.
+///
 
 ### Using `custom-commands.conf` { #with-the-help-of-a-custom-file }
 
@@ -290,73 +308,79 @@ For convenience DMS provides a single config file that will directly create or m
 
 DMS will apply this config when you provide `rspamd/custom-commands.conf` in your DMS Config volume. Configure it with directive lines as documented below.
 
-!!! note "Only use this feature for `option = value` changes"
+/// note | Only use this feature for `option = value` changes
 
-    `custom-commands.conf` is only suitable for adding or replacing simple `option = value` settings for configs at `/etc/rspamd/override.d/`.
+`custom-commands.conf` is only suitable for adding or replacing simple `option = value` settings for configs at `/etc/rspamd/override.d/`.
 
-    - New settings are appended to the associated config file.
-    - When replacing an existing setting in an override config, that setting may be any matching line (_allowing for nested scopes, instead of only top-level keys_).
+- New settings are appended to the associated config file.
+- When replacing an existing setting in an override config, that setting may be any matching line (_allowing for nested scopes, instead of only top-level keys_).
 
-    Any changes involving more advanced [UCL config syntax][rspamd-docs::config::ucl-syntax] should instead add UCL config files directly to `rspamd/override.d/` (_in the DMS Config volume_).
+Any changes involving more advanced [UCL config syntax][rspamd-docs::config::ucl-syntax] should instead add UCL config files directly to `rspamd/override.d/` (_in the DMS Config volume_).
+///
 
-!!! info "`custom-commands.conf` syntax"
+//// info | `custom-commands.conf` syntax
 
-    There are 7 directives available to manage custom Rspamd configurations. Add these directive lines into `custom-commands.conf`, they will be processed sequentially.
+There are 7 directives available to manage custom Rspamd configurations. Add these directive lines into `custom-commands.conf`, they will be processed sequentially.
 
-    **Directives:**
+**Directives:**
 
-    ```txt
-    # For /etc/rspamd/override.d/{options.inc,worker-controller.inc,worker-proxy}.inc
-    set-common-option         <OPTION NAME> <OPTION VALUE>
-    set-option-for-controller <OPTION NAME> <OPTION VALUE>
-    set-option-for-proxy      <OPTION NAME> <OPTION VALUE>
+```txt
+# For /etc/rspamd/override.d/{options.inc,worker-controller.inc,worker-proxy}.inc
+set-common-option         <OPTION NAME> <OPTION VALUE>
+set-option-for-controller <OPTION NAME> <OPTION VALUE>
+set-option-for-proxy      <OPTION NAME> <OPTION VALUE>
 
-    # For /etc/rspamd/override.d/<MODULE NAME>.conf
-    enable-module         <MODULE NAME>
-    disable-module        <MODULE NAME>
-    set-option-for-module <MODULE NAME> <OPTION NAME> <OPTION VALUE>
+# For /etc/rspamd/override.d/<MODULE NAME>.conf
+enable-module         <MODULE NAME>
+disable-module        <MODULE NAME>
+set-option-for-module <MODULE NAME> <OPTION NAME> <OPTION VALUE>
 
-    # For /etc/rspamd/override.d/<FILENAME>
-    add-line <FILENAME> <CONTENT>
-    ```
+# For /etc/rspamd/override.d/<FILENAME>
+add-line <FILENAME> <CONTENT>
+```
 
-    **Syntax:**
+**Syntax:**
 
-    - Blank lines are ok.
-    - `#` at the start of a line represents a comment for adding notes.
-    - `<OPTION VALUE>` and `<CONTENT>` will contain the remaining content of their line, any preceding inputs are delimited by white-space.
+- Blank lines are ok.
+- `#` at the start of a line represents a comment for adding notes.
+- `<OPTION VALUE>` and `<CONTENT>` will contain the remaining content of their line, any preceding inputs are delimited by white-space.
 
-    ---
+---
 
-    ??? note "`<MODULE NAME>` can also target non-module configs"
+/// details | `<MODULE NAME>` can also target non-module configs
+    type: note
 
-        An example is the `statistics` module, which has config to import a separate file (`classifier-bayes.conf`) for easier overrides to this section of the module config.
+An example is the `statistics` module, which has config to import a separate file (`classifier-bayes.conf`) for easier overrides to this section of the module config.
+///
+////
 
-??? example
+/// details
+    type: example
 
-    ```ini title="rspamd/custom-commands.conf"
-    # If you're confident you've properly secured access to the rspamd web service/API (Default port: 11334)
-    # with your own auth layer (eg: reverse-proxy) you can bypass rspamd requiring credentials:
-    # https://rspamd.com/doc/workers/controller.html#controller-configuration
-    set-option-for-controller secure_ip "0.0.0.0/0"
+```ini title="rspamd/custom-commands.conf"
+# If you're confident you've properly secured access to the rspamd web service/API (Default port: 11334)
+# with your own auth layer (eg: reverse-proxy) you can bypass rspamd requiring credentials:
+# https://rspamd.com/doc/workers/controller.html#controller-configuration
+set-option-for-controller secure_ip "0.0.0.0/0"
 
-    # Some settings aren't documented well, you may find them in snippets or Rspamds default config files:
-    # https://rspamd.com/doc/tutorials/quickstart.html#using-of-milter-protocol-for-rspamd--16
-    # /etc/rspamd/worker-proxy.inc
-    set-option-for-proxy reject_message "Rejected - Detected as spam"
+# Some settings aren't documented well, you may find them in snippets or Rspamds default config files:
+# https://rspamd.com/doc/tutorials/quickstart.html#using-of-milter-protocol-for-rspamd--16
+# /etc/rspamd/worker-proxy.inc
+set-option-for-proxy reject_message "Rejected - Detected as spam"
 
-    # Equivalent to the previous example, but `add-line` is more verbose:
-    add-line worker-proxy.inc reject_message = "Rejected - Detected as spam"
+# Equivalent to the previous example, but `add-line` is more verbose:
+add-line worker-proxy.inc reject_message = "Rejected - Detected as spam"
 
-    # Enable Bayes auto-learning feature to classify spam based on Rspamd action/score results:
-    # NOTE: The statistics module imports a separate file for classifier-bayes config
-    # https://rspamd.com/doc/configuration/statistic.html#autolearning
-    set-option-for-module classifier-bayes autolearn true
+# Enable Bayes auto-learning feature to classify spam based on Rspamd action/score results:
+# NOTE: The statistics module imports a separate file for classifier-bayes config
+# https://rspamd.com/doc/configuration/statistic.html#autolearning
+set-option-for-module classifier-bayes autolearn true
 
-    # Disable the `chartable` module:
-    # https://rspamd.com/doc/modules/chartable.html
-    disable-module chartable
-    ```
+# Disable the `chartable` module:
+# https://rspamd.com/doc/modules/chartable.html
+disable-module chartable
+```
+///
 
 ## Advanced Configuration
 
@@ -372,9 +396,10 @@ set-common-option local_networks "127.0.0.0/8, ::1/128, 192.168.0.0/24"
 
 This replaces the entire list. Keep the loopback entries so mail delivered locally by Fetchmail and getmail is still treated as local.
 
-!!! warning "Use the actual client IP"
+/// warning | Use the actual client IP
 
-    Only add networks whose mail sources you trust. If forwarded mail arrives with the gateway or proxy's IP instead of the client's, preserve the original address with [native IPv6][docs::ipv6::security-risks] or [PROXY protocol][docs::proxy-protocol].
+Only add networks whose mail sources you trust. If forwarded mail arrives with the gateway or proxy's IP instead of the client's, preserve the original address with [native IPv6][docs::ipv6::security-risks] or [PROXY protocol][docs::proxy-protocol].
+///
 
 ### DKIM Signing
 
@@ -384,27 +409,29 @@ There is a dedicated [section for setting up DKIM with Rspamd in our documentati
 
 [ARC][wikipedia::arc] support in DMS is opt-in via config file. [Enable the ARC Rspamd module][rspamd-docs::arc] by creating a config file at `docker-data/dms/config/rspamd/override.d/arc.conf`.
 
-!!! example
+/// example
 
-    For each mail domain you have DMS manage, add the equivalent `example.com` sub-section to `domain` and adjust the `path` + `selector` fields as necessary.
+For each mail domain you have DMS manage, add the equivalent `example.com` sub-section to `domain` and adjust the `path` + `selector` fields as necessary.
 
-    ```ini title="rspamd/override.d/arc.conf"
-    sign_local = true;
-    sign_authenticated = true;
+```ini title="rspamd/override.d/arc.conf"
+sign_local = true;
+sign_authenticated = true;
 
-    domain {
-        example.com {
-            path = "/tmp/docker-mailserver/rspamd/dkim/example.com-mail.private";
-            selector = "mail";
-        }
+domain {
+    example.com {
+        path = "/tmp/docker-mailserver/rspamd/dkim/example.com-mail.private";
+        selector = "mail";
     }
-    ```
+}
+```
+///
 
-!!! tip "Using a common keypair"
+/// tip | Using a common keypair
 
-    As with DKIM, the keypair can be shared across your configured domains.
+As with DKIM, the keypair can be shared across your configured domains.
 
-    Your ARC config can share the same DKIM private key + selector (_with associated DNS record for the public key_).
+Your ARC config can share the same DKIM private key + selector (_with associated DNS record for the public key_).
+///
 
 ### _Abusix_ Integration
 

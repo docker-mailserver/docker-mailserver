@@ -4,13 +4,15 @@ hide:
   - toc
 ---
 
-!!! note
+/// note
 
-    `setup.sh` is not required. We encourage you to use `docker exec -ti <CONTAINER NAME> setup` instead.
+`setup.sh` is not required. We encourage you to use `docker exec -ti <CONTAINER NAME> setup` instead.
+///
 
-!!! warning
+/// warning
 
-    This script assumes Docker or Podman is used. You will not be able to use `setup.sh` with other container orchestration tools.
+This script assumes Docker or Podman is used. You will not be able to use `setup.sh` with other container orchestration tools.
+///
 
 [`setup.sh`][github-file-setupsh] is a script that is complimentary to the internal `setup` command in DMS.
 

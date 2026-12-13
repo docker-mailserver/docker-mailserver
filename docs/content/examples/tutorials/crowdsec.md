@@ -2,12 +2,13 @@
 title: 'Tutorials | Crowdsec'
 ---
 
-!!! quote "What is Crowdsec?"
-    
-    Crowdsec is an open source software that detects and blocks attackers using log analysis.
-    It has access to a global community-wide IP reputation database.
+/// quote | What is Crowdsec?
 
-    [Source](https://www.crowdsec.net)
+Crowdsec is an open source software that detects and blocks attackers using log analysis.
+It has access to a global community-wide IP reputation database.
+
+[Source](https://www.crowdsec.net)
+///
 
 ## Installation
 
@@ -18,12 +19,13 @@ Crowdsec supports multiple [installation methods][crowdsec-installation-docs], h
 
 In your `compose.yaml` for the DMS service, add a bind mount volume for `/var/log/mail`. This is to share the DMS logs to a separate crowdsec container.
 
-!!! example 
-    ```yaml
-    services:
-      mailserver:
-          - /docker-data/dms/mail-logs/:/var/log/mail/
-    ```
+/// example
+```yaml
+services:
+  mailserver:
+      - /docker-data/dms/mail-logs/:/var/log/mail/
+```
+///
 
 ### Crowdsec
 
@@ -52,23 +54,26 @@ volumes:
 
 Configure crowdsec to read and parse DMS logs file.
 
-!!! example
+/// example
 
-    Create the file `dms.yml` in `./acquis.d/`
-    
-    ```yaml
-    ---
-    source: file
-    filenames:
-      - /var/log/dms/mail.log
-    labels:
-      type: syslog
-    ```
+Create the file `dms.yml` in `./acquis.d/`
 
-!!! warning Bouncers
+```yaml
+---
+source: file
+filenames:
+  - /var/log/dms/mail.log
+labels:
+  type: syslog
+```
+///
 
-    Crowdsec on its own is just a detection software, the remediation is done by components called bouncers.
-    This page does not explain how to install or configure a bouncer. It can be found in [crowdsec documentation][crowdsec-bouncer-docs].
+/// warning
+    attrs: {class: bouncers}
+
+Crowdsec on its own is just a detection software, the remediation is done by components called bouncers.
+This page does not explain how to install or configure a bouncer. It can be found in [crowdsec documentation][crowdsec-bouncer-docs].
+///
 
 [crowdsec-installation-docs]: https://doc.crowdsec.net/docs/getting_started/install_crowdsec
 [crowdsec-bouncer-docs]: https://doc.crowdsec.net/docs/bouncers/intro

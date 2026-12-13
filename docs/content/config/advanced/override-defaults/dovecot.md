@@ -47,11 +47,12 @@ services:
       - ./docker-data/dms/config/dovecot/90-custom.conf:/etc/dovecot/conf.d/90-custom.conf:ro
 ```
 
-!!! note "Features"
+/// note | Features
 
-    DMS copies the optional features it enables from `/etc/dovecot/features/` to `/etc/dovecot/features.d/` during startup (_`auth-passwdfile.conf`, `auth-ldap.conf`, `auth-oauth2.conf`, `quota.conf` and `rspamd-learn.conf`_). Any file in `conf.d/` overrides them.
+DMS copies the optional features it enables from `/etc/dovecot/features/` to `/etc/dovecot/features.d/` during startup (_`auth-passwdfile.conf`, `auth-ldap.conf`, `auth-oauth2.conf`, `quota.conf` and `rspamd-learn.conf`_). Any file in `conf.d/` overrides them.
 
-    To adjust a feature, override its settings in your own file or in `dovecot.cf`. To inspect it, run `docker exec mailserver cat /etc/dovecot/features/<NAME>.conf`.
+To adjust a feature, override its settings in your own file or in `dovecot.cf`. To inspect it, run `docker exec mailserver cat /etc/dovecot/features/<NAME>.conf`.
+///
 
 You can obtain the configuration of DMS from the running container (_where `mailserver` is the container name_), to see which settings you can override:
 
@@ -76,8 +77,9 @@ To debug your dovecot configuration you can use:
 - This command: `./setup.sh debug login doveconf | grep <some-keyword>`
 - Or: `docker exec -it mailserver doveconf | grep <some-keyword>`
 
-!!! note
-    [`setup.sh`][github-file-setupsh] is included in the DMS repository. Make sure to use the one matching your image version release.
+/// note
+[`setup.sh`][github-file-setupsh] is included in the DMS repository. Make sure to use the one matching your image version release.
+///
 
 The file `docker-data/dms/config/dovecot.cf` is copied internally to `/etc/dovecot/local.conf`. To verify the file content, run:
 

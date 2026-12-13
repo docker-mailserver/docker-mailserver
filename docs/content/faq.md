@@ -49,11 +49,12 @@ As you'll realistically be deploying to production on a Linux host, if you are o
 - 512MB RAM
 - You'll need to avoid running some services like ClamAV (_disabled by default_) to be able to run on a host with 512MB of RAM.
 
-!!! warning
+/// warning
 
-    ClamAV can consume a lot of memory, as it reads the entire signature database into RAM.
+ClamAV can consume a lot of memory, as it reads the entire signature database into RAM.
 
-    Current figure is about 850M and growing. If you get errors about ClamAV or amavis failing to allocate memory you need more RAM or more swap and of course docker must be allowed to use swap (not always the case). If you can't use swap at all you may need 3G RAM.
+Current figure is about 850M and growing. If you get errors about ClamAV or amavis failing to allocate memory you need more RAM or more swap and of course docker must be allowed to use swap (not always the case). If you can't use swap at all you may need 3G RAM.
+///
 
 ### How to alter a running DMS instance _without_ relaunching the container?
 
@@ -63,10 +64,11 @@ In order to do so, you'll probably want to push your config updates to your serv
 
 See the [documentation for `supervisorctl`](http://supervisord.org/running.html#running-supervisorctl).
 
-!!! tip
-    To add, update or delete an email account; there is no need to restart postfix / dovecot service inside the container after using `setup.sh` script.
+/// tip
+To add, update or delete an email account; there is no need to restart postfix / dovecot service inside the container after using `setup.sh` script.
 
-    For more information, see [#1639][github-issue-1639].
+For more information, see [#1639][github-issue-1639].
+///
 
 ### How can I sync the container and host date/time?
 
@@ -177,12 +179,13 @@ Plus of course mail delivery fails.
 
 Also you need to define `hostname: example.com` in your `compose.yaml`.
 
-!!! tip "You might not want a bare domain"
+/// tip | You might not want a bare domain
 
-    We encourage you to consider using a subdomain where possible.
+We encourage you to consider using a subdomain where possible.
 
-    - There are [benefits][github-comment-baredomain] to preferring a subdomain.
-    - A bare domain is not required to have `user@example.com`, that is distinct from your hostname which is identified by a DNS MX record.
+- There are [benefits][github-comment-baredomain] to preferring a subdomain.
+- A bare domain is not required to have `user@example.com`, that is distinct from your hostname which is identified by a DNS MX record.
+///
 
 ### How can I configure a catch-all?
 
@@ -208,15 +211,16 @@ Considering you want to delete all the e-mails received for `baduser@example.com
 baduser@example.com devnull
 ```
 
-!!! important
+/// tip | Important
 
-    If you use a catch-all rule for the main/sub domain, you need another entry in `docker-data/dms/config/postfix-virtual.cf`:
+If you use a catch-all rule for the main/sub domain, you need another entry in `docker-data/dms/config/postfix-virtual.cf`:
 
-    ```ini
-    @mail.example.com hello@example.com
-    baduser@example.com devnull
-    devnull@mail.example.com devnull
-    ```
+```ini
+@mail.example.com hello@example.com
+baduser@example.com devnull
+devnull@mail.example.com devnull
+```
+///
 
 ### What kind of SSL certificates can I use?
 
@@ -280,13 +284,15 @@ Opt-out of mail being directed to services by excluding `$myhostname` as a desti
 mydestination = localhost.$mydomain, localhost
 ```
 
-!!! tip
+/// tip
 
-    You may want to configure a `postmaster` alias via `setup alias add` to receive system notifications.
+You may want to configure a `postmaster` alias via `setup alias add` to receive system notifications.
+///
 
-!!! warning
+/// warning
 
-    Internal mail destined for `root`, `amavis` or other accounts will now no longer be received without an alias or account created for them.
+Internal mail destined for `root`, `amavis` or other accounts will now no longer be received without an alias or account created for them.
+///
 
 ### How to use DMS behind a proxy
 
@@ -340,17 +346,18 @@ You can do a lot of things with such a script. You can find an example `user-pat
 
 We also have a [very similar docs page][docs-userpatches] specifically about this feature!
 
-!!! attention "Special use-case - patching the `supervisord` configuration"
+/// warning | Special use-case - patching the `supervisord` configuration
 
-    It seems worth noting, that the `user-patches.sh` gets executed through `supervisord`. If you need to patch some supervisord config (e.g. `/etc/supervisor/conf.d/saslauth.conf`), the patching happens too late.
+It seems worth noting, that the `user-patches.sh` gets executed through `supervisord`. If you need to patch some supervisord config (e.g. `/etc/supervisor/conf.d/saslauth.conf`), the patching happens too late.
 
-    An easy workaround is to make the `user-patches.sh` reload the supervisord config after patching it:
+An easy workaround is to make the `user-patches.sh` reload the supervisord config after patching it:
 
-    ```bash
-    #!/bin/bash
-    sed -i 's/rimap -r/rimap/' /etc/supervisor/conf.d/saslauth.conf
-    supervisorctl update
-    ```
+```bash
+#!/bin/bash
+sed -i 's/rimap -r/rimap/' /etc/supervisor/conf.d/saslauth.conf
+supervisorctl update
+```
+///
 
 ### How to ban custom IP addresses with Fail2ban
 
@@ -395,83 +402,86 @@ The default setup `@local_domains_acl = ( ".$mydomain" );` does not match subdom
 
 Put received spams in `.Junk/` imap folder using `SPAMASSASSIN_SPAM_TO_INBOX=1` and `MOVE_SPAM_TO_JUNK=1` and add a _user_ cron like the following:
 
-!!! example
+/// example
 
-    **NOTE:** This example assumes you have a [`/var/mail-state` volume][docs::dms-volumes-state] mounted.
+**NOTE:** This example assumes you have a [`/var/mail-state` volume][docs::dms-volumes-state] mounted.
 
-    ```ini
-    # m h dom mon dow command
-    # Everyday 2:00AM, learn spam from a specific user
-    0 2 * * * docker exec mailserver sa-learn --spam /var/mail/example.com/username/.Junk --dbpath /var/mail-state/lib-amavis/.spamassassin
-    ```
+```ini
+# m h dom mon dow command
+# Everyday 2:00AM, learn spam from a specific user
+0 2 * * * docker exec mailserver sa-learn --spam /var/mail/example.com/username/.Junk --dbpath /var/mail-state/lib-amavis/.spamassassin
+```
+///
 
 With `docker-compose` you can more easily use the internal instance of `cron` within DMS. This is less problematic than the simple solution shown above, because it decouples the learning from the host on which DMS is running, and avoids errors if the mail server is not running.
 
 The following configuration works nicely:
 
-??? example
+/// details
+    type: example
 
-    **NOTE:** This example assumes you have a [`/var/mail-state` volume][docs::dms-volumes-state] mounted.
+**NOTE:** This example assumes you have a [`/var/mail-state` volume][docs::dms-volumes-state] mounted.
 
-    Create a _system_ cron file:
+Create a _system_ cron file:
 
-    ```sh
-    # in the compose.yaml root directory
-    mkdir -p ./docker-data/dms/cron
-    touch ./docker-data/dms/cron/sa-learn
-    chown root:root ./docker-data/dms/cron/sa-learn
-    chmod 0644 ./docker-data/dms/cron/sa-learn
-    ```
+```sh
+# in the compose.yaml root directory
+mkdir -p ./docker-data/dms/cron
+touch ./docker-data/dms/cron/sa-learn
+chown root:root ./docker-data/dms/cron/sa-learn
+chmod 0644 ./docker-data/dms/cron/sa-learn
+```
 
-    Edit the system cron file `nano ./docker-data/dms/cron/sa-learn`, and set an appropriate configuration:
+Edit the system cron file `nano ./docker-data/dms/cron/sa-learn`, and set an appropriate configuration:
 
-    ```ini
-    # '> /dev/null' to send error notifications from 'stderr' to 'postmaster@example.com'
-    #
-    # m h dom mon dow user command
-    #
-    # Everyday 2:00AM, learn spam from a specific user
-    # spam: junk directory
-    0  2 * * * root  sa-learn --spam /var/mail/example.com/username/.Junk --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
-    # ham: archive directories
-    15 2 * * * root  sa-learn --ham /var/mail/example.com/username/.Archive* --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
-    # ham: inbox subdirectories
-    30 2 * * * root  sa-learn --ham /var/mail/example.com/username/cur* --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
-    #
-    # Everyday 3:00AM, learn spam from all users of a domain
-    # spam: junk directory
-    0  3 * * * root  sa-learn --spam /var/mail/not-example.com/*/.Junk --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
-    # ham: archive directories
-    15 3 * * * root  sa-learn --ham /var/mail/not-example.com/*/.Archive* --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
-    # ham: inbox subdirectories
-    30 3 * * * root  sa-learn --ham /var/mail/not-example.com/*/cur* --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
-    ```
+```ini
+# '> /dev/null' to send error notifications from 'stderr' to 'postmaster@example.com'
+#
+# m h dom mon dow user command
+#
+# Everyday 2:00AM, learn spam from a specific user
+# spam: junk directory
+0  2 * * * root  sa-learn --spam /var/mail/example.com/username/.Junk --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
+# ham: archive directories
+15 2 * * * root  sa-learn --ham /var/mail/example.com/username/.Archive* --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
+# ham: inbox subdirectories
+30 2 * * * root  sa-learn --ham /var/mail/example.com/username/cur* --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
+#
+# Everyday 3:00AM, learn spam from all users of a domain
+# spam: junk directory
+0  3 * * * root  sa-learn --spam /var/mail/not-example.com/*/.Junk --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
+# ham: archive directories
+15 3 * * * root  sa-learn --ham /var/mail/not-example.com/*/.Archive* --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
+# ham: inbox subdirectories
+30 3 * * * root  sa-learn --ham /var/mail/not-example.com/*/cur* --dbpath /var/mail-state/lib-amavis/.spamassassin > /dev/null
+```
 
-    Then with `compose.yaml`:
+Then with `compose.yaml`:
 
-    ```yaml
-    services:
-      mailserver:
-        image: ghcr.io/docker-mailserver/docker-mailserver:latest
-        volumes:
-          - ./docker-data/dms/cron/sa-learn:/etc/cron.d/sa-learn
-    ```
+```yaml
+services:
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    volumes:
+      - ./docker-data/dms/cron/sa-learn:/etc/cron.d/sa-learn
+```
 
-    Or with [Docker Swarm](https://docs.docker.com/engine/swarm/configs/):
+Or with [Docker Swarm](https://docs.docker.com/engine/swarm/configs/):
 
-    ```yaml
-    services:
-      mailserver:
-        image: ghcr.io/docker-mailserver/docker-mailserver:latest
-        # ...
-        configs:
-          - source: my_sa_crontab
-            target: /etc/cron.d/sa-learn
-
+```yaml
+services:
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    # ...
     configs:
-      my_sa_crontab:
-        file: ./docker-data/dms/cron/sa-learn
-    ```
+      - source: my_sa_crontab
+        target: /etc/cron.d/sa-learn
+
+configs:
+  my_sa_crontab:
+    file: ./docker-data/dms/cron/sa-learn
+```
+///
 
 With the default settings, SpamAssassin will require 200 mails trained for spam (for example with the method explained above) and 200 mails trained for ham (using the same command as above but using `--ham` and providing it with some ham mails).
 

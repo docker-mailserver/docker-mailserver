@@ -6,12 +6,13 @@ title: 'Examples | Use Cases | Lua Authentication'
 
 Dovecot has the ability to let users create their own custom user provisioning and authentication providers in [Lua](https://en.wikipedia.org/wiki/Lua_(programming_language)#Syntax). This allows any data source that can be approached from Lua to be used for authentication, including web servers. It is possible to do more with Dovecot and Lua, but other use cases fall outside of the scope of this documentation page.
 
-!!! warning "Community contributed guide"
-    Dovecot authentication via Lua scripting is not officially supported in DMS. No assistance will be provided should you encounter any issues.
-    
-    DMS provides the required packages to support this guide. Note that these packages will be removed should they introduce any future maintenance burden.
+/// warning | Community contributed guide
+Dovecot authentication via Lua scripting is not officially supported in DMS. No assistance will be provided should you encounter any issues.
 
-    The example in this guide relies on the current way in which DMS works with Dovecot configuration files. Changes to this to accommodate new authentication methods such as OpenID Connect will likely break this example in the future. This guide is updated on a best-effort base.
+DMS provides the required packages to support this guide. Note that these packages will be removed should they introduce any future maintenance burden.
+
+The example in this guide relies on the current way in which DMS works with Dovecot configuration files. Changes to this to accommodate new authentication methods such as OpenID Connect will likely break this example in the future. This guide is updated on a best-effort base.
+///
 
 Dovecot's Lua support can be used for user provisioning (userdb functionality) and/or password verification (passdb functionality). Consider using other userdb and passdb options before considering Lua, since Lua does require the use of additional (unsupported) program code that might require maintenance when updating DMS.
 
@@ -42,16 +43,19 @@ While it is possible to extend the authentication methods which Nextcloud can fa
 
 ## Modify Dovecot's configuration
 
-???+ example "Add to DMS volumes in `compose.yaml`"
+/// details | Add to DMS volumes in `compose.yaml`
+    type: example
+    open: True
 
-    ```yaml
-        # All new volumes are marked :ro to configure them as read-only, since their contents are not changed from inside the container
-        volumes:
-          # Configuration addition to enable Lua authentication
-          - ./docker-data/dms/config/dovecot/auth-lua-httpbasic.conf:/etc/dovecot/conf.d/auth-lua-httpbasic.conf:ro
-          # Directory containing Lua scripts
-          - ./docker-data/dms/config/dovecot/lua/:/etc/dovecot/lua/:ro
-    ```
+```yaml
+    # All new volumes are marked :ro to configure them as read-only, since their contents are not changed from inside the container
+    volumes:
+      # Configuration addition to enable Lua authentication
+      - ./docker-data/dms/config/dovecot/auth-lua-httpbasic.conf:/etc/dovecot/conf.d/auth-lua-httpbasic.conf:ro
+      # Directory containing Lua scripts
+      - ./docker-data/dms/config/dovecot/lua/:/etc/dovecot/lua/:ro
+```
+///
 
 Create a directory for Lua scripts:
 ```bash

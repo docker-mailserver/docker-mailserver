@@ -2,9 +2,10 @@
 title: 'Advanced | IPv6'
 ---
 
-!!! bug "Ample Opportunities for Issues"
+/// bug | Ample Opportunities for Issues
 
-    Numerous bug reports have been raised in the past about IPv6. Please make sure your setup around DMS is correct when using IPv6!
+Numerous bug reports have been raised in the past about IPv6. Please make sure your setup around DMS is correct when using IPv6!
+///
 
 ## IPv6 networking problems with Docker defaults
 
@@ -37,9 +38,10 @@ This can be fixed by enabling a Docker network to assign IPv6 addresses to conta
 - Avoiding an `AAAA` DNS record for your DMS FQDN would prevent resolving an IPv6 address to connect to.
 - You can also use `userland-proxy: false`, which will fail to establish a remote connection to DMS (_provided no IPv6 address was assigned_).
 
-!!! tip "With UFW or Firewalld"
+/// tip | With UFW or Firewalld
 
-    When one of these firewall frontends are active, remote clients should fail to connect instead of being masqueraded as the docker network gateway IP. Keep in mind that this only affects remote clients, it does not affect local IPv6 connections originating within the same host.
+When one of these firewall frontends are active, remote clients should fail to connect instead of being masqueraded as the docker network gateway IP. Keep in mind that this only affects remote clients, it does not affect local IPv6 connections originating within the same host.
+///
 
 ## Enable proper IPv6 support
 
@@ -49,113 +51,129 @@ The [official Docker documentation on enabling IPv6][docker-docs-enable-ipv6] ha
 
 Enable `ip6tables` support so that Docker will manage IPv6 networking rules as well. This will allow for IPv6 NAT to work like the existing IPv4 NAT already does for your containers, avoiding the above issue with external connections having their IP address seen as the container network gateway IP (_provided an IPv6 address is also assigned to the container_).
 
-!!! example "Configure the following in `/etc/docker/daemon.json`"
+/// example | Configure the following in `/etc/docker/daemon.json`
 
-    ```json
-    {
-      "ip6tables": true,
-      "experimental" : true,
-      "userland-proxy": true
-    }
-    ```
+```json
+{
+  "ip6tables": true,
+  "experimental" : true,
+  "userland-proxy": true
+}
+```
 
-    - `experimental: true` is currently required for `ip6tables: true` to work.
-    - `userland-proxy` setting [can potentially affect connection behavior][gh-pull-3244-proxy] for local connections.
+- `experimental: true` is currently required for `ip6tables: true` to work.
+- `userland-proxy` setting [can potentially affect connection behavior][gh-pull-3244-proxy] for local connections.
 
-    Now restart the daemon if it's running: `systemctl restart docker`.
+Now restart the daemon if it's running: `systemctl restart docker`.
+///
 
 Next, configure a network with an IPv6 subnet for your container with any of these examples:
 
-???+ example "Create an IPv6 ULA subnet"
+////// details | Create an IPv6 ULA subnet
+    type: example
+    open: True
 
-    ??? info "About these examples"
+/// details | About these examples
+    type: info
 
-        These examples are focused on a [IPv6 ULA subnet][wikipedia-ipv6-ula] which is suitable for most users as described in the next section.
+These examples are focused on a [IPv6 ULA subnet][wikipedia-ipv6-ula] which is suitable for most users as described in the next section.
 
-        - You may prefer a subnet size smaller than `/64` (eg: `/112`, which still provides over 65k IPv6 addresses), especially if instead configuring for an IPv6 GUA subnet.
-        - The network will also implicitly be assigned an IPv4 subnet (_from the Docker daemon config `default-address-pools`_).
+- You may prefer a subnet size smaller than `/64` (eg: `/112`, which still provides over 65k IPv6 addresses), especially if instead configuring for an IPv6 GUA subnet.
+- The network will also implicitly be assigned an IPv4 subnet (_from the Docker daemon config `default-address-pools`_).
+///
 
-    === "User-defined Network"
+///// tab | User-defined Network
 
-        The preferred approach is with [user-defined networks][docker-docs-ipv6-create-custom] via `compose.yaml` (recommended) or CLI with `docker network create`:
+The preferred approach is with [user-defined networks][docker-docs-ipv6-create-custom] via `compose.yaml` (recommended) or CLI with `docker network create`:
 
-        === "Compose"
+//// tab | Compose
 
-            Create the network in `compose.yaml` and attach a service to it:
+Create the network in `compose.yaml` and attach a service to it:
 
-            ```yaml title="compose.yaml"
-            services:
-              mailserver:
-                networks:
-                  - dms-ipv6
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    networks:
+      - dms-ipv6
 
-            networks:
-              dms-ipv6:
-                enable_ipv6: true
-                ipam:
-                  config:
-                    - subnet: fd00:cafe:face:feed::/64
-            ```
+networks:
+  dms-ipv6:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd00:cafe:face:feed::/64
+```
 
-            ??? tip "Override the implicit `default` network"
+/// details | Override the implicit `default` network
+    type: tip
 
-                You can optionally avoid the service assignment by [overriding the `default` user-defined network that Docker Compose generates][docker-docs-network-compose-default]. Just replace `dms-ipv6` with `default`.
+You can optionally avoid the service assignment by [overriding the `default` user-defined network that Docker Compose generates][docker-docs-network-compose-default]. Just replace `dms-ipv6` with `default`.
 
-                The Docker Compose `default` bridge is not affected by settings for the default `bridge` (aka `docker0`) in `/etc/docker/daemon.json`.
+The Docker Compose `default` bridge is not affected by settings for the default `bridge` (aka `docker0`) in `/etc/docker/daemon.json`.
+///
 
-            ??? tip "Using the network outside of this `compose.yaml`"
+/// details | Using the network outside of this `compose.yaml`
+    type: tip
 
-                To reference this network externally (_from other compose files or `docker run`_), assign the [networks `name` key in `compose.yaml`][docker-docs-network-external].
+To reference this network externally (_from other compose files or `docker run`_), assign the [networks `name` key in `compose.yaml`][docker-docs-network-external].
+///
+////
 
-        === "CLI"
+/// tab | CLI
 
-            Create the network via a CLI command (_which can then be used with `docker run --network dms-ipv6`_):
+Create the network via a CLI command (_which can then be used with `docker run --network dms-ipv6`_):
 
-            ```bash
-            docker network create --ipv6 --subnet fd00:cafe:face:feed::/64 dms-ipv6
-            ```
+```bash
+docker network create --ipv6 --subnet fd00:cafe:face:feed::/64 dms-ipv6
+```
 
-            Optionally reference it from one or more `compose.yaml` files:
+Optionally reference it from one or more `compose.yaml` files:
 
-            ```yaml title="compose.yaml"
-            services:
-              mailserver:
-                networks:
-                  - dms-ipv6
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    networks:
+      - dms-ipv6
 
-            networks:
-              dms-ipv6:
-                external: true
-            ```
+networks:
+  dms-ipv6:
+    external: true
+```
+///
+/////
 
-    === "Default Bridge (daemon)"
+//// tab | Default Bridge (daemon)
 
-        !!! warning "This approach is discouraged"
+/// warning | This approach is discouraged
 
-            The [`bridge` network is considered legacy][docker-docs-network-bridge-legacy].
+The [`bridge` network is considered legacy][docker-docs-network-bridge-legacy].
+///
 
-        Add these two extra IPv6 settings to your daemon config. They only apply to the [default `bridge` docker network][docker-docs-ipv6-create-default] aka `docker0` (_which containers are attached to by default when using `docker run`_).
+Add these two extra IPv6 settings to your daemon config. They only apply to the [default `bridge` docker network][docker-docs-ipv6-create-default] aka `docker0` (_which containers are attached to by default when using `docker run`_).
 
-        ```json title="/etc/docker/daemon.json"
-        {
-          "ipv6": true,
-          "fixed-cidr-v6": "fd00:cafe:face:feed::/64",
-        }
-        ```
+```json title="/etc/docker/daemon.json"
+{
+  "ipv6": true,
+  "fixed-cidr-v6": "fd00:cafe:face:feed::/64",
+}
+```
 
-        Compose projects can also use this network via `network_mode`:
+Compose projects can also use this network via `network_mode`:
 
-        ```yaml title="compose.yaml"
-        services:
-          mailserver:
-            network_mode: bridge
-        ```
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    network_mode: bridge
+```
+////
+//////
 
-!!! danger "Do not use `2001:db8:1::/64` for your private subnet"
+/// danger | Do not use `2001:db8:1::/64` for your private subnet
 
-    The `2001:db8` address prefix is [reserved for documentation][wikipedia-ipv6-reserved]. Avoid creating a subnet with this prefix.
+The `2001:db8` address prefix is [reserved for documentation][wikipedia-ipv6-reserved]. Avoid creating a subnet with this prefix.
 
-    Presently this is used in examples for Dockers IPv6 docs as a placeholder, while mixed in with private IPv4 addresses which can be misleading.
+Presently this is used in examples for Dockers IPv6 docs as a placeholder, while mixed in with private IPv4 addresses which can be misleading.
+///
 
 ### Configuring an IPv6 subnet
 
@@ -177,17 +195,19 @@ docker run --rm -d --network dms-ipv6 -p 80:80 traefik/whoami
 curl --max-time 5 http://[2001:db8::1]:80
 ```
 
-!!! warning "IPv6 gateway IP"
+/// warning | IPv6 gateway IP
 
-    If instead of the remote IPv6 address, you may notice the gateway IP for the IPv6 subnet your DMS container belongs to.
+If instead of the remote IPv6 address, you may notice the gateway IP for the IPv6 subnet your DMS container belongs to.
 
-    This will happen when DMS has an IPv6 IP address assigned, for the same reason as with IPv4, `userland-proxy: true`. It indicates that your `daemon.json` has not been configured correctly or had the updated config applied for `ip6tables :true` + `experimental: true`. Make sure you used `systemctl restart docker` after updating `daemon.json`.
+This will happen when DMS has an IPv6 IP address assigned, for the same reason as with IPv4, `userland-proxy: true`. It indicates that your `daemon.json` has not been configured correctly or had the updated config applied for `ip6tables :true` + `experimental: true`. Make sure you used `systemctl restart docker` after updating `daemon.json`.
+///
 
-!!! info "IPv6 ULA address priority"
+/// info | IPv6 ULA address priority
 
-    DNS lookups that have records for both IPv4 and IPv6 addresses (_eg: `localhost`_) may prefer IPv4 over IPv6 (ULA) for private addresses, whereas for public addresses IPv6 has priority. This shouldn't be anything to worry about, but can come across as a surprise when testing your IPv6 setup on the same host instead of from a remote client.
+DNS lookups that have records for both IPv4 and IPv6 addresses (_eg: `localhost`_) may prefer IPv4 over IPv6 (ULA) for private addresses, whereas for public addresses IPv6 has priority. This shouldn't be anything to worry about, but can come across as a surprise when testing your IPv6 setup on the same host instead of from a remote client.
 
-    The preference can be controlled with [`/etc/gai.conf`][networking-gai], and appears was configured this way based on [the assumption that IPv6 ULA would never be used with NAT][networking-gai-blog]. It should only affect the destination resolved for outgoing connections, which for IPv6 ULA should only really affect connections between your containers / host. In future [IPv6 ULA may also be prioritized][networking-gai-rfc].
+The preference can be controlled with [`/etc/gai.conf`][networking-gai], and appears was configured this way based on [the assumption that IPv6 ULA would never be used with NAT][networking-gai-blog]. It should only affect the destination resolved for outgoing connections, which for IPv6 ULA should only really affect connections between your containers / host. In future [IPv6 ULA may also be prioritized][networking-gai-rfc].
+///
 
 [docker-subnets]: https://straz.to/2021-09-08-docker-address-pools/#what-are-the-default-address-pools-when-no-configuration-is-given-vanilla-pools
 [sender-score]: https://senderscore.org/assess/get-your-score/

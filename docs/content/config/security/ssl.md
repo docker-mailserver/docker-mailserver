@@ -15,13 +15,14 @@ After installation, you can test your setup with:
 - [`checktls.com`](https://www.checktls.com/TestReceiver)
 - [`testssl.sh`](https://github.com/testssl/testssl.sh)
 
-!!! warning "Exposure of DNS labels through Certificate Transparency"
+/// warning | Exposure of DNS labels through Certificate Transparency
 
-    All public Certificate Authorities (CAs) are required to log certificates they issue publicly via [Certificate Transparency][certificate-transparency]. This helps to better establish trust.
+All public Certificate Authorities (CAs) are required to log certificates they issue publicly via [Certificate Transparency][certificate-transparency]. This helps to better establish trust.
 
-    When using a public CA for certificates used in private networks, be aware that the associated DNS labels in the certificate are logged publicly and [easily searchable][ct-search]. These logs are _append only_, you **cannot** redact this information.
+When using a public CA for certificates used in private networks, be aware that the associated DNS labels in the certificate are logged publicly and [easily searchable][ct-search]. These logs are _append only_, you **cannot** redact this information.
 
-    You could use a [wildcard certificate][wildcard-cert]. This avoids accidentally leaking information to the internet, but keep in mind the [potential security risks][security::wildcard-cert] of wildcard certs.
+You could use a [wildcard certificate][wildcard-cert]. This avoids accidentally leaking information to the internet, but keep in mind the [potential security risks][security::wildcard-cert] of wildcard certs.
+///
 
 ## The FQDN
 
@@ -32,23 +33,24 @@ An [FQDN](https://en.wikipedia.org/wiki/Fully_qualified_domain_name) (_Fully Qua
 - Internally, `hostname -f` will be used to retrieve the FQDN as configured in the below examples.
 - Wildcard certificates (eg: `*.example.com`) are supported for `SSL_TYPE=letsencrypt`. Your configured FQDN below may be `mail.example.com`, and your wildcard certificate provisioned to `/etc/letsencrypt/live/example.com` which will be checked as a fallback FQDN by DMS.
 
-!!! example "Setting the hostname correctly"
+/// example | Setting the hostname correctly
 
-    Change `mail.example.com` below to your own FQDN.
+Change `mail.example.com` below to your own FQDN.
 
-    ```sh
-    # CLI:
-    docker run --hostname mail.example.com
-    ```
+```sh
+# CLI:
+docker run --hostname mail.example.com
+```
 
-    or
+or
 
-    ```yaml
-    # compose.yaml
-    services:
-      mailserver:
-        hostname: mail.example.com
-    ```
+```yaml
+# compose.yaml
+services:
+  mailserver:
+    hostname: mail.example.com
+```
+///
 
 ## Provisioning methods
 
@@ -64,25 +66,27 @@ To enable _Let's Encrypt_ for DMS, you have to:
 
 You don't have to do anything else. Enjoy!
 
-!!! note
+/// note
 
-    `/etc/letsencrypt/live` stores provisioned certificates in individual folders named by their FQDN.
+`/etc/letsencrypt/live` stores provisioned certificates in individual folders named by their FQDN.
 
-    Make sure that the entire folder is mounted to DMS as there are typically symlinks from `/etc/letsencrypt/live/mail.example.com` to `/etc/letsencrypt/archive`.
+Make sure that the entire folder is mounted to DMS as there are typically symlinks from `/etc/letsencrypt/live/mail.example.com` to `/etc/letsencrypt/archive`.
+///
 
-!!! example
+/// example
 
-    Add these additions to the `mailserver` service in your [`compose.yaml`][github-file-compose]:
+Add these additions to the `mailserver` service in your [`compose.yaml`][github-file-compose]:
 
-    ```yaml
-    services:
-      mailserver:
-        hostname: mail.example.com
-        environment:
-          - SSL_TYPE=letsencrypt
-        volumes:
-          - /etc/letsencrypt:/etc/letsencrypt
-    ```
+```yaml
+services:
+  mailserver:
+    hostname: mail.example.com
+    environment:
+      - SSL_TYPE=letsencrypt
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+```
+///
 
 #### Example using Docker for _Let's Encrypt_ { data-toc-label='Certbot with Docker' }
 
@@ -101,44 +105,47 @@ Certbot provisions certificates to `/etc/letsencrypt`. Add a volume to store the
 
 2. Add a volume for DMS that maps the _local `certbot/certs/` folder_ to the container path `/etc/letsencrypt/`.
 
-    !!! example
+    /// example
 
-        Add these additions to the `mailserver` service in your [`compose.yaml`][github-file-compose]:
+    Add these additions to the `mailserver` service in your [`compose.yaml`][github-file-compose]:
 
-        ```yaml
-        services:
-          mailserver:
-            hostname: mail.example.com
-            environment:
-              - SSL_TYPE=letsencrypt
-            volumes:
-              - ./docker-data/certbot/certs/:/etc/letsencrypt
-        ```
+    ```yaml
+    services:
+      mailserver:
+        hostname: mail.example.com
+        environment:
+          - SSL_TYPE=letsencrypt
+        volumes:
+          - ./docker-data/certbot/certs/:/etc/letsencrypt
+    ```
+    ///
 
 3. The certificate setup is complete, but remember _it will expire_. Consider automating renewals.
 
-!!! tip "Renewing Certificates"
+/// tip | Renewing Certificates
 
-    When running the above `certonly --standalone` snippet again, the existing certificate is renewed if it would expire within 30 days.
+When running the above `certonly --standalone` snippet again, the existing certificate is renewed if it would expire within 30 days.
 
-    Alternatively, Certbot can look at all the certificates it manages, and only renew those nearing their expiry via the [`renew` command][certbot::renew]:
+Alternatively, Certbot can look at all the certificates it manages, and only renew those nearing their expiry via the [`renew` command][certbot::renew]:
 
-    ```sh
-    # This will need access to port 443 from the internet, adjust your firewall if needed.
-    docker run --rm -it \
-      -v "${PWD}/docker-data/certbot/certs/:/etc/letsencrypt/" \
-      -v "${PWD}/docker-data/certbot/logs/:/var/log/letsencrypt/" \
-      -p 80:80 \
-      -p 443:443 \
-      certbot/certbot renew
-    ```
+```sh
+# This will need access to port 443 from the internet, adjust your firewall if needed.
+docker run --rm -it \
+  -v "${PWD}/docker-data/certbot/certs/:/etc/letsencrypt/" \
+  -v "${PWD}/docker-data/certbot/logs/:/var/log/letsencrypt/" \
+  -p 80:80 \
+  -p 443:443 \
+  certbot/certbot renew
+```
 
-    This process can also be [automated via _cron_ or _systemd timers_][certbot::automated-renewal].
-    - [Example with a systemd timer][certbot::automated-renewal::example-systemd-timer]
+This process can also be [automated via _cron_ or _systemd timers_][certbot::automated-renewal].
+- [Example with a systemd timer][certbot::automated-renewal::example-systemd-timer]
+///
 
-!!! note "Using a different ACME CA"
+/// note | Using a different ACME CA
 
-    Certbot does support [alternative certificate providers via the `--server`][certbot::custom-ca] option. In most cases you'll want to use the default _Let's Encrypt_.
+Certbot does support [alternative certificate providers via the `--server`][certbot::custom-ca] option. In most cases you'll want to use the default _Let's Encrypt_.
+///
 
 #### Example using `certbot-dns-cloudflare` with Docker { data-toc-label='certbot-dns-cloudflare with Docker' }
 
@@ -150,11 +157,12 @@ Obtain a Cloudflare API token:
 2. Navigate to the [API Tokens page](https://dash.cloudflare.com/profile/api-tokens).
 3. Click "Create Token", and choose the `Edit zone DNS` template (_Certbot [requires the `ZONE:DNS:Edit` permission](https://certbot-dns-cloudflare.readthedocs.io/en/stable/#credentials)_).
 
-    !!! warning "Only include the necessary Zone resource configuration"
+    /// warning | Only include the necessary Zone resource configuration
 
-        Be sure to configure "Zone Resources" section on this page to `Include -> Specific zone -> <your zone here>`.
+    Be sure to configure "Zone Resources" section on this page to `Include -> Specific zone -> <your zone here>`.
 
-        This restricts the API token to only this zone (domain) which is an important security measure.
+    This restricts the API token to only this zone (domain) which is an important security measure.
+    ///
 
 4. Store the _API token_ you received in a file `cloudflare.ini` with content:
 
@@ -227,56 +235,58 @@ Obtain a Cloudflare API token:
 
 After completing the steps above, your certificate should be ready to use.
 
-??? tip "Renewing a certificate (Optional)"
+/// details | Renewing a certificate (Optional)
+    type: tip
 
-    We've only demonstrated how to provision a certificate, but it will expire in 90 days and need to be renewed before then.
+We've only demonstrated how to provision a certificate, but it will expire in 90 days and need to be renewed before then.
 
-    In the following example, add a new service (`certbot-cloudflare-renew`) into `compose.yaml` that will handle certificate renewals:
+In the following example, add a new service (`certbot-cloudflare-renew`) into `compose.yaml` that will handle certificate renewals:
 
-    ```yaml
-    services:
-      certbot-cloudflare-renew:
-        image: certbot/dns-cloudflare:latest
-        command: renew --dns-cloudflare --dns-cloudflare-credentials /run/secrets/cloudflare-api-token
-        volumes:
-          - ./docker-data/certbot/certs/:/etc/letsencrypt/
-          - ./docker-data/certbot/logs/:/var/log/letsencrypt/
-        secrets:
-          - cloudflare-api-token
+```yaml
+services:
+  certbot-cloudflare-renew:
+    image: certbot/dns-cloudflare:latest
+    command: renew --dns-cloudflare --dns-cloudflare-credentials /run/secrets/cloudflare-api-token
+    volumes:
+      - ./docker-data/certbot/certs/:/etc/letsencrypt/
+      - ./docker-data/certbot/logs/:/var/log/letsencrypt/
+    secrets:
+      - cloudflare-api-token
 
-    ```
+```
 
-    You can manually run this service to renew the cert within 90 days:
+You can manually run this service to renew the cert within 90 days:
 
-    ```sh
-    docker compose run certbot-cloudflare-renew
-    ```
+```sh
+docker compose run certbot-cloudflare-renew
+```
 
-    You should see the following output
-    (The following log was generated with `--dry-run` options)
+You should see the following output
+(The following log was generated with `--dry-run` options)
 
-    ```txt
-    Saving debug log to /var/log/letsencrypt/letsencrypt.log
+```txt
+Saving debug log to /var/log/letsencrypt/letsencrypt.log
 
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Processing /etc/letsencrypt/renewal/mail.example.com.conf
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Account registered.
-    Simulating renewal of an existing certificate for mail.example.com
-    Waiting 10 seconds for DNS changes to propagate
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Processing /etc/letsencrypt/renewal/mail.example.com.conf
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Account registered.
+Simulating renewal of an existing certificate for mail.example.com
+Waiting 10 seconds for DNS changes to propagate
 
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    Congratulations, all simulated renewals succeeded:
-      /etc/letsencrypt/live/mail.example.com/fullchain.pem (success)
-    - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    ```
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Congratulations, all simulated renewals succeeded:
+  /etc/letsencrypt/live/mail.example.com/fullchain.pem (success)
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+```
 
-    It is recommended to automate this renewal via a task scheduler like a _systemd timer_ or in `crontab`
-    (`crontab` example: Checks every day if the certificate should be renewed)
+It is recommended to automate this renewal via a task scheduler like a _systemd timer_ or in `crontab`
+(`crontab` example: Checks every day if the certificate should be renewed)
 
-    ```sh
-    0 0 * * * docker compose -f PATH_TO_YOUR_DOCKER_COMPOSE_YML up certbot-cloudflare-renew
-    ```
+```sh
+0 0 * * * docker compose -f PATH_TO_YOUR_DOCKER_COMPOSE_YML up certbot-cloudflare-renew
+```
+///
 
 #### Example using `nginx-proxy` and `acme-companion` with Docker { data-toc-label='nginx-proxy with Docker' }
 
@@ -345,119 +355,124 @@ In the following example, we show how DMS can be run alongside the docker contai
 
 The following example is the [basic setup][acme-companion::basic-setup] you need for using `nginx-proxy` and `acme-companion` with DMS (_Referencing: [`acme-companion` documentation][acme-companion::docs]_):
 
-???+ example "Example: `compose.yaml`"
+/// details | Example: `compose.yaml`
+    type: example
+    open: True
 
-    You should have an existing `compose.yaml` with a `mailserver` service. Below are the modifications to add for integrating with `nginx-proxy` and `acme-companion` services:
+You should have an existing `compose.yaml` with a `mailserver` service. Below are the modifications to add for integrating with `nginx-proxy` and `acme-companion` services:
 
-    ```yaml
-    services:
-      # Add the following `environment` and `volumes` to your existing `mailserver` service:
-      mailserver:
-        environment:
-          # SSL_TYPE:         Uses the `letsencrypt` method to find mounted certificates.
-          # VIRTUAL_HOST:     The FQDN that `nginx-proxy` will configure itself to handle for HTTP[S] connections.
-          # LETSENCRYPT_HOST: The FQDN for a certificate that `acme-companion` will provision and renew.
-          - SSL_TYPE=letsencrypt
-          - VIRTUAL_HOST=mail.example.com
-          - LETSENCRYPT_HOST=mail.example.com
-        volumes:
-          - ./docker-data/acme-companion/certs/:/etc/letsencrypt/live/:ro
+```yaml
+services:
+  # Add the following `environment` and `volumes` to your existing `mailserver` service:
+  mailserver:
+    environment:
+      # SSL_TYPE:         Uses the `letsencrypt` method to find mounted certificates.
+      # VIRTUAL_HOST:     The FQDN that `nginx-proxy` will configure itself to handle for HTTP[S] connections.
+      # LETSENCRYPT_HOST: The FQDN for a certificate that `acme-companion` will provision and renew.
+      - SSL_TYPE=letsencrypt
+      - VIRTUAL_HOST=mail.example.com
+      - LETSENCRYPT_HOST=mail.example.com
+    volumes:
+      - ./docker-data/acme-companion/certs/:/etc/letsencrypt/live/:ro
 
-      # If you don't yet have your own `nginx-proxy` and `acme-companion` setup,
-      # here is an example you can use:
-      reverse-proxy:
-        image: nginxproxy/nginx-proxy
-        container_name: nginx-proxy
-        restart: always
-        ports:
-          # Port  80: Required for HTTP-01 challenges to `acme-companion`.
-          # Port 443: Only required for containers that need access over HTTPS. TLS-ALPN-01 challenge not supported.
-          - "80:80"
-          - "443:443"
-        volumes:
-          # `certs/`:      Managed by the `acme-companion` container (_read-only_).
-          # `docker.sock`: Required to interact with containers via the Docker API.
-          - ./docker-data/nginx-proxy/html/:/usr/share/nginx/html/
-          - ./docker-data/nginx-proxy/vhost.d/:/etc/nginx/vhost.d/
-          - ./docker-data/acme-companion/certs/:/etc/nginx/certs/:ro
-          - /var/run/docker.sock:/tmp/docker.sock:ro
+  # If you don't yet have your own `nginx-proxy` and `acme-companion` setup,
+  # here is an example you can use:
+  reverse-proxy:
+    image: nginxproxy/nginx-proxy
+    container_name: nginx-proxy
+    restart: always
+    ports:
+      # Port  80: Required for HTTP-01 challenges to `acme-companion`.
+      # Port 443: Only required for containers that need access over HTTPS. TLS-ALPN-01 challenge not supported.
+      - "80:80"
+      - "443:443"
+    volumes:
+      # `certs/`:      Managed by the `acme-companion` container (_read-only_).
+      # `docker.sock`: Required to interact with containers via the Docker API.
+      - ./docker-data/nginx-proxy/html/:/usr/share/nginx/html/
+      - ./docker-data/nginx-proxy/vhost.d/:/etc/nginx/vhost.d/
+      - ./docker-data/acme-companion/certs/:/etc/nginx/certs/:ro
+      - /var/run/docker.sock:/tmp/docker.sock:ro
 
-      acme-companion:
-        image: nginxproxy/acme-companion
-        container_name: nginx-proxy-acme
-        restart: always
-        environment:
-          # When `volumes_from: [nginx-proxy]` is not supported,
-          # reference the _reverse-proxy_ `container_name` here:
-          - NGINX_PROXY_CONTAINER=nginx-proxy
-        volumes:
-          # `html/`:       Write ACME HTTP-01 challenge files that `nginx-proxy` will serve.
-          # `vhost.d/`:    To enable web access via `nginx-proxy` to HTTP-01 challenge files.
-          # `certs/`:      To store certificates and private keys.
-          # `acme-state/`: To persist config and state for the ACME provisioner (`acme.sh`).
-          # `docker.sock`: Required to interact with containers via the Docker API.
-          - ./docker-data/nginx-proxy/html/:/usr/share/nginx/html/
-          - ./docker-data/nginx-proxy/vhost.d/:/etc/nginx/vhost.d/
-          - ./docker-data/acme-companion/certs/:/etc/nginx/certs/:rw
-          - ./docker-data/acme-companion/acme-state/:/etc/acme.sh/
-          - /var/run/docker.sock:/var/run/docker.sock:ro
-    ```
+  acme-companion:
+    image: nginxproxy/acme-companion
+    container_name: nginx-proxy-acme
+    restart: always
+    environment:
+      # When `volumes_from: [nginx-proxy]` is not supported,
+      # reference the _reverse-proxy_ `container_name` here:
+      - NGINX_PROXY_CONTAINER=nginx-proxy
+    volumes:
+      # `html/`:       Write ACME HTTP-01 challenge files that `nginx-proxy` will serve.
+      # `vhost.d/`:    To enable web access via `nginx-proxy` to HTTP-01 challenge files.
+      # `certs/`:      To store certificates and private keys.
+      # `acme-state/`: To persist config and state for the ACME provisioner (`acme.sh`).
+      # `docker.sock`: Required to interact with containers via the Docker API.
+      - ./docker-data/nginx-proxy/html/:/usr/share/nginx/html/
+      - ./docker-data/nginx-proxy/vhost.d/:/etc/nginx/vhost.d/
+      - ./docker-data/acme-companion/certs/:/etc/nginx/certs/:rw
+      - ./docker-data/acme-companion/acme-state/:/etc/acme.sh/
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+```
+///
 
-!!! tip "Optional ENV vars worth knowing about"
+/// tip | Optional ENV vars worth knowing about
 
-    [Per container ENV][acme-companion::env-container] that `acme-companion` will detect to override default provisioning settings:
+[Per container ENV][acme-companion::env-container] that `acme-companion` will detect to override default provisioning settings:
 
-    - `LETSENCRYPT_TEST=true`: _Recommended during initial setup_. Otherwise the default production endpoint has a [rate limit of 5 duplicate certificates per week][letsencrypt::limits]. Overrides `ACME_CA_URI` to use the _Let's Encrypt_ staging endpoint.
-    - `LETSENCRYPT_EMAIL`: For when you don't use `DEFAULT_EMAIL` on `acme-companion`, or want to assign a different email contact for this container.
-    - `LETSENCRYPT_KEYSIZE`: Allows you to configure the type (RSA or ECDSA) and size of the private key for your certificate. Default is RSA 4096, but RSA 2048 is recommended.
-    - `LETSENCRYPT_RESTART_CONTAINER=true`: When the certificate is renewed, the entire container will be restarted to ensure the new certificate is used.
+- `LETSENCRYPT_TEST=true`: _Recommended during initial setup_. Otherwise the default production endpoint has a [rate limit of 5 duplicate certificates per week][letsencrypt::limits]. Overrides `ACME_CA_URI` to use the _Let's Encrypt_ staging endpoint.
+- `LETSENCRYPT_EMAIL`: For when you don't use `DEFAULT_EMAIL` on `acme-companion`, or want to assign a different email contact for this container.
+- `LETSENCRYPT_KEYSIZE`: Allows you to configure the type (RSA or ECDSA) and size of the private key for your certificate. Default is RSA 4096, but RSA 2048 is recommended.
+- `LETSENCRYPT_RESTART_CONTAINER=true`: When the certificate is renewed, the entire container will be restarted to ensure the new certificate is used.
 
-    [`acme-companion` ENV for default settings][acme-companion::env-config] that apply to all containers using `LETSENCRYPT_HOST`:
+[`acme-companion` ENV for default settings][acme-companion::env-config] that apply to all containers using `LETSENCRYPT_HOST`:
 
-    - `DEFAULT_EMAIL`: An email address that the CA (_eg: Let's Encrypt_) can contact you about expiring certificates, failed renewals, or for account recovery. You may want to use an email address not handled by your mail server to ensure deliverability in the event your mail server breaks.
-    - `CERTS_UPDATE_INTERVAL`: If you need to adjust the frequency to check for renewals. 3600 seconds (1 hour) by default.
-    - `DEBUG=1`: Should be helpful when [troubleshooting provisioning issues][acme-companion::troubleshooting] from `acme-companion` logs.
-    - `ACME_CA_URI`: Useful in combination with `CA_BUNDLE` to use a private CA. To change the default _Let's Encrypt_ endpoint to the staging endpoint, use `https://acme-staging-v02.api.letsencrypt.org/directory`.
-    - `CA_BUNDLE`: If you want to use a private CA instead of _Let's Encrypt_.
+- `DEFAULT_EMAIL`: An email address that the CA (_eg: Let's Encrypt_) can contact you about expiring certificates, failed renewals, or for account recovery. You may want to use an email address not handled by your mail server to ensure deliverability in the event your mail server breaks.
+- `CERTS_UPDATE_INTERVAL`: If you need to adjust the frequency to check for renewals. 3600 seconds (1 hour) by default.
+- `DEBUG=1`: Should be helpful when [troubleshooting provisioning issues][acme-companion::troubleshooting] from `acme-companion` logs.
+- `ACME_CA_URI`: Useful in combination with `CA_BUNDLE` to use a private CA. To change the default _Let's Encrypt_ endpoint to the staging endpoint, use `https://acme-staging-v02.api.letsencrypt.org/directory`.
+- `CA_BUNDLE`: If you want to use a private CA instead of _Let's Encrypt_.
+///
 
-!!! tip "Alternative to required ENV on `mailserver` service"
+/// tip | Alternative to required ENV on `mailserver` service
 
-    While you will still need both `nginx-proxy` and `acme-companion` containers, you can manage certificates without adding ENV vars to containers. Instead the ENV is moved into a file and uses the `acme-companion` feature [Standalone certificates][acme-companion::standalone].
+While you will still need both `nginx-proxy` and `acme-companion` containers, you can manage certificates without adding ENV vars to containers. Instead the ENV is moved into a file and uses the `acme-companion` feature [Standalone certificates][acme-companion::standalone].
 
-    This requires adding another shared volume between `nginx-proxy` and `acme-companion`:
+This requires adding another shared volume between `nginx-proxy` and `acme-companion`:
 
-    ```yaml
-    services:
-      reverse-proxy:
-        volumes:
-          - ./docker-data/nginx-proxy/conf.d/:/etc/nginx/conf.d/
+```yaml
+services:
+  reverse-proxy:
+    volumes:
+      - ./docker-data/nginx-proxy/conf.d/:/etc/nginx/conf.d/
 
-      acme-companion:
-        volumes:
-          - ./docker-data/nginx-proxy/conf.d/:/etc/nginx/conf.d/
-          - ./docker-data/acme-companion/standalone.sh:/app/letsencrypt_user_data:ro
-    ```
+  acme-companion:
+    volumes:
+      - ./docker-data/nginx-proxy/conf.d/:/etc/nginx/conf.d/
+      - ./docker-data/acme-companion/standalone.sh:/app/letsencrypt_user_data:ro
+```
 
-    `acme-companion` mounts a shell script (`standalone.sh`), which defines variables to customize certificate provisioning:
+`acme-companion` mounts a shell script (`standalone.sh`), which defines variables to customize certificate provisioning:
 
-    ```sh
-    # A list IDs for certificates to provision:
-    LETSENCRYPT_STANDALONE_CERTS=('mail')
+```sh
+# A list IDs for certificates to provision:
+LETSENCRYPT_STANDALONE_CERTS=('mail')
 
-    # Each ID inserts itself into the standard `acme-companion` supported container ENV vars below.
-    # The LETSENCRYPT_<ID>_HOST var is a list of FQDNs to provision a certificate for as the SAN field:
-    LETSENCRYPT_mail_HOST=('mail.example.com')
+# Each ID inserts itself into the standard `acme-companion` supported container ENV vars below.
+# The LETSENCRYPT_<ID>_HOST var is a list of FQDNs to provision a certificate for as the SAN field:
+LETSENCRYPT_mail_HOST=('mail.example.com')
 
-    # Optional variables:
-    LETSENCRYPT_mail_TEST=true
-    LETSENCRYPT_mail_EMAIL='admin@example.com'
-    # Supported values are `2048`, `3072` and `4096` for RSA keys, and `ec-256` or `ec-384` for elliptic curve keys.
-    LETSENCRYPT_mail_KEYSIZE=2048
-    ```
+# Optional variables:
+LETSENCRYPT_mail_TEST=true
+LETSENCRYPT_mail_EMAIL='admin@example.com'
+# Supported values are `2048`, `3072` and `4096` for RSA keys, and `ec-256` or `ec-384` for elliptic curve keys.
+LETSENCRYPT_mail_KEYSIZE=2048
+```
 
-    Unlike with the equivalent ENV for containers, [changes to this file will **not** be detected automatically][acme-companion::standalone-changes]. You would need to wait until the next renewal check by `acme-companion` (_every hour by default_), restart `acme-companion`, or [manually invoke the _service loop_][acme-companion::service-loop]:
+Unlike with the equivalent ENV for containers, [changes to this file will **not** be detected automatically][acme-companion::standalone-changes]. You would need to wait until the next renewal check by `acme-companion` (_every hour by default_), restart `acme-companion`, or [manually invoke the _service loop_][acme-companion::service-loop]:
 
-    `#!bash docker exec nginx-proxy-acme /app/signal_le_service`
+`#!bash docker exec nginx-proxy-acme /app/signal_le_service`
+///
 
 #### Example using _Let's Encrypt_ Certificates with a _Synology NAS_ { data-toc-label='Synology NAS' }
 
@@ -482,117 +497,122 @@ DSM-generated letsencrypt certificates get auto-renewed every three months.
 
 [Caddy][web::caddy] is an open-source web server with built-in TLS certificate generation. You can use the [official Docker image][dockerhub::caddy] and write your own `Caddyfile`.
 
-!!! example
+//// example
 
-    While DMS does not need a webserver to work, this workaround will provision a TLS certificate for DMS to use by adding a dummy site block to trigger cert provisioning.
+While DMS does not need a webserver to work, this workaround will provision a TLS certificate for DMS to use by adding a dummy site block to trigger cert provisioning.
 
-    ```yaml title="compose.yaml"
-    services:
-      # Basic Caddy service to provision certs:
-      reverse-proxy:
-        image: caddy:2.7
-        ports:
-          - 80:80
-          - 443:443
-        volumes:
-          - ./Caddyfile:/etc/caddy/Caddyfile:ro
-          - ${CADDY_DATA_DIR}:/data
+```yaml title="compose.yaml"
+services:
+  # Basic Caddy service to provision certs:
+  reverse-proxy:
+    image: caddy:2.7
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CADDY_DATA_DIR}:/data
 
-      # Share the Caddy data volume for certs and configure SSL_TYPE to `letsencrypt`
-      mailserver:
-        image: ghcr.io/docker-mailserver/docker-mailserver:latest
-        hostname: mail.example.com
-        environment:
-          SSL_TYPE: letsencrypt
-        # While you could use a named data volume instead of a bind mount volume, it would require the long-syntax to rename cert files:
-        # https://docs.docker.com/compose/compose-file/05-services/#volumes
-        volumes:
-          - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.crt:/etc/letsencrypt/live/mail.example.com/fullchain.pem
-          - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.key:/etc/letsencrypt/live/mail.example.com/privkey.pem
-    ```
+  # Share the Caddy data volume for certs and configure SSL_TYPE to `letsencrypt`
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    hostname: mail.example.com
+    environment:
+      SSL_TYPE: letsencrypt
+    # While you could use a named data volume instead of a bind mount volume, it would require the long-syntax to rename cert files:
+    # https://docs.docker.com/compose/compose-file/05-services/#volumes
+    volumes:
+      - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.crt:/etc/letsencrypt/live/mail.example.com/fullchain.pem
+      - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.key:/etc/letsencrypt/live/mail.example.com/privkey.pem
+```
 
-    An explicit entry in your `Caddyfile` config will have Caddy provision and renew a certificate for your DMS FQDN:
+An explicit entry in your `Caddyfile` config will have Caddy provision and renew a certificate for your DMS FQDN:
 
-    ```ini title="Caddyfile"
-    mail.example.com {
-      # Optionally provision RSA 2048-bit certificate instead of ECDSA P-256:
-      tls {
-        key_type rsa2048
-      }
+```ini title="Caddyfile"
+mail.example.com {
+  # Optionally provision RSA 2048-bit certificate instead of ECDSA P-256:
+  tls {
+    key_type rsa2048
+  }
 
-      # Optional, can be useful for troubleshooting
-      # connection to Caddy with correct certificate:
-      respond "Hello DMS"
-    }
-    ```
+  # Optional, can be useful for troubleshooting
+  # connection to Caddy with correct certificate:
+  respond "Hello DMS"
+}
+```
 
-    !!! info
+/// info
 
-        An explicit `tls` directive affects only the site-address block it's used in:
+An explicit `tls` directive affects only the site-address block it's used in:
 
-        - Use [`tls internal { ... }`][caddy-docs::tls-internal] if wanting to create a local self-signed cert, which may be useful for testing. This allows opt-in to use self-signed certs unlike the global `local_certs` option.
-        - [`key_type`][caddy-docs::key-type] can be used in the `tls` block if you need to enforce RSA as the key type for certificates provisioned. The default is currently ECDSA (P-256). This may improve compatibility with legacy clients.
+- Use [`tls internal { ... }`][caddy-docs::tls-internal] if wanting to create a local self-signed cert, which may be useful for testing. This allows opt-in to use self-signed certs unlike the global `local_certs` option.
+- [`key_type`][caddy-docs::key-type] can be used in the `tls` block if you need to enforce RSA as the key type for certificates provisioned. The default is currently ECDSA (P-256). This may improve compatibility with legacy clients.
+///
+////
 
-??? example "With `caddy-docker-proxy`"
+/// details | With `caddy-docker-proxy`
+    type: example
 
-    Using [`lucaslorentz/caddy-docker-proxy`][github::caddy-docker-proxy] allows you to generate a `Caddyfile` by adding labels to your services in `compose.yaml`:
+Using [`lucaslorentz/caddy-docker-proxy`][github::caddy-docker-proxy] allows you to generate a `Caddyfile` by adding labels to your services in `compose.yaml`:
 
-    ```yaml title="compose.yaml"
-    services:
-      reverse-proxy:
-        image: lucaslorentz/caddy-docker-proxy:2.8
-        ports:
-          - 80:80
-          - 443:443
-        volumes:
-          - /var/run/docker.sock:/var/run/docker.sock
-          - ${CADDY_DATA_DIR}:/data
-        labels:
-          # Set global config here, this option has an empty value to enable self-signed certs for local testing:
-          # NOTE: Remove this label when going to production.
-          caddy.local_certs: ""
+```yaml title="compose.yaml"
+services:
+  reverse-proxy:
+    image: lucaslorentz/caddy-docker-proxy:2.8
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CADDY_DATA_DIR}:/data
+    labels:
+      # Set global config here, this option has an empty value to enable self-signed certs for local testing:
+      # NOTE: Remove this label when going to production.
+      caddy.local_certs: ""
 
-      # Use labels to configure Caddy to provision DMS certs
-      mailserver:
-        image: ghcr.io/docker-mailserver/docker-mailserver:latest
-        hostname: mail.example.com
-        environment:
-          SSL_TYPE: letsencrypt
-        volumes:
-          - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.crt:/etc/letsencrypt/live/mail.example.com/fullchain.pem
-          - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.key:/etc/letsencrypt/live/mail.example.com/privkey.pem
-        labels:
-          # Set your DMS FQDN here to add the site-address into the generated Caddyfile:
-          caddy_0: mail.example.com
-          # Adding a dummy directive is required:
-          caddy_0.respond: "Hello DMS"
-          # Uncomment to make a proxy for Rspamd:
-          # caddy_1: rspamd.example.com
-          # caddy_1.reverse_proxy: "{{upstreams 11334}}"
-    ```
+  # Use labels to configure Caddy to provision DMS certs
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    hostname: mail.example.com
+    environment:
+      SSL_TYPE: letsencrypt
+    volumes:
+      - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.crt:/etc/letsencrypt/live/mail.example.com/fullchain.pem
+      - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.key:/etc/letsencrypt/live/mail.example.com/privkey.pem
+    labels:
+      # Set your DMS FQDN here to add the site-address into the generated Caddyfile:
+      caddy_0: mail.example.com
+      # Adding a dummy directive is required:
+      caddy_0.respond: "Hello DMS"
+      # Uncomment to make a proxy for Rspamd:
+      # caddy_1: rspamd.example.com
+      # caddy_1.reverse_proxy: "{{upstreams 11334}}"
+```
+///
 
-!!! warning "Caddy certificate location varies"
+/// warning | Caddy certificate location varies
 
-    The path contains the certificate provisioner used. This path may be different from the example above for you and may change over time when [multiple ACME provisioner services are used][dms-pr-feedback::caddy-provisioning-gotcha].
+The path contains the certificate provisioner used. This path may be different from the example above for you and may change over time when [multiple ACME provisioner services are used][dms-pr-feedback::caddy-provisioning-gotcha].
 
-    This can make the volume mounting for DMS to find the certificates non-deterministic, but you can [restrict provisioning to single service via the `acme_ca` setting][caddy::restrict-acme-provisioner].
+This can make the volume mounting for DMS to find the certificates non-deterministic, but you can [restrict provisioning to single service via the `acme_ca` setting][caddy::restrict-acme-provisioner].
 
-    ---
+---
 
-    **NOTE:** Bind mounting a file directly instead of a directory will mount by inode. If the file is updated at renewal and this modifies the inode on the host system, then the container will still point to the old certificate.
+**NOTE:** Bind mounting a file directly instead of a directory will mount by inode. If the file is updated at renewal and this modifies the inode on the host system, then the container will still point to the old certificate.
 
-    If this happens, consider using our manual TLS type instead:
+If this happens, consider using our manual TLS type instead:
 
-    ```yaml title="compose.yaml"
-    services:
-      mailserver:
-        environment:
-          SSL_TYPE: manual
-          SSL_CERT_PATH: /srv/tls/mail.example.com/mail.example.com.crt
-          SSL_KEY_PATH: /srv/tls/mail.example.com/mail.example.com.key
-        volumes:
-          - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/:/srv/tls/mail.example.com/:ro
-    ```
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    environment:
+      SSL_TYPE: manual
+      SSL_CERT_PATH: /srv/tls/mail.example.com/mail.example.com.crt
+      SSL_KEY_PATH: /srv/tls/mail.example.com/mail.example.com.key
+    volumes:
+      - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/:/srv/tls/mail.example.com/:ro
+```
+///
 
 ### Traefik
 
@@ -604,55 +624,59 @@ DMS will select it's certificate from `acme.json` prioritizing a match for the D
 
 This setup only comes with one caveat - The domain has to be configured on another service for Traefik to actually request it from _Let's Encrypt_ (_i.e. Traefik will not issue a certificate without a service / router demanding it_).
 
-???+ example "Example Code"
+/// details | Example Code
+    type: example
+    open: True
 
-    Here is an example setup for [`Docker Compose`](https://docs.docker.com/compose/):
+Here is an example setup for [`Docker Compose`](https://docs.docker.com/compose/):
 
-    ```yaml
-    services:
-      mailserver:
-        image: ghcr.io/docker-mailserver/docker-mailserver:latest
-        container_name: mailserver
-        hostname: mail.example.com
-        volumes:
-          - ./docker-data/traefik/acme.json:/etc/letsencrypt/acme.json:ro
-        environment:
-          SSL_TYPE: letsencrypt
-          SSL_DOMAIN: mail.example.com
-          # for a wildcard certificate, use
-          # SSL_DOMAIN: example.com
+```yaml
+services:
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    container_name: mailserver
+    hostname: mail.example.com
+    volumes:
+      - ./docker-data/traefik/acme.json:/etc/letsencrypt/acme.json:ro
+    environment:
+      SSL_TYPE: letsencrypt
+      SSL_DOMAIN: mail.example.com
+      # for a wildcard certificate, use
+      # SSL_DOMAIN: example.com
 
-      reverse-proxy:
-        image: docker.io/traefik:latest #v2.5
-        container_name: docker-traefik
-        ports:
-          - "80:80"
-          - "443:443"
-        command:
-          - --providers.docker
-          - --entrypoints.http.address=:80
-          - --entrypoints.http.http.redirections.entryPoint.to=https
-          - --entrypoints.http.http.redirections.entryPoint.scheme=https
-          - --entrypoints.https.address=:443
-          - --entrypoints.https.http.tls.certResolver=letsencrypt
-          - --certificatesresolvers.letsencrypt.acme.email=admin@example.com
-          - --certificatesresolvers.letsencrypt.acme.storage=/acme.json
-          - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=http
-        volumes:
-          - ./docker-data/traefik/acme.json:/acme.json
-          - /var/run/docker.sock:/var/run/docker.sock:ro
+  reverse-proxy:
+    image: docker.io/traefik:latest #v2.5
+    container_name: docker-traefik
+    ports:
+      - "80:80"
+      - "443:443"
+    command:
+      - --providers.docker
+      - --entrypoints.http.address=:80
+      - --entrypoints.http.http.redirections.entryPoint.to=https
+      - --entrypoints.http.http.redirections.entryPoint.scheme=https
+      - --entrypoints.https.address=:443
+      - --entrypoints.https.http.tls.certResolver=letsencrypt
+      - --certificatesresolvers.letsencrypt.acme.email=admin@example.com
+      - --certificatesresolvers.letsencrypt.acme.storage=/acme.json
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=http
+    volumes:
+      - ./docker-data/traefik/acme.json:/acme.json
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
-      whoami:
-        image: docker.io/traefik/whoami:latest
-        labels:
-          - "traefik.http.routers.whoami.rule=Host(`mail.example.com`)"
-    ```
+  whoami:
+    image: docker.io/traefik/whoami:latest
+    labels:
+      - "traefik.http.routers.whoami.rule=Host(`mail.example.com`)"
+```
+///
 
 ### Self-Signed Certificates
 
-!!! warning
+/// warning
 
-    Use self-signed certificates only for testing purposes!
+Use self-signed certificates only for testing purposes!
+///
 
 This feature requires you to provide the following files into your [`docker-data/dms/config/ssl/` directory][docs::dms-volumes-config] (_internal location: `/tmp/docker-mailserver/ssl/`_):
 
@@ -728,63 +752,69 @@ The local and internal paths may be whatever you prefer, so long as both `SSL_CE
 
 `SSL_ALT_CERT_PATH` and `SSL_ALT_KEY_PATH` are additional ENV vars to support a 2nd certificate as a fallback. Commonly known as hybrid or dual certificate support. This is useful for using a modern ECDSA as your primary certificate, and RSA as your fallback for older connections. They work in the same manner as the non-`ALT` versions.
 
-!!! info
+/// info
 
-    You may have to restart DMS once the certificates change.
+You may have to restart DMS once the certificates change.
+///
 
 ## Testing a Certificate is Valid
 
-!!! example "Connect to DMS on port 25"
+/// example | Connect to DMS on port 25
 
-    ```sh
-    docker exec mailserver openssl s_client \
-      -connect 0.0.0.0:25 \
-      -starttls smtp \
-      -CApath /etc/ssl/certs/
-    ```
+```sh
+docker exec mailserver openssl s_client \
+  -connect 0.0.0.0:25 \
+  -starttls smtp \
+  -CApath /etc/ssl/certs/
+```
 
-    The response should show the certificate chain with a line further down: `Verify return code: 0 (ok)`
+The response should show the certificate chain with a line further down: `Verify return code: 0 (ok)`
 
-    ---
+---
 
-    This example runs within the DMS container itself to verify the cert is working locally.
+This example runs within the DMS container itself to verify the cert is working locally.
 
-    - Adjust the `-connect` IP if testing externally from another system. Additionally testing for port 143 (Dovecot IMAP) is encouraged (_change the protocol for `-starttls` from `smtp` to `imap`_).
-    - `-CApath` will help verify the certificate chain, provided the location contains the root CA that signed your TLS cert for DMS.
+- Adjust the `-connect` IP if testing externally from another system. Additionally testing for port 143 (Dovecot IMAP) is encouraged (_change the protocol for `-starttls` from `smtp` to `imap`_).
+- `-CApath` will help verify the certificate chain, provided the location contains the root CA that signed your TLS cert for DMS.
+///
 
-??? example "Verify certificate dates"
+/// details | Verify certificate dates
+    type: example
 
-    ```sh
-    docker exec mailserver openssl s_client \
-      -connect 0.0.0.0:25 \
-      -starttls smtp \
-      -CApath /etc/ssl/certs/ \
-      2>/dev/null | openssl x509 -noout -dates
-    ```
+```sh
+docker exec mailserver openssl s_client \
+  -connect 0.0.0.0:25 \
+  -starttls smtp \
+  -CApath /etc/ssl/certs/ \
+  2>/dev/null | openssl x509 -noout -dates
+```
+///
 
-!!! tip "Testing and troubleshooting"
+/// tip | Testing and troubleshooting
 
-    If you need to test a connection without resolving DNS, `curl` can connect with `--resolve` option to map an FQDN + Port to an IP address, instead of the request address provided.
+If you need to test a connection without resolving DNS, `curl` can connect with `--resolve` option to map an FQDN + Port to an IP address, instead of the request address provided.
 
-    ```bash
-    # NOTE: You may want to use `--insecure` if the cert was provisioned with a private CA not present on the curl client:
-    # Use `--verbose` for additional insights on the connection.
-    curl --resolve mail.example.com:443:127.0.0.1 https://mail.example.com
-    ```
+```bash
+# NOTE: You may want to use `--insecure` if the cert was provisioned with a private CA not present on the curl client:
+# Use `--verbose` for additional insights on the connection.
+curl --resolve mail.example.com:443:127.0.0.1 https://mail.example.com
+```
 
-    Similarly with `openssl` you can connect to an IP as shown previously, but provide an explicit SNI if necessary with `-servername mail.example.com`.
+Similarly with `openssl` you can connect to an IP as shown previously, but provide an explicit SNI if necessary with `-servername mail.example.com`.
 
-    ---
+---
 
-    Both `curl` and `openssl` also support `-4` and `-6` for enforcing IPv4 or IPv6 lookup.
+Both `curl` and `openssl` also support `-4` and `-6` for enforcing IPv4 or IPv6 lookup.
 
-    This can be useful, such as when [DNS resolves the IP to different servers leading to different certificates returned][dms-discussion::gotcha-fqdn-bad-dns]. As shown in that link, `step certificate inspect` is also handy for viewing details of the cert returned or on disk.
+This can be useful, such as when [DNS resolves the IP to different servers leading to different certificates returned][dms-discussion::gotcha-fqdn-bad-dns]. As shown in that link, `step certificate inspect` is also handy for viewing details of the cert returned or on disk.
+///
 
 ## Plain-Text Access
 
-!!! warning
+/// warning
 
-    Not recommended for purposes other than testing.
+Not recommended for purposes other than testing.
+///
 
 Add this to `docker-data/dms/config/dovecot.cf`:
 
@@ -805,11 +835,12 @@ If you have another source for SSL/TLS certificates you can import them into the
 
 This is a community contributed script, and in most cases you will have better support via our _Change Detection_ service (_automatic for `SSL_TYPE` of `manual` and `letsencrypt`_) - Unless you're using LDAP which disables the service.
 
-!!! warning "Script Compatibility"
+/// warning | Script Compatibility
 
-    - Relies on private filepaths `/etc/dms/tls/cert` and `/etc/dms/tls/key` intended for internal use only.
-    - Only supports hard-coded `fullchain.key` + `privkey.pem` as your mounted file names. That may not align with your provisioning method.
-    - No support for `ALT` fallback certificates (_for supporting dual/hybrid, RSA + ECDSA_).
+- Relies on private filepaths `/etc/dms/tls/cert` and `/etc/dms/tls/key` intended for internal use only.
+- Only supports hard-coded `fullchain.key` + `privkey.pem` as your mounted file names. That may not align with your provisioning method.
+- No support for `ALT` fallback certificates (_for supporting dual/hybrid, RSA + ECDSA_).
+///
 
 The steps to follow are these:
 
@@ -942,35 +973,38 @@ TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256
 TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
 ```
 
-??? info "Cipher suite negotiation is via server preference"
+/// details | Cipher suite negotiation is via server preference
+    type: info
 
-    The client sends a list of cipher suites it can support negotiating, and the server will compare that with it's own to decide which one to use. Choosing the first compatible cipher suite from the two lists can be configured to prefer the server or the clients cipher list.
+The client sends a list of cipher suites it can support negotiating, and the server will compare that with it's own to decide which one to use. Choosing the first compatible cipher suite from the two lists can be configured to prefer the server or the clients cipher list.
 
-    ---
+---
 
-    DMS defaults to server preference when negotiating TLS 1.2 (or lower when configured):
+DMS defaults to server preference when negotiating TLS 1.2 (or lower when configured):
 
-    - **Postfix:** `tls_preempt_cipherlist = yes`
-    - **Dovecot:** `ssl_server_prefer_ciphers = server` (_Prior to DMS v16, the equivalent setting for Dovecot 2.3 was `ssl_prefer_server_ciphers = yes`_)
+- **Postfix:** `tls_preempt_cipherlist = yes`
+- **Dovecot:** `ssl_server_prefer_ciphers = server` (_Prior to DMS v16, the equivalent setting for Dovecot 2.3 was `ssl_prefer_server_ciphers = yes`_)
 
-    Server preference prioritizes cipher suites by these factors:
+Server preference prioritizes cipher suites by these factors:
 
-    - Cipher: AEAD ciphers come first. `DMS_TLS_LEVEL=modern` lists the 256-bit AES-GCM and CHACHA20-POLY1305 suites (_rated "good" by [NCSC-NL][ncsc-nl::tls-guidelines]_) before the 128-bit AES-GCM suites. `DMS_TLS_LEVEL=intermediate` prefers the cipher suites that are most commonly supported, with their lower security level variant first (_128-bit symmetric security is incredibly secure already_). Non-AEAD cipher suites are appended to the list.
+- Cipher: AEAD ciphers come first. `DMS_TLS_LEVEL=modern` lists the 256-bit AES-GCM and CHACHA20-POLY1305 suites (_rated "good" by [NCSC-NL][ncsc-nl::tls-guidelines]_) before the 128-bit AES-GCM suites. `DMS_TLS_LEVEL=intermediate` prefers the cipher suites that are most commonly supported, with their lower security level variant first (_128-bit symmetric security is incredibly secure already_). Non-AEAD cipher suites are appended to the list.
 
-    ---
+---
 
-    Client preference should be ok to enable with the cipher lists configured by DMS.
+Client preference should be ok to enable with the cipher lists configured by DMS.
 
-    - `DMS_TLS_LEVEL=modern` only offers cipher suites that use AEAD ciphers.
-    - `DMS_TLS_LEVEL=intermediate` additionally includes AES-CBC ciphers (non-AEAD) that are known to be secure (_but have historically had related cipher suites with a variety of vulnerabilities_).
+- `DMS_TLS_LEVEL=modern` only offers cipher suites that use AEAD ciphers.
+- `DMS_TLS_LEVEL=intermediate` additionally includes AES-CBC ciphers (non-AEAD) that are known to be secure (_but have historically had related cipher suites with a variety of vulnerabilities_).
 
-    The main benefit from client preference is that the client can choose which cipher suite is most optimal / efficient for it to use (_Most commonly this would be for devices that would prefer a `CHACHA20-POLY1305` cipher_).
+The main benefit from client preference is that the client can choose which cipher suite is most optimal / efficient for it to use (_Most commonly this would be for devices that would prefer a `CHACHA20-POLY1305` cipher_).
+///
 
 ### Legacy TLS 1.0 and 1.1
 
-!!! warning "Use only on an isolated, private deployment"
+/// warning | Use only on an isolated, private deployment
 
-    [RFC 8996][ietf::rfc::deprecated-tls] deprecates TLS 1.0 and 1.1. Upgrade the client if possible. This workaround lowers the OpenSSL security level to 0 and broadens the cipher lists on **all inbound SMTP and Dovecot TLS listeners**. Do not expose those listeners to the public Internet.
+[RFC 8996][ietf::rfc::deprecated-tls] deprecates TLS 1.0 and 1.1. Upgrade the client if possible. This workaround lowers the OpenSSL security level to 0 and broadens the cipher lists on **all inbound SMTP and Dovecot TLS listeners**. Do not expose those listeners to the public Internet.
+///
 
 On DMS v18, neither `modern` nor `intermediate` enables TLS 1.0 or 1.1. If your device cannot use TLS 1.2, use the following [`user-patches.sh`][docs::dms-override-config::user-patches] on a fresh container. Do not combine it with `DMS_TLS_LEVEL=hyper-modern`. Postfix's outbound TLS policy and the system-wide OpenSSL configuration are unchanged.
 
@@ -1020,82 +1054,89 @@ DMS does not ship a DH parameters file. TLS 1.3 uses the RFC 7919 FFDHE groups b
 
 To restore DHE, re-add the DHE cipher suites to the `DMS_TLS_LEVEL` cipher lists (_Postfix `tls_high_cipherlist` and Dovecot `ssl_cipher_list`_) and, for Dovecot, also set a DH parameters file. To pin Postfix (including port 25) to a specific group, provide a PEM encoded file from [IETF RFC 7919][ietf::rfc::ffdhe] (eg [`ffdhe4096`][ffdhe4096-src] or `ffdhe2048`). It is [discouraged to generate your own DH parameters][dh-avoid-selfgenerated].
 
-??? example "Custom DH params with `compose.yaml`"
+//// details | Custom DH params with `compose.yaml`
+    type: example
 
-    1. Add your own PEM encoded DH parameters file via a volume into the DMS container at any path you prefer (eg: `/tmp/docker-mailserver/dh-params.pem`).
-    2. Update one or both service configs via our config override support ([Dovecot][docs::dms-override-config::dovecot], [Postfix][docs::dms-override-config::postfix]).
+1. Add your own PEM encoded DH parameters file via a volume into the DMS container at any path you prefer (eg: `/tmp/docker-mailserver/dh-params.pem`).
+2. Update one or both service configs via our config override support ([Dovecot][docs::dms-override-config::dovecot], [Postfix][docs::dms-override-config::postfix]).
 
-    This example uses the Docker Compose `configs` feature, but you could also use standard `volumes` with separate files if you prefer.
+This example uses the Docker Compose `configs` feature, but you could also use standard `volumes` with separate files if you prefer.
 
-    ```yaml
-    services:
-      mailserver:
-        image: mailserver/docker-mailserver:latest
-        configs:
-          # During the first run of the DMS container instance, these overrides will update the internal `/etc/postfix/main.cf` and copy to `/etc/dovecot/local.cf`:
-          - source: postfix-overrides
-            target: /tmp/docker-mailserver/postfix-main.cf
-          - source: dovecot-overrides
-            target: /tmp/docker-mailserver/dovecot.cf
-          - source: dh-params-2048
-            target: /tmp/docker-mailserver/dh-params.pem
-
+```yaml
+services:
+  mailserver:
+    image: mailserver/docker-mailserver:latest
     configs:
-      # NOTE: Postfix plans to remove support in future for setting custom DH parameters.
-      postfix-overrides:
-        content: |
-          smtpd_tls_dh1024_param_file = /tmp/docker-mailserver/dh-params.pem
+      # During the first run of the DMS container instance, these overrides will update the internal `/etc/postfix/main.cf` and copy to `/etc/dovecot/local.cf`:
+      - source: postfix-overrides
+        target: /tmp/docker-mailserver/postfix-main.cf
+      - source: dovecot-overrides
+        target: /tmp/docker-mailserver/dovecot.cf
+      - source: dh-params-2048
+        target: /tmp/docker-mailserver/dh-params.pem
 
-      # NOTE: The setting `ssl_server_dh_file` is for Dovecot 2.4 (DMS v16), it previously named `ssl_dh`.
-      dovecot-overrides:
-        content: |
-          ssl_server_dh_file = </tmp/docker-mailserver/dh-params.pem
+configs:
+  # NOTE: Postfix plans to remove support in future for setting custom DH parameters.
+  postfix-overrides:
+    content: |
+      smtpd_tls_dh1024_param_file = /tmp/docker-mailserver/dh-params.pem
 
-      # This would be your PEM encoded DH parameters file:
-      # https://datatracker.ietf.org/doc/html/rfc7919#appendix-A.1
-      # https://github.com/internetstandards/dhe_groups/blob/main/ffdhe2048.pem
-      dh-params-2048:
-        content: |-
-          -----BEGIN DH PARAMETERS-----
-          MIIBCAKCAQEA//////////+t+FRYortKmq/cViAnPTzx2LnFg84tNpWp4TZBFGQz
-          +8yTnc4kmz75fS/jY2MMddj2gbICrsRhetPfHtXV/WVhJDP1H18GbtCFY2VVPe0a
-          87VXE15/V8k1mE8McODmi3fipona8+/och3xWKE2rec1MKzKT0g6eXq8CrGCsyT7
-          YdEIqUuyyOP7uWrat2DX9GgdT0Kj3jlN9K5W7edjcrsZCwenyO4KbXCeAvzhzffi
-          7MA0BM0oNC9hkXL+nOmFg/+OTxIy7vKBg8P+OxtMb61zO7X8vC7CIAXFjvGDfRaD
-          ssbzSibBsu/6iGtCOGEoXJf//////////wIBAg==
-          -----END DH PARAMETERS-----
-    ```
+  # NOTE: The setting `ssl_server_dh_file` is for Dovecot 2.4 (DMS v16), it previously named `ssl_dh`.
+  dovecot-overrides:
+    content: |
+      ssl_server_dh_file = </tmp/docker-mailserver/dh-params.pem
 
-    ??? tip "When using Docker Compose `configs` - YAML syntax importance of using `content: |-`"
-        The `dh-params-2048` content above has YAML syntax of `|-` instead of `|`, this is not required but avoids adding a newline to the file content.
+  # This would be your PEM encoded DH parameters file:
+  # https://datatracker.ietf.org/doc/html/rfc7919#appendix-A.1
+  # https://github.com/internetstandards/dhe_groups/blob/main/ffdhe2048.pem
+  dh-params-2048:
+    content: |-
+      -----BEGIN DH PARAMETERS-----
+      MIIBCAKCAQEA//////////+t+FRYortKmq/cViAnPTzx2LnFg84tNpWp4TZBFGQz
+      +8yTnc4kmz75fS/jY2MMddj2gbICrsRhetPfHtXV/WVhJDP1H18GbtCFY2VVPe0a
+      87VXE15/V8k1mE8McODmi3fipona8+/och3xWKE2rec1MKzKT0g6eXq8CrGCsyT7
+      YdEIqUuyyOP7uWrat2DX9GgdT0Kj3jlN9K5W7edjcrsZCwenyO4KbXCeAvzhzffi
+      7MA0BM0oNC9hkXL+nOmFg/+OTxIy7vKBg8P+OxtMb61zO7X8vC7CIAXFjvGDfRaD
+      ssbzSibBsu/6iGtCOGEoXJf//////////wIBAg==
+      -----END DH PARAMETERS-----
+```
 
-        Thus avoiding an extra newline appended to the file content is important if you care to verify integrity:
+/// details | When using Docker Compose `configs` - YAML syntax importance of using `content: |-`
+    type: tip
 
-        ```console
-        $ curl -fsSL https://ssl-config.mozilla.org/ffdhe2048.txt | sha512sum | awk '{print $1}'
-        a29b3c9cd89f6126c2647084fc613b024c18cc03f4eac7c24ad942b175b659b0fa9c14e6bc43a7d76a46cbd47c81e30d8c020e08881035c78c55ec30437dce25
+The `dh-params-2048` content above has YAML syntax of `|-` instead of `|`, this is not required but avoids adding a newline to the file content.
 
-        $ sha512sum /tmp/docker-mailserver/dh-params.pem | awk '{print $1}'
-        a29b3c9cd89f6126c2647084fc613b024c18cc03f4eac7c24ad942b175b659b0fa9c14e6bc43a7d76a46cbd47c81e30d8c020e08881035c78c55ec30437dce25
-        ```
+Thus avoiding an extra newline appended to the file content is important if you care to verify integrity:
+
+```console
+$ curl -fsSL https://ssl-config.mozilla.org/ffdhe2048.txt | sha512sum | awk '{print $1}'
+a29b3c9cd89f6126c2647084fc613b024c18cc03f4eac7c24ad942b175b659b0fa9c14e6bc43a7d76a46cbd47c81e30d8c020e08881035c78c55ec30437dce25
+
+$ sha512sum /tmp/docker-mailserver/dh-params.pem | awk '{print $1}'
+a29b3c9cd89f6126c2647084fc613b024c18cc03f4eac7c24ad942b175b659b0fa9c14e6bc43a7d76a46cbd47c81e30d8c020e08881035c78c55ec30437dce25
+```
+///
+////
 
 ### DHE cipher suite support without DH parameters
 
 DMS leaves DH parameter files unset. Authenticated ports no longer list DHE cipher suites. Port 25 still offers them via Postfix's OpenSSL FFDHE fallback.
 
-??? abstract "Technical Details - Opt-out of DH parameters does not prevent offering DHE cipher suites"
+/// details | Technical Details - Opt-out of DH parameters does not prevent offering DHE cipher suites
+    type: abstract
 
-    The defaults for DH parameters since DMS v16 are:
+The defaults for DH parameters since DMS v16 are:
 
-    - **Postfix:** `smtpd_tls_dh1024_param_file` is not set
-        - [Since Postfix 3.7 + OpenSSL 3.0][tls-dh-postfix-3p7] (from DMS v14 onwards), Postfix will continue to support negotiating DHE cipher suites for TLS 1.2 (or below) by sourcing RFC 7919 FFDHE parameters from OpenSSL.
-        - Prior to Postfix 3.7 if this setting were unset, Postfix would fallback to a 2048-bit FFDHE parameter file it shipped with internally.
-    - **Dovecot:** `ssl_server_dh_file` is not set (_Dovecot has no OpenSSL FFDHE fallback_)
+- **Postfix:** `smtpd_tls_dh1024_param_file` is not set
+    - [Since Postfix 3.7 + OpenSSL 3.0][tls-dh-postfix-3p7] (from DMS v14 onwards), Postfix will continue to support negotiating DHE cipher suites for TLS 1.2 (or below) by sourcing RFC 7919 FFDHE parameters from OpenSSL.
+    - Prior to Postfix 3.7 if this setting were unset, Postfix would fallback to a 2048-bit FFDHE parameter file it shipped with internally.
+- **Dovecot:** `ssl_server_dh_file` is not set (_Dovecot has no OpenSSL FFDHE fallback_)
 
-    When `ssl_server_dh_file` is unset, DHE cipher suites will still be offered to clients for negotiation if the Dovecot cipher list (`ssl_cipher_list`) includes any.
-    This misconfiguration [prevents affected clients from connecting over TLS][tls::dovecot-dhe-fail] and affects the accuracy of findings reported by tools like `testssl.sh`, as the connection failure does not provide adequate context to detect the issue properly.
+When `ssl_server_dh_file` is unset, DHE cipher suites will still be offered to clients for negotiation if the Dovecot cipher list (`ssl_cipher_list`) includes any.
+This misconfiguration [prevents affected clients from connecting over TLS][tls::dovecot-dhe-fail] and affects the accuracy of findings reported by tools like `testssl.sh`, as the connection failure does not provide adequate context to detect the issue properly.
 
-    To avoid this mishap with Dovecot configuration, ensure that the `ssl_cipher_list` setting value excludes DHE cipher suites (_the `DMS_TLS_LEVEL` lists do this by omitting them; if you re-add DHE suites, also set `ssl_server_dh_file`_).
+To avoid this mishap with Dovecot configuration, ensure that the `ssl_cipher_list` setting value excludes DHE cipher suites (_the `DMS_TLS_LEVEL` lists do this by omitting them; if you re-add DHE suites, also set `ssl_server_dh_file`_).
+///
 
 [docs-env::ssl-type]: ../environment.md#ssl_type
 [docs-env::tls-level]: ../environment.md#dms_tls_level

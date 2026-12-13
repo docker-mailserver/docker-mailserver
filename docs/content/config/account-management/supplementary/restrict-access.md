@@ -4,41 +4,43 @@ title: 'Account Management | Restrict Senders and Recipients'
 
 The `setup email restrict` command makes Postfix reject mail **from** specific senders or **to** specific recipients. It manages two lists of addresses, one for each direction. Mail with an address that matches an entry is refused with a permanent SMTP error (`554 5.7.1 ... Access denied`).
 
-!!! info "Usage"
+/// info | Usage
 
-    ```bash
-    docker exec -ti <CONTAINER NAME> setup email restrict <add|del|list> <send|receive> [<ADDRESS>]
-    ```
+```bash
+docker exec -ti <CONTAINER NAME> setup email restrict <add|del|list> <send|receive> [<ADDRESS>]
+```
 
-    - `add` appends `<ADDRESS>` to the list with the result `REJECT`.
-    - `del` removes the lines that start with `<ADDRESS>`.
-    - `list` prints the entries of the list (_the lines that contain `REJECT`_), or `Everyone is allowed to send mails` / `Everyone is allowed to receive mails` when there are none.
-    - `<ADDRESS>` is asked for interactively when it is missing from `add` or `del`.
+- `add` appends `<ADDRESS>` to the list with the result `REJECT`.
+- `del` removes the lines that start with `<ADDRESS>`.
+- `list` prints the entries of the list (_the lines that contain `REJECT`_), or `Everyone is allowed to send mails` / `Everyone is allowed to receive mails` when there are none.
+- `<ADDRESS>` is asked for interactively when it is missing from `add` or `del`.
 
-    ---
+---
 
-    - `send` is the list for the **sender** of a mail. It is checked against the envelope sender (`MAIL FROM`, not the `From:` header) with [`check_sender_access`][postfix-docs::check-sender-access] in `dms_smtpd_sender_restrictions`, which applies to mail arriving on ports 25, 587 and 465.
-    - `receive` is the list for the **recipient** of a mail. It is checked against the envelope recipient (`RCPT TO`) with [`check_recipient_access`][postfix-docs::check-recipient-access] in `smtpd_recipient_restrictions`.
+- `send` is the list for the **sender** of a mail. It is checked against the envelope sender (`MAIL FROM`, not the `From:` header) with [`check_sender_access`][postfix-docs::check-sender-access] in `dms_smtpd_sender_restrictions`, which applies to mail arriving on ports 25, 587 and 465.
+- `receive` is the list for the **recipient** of a mail. It is checked against the envelope recipient (`RCPT TO`) with [`check_recipient_access`][postfix-docs::check-recipient-access] in `smtpd_recipient_restrictions`.
 
-    Both checks come before the `permit` rules that DMS configures, so they also apply to authenticated users and to clients from trusted networks.
+Both checks come before the `permit` rules that DMS configures, so they also apply to authenticated users and to clients from trusted networks.
+///
 
-!!! example
+/// example
 
-    ```bash
-    # Run inside the container, or prefix each command with `docker exec -ti <CONTAINER NAME>`.
+```bash
+# Run inside the container, or prefix each command with `docker exec -ti <CONTAINER NAME>`.
 
-    # Reject mail that is sent from this address:
-    setup email restrict add send spammer@example.com
+# Reject mail that is sent from this address:
+setup email restrict add send spammer@example.com
 
-    # Reject mail that is sent to this address:
-    setup email restrict add receive retired@example.com
+# Reject mail that is sent to this address:
+setup email restrict add receive retired@example.com
 
-    # Show the entries of a list:
-    setup email restrict list send
+# Show the entries of a list:
+setup email restrict list send
 
-    # Remove an entry again:
-    setup email restrict del send spammer@example.com
-    ```
+# Remove an entry again:
+setup email restrict del send spammer@example.com
+```
+///
 
 ## Addresses
 
@@ -65,9 +67,10 @@ spammer@example.com    REJECT
 
 You can edit these files yourself instead of using the command. The command only writes `REJECT`, but Postfix accepts any other `access(5)` result in these files too. As the checks come before the other restrictions that DMS configures, use such results with care.
 
-!!! warning "Do not delete the files"
+/// warning | Do not delete the files
 
-    Once the check is part of `/etc/postfix/main.cf`, it stays there across container restarts (_DMS skips its setup_), even when the file is gone. Postfix then cannot open the table, and according to its documented behavior it defers the mail on the affected ports with a temporary lookup error (`451 4.3.0`). To lift all restrictions of a list, empty its file instead of deleting it, or recreate the container (_for example with `docker compose up -d --force-recreate`_).
+Once the check is part of `/etc/postfix/main.cf`, it stays there across container restarts (_DMS skips its setup_), even when the file is gone. Postfix then cannot open the table, and according to its documented behavior it defers the mail on the affected ports with a temporary lookup error (`451 4.3.0`). To lift all restrictions of a list, empty its file instead of deleting it, or recreate the container (_for example with `docker compose up -d --force-recreate`_).
+///
 
 ## When Does a Change Take Effect?
 

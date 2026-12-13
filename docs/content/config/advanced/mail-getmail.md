@@ -49,47 +49,52 @@ delivered_to = false
 
 The DMS integration for Getmail generates a `getmailrc` config that prepends the common options of the base config to each remote account config file (`*.cf`) found in the DMS Config Volume `getmail/` directory.
 
-!!! tip "Change the base options"
+/// tip | Change the base options
 
-    Add your own base config as `getmail/getmailrc_general.cf` into the DMS Config Volume. It will replace the DMS defaults shown above.
+Add your own base config as `getmail/getmailrc_general.cf` into the DMS Config Volume. It will replace the DMS defaults shown above.
+///
 
-??? example "IMAP Configuration"
+/// details | IMAP Configuration
+    type: example
 
-    This example will:
+This example will:
 
-    1. Connect to the remote IMAP server from Gmail.
-    2. Retrieve mail from the gmail account `alice` with password `notsecure`.
-    3. Store any mail retrieved from the remote mail-server into DMS for the `user1@example.com` account that DMS manages.
+1. Connect to the remote IMAP server from Gmail.
+2. Retrieve mail from the gmail account `alice` with password `notsecure`.
+3. Store any mail retrieved from the remote mail-server into DMS for the `user1@example.com` account that DMS manages.
 
-    ```ini
-    [retriever]
-    type = SimpleIMAPSSLRetriever
-    server = imap.gmail.com
-    username = alice
-    password = notsecure
-    [destination]
-    type = MDA_external
-    path = /usr/lib/dovecot/deliver
-    allow_root_commands = true
-    arguments =("-d","user1@example.com")
-    ```
+```ini
+[retriever]
+type = SimpleIMAPSSLRetriever
+server = imap.gmail.com
+username = alice
+password = notsecure
+[destination]
+type = MDA_external
+path = /usr/lib/dovecot/deliver
+allow_root_commands = true
+arguments =("-d","user1@example.com")
+```
+///
 
-??? example "POP3 Configuration"
+/// details | POP3 Configuration
+    type: example
 
-    Just like the IMAP example above, but instead via POP3 protocol if you prefer that over IMAP.
+Just like the IMAP example above, but instead via POP3 protocol if you prefer that over IMAP.
 
-    ```ini
-    [retriever]
-    type = SimplePOP3SSLRetriever
-    server = pop3.gmail.com
-    username = alice
-    password = notsecure
-    [destination]
-    type = MDA_external
-    path = /usr/lib/dovecot/deliver
-    allow_root_commands = true
-    arguments =("-d","user1@example.com")
-    ```
+```ini
+[retriever]
+type = SimplePOP3SSLRetriever
+server = pop3.gmail.com
+username = alice
+password = notsecure
+[destination]
+type = MDA_external
+path = /usr/lib/dovecot/deliver
+allow_root_commands = true
+arguments =("-d","user1@example.com")
+```
+///
 
 ### Polling Interval
 
@@ -114,9 +119,10 @@ environment:
   - GETMAIL_IDLE=auto
 ```
 
-!!! warning "Config file names"
+/// warning | Config file names
 
-    With `GETMAIL_PARALLEL=1`, config files whose name contains characters other than `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` are skipped.
+With `GETMAIL_PARALLEL=1`, config files whose name contains characters other than `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` are skipped.
+///
 
 ### XOAUTH2 Authentication
 

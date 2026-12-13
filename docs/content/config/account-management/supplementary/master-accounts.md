@@ -6,59 +6,64 @@ hide:
 
 This feature is useful for administrative tasks like hot backups.
 
-!!! info
+/// info
 
-    A _Master Account_:
+A _Master Account_:
 
-    - Can login as any user (DMS account) and access their mailbox.
-    - Is not associated to a separate DMS account, nor is it a DMS account itself.
+- Can login as any user (DMS account) and access their mailbox.
+- Is not associated to a separate DMS account, nor is it a DMS account itself.
 
-    ---
+---
 
-    **`setup` CLI support**
+**`setup` CLI support**
 
-    Use the `setup dovecot-master <add|update|del|list>` commands. These are roughly equivalent to the `setup email` subcommands.
+Use the `setup dovecot-master <add|update|del|list>` commands. These are roughly equivalent to the `setup email` subcommands.
 
-    ---
+---
 
-    **Config file:** `docker-data/dms/config/dovecot-masters.cf`
+**Config file:** `docker-data/dms/config/dovecot-masters.cf`
 
-    The config format is the same as [`postfix-accounts.cf` for `ACCOUNT_PROVISIONER=FILE`][docs::account-management::file::accounts].
+The config format is the same as [`postfix-accounts.cf` for `ACCOUNT_PROVISIONER=FILE`][docs::account-management::file::accounts].
 
-    The only difference is the account field has no `@domain-part` suffix, it is only a username.
+The only difference is the account field has no `@domain-part` suffix, it is only a username.
+///
 
-??? abstract "Technical Details"
+/// details | Technical Details
+    type: abstract
 
-    [The _Master Accounts_ feature][dms::feature::dovecot-master-accounts] in DMS configures the [Dovecot Master Users][dovecot-docs::auth::master-users] feature with the Dovecot setting [`auth_master_user_separator`][dovecot-docs::config::auth-master-user-separator] (_where the default value is `*`_).
+[The _Master Accounts_ feature][dms::feature::dovecot-master-accounts] in DMS configures the [Dovecot Master Users][dovecot-docs::auth::master-users] feature with the Dovecot setting [`auth_master_user_separator`][dovecot-docs::config::auth-master-user-separator] (_where the default value is `*`_).
+///
 
 ## Login via Master Account
 
-!!! info
+/// info
 
-    To login as another DMS account (`user@example.com`) with POP3 or IMAP, use the following credentials format:
+To login as another DMS account (`user@example.com`) with POP3 or IMAP, use the following credentials format:
 
-    - Username: `<LOGIN USERNAME>*<MASTER USER>` (`user@example.com*admin`)
-    - Password: `<MASTER PASSWORD>`
+- Username: `<LOGIN USERNAME>*<MASTER USER>` (`user@example.com*admin`)
+- Password: `<MASTER PASSWORD>`
+///
 
-!!! example "Verify login functionality"
+/// example | Verify login functionality
 
-    In the DMS container, you can verify with the `doveadm auth test` command:
+In the DMS container, you can verify with the `doveadm auth test` command:
 
-    ```bash
-    # Prerequisites:
-    # A regular DMS account to test login through a Master Account
-    # (with `ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):
-    setup email add user@example.com secret
-    # Add a new Master Account:
-    setup dovecot-master add admin top-secret
-    ```
+```bash
+# Prerequisites:
+# A regular DMS account to test login through a Master Account
+# (with `ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):
+setup email add user@example.com secret
+# Add a new Master Account:
+setup dovecot-master add admin top-secret
+```
 
-    ```bash
-    # Login with credentials format as described earlier:
-    doveadm auth test 'user@example.com*admin' 'top-secret'
-    ```
+```bash
+# Login with credentials format as described earlier:
+doveadm auth test 'user@example.com*admin' 'top-secret'
+```
 
-    Alternatively, any mail client should be able to login the equivalent credentials.
+Alternatively, any mail client should be able to login the equivalent credentials.
+///
 
 [dms::feature::dovecot-master-accounts]: https://github.com/docker-mailserver/docker-mailserver/pull/2535
 [dovecot-docs::auth::master-users]: https://doc.dovecot.org/configuration_manual/authentication/master_users/

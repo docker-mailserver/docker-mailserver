@@ -4,12 +4,13 @@ title: 'Advanced | Change Detection'
 
 DMS runs a _change detection_ service (`changedetector`) that watches a fixed set of files and applies changes to the running services. This is why `setup email add` and the other `setup` commands that edit the [config volume][docs::optional-config::volumes-config] take effect without restarting the container.
 
-!!! info "Overview"
+/// info | Overview
 
-    - The service is always started, there is no ENV to disable it.
-    - It polls, it does not use file system notifications. The wait between two checks is [`DMS_CONFIG_POLL`][docs::env::dms-config-poll] seconds (_default: `2`_), so a change is applied a short while after it was made.
-    - It compares the SHA-512 hashes of the monitored files. Only a change to the content of a file counts, touching a file does not.
-    - Only the files listed on this page are monitored. For all other files, see [Other Files](#other-files).
+- The service is always started, there is no ENV to disable it.
+- It polls, it does not use file system notifications. The wait between two checks is [`DMS_CONFIG_POLL`][docs::env::dms-config-poll] seconds (_default: `2`_), so a change is applied a short while after it was made.
+- It compares the SHA-512 hashes of the monitored files. Only a change to the content of a file counts, touching a file does not.
+- Only the files listed on this page are monitored. For all other files, see [Other Files](#other-files).
+///
 
 ## Monitored Files
 
@@ -52,9 +53,10 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 
 Every detected change ends with a reload of Postfix and (_unless `SMTP_ONLY=1`_) Dovecot. With `ENABLE_AMAVIS=1`, Amavis is reloaded too when the managed domains changed. Changed `.pem` files in `/etc/letsencrypt/live/` (_without `acme.json`_) only trigger these reloads.
 
-!!! note "`ACCOUNT_PROVISIONER=LDAP`"
+/// note | `ACCOUNT_PROVISIONER=LDAP`
 
-    With the LDAP provisioner only the TLS certificates, `dovecot-masters.cf` and the `rspamd/` files are handled (_plus the reloads_). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.
+With the LDAP provisioner only the TLS certificates, `dovecot-masters.cf` and the `rspamd/` files are handled (_plus the reloads_). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.
+///
 
 ## Other Files
 
@@ -77,10 +79,12 @@ docker exec <CONTAINER NAME> tail -f /var/log/supervisor/changedetector.log
 - Deleting a monitored file is detected, and the services are reloaded, but nothing that is derived from the file is regenerated. Empty the file instead of deleting it, or recreate the container.
 - The files written by `setup email restrict` (_`postfix-send-access.cf` and `postfix-receive-access.cf`_) are not monitored.
 
-??? abstract "Technical Details"
+/// details | Technical Details
+    type: abstract
 
-    - The service is the script [`check-for-changes.sh`][gh::check-for-changes], which is started by `supervisord`. The monitored files are listed in [`change-detection.sh`][gh::monitored-configs].
-    - While the service applies a change, it holds the lock file `check-for-changes.sh.lock` in the config volume. Containers that share a config volume therefore do not apply changes at the same time. A lock that is older than one minute is considered stale and removed.
+- The service is the script [`check-for-changes.sh`][gh::check-for-changes], which is started by `supervisord`. The monitored files are listed in [`change-detection.sh`][gh::monitored-configs].
+- While the service applies a change, it holds the lock file `check-for-changes.sh.lock` in the config volume. Containers that share a config volume therefore do not apply changes at the same time. A lock that is older than one minute is considered stale and removed.
+///
 
 [docs::env::dms-config-poll]: ../environment.md#dms_config_poll
 [docs::optional-config::volumes-config]: ./optional-config.md#volumes-config

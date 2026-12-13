@@ -147,20 +147,16 @@ toggle.name = "Switch to system preference"
 provider = "mike"
 
 [project.markdown_extensions]
-abbr = {}
 attr_list = {}
-admonition = {}
-pymdownx.details = {}
+pymdownx.blocks.admonition.types = ["note", "abstract", "info", "tip", "question", "warning", "danger", "bug", "example", "quote"]
+pymdownx.blocks.details = {}
+pymdownx.blocks.tab.alternate_style = true
+pymdownx.blocks.tab.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
 pymdownx.superfences.custom_fences = [
   { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
 ]
-pymdownx.tabbed.alternate_style = true
-pymdownx.tabbed.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
 pymdownx.tasklist.custom_checkbox = true
-pymdownx.magiclink = {}
 pymdownx.inlinehilite = {}
-pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
-pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
 
 # Map code fence names to Pygments lexers.
 pymdownx.highlight.extend_pygments_lang = [

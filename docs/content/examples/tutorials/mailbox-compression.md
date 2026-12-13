@@ -4,21 +4,24 @@ title: 'Tutorials | Mailbox Compression'
 
 ## Overview
 
-!!! warning "This is a community contributed guide"
+/// warning | This is a community contributed guide
 
-    This content is entirely community supported. If you find errors, please open an issue and provide a PR.
+This content is entirely community supported. If you find errors, please open an issue and provide a PR.
+///
 
 Dovecot provides a plugin for _mailbox compression_. This plugin enables support to read messages stored in a compressed format and to write new messages in a compressed format.
 
 This guide applies to DMS 16 and later, which uses Dovecot 2.4 and the [`mail-compress` plugin][dovecot::plugin::mail-compress].
 
-!!! tip "Compression algorithm"
+/// tip | Compression algorithm
 
-    The plugin supports several compression algorithms. For a good balance between compression ratio and performance, this guide uses `zstd`. See the [Dovecot documentation][dovecot::plugin::mail-compress] for the other supported algorithms.
+The plugin supports several compression algorithms. For a good balance between compression ratio and performance, this guide uses `zstd`. See the [Dovecot documentation][dovecot::plugin::mail-compress] for the other supported algorithms.
+///
 
-!!! info "Raising the memory limit to avoid errors"
+/// info | Raising the memory limit to avoid errors
 
-    Depending on usage, compression may exceed Dovecot's [default process memory limit][dovecot::config::default-vsz-limit] of 256 MiB. The configuration below shows how to raise that limit globally if necessary; tune it for your environment.
+Depending on usage, compression may exceed Dovecot's [default process memory limit][dovecot::config::default-vsz-limit] of 256 MiB. The configuration below shows how to raise that limit globally if necessary; tune it for your environment.
+///
 
 [dovecot::plugin::mail-compress]: https://doc.dovecot.org/2.4.1/core/plugins/mail_compress.html
 [dovecot::config::default-vsz-limit]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#default_vsz_limit

@@ -4,9 +4,10 @@ hide:
   - toc
 ---
 
-!!! warning "Advice not extensively tested"
+/// warning | Advice not extensively tested
 
-    This configuration advice is a community contribution.
+This configuration advice is a community contribution.
+///
 
 If your Docker host has multiple public IPv4 or IPv6 IP addresses, it may be beneficial to bind outgoing SMTP connections to a specific IP.
 
@@ -16,9 +17,10 @@ When the IP address for DMS is inconsistent, it may fail to pass common security
 - SPF receivers evaluate whether the connecting source IP is authorized by the SPF `TXT` record for the _envelope sender domain_. If that policy uses DNS-based mechanisms such as `mx` or `a`, the corresponding `MX`, `A`, or `AAAA` records must resolve consistently with the selected sending IP.
 - There may be other security checks handled by an MTA, like [Postfix supports with `reject_unknown_sender`][gh-pr::3465::comment-restrictions].
 
-!!! note "IP addresses for documentation"
+/// note | IP addresses for documentation
 
-    IP addresses shown in the below examples (`198.51.100.42` + `2001:DB8::42`) are placeholders, they are IP addresses reserved for documentation by IANA (_[RFC-5737 (IPv4)][rfc-5737] and [RFC-3849 (IPv6)][rfc-3849]_). Replace them with the IP addresses you want DMS to send mail through.
+IP addresses shown in the below examples (`198.51.100.42` + `2001:DB8::42`) are placeholders, they are IP addresses reserved for documentation by IANA (_[RFC-5737 (IPv4)][rfc-5737] and [RFC-3849 (IPv6)][rfc-3849]_). Replace them with the IP addresses you want DMS to send mail through.
+///
 
 ## Directly binding
 
@@ -28,71 +30,77 @@ This can be configured by [overriding the default Postfix configurations][docs::
 
 In `postfix-main.cf` you'll have to set the [`smtp_bind_address`][postfix-docs::smtp-bind-address-ipv4] and [`smtp_bind_address6`][postfix-docs::smtp-bind-address-ipv6] to the respective IP-address on the server you want to use.
 
-!!! example
+///// example
 
-    === "Contributed solution"
+//// tab | Contributed solution
 
-        ```title="postfix-main.cf"
-        smtp_bind_address = 198.51.100.42
-        smtp_bind_address6 = 2001:DB8::42
-        ```
+```title="postfix-main.cf"
+smtp_bind_address = 198.51.100.42
+smtp_bind_address6 = 2001:DB8::42
+```
 
-        !!! bug "Inheriting the bind from `main.cf` can misconfigure services"
+/// bug | Inheriting the bind from `main.cf` can misconfigure services
 
-            One problem when setting `smtp_bind_address` in `main.cf` is that it will be inherited by any services in `master.cf` that extend the `smtp` transport.
+One problem when setting `smtp_bind_address` in `main.cf` is that it will be inherited by any services in `master.cf` that extend the `smtp` transport.
 
-            One of these is `smtp-amavis`, which is explicitly configured to listen / connect via loopback (`localhost` / `127.0.0.1`).
+One of these is `smtp-amavis`, which is explicitly configured to listen / connect via loopback (`localhost` / `127.0.0.1`).
 
-            A `postfix-master.cf` override can workaround that issue by ensuring `smtp-amavis` binds to the expected internal IP:
+A `postfix-master.cf` override can workaround that issue by ensuring `smtp-amavis` binds to the expected internal IP:
 
-            ```title="postfix-master.cf"
-            smtp-amavis/unix/smtp_bind_address=127.0.0.1
-            smtp-amavis/unix/smtp_bind_address6=::1
-            ```
+```title="postfix-master.cf"
+smtp-amavis/unix/smtp_bind_address=127.0.0.1
+smtp-amavis/unix/smtp_bind_address6=::1
+```
+///
+////
 
-    === "Alternative (unverified)"
+/// tab | Alternative (unverified)
 
-        A potentially better solution might be to instead [explicitly set the `smtp_bind_address` override on the `smtp` transport service][gh-pr::3465::alternative-solution]:
+A potentially better solution might be to instead [explicitly set the `smtp_bind_address` override on the `smtp` transport service][gh-pr::3465::alternative-solution]:
 
-        ```title="postfix-master.cf"
-        smtp/inet/smtp_bind_address = 198.51.100.42
-        smtp/inet/smtp_bind_address6 = 2001:DB8::42
-        ```
+```title="postfix-master.cf"
+smtp/inet/smtp_bind_address = 198.51.100.42
+smtp/inet/smtp_bind_address6 = 2001:DB8::42
+```
 
-        If that avoids the concern with `smtp-amavis`, you may still need to additionally override for the [`relay` transport][gh-src::postfix-master-cf::relay-transport] as well if you have configured DMS to send mail through a relay service.
+If that avoids the concern with `smtp-amavis`, you may still need to additionally override for the [`relay` transport][gh-src::postfix-master-cf::relay-transport] as well if you have configured DMS to send mail through a relay service.
+///
+/////
         
 ## Bridged Networks
     
 When your DMS container is using a bridge network, you'll instead need to restrict which IP address inbound and outbound traffic is routed through via the bridged interface.
 
-!!! info
+/// info
 
-    For **inbound** traffic, you may configure this at whatever scope is most appropriate for you:
-    
-    - **Daemon:** Change the [default bind address][inbound-ip::docker-docs::daemon] configured in `/etc/docker/daemon.json` (default `0.0.0.0`).
-    - **Network:** Assign the [`host_binding_ipv4` bridge driver option][inbound-ip::docker-docs::network] as shown in the below `compose.yaml` snippet.
-    - **Container:** Provide an explicit host IP address when [publishing a port][inbound-ip::docker-docs::container].
-    
-    For **outbound** traffic, the bridge network will use the default route. You can change this by either:
-    
-    - [Manually routing networks][outbound-ip::route-manually] on the host.
-    - Use the [`host_ipv4` driver option][outbind-ip::host-ipv4] for Docker networks to force the SNAT (source IP) that the bridged network will route outbound traffic through.
-        - This IP address must belong to a network interface to be routed through it.
-        - IPv6 support via `host_ipv6` [requires at least Docker v25][outbind-ip::host-ipv6].
+For **inbound** traffic, you may configure this at whatever scope is most appropriate for you:
 
-!!! example
+- **Daemon:** Change the [default bind address][inbound-ip::docker-docs::daemon] configured in `/etc/docker/daemon.json` (default `0.0.0.0`).
+- **Network:** Assign the [`host_binding_ipv4` bridge driver option][inbound-ip::docker-docs::network] as shown in the below `compose.yaml` snippet.
+- **Container:** Provide an explicit host IP address when [publishing a port][inbound-ip::docker-docs::container].
 
-    Here is a `compose.yaml` snippet that applies the inbound + outbound settings to the default bridge network Docker Compose creates (_if it already exists, you will need to ensure it's re-created to apply the updated settings_):
-    
-    ```yaml title="compose.yaml"
-    networks:
-      default:
-        driver_opts:
-          # Inbound IP (sets the host IP that published ports receive traffic from):
-          com.docker.network.bridge.host_binding_ipv4: 198.51.100.42
-          # Outbound IP (sets the host IP that external hosts will receive connections from):
-          com.docker.network.host_ipv4: 198.51.100.42
-    ```
+For **outbound** traffic, the bridge network will use the default route. You can change this by either:
+
+- [Manually routing networks][outbound-ip::route-manually] on the host.
+- Use the [`host_ipv4` driver option][outbind-ip::host-ipv4] for Docker networks to force the SNAT (source IP) that the bridged network will route outbound traffic through.
+    - This IP address must belong to a network interface to be routed through it.
+    - IPv6 support via `host_ipv6` [requires at least Docker v25][outbind-ip::host-ipv6].
+///
+
+/// example
+
+Here is a `compose.yaml` snippet that applies the inbound + outbound settings to the default bridge network Docker Compose creates (_if it already exists, you will need to ensure it's re-created to apply the updated settings_):
+
+```yaml title="compose.yaml"
+networks:
+  default:
+    driver_opts:
+      # Inbound IP (sets the host IP that published ports receive traffic from):
+      com.docker.network.bridge.host_binding_ipv4: 198.51.100.42
+      # Outbound IP (sets the host IP that external hosts will receive connections from):
+      com.docker.network.host_ipv4: 198.51.100.42
+```
+///
 
 [docker-docs::network-driver::host]: https://docs.docker.com/engine/network/drivers/host
 [docker-docs::network-driver::macvlan]: https://docs.docker.com/engine/network/drivers/macvlan

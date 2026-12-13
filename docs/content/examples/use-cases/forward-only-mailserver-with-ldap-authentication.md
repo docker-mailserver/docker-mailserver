@@ -78,13 +78,15 @@ The LDAP alias lookup replaces the default file-based alias map. To also use ali
 postconf 'virtual_alias_maps = ldap:/etc/postfix/ldap/aliases.cf texthash:/etc/postfix/virtual'
 ```
 
-!!! note "See also"
+/// note | See also
 
-    For more details about using LDAP see: [LDAP managed mail server with Postfix and Dovecot for multiple domains](https://www.vennedey.net/resources/2-LDAP-managed-mail-server-with-Postfix-and-Dovecot-for-multiple-domains)
+For more details about using LDAP see: [LDAP managed mail server with Postfix and Dovecot for multiple domains](https://www.vennedey.net/resources/2-LDAP-managed-mail-server-with-Postfix-and-Dovecot-for-multiple-domains)
+///
 
-!!! note
+/// note
 
-    Another solution that serves as a forward-only mail server is [this](https://gitlab.com/docker-scripts/postfix).
+Another solution that serves as a forward-only mail server is [this](https://gitlab.com/docker-scripts/postfix).
+///
 
 [docs-userpatches]: ../../config/advanced/override-defaults/user-patches.md
 [docs::env::dms-trusted-networks]: ../../config/environment.md#dms_trusted_networks

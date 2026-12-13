@@ -2,27 +2,30 @@
 
 Cloudflare has written an [article about DKIM, DMARC and SPF][cloudflare-dkim-dmarc-spf] that we highly recommend you to read to get acquainted with the topic.
 
-!!! note "Rspamd vs Individual validators"
+/// note | Rspamd vs Individual validators
 
-    Since v18, Rspamd is the default for these validations. It performs validations for DKIM, DMARC and SPF as part of the `spam-score-calculation` for an email. DMS provides individual alternatives for each validation that can be used instead of deferring to Rspamd (_they are disabled by default, and require `ENABLE_RSPAMD=0`_):
+Since v18, Rspamd is the default for these validations. It performs validations for DKIM, DMARC and SPF as part of the `spam-score-calculation` for an email. DMS provides individual alternatives for each validation that can be used instead of deferring to Rspamd (_they are disabled by default, and require `ENABLE_RSPAMD=0`_):
 
-    - DKIM: `opendkim` (`ENABLE_OPENDKIM=1`) is used as a milter (like Rspamd)
-    - DMARC: `opendmarc` (`ENABLE_OPENDMARC=1`) is used as a milter (like Rspamd)
-    - SPF: `policyd-spf` (`ENABLE_POLICYD_SPF=1`) is used in Postfix's `smtpd_recipient_restrictions`
+- DKIM: `opendkim` (`ENABLE_OPENDKIM=1`) is used as a milter (like Rspamd)
+- DMARC: `opendmarc` (`ENABLE_OPENDMARC=1`) is used as a milter (like Rspamd)
+- SPF: `policyd-spf` (`ENABLE_POLICYD_SPF=1`) is used in Postfix's `smtpd_recipient_restrictions`
 
-    These alternatives are legacy services. A deprecation notice will be issued prior to their removal.
+These alternatives are legacy services. A deprecation notice will be issued prior to their removal.
+///
 
-!!! warning "DNS Caches & Propagation"
+/// warning | DNS Caches & Propagation
 
-    While modern DNS providers are quick, it may take minutes or even hours for new DNS records to become available / propagate.
+While modern DNS providers are quick, it may take minutes or even hours for new DNS records to become available / propagate.
+///
 
 ## DKIM
 
-!!! quote "What is DKIM"
+/// quote | What is DKIM
 
-    DomainKeys Identified Mail (DKIM) is an email authentication method designed to detect forged sender addresses in email (email spoofing), a technique often used in phishing and email spam.
+DomainKeys Identified Mail (DKIM) is an email authentication method designed to detect forged sender addresses in email (email spoofing), a technique often used in phishing and email spam.
 
-    [Source][wikipedia-dkim]
+[Source][wikipedia-dkim]
+///
 
 When DKIM is enabled:
 
@@ -31,20 +34,24 @@ When DKIM is enabled:
 
 DKIM requires a public/private key pair to enable **signing (_via private key_)** your outgoing mail, while the receiving end must query DNS to **verify (_via public key_)** that the signature is trustworthy.
 
-??? info "Verification expiry"
+/// details | Verification expiry
+    type: info
 
-    Unlike your TLS certificate, your DKIM keypair does not have a fixed expiry associated to it.
+Unlike your TLS certificate, your DKIM keypair does not have a fixed expiry associated to it.
 
 
-    Instead, an expiry may be included in your DKIM signature for each mail sent, where a receiver will [refuse to validate the signature for an email after that expiry date][dkim-verification-expiry-refusal]. This is an added precaution to mitigate malicious activity like "DKIM replay attacks", where an already delivered email from a third-party with a trustworthy DKIM signature is leveraged by a spammer when sending mail to an MTA which verifies the DKIM signature successfully, enabling the spammer to bypass spam protections.
+Instead, an expiry may be included in your DKIM signature for each mail sent, where a receiver will [refuse to validate the signature for an email after that expiry date][dkim-verification-expiry-refusal]. This is an added precaution to mitigate malicious activity like "DKIM replay attacks", where an already delivered email from a third-party with a trustworthy DKIM signature is leveraged by a spammer when sending mail to an MTA which verifies the DKIM signature successfully, enabling the spammer to bypass spam protections.
 
-    Unlike a TLS handshake where you are authenticating trust with future communications, with DKIM once the mail has been received and trust of the signature has been verified, the value of verifying the signature again at a later date is less meaningful since the signature was to ensure no tampering had occurred during delivery through the network.
+Unlike a TLS handshake where you are authenticating trust with future communications, with DKIM once the mail has been received and trust of the signature has been verified, the value of verifying the signature again at a later date is less meaningful since the signature was to ensure no tampering had occurred during delivery through the network.
+///
 
-??? tip "DKIM key rotation"
+/// details | DKIM key rotation
+    type: tip
 
-    You can rotate your DKIM keypair by switching to a new DKIM selector (_and DNS updates_), while the previous key and selector remains valid for verification until the last mail signed with that key reaches it's expiry.
+You can rotate your DKIM keypair by switching to a new DKIM selector (_and DNS updates_), while the previous key and selector remains valid for verification until the last mail signed with that key reaches it's expiry.
 
-    DMS does not provide any automation or support for key rotation, [nor is it likely to provide a notable security benefit][gh-discussion::dkim-key-rotation-expiry] to the typical small scale DMS deployment.
+DMS does not provide any automation or support for key rotation, [nor is it likely to provide a notable security benefit][gh-discussion::dkim-key-rotation-expiry] to the typical small scale DMS deployment.
+///
 
 ### Generating Keys
 
@@ -55,183 +62,201 @@ You should have:
 - At least one [email account setup][docs-accounts]
 - Attached a [volume for config][docs-volumes-config] to persist the generated files to local storage
 
-!!! example "Creating DKIM Keys"
+/// example | Creating DKIM Keys
 
-    DKIM keys can be generated with good defaults by running:
+DKIM keys can be generated with good defaults by running:
 
-    ```bash
-    docker exec -it <CONTAINER NAME> setup config dkim
-    ```
+```bash
+docker exec -it <CONTAINER NAME> setup config dkim
+```
 
-    If you need to generate your keys with different settings, check the `help` output for supported config options and examples:
+If you need to generate your keys with different settings, check the `help` output for supported config options and examples:
 
-    ```bash
-    docker exec -it <CONTAINER NAME> setup config dkim help
-    ```
+```bash
+docker exec -it <CONTAINER NAME> setup config dkim help
+```
 
-    As described by the help output, you may need to use the `domain` option explicitly when you're using LDAP or Rspamd.
+As described by the help output, you may need to use the `domain` option explicitly when you're using LDAP or Rspamd.
+///
 
-??? info "Changing the key size"
+//// details | Changing the key size
+    type: info
 
-    The keypair generated for using with DKIM presently defaults to RSA-2048. This is a good size but you can lower the security to `1024-bit`, or increase it to `4096-bit` (_discouraged as that is excessive_).
+The keypair generated for using with DKIM presently defaults to RSA-2048. This is a good size but you can lower the security to `1024-bit`, or increase it to `4096-bit` (_discouraged as that is excessive_).
 
-    To generate a key with different size (_for RSA 1024-bit_) run:
+To generate a key with different size (_for RSA 1024-bit_) run:
 
-    ```sh
-    setup config dkim keysize 1024
-    ```
+```sh
+setup config dkim keysize 1024
+```
 
-    !!! warning "RSA Key Sizes >= 4096 Bit"
+/// warning | RSA Key Sizes >= 4096 Bit
 
-        According to [RFC 8301][rfc-8301], keys are preferably between 1024 and 2048 bits. Keys of size 4096-bit or larger may not be compatible to all systems your mail is intended for.
+According to [RFC 8301][rfc-8301], keys are preferably between 1024 and 2048 bits. Keys of size 4096-bit or larger may not be compatible to all systems your mail is intended for.
 
-        You [should not need a key length beyond 2048-bit][gh-issue::dkim-length]. If 2048-bit does not meet your security needs, you may want to instead consider adopting key rotation or switching from RSA to ECC keys for DKIM.
+You [should not need a key length beyond 2048-bit][gh-issue::dkim-length]. If 2048-bit does not meet your security needs, you may want to instead consider adopting key rotation or switching from RSA to ECC keys for DKIM.
+///
+////
 
-??? note "You may need to specify mail domains explicitly"
+//// details | You may need to specify mail domains explicitly
+    type: note
 
-    Required when using LDAP and Rspamd.
+Required when using LDAP and Rspamd.
 
-    `setup config dkim` will generate DKIM keys for what is assumed as the primary mail domain (_derived from the FQDN assigned to DMS, minus any subdomain_).
+`setup config dkim` will generate DKIM keys for what is assumed as the primary mail domain (_derived from the FQDN assigned to DMS, minus any subdomain_).
 
-    When the DMS FQDN is `mail.example.com` or `example.com`, by default this command will generate DKIM keys for `example.com` as the primary domain for your users mail accounts (eg: `hello@example.com`).
+When the DMS FQDN is `mail.example.com` or `example.com`, by default this command will generate DKIM keys for `example.com` as the primary domain for your users mail accounts (eg: `hello@example.com`).
 
-    The DKIM generation does not have support to query LDAP for additional mail domains it should know about. If the primary mail domain is not sufficient, then you must explicitly specify any extra domains via the `domain` option:
+The DKIM generation does not have support to query LDAP for additional mail domains it should know about. If the primary mail domain is not sufficient, then you must explicitly specify any extra domains via the `domain` option:
 
-    ```sh
-    # ENABLE_RSPAMD=1 (default):
-    setup config dkim domain example.com
-    setup config dkim domain another-example.com
+```sh
+# ENABLE_RSPAMD=1 (default):
+setup config dkim domain example.com
+setup config dkim domain another-example.com
 
-    # ENABLE_RSPAMD=0 + ENABLE_OPENDKIM=1:
-    setup config dkim domain 'example.com,another-example.com'
-    ```
+# ENABLE_RSPAMD=0 + ENABLE_OPENDKIM=1:
+setup config dkim domain 'example.com,another-example.com'
+```
 
-    !!! info "OpenDKIM with `ACCOUNT_PROVISIONER=FILE`"
+/// info | OpenDKIM with `ACCOUNT_PROVISIONER=FILE`
 
-        When DMS uses this configuration, it will by default also detect mail domains (_from accounts added via `setup email add`_), generating additional DKIM keys.
+When DMS uses this configuration, it will by default also detect mail domains (_from accounts added via `setup email add`_), generating additional DKIM keys.
+///
+////
 
 Both OpenDKIM and Rspamd sign with `relaxed/relaxed` canonicalization, so whitespace changes made by forwarding servers do not invalidate the signature.
 
 DKIM is currently supported by either OpenDKIM or Rspamd:
 
-=== "Rspamd"
+//// tab | Rspamd
 
-    Enabled by default via [`ENABLE_RSPAMD=1`][docs-env-rspamd] (_OpenDKIM is disabled by default: `ENABLE_OPENDKIM=0`_).
+Enabled by default via [`ENABLE_RSPAMD=1`][docs-env-rspamd] (_OpenDKIM is disabled by default: `ENABLE_OPENDKIM=0`_).
 
-    Rspamd provides DKIM support through two separate modules:
+Rspamd provides DKIM support through two separate modules:
 
-    1. [Verifying DKIM signatures from inbound mail][rspamd-docs-dkim-checks] is enabled by default.
-    2. [Signing outbound mail with your DKIM key][rspamd-docs-dkim-signing] needs additional setup (key + dns + config).
+1. [Verifying DKIM signatures from inbound mail][rspamd-docs-dkim-checks] is enabled by default.
+2. [Signing outbound mail with your DKIM key][rspamd-docs-dkim-signing] needs additional setup (key + dns + config).
 
-    After running `setup config dkim`, the key files for your primary domain will be located in `/tmp/docker-mailserver/rspamd/dkim/` using the `<domain>-<selector>.private` naming convention (default: `example.com-mail.private`). A basic signing configuration is created in `/tmp/docker-mailserver/rspamd/override.d/dkim_signing.conf`. You can modify this configuration manually if you have advanced needs.
+After running `setup config dkim`, the key files for your primary domain will be located in `/tmp/docker-mailserver/rspamd/dkim/` using the `<domain>-<selector>.private` naming convention (default: `example.com-mail.private`). A basic signing configuration is created in `/tmp/docker-mailserver/rspamd/override.d/dkim_signing.conf`. You can modify this configuration manually if you have advanced needs.
 
-    If you have multiple domains, run `setup config dkim domain <DOMAIN>` for each one to create additional keys. The default config uses a `$domain-$selector` path template, so one `dkim_signing.conf` covers every domain that has a matching key file. Custom selectors are recorded in `/tmp/docker-mailserver/rspamd/dkim_selectors.map`.
+If you have multiple domains, run `setup config dkim domain <DOMAIN>` for each one to create additional keys. The default config uses a `$domain-$selector` path template, so one `dkim_signing.conf` covers every domain that has a matching key file. Custom selectors are recorded in `/tmp/docker-mailserver/rspamd/dkim_selectors.map`.
 
-    To migrate keys from OpenDKIM, copy `/tmp/docker-mailserver/opendkim/keys/<domain>/<selector>.private` to `/tmp/docker-mailserver/rspamd/dkim/<domain>-<selector>.private`. Keys generated by earlier DMS Rspamd releases were named `<keytype>-<keysize>-<selector>-<domain>.private.txt` (for example `rsa-2048-mail-example.com.private.txt`) and must be renamed to the new layout.
+To migrate keys from OpenDKIM, copy `/tmp/docker-mailserver/opendkim/keys/<domain>/<selector>.private` to `/tmp/docker-mailserver/rspamd/dkim/<domain>-<selector>.private`. Keys generated by earlier DMS Rspamd releases were named `<keytype>-<keysize>-<selector>-<domain>.private.txt` (for example `rsa-2048-mail-example.com.private.txt`) and must be renamed to the new layout.
 
-    !!! warning "Upgrading with existing OpenDKIM keys"
+/// warning | Upgrading with existing OpenDKIM keys
 
-        DMS refuses to start when OpenDKIM keys exist in `docker-data/dms/config/opendkim/` and `ENABLE_OPENDKIM` is not set, as they would silently stop being used. Set the variable explicitly:
+DMS refuses to start when OpenDKIM keys exist in `docker-data/dms/config/opendkim/` and `ENABLE_OPENDKIM` is not set, as they would silently stop being used. Set the variable explicitly:
 
-        - To keep OpenDKIM, set `ENABLE_OPENDKIM=1` and `ENABLE_RSPAMD=0` (_plus any other [legacy service][docs-rspamd-legacy] you use_).
-        - To switch to Rspamd, set `ENABLE_OPENDKIM=0` and migrate your keys as described above.
+- To keep OpenDKIM, set `ENABLE_OPENDKIM=1` and `ENABLE_RSPAMD=0` (_plus any other [legacy service][docs-rspamd-legacy] you use_).
+- To switch to Rspamd, set `ENABLE_OPENDKIM=0` and migrate your keys as described above.
 
-        Rspamd needs a signing configuration, which `setup config dkim` creates. The command does not overwrite existing key files, so run it before copying an OpenDKIM key to the target location, or choose a different selector.
+Rspamd needs a signing configuration, which `setup config dkim` creates. The command does not overwrite existing key files, so run it before copying an OpenDKIM key to the target location, or choose a different selector.
+///
 
-    ??? warning "Support for DKIM Keys using ED25519"
+/// details | Support for DKIM Keys using ED25519
+    type: warning
 
-        This modern elliptic curve is supported by Rspamd, but support by third-parties for [verifying Ed25519 DKIM signatures is unreliable][dkim-ed25519-support].
+This modern elliptic curve is supported by Rspamd, but support by third-parties for [verifying Ed25519 DKIM signatures is unreliable][dkim-ed25519-support].
 
-        Ed25519 and RSA cannot share a selector (each selector has one DNS TXT record). Generate the RSA fallback with a different selector, then add both keys to a domain-specific `selectors` array in `dkim_signing.conf`:
+Ed25519 and RSA cannot share a selector (each selector has one DNS TXT record). Generate the RSA fallback with a different selector, then add both keys to a domain-specific `selectors` array in `dkim_signing.conf`:
 
-        ```sh
-        setup config dkim
-        setup config dkim keytype ed25519 selector mail-ed25519
-        ```
+```sh
+setup config dkim
+setup config dkim keytype ed25519 selector mail-ed25519
+```
 
-        ```ini
-        domain {
-            example.com {
-                selectors [
-                    {
-                        path = "/tmp/docker-mailserver/rspamd/dkim/example.com-mail.private";
-                        selector = "mail";
-                    },
-                    {
-                        path = "/tmp/docker-mailserver/rspamd/dkim/example.com-mail-ed25519.private";
-                        selector = "mail-ed25519";
-                    }
-                ]
+```ini
+domain {
+    example.com {
+        selectors [
+            {
+                path = "/tmp/docker-mailserver/rspamd/dkim/example.com-mail.private";
+                selector = "mail";
+            },
+            {
+                path = "/tmp/docker-mailserver/rspamd/dkim/example.com-mail-ed25519.private";
+                selector = "mail-ed25519";
             }
-        }
-        ```
+        ]
+    }
+}
+```
+///
+////
 
-=== "OpenDKIM"
+//// tab | OpenDKIM
 
-    OpenDKIM is disabled by default. It requires [`ENABLE_OPENDKIM=1`][docs-env-opendkim] and `ENABLE_RSPAMD=0`.
+OpenDKIM is disabled by default. It requires [`ENABLE_OPENDKIM=1`][docs-env-opendkim] and `ENABLE_RSPAMD=0`.
 
-    After running `setup config dkim`, your new DKIM key files (_and OpenDKIM config_) have been added to `/tmp/docker-mailserver/opendkim/`.
+After running `setup config dkim`, your new DKIM key files (_and OpenDKIM config_) have been added to `/tmp/docker-mailserver/opendkim/`.
 
-    !!! info "Restart required"
+/// info | Restart required
 
-        After restarting DMS (`docker compose up --force-recreate`), outgoing mail will now be signed with your new DKIM key(s) :tada:
+After restarting DMS (`docker compose up --force-recreate`), outgoing mail will now be signed with your new DKIM key(s) 🎉
+///
+////
 
 ### DNS Record { #dkim-dns }
 
 When mail signed with your DKIM key is sent from your mail server, the receiver needs to check a DNS `TXT` record to verify the DKIM signature is trustworthy.
 
-!!! example "Configuring DNS - DKIM record"
+//// example | Configuring DNS - DKIM record
 
-    When you generated your key in the previous step, the DNS data was saved into a file. With Rspamd, that is `rspamd/dkim/<domain>-<selector>.public.dns.txt` (default: `example.com-mail.public.dns.txt`), with OpenDKIM `opendkim/keys/<domain>/<selector>.txt` (default: `mail.txt`). Use this content to update your [DNS via Web Interface][dns::example-webui] or directly edit your [DNS Zone file][dns::wikipedia-zonefile]:
+When you generated your key in the previous step, the DNS data was saved into a file. With Rspamd, that is `rspamd/dkim/<domain>-<selector>.public.dns.txt` (default: `example.com-mail.public.dns.txt`), with OpenDKIM `opendkim/keys/<domain>/<selector>.txt` (default: `mail.txt`). Use this content to update your [DNS via Web Interface][dns::example-webui] or directly edit your [DNS Zone file][dns::wikipedia-zonefile]:
 
-    === "Web Interface"
+/// tab | Web Interface
 
-        Create a new record:
+Create a new record:
 
-        | Field | Value                                                                          |
-        | ----- | ------------------------------------------------------------------------------ |
-        | Type  | `TXT`                                                                          |
-        | Name  | `<selector>._domainkey` (_default: `mail._domainkey`_)                         |
-        | TTL   | Use the default (_otherwise [3600 seconds is appropriate][dns::digicert-ttl]_) |
-        | Data  | File content within `( ... )` (_formatted as advised below_)                   |
+| Field | Value                                                                          |
+| ----- | ------------------------------------------------------------------------------ |
+| Type  | `TXT`                                                                          |
+| Name  | `<selector>._domainkey` (_default: `mail._domainkey`_)                         |
+| TTL   | Use the default (_otherwise [3600 seconds is appropriate][dns::digicert-ttl]_) |
+| Data  | File content within `( ... )` (_formatted as advised below_)                   |
 
-        When using Rspamd, the helper script has already provided you with the contents (the "Data" field) of the DNS record you need to create - you can just copy-paste this text.
+When using Rspamd, the helper script has already provided you with the contents (the "Data" field) of the DNS record you need to create - you can just copy-paste this text.
+///
 
-    === "DNS Zone file"
+/// tab | DNS Zone file
 
-        `<selector>.txt` is already formatted as a snippet for adding to your [DNS Zone file][dns::wikipedia-zonefile].
+`<selector>.txt` is already formatted as a snippet for adding to your [DNS Zone file][dns::wikipedia-zonefile].
 
-        Just copy/paste the file contents into your existing DNS zone. The `TXT` value has been split into separate strings every 255 characters for compatibility.
+Just copy/paste the file contents into your existing DNS zone. The `TXT` value has been split into separate strings every 255 characters for compatibility.
+///
+////
 
-??? info "`<selector>.txt` - Formatting the `TXT` record value correctly"
+/// details | `<selector>.txt` - Formatting the `TXT` record value correctly
+    type: info
 
-    This file was generated for use within a [DNS zone file][dns::wikipedia-zonefile]. The file name uses the DKIM selector it was generated with (default DKIM selector is `mail`, which creates `mail.txt`_).
+This file was generated for use within a [DNS zone file][dns::wikipedia-zonefile]. The file name uses the DKIM selector it was generated with (default DKIM selector is `mail`, which creates `mail.txt`_).
 
-    For your DNS setup, DKIM support needs to create a `TXT` record to store the public key for mail clients to use. `TXT` records with values that are longer than 255 characters need to be split into multiple parts. This is why the generated `<selector>.txt` file (_containing your public key for use with DKIM_) has multiple value parts wrapped within double-quotes between `(` and `)`.
+For your DNS setup, DKIM support needs to create a `TXT` record to store the public key for mail clients to use. `TXT` records with values that are longer than 255 characters need to be split into multiple parts. This is why the generated `<selector>.txt` file (_containing your public key for use with DKIM_) has multiple value parts wrapped within double-quotes between `(` and `)`.
 
-    A DNS web-interface may handle this separation internally instead, and [could expect the value provided all as a single line][dns::webui-dkim] instead of split. When that is required, you'll need to manually format the value as described below.
+A DNS web-interface may handle this separation internally instead, and [could expect the value provided all as a single line][dns::webui-dkim] instead of split. When that is required, you'll need to manually format the value as described below.
 
-    Your generated DNS record file (`<selector>.txt`) should look similar to this:
+Your generated DNS record file (`<selector>.txt`) should look similar to this:
 
-    ```txt
-    mail._domainkey IN TXT ( "v=DKIM1; k=rsa; "
-    "p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqQMMqhb1S52Rg7VFS3EC6JQIMxNDdiBmOKZvY5fiVtD3Z+yd9ZV+V8e4IARVoMXWcJWSR6xkloitzfrRtJRwOYvmrcgugOalkmM0V4Gy/2aXeamuiBuUc4esDQEI3egmtAsHcVY1XCoYfs+9VqoHEq3vdr3UQ8zP/l+FP5UfcaJFCK/ZllqcO2P1GjIDVSHLdPpRHbMP/tU1a9mNZ"
-    "5QMZBJ/JuJK/s+2bp8gpxKn8rh1akSQjlynlV9NI+7J3CC7CUf3bGvoXIrb37C/lpJehS39KNtcGdaRufKauSfqx/7SxA0zyZC+r13f7ASbMaQFzm+/RRusTqozY/p/MsWx8QIDAQAB"
-    ) ;
-    ```
+```txt
+mail._domainkey IN TXT ( "v=DKIM1; k=rsa; "
+"p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqQMMqhb1S52Rg7VFS3EC6JQIMxNDdiBmOKZvY5fiVtD3Z+yd9ZV+V8e4IARVoMXWcJWSR6xkloitzfrRtJRwOYvmrcgugOalkmM0V4Gy/2aXeamuiBuUc4esDQEI3egmtAsHcVY1XCoYfs+9VqoHEq3vdr3UQ8zP/l+FP5UfcaJFCK/ZllqcO2P1GjIDVSHLdPpRHbMP/tU1a9mNZ"
+"5QMZBJ/JuJK/s+2bp8gpxKn8rh1akSQjlynlV9NI+7J3CC7CUf3bGvoXIrb37C/lpJehS39KNtcGdaRufKauSfqx/7SxA0zyZC+r13f7ASbMaQFzm+/RRusTqozY/p/MsWx8QIDAQAB"
+) ;
+```
 
-    Take the content between `( ... )`, and combine all the quote wrapped content and remove the double-quotes including the white-space between them. That is your `TXT` record value, the above example would become this:
+Take the content between `( ... )`, and combine all the quote wrapped content and remove the double-quotes including the white-space between them. That is your `TXT` record value, the above example would become this:
 
-    ```txt
-    v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqQMMqhb1S52Rg7VFS3EC6JQIMxNDdiBmOKZvY5fiVtD3Z+yd9ZV+V8e4IARVoMXWcJWSR6xkloitzfrRtJRwOYvmrcgugOalkmM0V4Gy/2aXeamuiBuUc4esDQEI3egmtAsHcVY1XCoYfs+9VqoHEq3vdr3UQ8zP/l+FP5UfcaJFCK/ZllqcO2P1GjIDVSHLdPpRHbMP/tU1a9mNZ5QMZBJ/JuJK/s+2bp8gpxKn8rh1akSQjlynlV9NI+7J3CC7CUf3bGvoXIrb37C/lpJehS39KNtcGdaRufKauSfqx/7SxA0zyZC+r13f7ASbMaQFzm+/RRusTqozY/p/MsWx8QIDAQAB
-    ```
+```txt
+v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqQMMqhb1S52Rg7VFS3EC6JQIMxNDdiBmOKZvY5fiVtD3Z+yd9ZV+V8e4IARVoMXWcJWSR6xkloitzfrRtJRwOYvmrcgugOalkmM0V4Gy/2aXeamuiBuUc4esDQEI3egmtAsHcVY1XCoYfs+9VqoHEq3vdr3UQ8zP/l+FP5UfcaJFCK/ZllqcO2P1GjIDVSHLdPpRHbMP/tU1a9mNZ5QMZBJ/JuJK/s+2bp8gpxKn8rh1akSQjlynlV9NI+7J3CC7CUf3bGvoXIrb37C/lpJehS39KNtcGdaRufKauSfqx/7SxA0zyZC+r13f7ASbMaQFzm+/RRusTqozY/p/MsWx8QIDAQAB
+```
 
-    To test that your new DKIM record is correct, query it with the `dig` command. The `TXT` value response should be a single line split into multiple parts wrapped in double-quotes:
+To test that your new DKIM record is correct, query it with the `dig` command. The `TXT` value response should be a single line split into multiple parts wrapped in double-quotes:
 
-    ```console
-    $ dig +short TXT mail._domainkey.example.com
-    "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqQMMqhb1S52Rg7VFS3EC6JQIMxNDdiBmOKZvY5fiVtD3Z+yd9ZV+V8e4IARVoMXWcJWSR6xkloitzfrRtJRwOYvmrcgugOalkmM0V4Gy/2aXeamuiBuUc4esDQEI3egmtAsHcVY1XCoYfs+9VqoHEq3vdr3UQ8zP/l+FP5UfcaJFCK/ZllqcO2P1GjIDVSHLdPpRHbMP/tU1a9mNZ5QMZBJ/JuJK/s+2bp8gpxKn8rh1akSQjlynlV9NI+7J3CC7CUf3bGvoXIrb37C/lpJehS39" "KNtcGdaRufKauSfqx/7SxA0zyZC+r13f7ASbMaQFzm+/RRusTqozY/p/MsWx8QIDAQAB"
-    ```
+```console
+$ dig +short TXT mail._domainkey.example.com
+"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqQMMqhb1S52Rg7VFS3EC6JQIMxNDdiBmOKZvY5fiVtD3Z+yd9ZV+V8e4IARVoMXWcJWSR6xkloitzfrRtJRwOYvmrcgugOalkmM0V4Gy/2aXeamuiBuUc4esDQEI3egmtAsHcVY1XCoYfs+9VqoHEq3vdr3UQ8zP/l+FP5UfcaJFCK/ZllqcO2P1GjIDVSHLdPpRHbMP/tU1a9mNZ5QMZBJ/JuJK/s+2bp8gpxKn8rh1akSQjlynlV9NI+7J3CC7CUf3bGvoXIrb37C/lpJehS39" "KNtcGdaRufKauSfqx/7SxA0zyZC+r13f7ASbMaQFzm+/RRusTqozY/p/MsWx8QIDAQAB"
+```
+///
 
 ### Troubleshooting { #dkim-debug }
 
@@ -261,15 +286,17 @@ The DMARC status may not be displayed instantly due to delays in DNS (caches). D
 
 ## SPF
 
-!!! quote "What is SPF"
+/// quote | What is SPF
 
-    Sender Policy Framework (SPF) is a simple email-validation system designed to detect email spoofing by providing a mechanism to allow receiving mail exchangers to check that incoming mail from a domain comes from a host authorized by that domain's administrators.
+Sender Policy Framework (SPF) is a simple email-validation system designed to detect email spoofing by providing a mechanism to allow receiving mail exchangers to check that incoming mail from a domain comes from a host authorized by that domain's administrators.
 
-    [Source][wikipedia-spf]
+[Source][wikipedia-spf]
+///
 
-!!! tip "Using the legacy SPF service `policyd-spf`"
+/// tip | Using the legacy SPF service `policyd-spf`
 
-    Rspamd handles SPF by default. Set [`ENABLE_POLICYD_SPF=1`][docs-env-spf-policyd] (_and `ENABLE_RSPAMD=0`_) to use the legacy SPF service instead.
+Rspamd handles SPF by default. Set [`ENABLE_POLICYD_SPF=1`][docs-env-spf-policyd] (_and `ENABLE_RSPAMD=0`_) to use the legacy SPF service instead.
+///
 
 ### Adding an SPF Record
 

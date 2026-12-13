@@ -14,11 +14,12 @@ MTA-STS is an optional mechanism for a domain to signal support for STARTTLS.
 
 Enable this feature via the ENV setting [`ENABLE_MTA_STS=1`](../environment.md#enable_mta_sts).
 
-!!! warning "If you have configured DANE"
+/// warning | If you have configured DANE
 
-    Enabling MTA-STS will by default override DANE if both are configured for a domain.
+Enabling MTA-STS will by default override DANE if both are configured for a domain.
 
-    This can be partially addressed by configuring a dane-only policy resolver before the MTA-STS entry in `smtp_tls_policy_maps`. See the [`postfix-mta-sts-resolver` documentation][postfix-mta-sts-resolver::dane] for further details.
+This can be partially addressed by configuring a dane-only policy resolver before the MTA-STS entry in `smtp_tls_policy_maps`. See the [`postfix-mta-sts-resolver` documentation][postfix-mta-sts-resolver::dane] for further details.
+///
 
 [postfix-mta-sts-resolver::dane]: https://github.com/Snawoot/postfix-mta-sts-resolver#warning-mta-sts-policy-overrides-dane-tls-authentication
 
