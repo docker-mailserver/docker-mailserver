@@ -148,6 +148,8 @@ All notable changes to this project will be documented in this file. The format 
 - **Account Management**
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
   - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
+- **IPv6**
+  - The IPv6 page and debugging section now reflect current Docker defaults (`ip6tables` enabled, automatic ULA subnets, gateway modes); legacy daemon settings are kept as a note for Docker `v26` and older ([#4906](https://github.com/docker-mailserver/docker-mailserver/pull/4906))
 - **Auto-discovery**
   - Linked to the maintained `autodiscover-email-settings` fork and clarified which clients discover mail settings automatically and which need a configuration profile ([#4891](https://github.com/docker-mailserver/docker-mailserver/pull/4891)).
 - **Dovecot**

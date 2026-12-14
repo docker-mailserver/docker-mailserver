@@ -110,8 +110,8 @@ This could be from outdated software, or running a system that isn't able to pro
     - [Kernels older than 5.2 may affect management of NAT rules via `nftables`][network::kernel-nftables]. Other software outside of DMS may also manipulate these rules, such as firewall frontends.
 - **IPv6:**
     - Requires [additional configuration][docs-ipv6] to prevent or properly support IPv6 connections (eg: Preserving the Client IP).
-    - Support in 2023 is still considered experimental. You are advised to use at least Docker Engine `v23` (2023Q1).
-    - Various networking bug fixes have been addressed since the initial IPv6 support arrived in Docker Engine `v20.10.0` (2020Q4).
+    - Use Docker Engine `v27.0` (2024Q2) or newer: `ip6tables` is enabled by default (no longer experimental) and IPv6-enabled networks get a ULA subnet automatically ([release notes][network::docker-v27-ipv6]). Older releases need `ip6tables` + `experimental` set in `daemon.json`.
+    - Docker networks remain IPv4-only by default, a container needs to be connected to an IPv6-enabled network to see the real client IP of IPv6 connections.
 
 ### System
 
@@ -123,6 +123,7 @@ This could be from outdated software, or running a system that isn't able to pro
     - cgroup v2 is required for supporting rootless containers.
     - Differences such as for container networking which may further affect support for IPv6 and preserving the client IP (Remote address). Example with Docker rootless are [binding a port to a specific interface][docker-rootless-interface] and the choice of [port forwarding driver][docs::fail2ban::rootless-portdriver].
 
+[network::docker-v27-ipv6]: https://docs.docker.com/engine/release-notes/27/#270
 [network::docker-userlandproxy]: https://github.com/moby/moby/issues/44721
 [network::docker-nftables]: https://github.com/moby/moby/issues/26824
 [network::kernels-modified]: https://github.com/docker-mailserver/docker-mailserver/pull/2662#issuecomment-1168435970

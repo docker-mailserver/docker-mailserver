@@ -27,11 +27,9 @@ The impact of losing the real IP of the client connection can negatively affect 
 
 When the host network receives a connection to a containers published port, it is routed to the containers internal network managed by Docker (_typically a bridge network_).
 
-By default, the Docker daemon only assigns IPv4 addresses to containers, thus it will only accept IPv4 connections (_unless a `docker-proxy` process is listening, which the default daemon setting `userland-proxy: true` enables_). With the daemon setting `userland-proxy: true` (default), IPv6 connections from the host can also be accepted and routed to containers (_even when they only have IPv4 addresses assigned_). `userland-proxy: false` will require the container to have atleast an IPv6 address assigned.
+By default, a Docker network only assigns IPv4 addresses to containers. With the daemon setting `userland-proxy: true` (default), a host IPv6 connection to a published port is still accepted by a `docker-proxy` process and [forwarded to the containers IPv4 address][docker-docs-port-publishing-v6-to-v4]. The container then sees the connection as coming from the gateway address of its network (_eg: `172.17.0.1` - Docker allocates networks from a set of [default subnets][docker-subnets]_), not from the original client.
 
-This can be problematic for IPv6 host connections when internally the container is no longer aware of the original client IPv6 address, as it has been proxied through the IPv4 or IPv6 gateway address of it's connected network (_eg: `172.17.0.1` - Docker allocates networks from a set of [default subnets][docker-subnets]_).
-
-This can be fixed by enabling a Docker network to assign IPv6 addresses to containers, along with some additional configuration. Alternatively you could configure the opposite to prevent IPv6 connections being made.
+This is fixed by connecting the container to a Docker network that assigns IPv6 addresses, the host then forwards IPv6 connections to the container with NAT (_which preserves the client IP_). Alternatively you could configure the opposite to prevent IPv6 connections being made.
 
 ## Prevent IPv6 connections
 
@@ -49,37 +47,38 @@ You can enable IPv6 support in Docker for container networks, however [compatibi
 
 The [official Docker documentation on enabling IPv6][docker-docs-enable-ipv6] has been improving and is a good resource to reference.
 
-Enable `ip6tables` support so that Docker will manage IPv6 networking rules as well. This will allow for IPv6 NAT to work like the existing IPv4 NAT already does for your containers, avoiding the above issue with external connections having their IP address seen as the container network gateway IP (_provided an IPv6 address is also assigned to the container_).
+With Docker Engine `v27.0` or newer no daemon configuration is needed: `ip6tables` is [enabled by default and no longer experimental][docker-release-27], so published ports on IPv6-enabled networks use NAT like they do for IPv4.
 
-/// example | Configure the following in `/etc/docker/daemon.json`
+/// details | Docker `v26` and older
+    type: note
+
+Add the following to `/etc/docker/daemon.json` and restart the daemon (`systemctl restart docker`):
 
 ```json
 {
   "ip6tables": true,
-  "experimental" : true,
-  "userland-proxy": true
+  "experimental" : true
 }
 ```
 
-- `experimental: true` is currently required for `ip6tables: true` to work.
-- `userland-proxy` setting [can potentially affect connection behavior][gh-pull-3244-proxy] for local connections.
+An IPv6 subnet also needs to be provided explicitly (_`--subnet`, or IPv6 ranges in `default-address-pools`_), as the ULA subnet that is assigned automatically by `v27.0` and newer is not available.
 
-Now restart the daemon if it's running: `systemctl restart docker`.
+The `userland-proxy` setting [can potentially affect connection behavior][gh-pull-3244-proxy] for local connections.
 ///
 
-Next, configure a network with an IPv6 subnet for your container with any of these examples:
+Next, enable IPv6 for the network of your container with any of these examples:
 
-////// details | Create an IPv6 ULA subnet
+////// details | Create an IPv6 network
     type: example
     open: True
 
 /// details | About these examples
     type: info
 
-These examples are focused on a [IPv6 ULA subnet][wikipedia-ipv6-ula] which is suitable for most users as described in the next section.
-
+- Without a `subnet`, Docker assigns an [IPv6 ULA subnet][wikipedia-ipv6-ula] automatically (_Docker `v27.0` and newer_). The examples below set one explicitly, which is suitable for most users as described in the next section.
 - You may prefer a subnet size smaller than `/64` (eg: `/112`, which still provides over 65k IPv6 addresses), especially if instead configuring for an IPv6 GUA subnet.
 - The network will also implicitly be assigned an IPv4 subnet (_from the Docker daemon config `default-address-pools`_).
+- To enable IPv6 on every user-defined bridge network, add `"default-network-opts": { "bridge": { "com.docker.network.enable_ipv6": "true" } }` to `daemon.json` (_Docker `v27.0` and newer_).
 ///
 
 ///// tab | User-defined Network
@@ -149,7 +148,7 @@ networks:
 The [`bridge` network is considered legacy][docker-docs-network-bridge-legacy].
 ///
 
-Add these two extra IPv6 settings to your daemon config. They only apply to the [default `bridge` docker network][docker-docs-ipv6-create-default] aka `docker0` (_which containers are attached to by default when using `docker run`_).
+Add these two IPv6 settings to your daemon config (_`fixed-cidr-v6` is [optional since Docker `v28.0`][docker-release-28]_). They only apply to the [default `bridge` docker network][docker-docs-ipv6-create-default] aka `docker0` (_which containers are attached to by default when using `docker run`_).
 
 ```json title="/etc/docker/daemon.json"
 {
@@ -177,12 +176,12 @@ Presently this is used in examples for Dockers IPv6 docs as a placeholder, while
 
 ### Configuring an IPv6 subnet
 
-If you've [configured IPv6 address pools in `/etc/docker/daemon.json`][docker-docs-ipv6-supernets], you do not need to specify a subnet explicitly. Otherwise if you're unsure what value to provide, here's a quick guide (_Tip: Prefer IPv6 ULA, it's the least hassle_):
+If you do not specify a subnet, Docker picks one from the [configured IPv6 address pools in `/etc/docker/daemon.json`][docker-docs-ipv6-supernets], or from an automatic ULA pool. Otherwise if you're unsure what value to provide, here's a quick guide (_Tip: Prefer IPv6 ULA, it's the least hassle_):
 
 - `fd00:cafe:face:feed::/64` is an example of a [IPv6 ULA subnet][wikipedia-ipv6-ula]. ULA addresses are akin to the [private IPv4 subnets][wikipedia-ipv4-private] you may already be familiar with. You can use that example, or choose your own ULA address. This is a good choice for getting Docker containers to their have networks support IPv6 via NAT like they already do by default with IPv4.
 - IPv6 without NAT, using public address space like your server is assigned belongs to an [IPv6 GUA subnet][wikipedia-ipv6-gua].
     - Typically these will be a `/64` block assigned to your host, but this varies by provider.
-    - These addresses do not need to publish ports of a container to another IP to be publicly reached (_thus `ip6tables: true` is not required_), you will want a firewall configured to manage which ports are accessible instead as no NAT is involved. Note that this may not be desired if the container should also be reachable via the host IPv4 public address.
+    - Set the network driver option `com.docker.network.bridge.gateway_mode_ipv6=routed` ([Docker `v27.0`][docker-release-27]) to disable NAT for the network. Published ports are still required to open them in the container firewall, and the host network must route the subnet to the Docker host. Without NAT, a firewall is what manages which ports are accessible. See [gateway modes][docker-docs-gateway-modes] for details (_including `nat-unprotected` from [Docker `v28.0`][docker-release-28]_).
     - You may want to subdivide the `/64` into smaller subnets for Docker to use only portions of the `/64`. This can reduce some routing features, and [require additional setup / management via a NDP Proxy][gh-pull-3244-gua] for your public interface to know of IPv6 assignments managed by Docker and accept external traffic.
 
 ### Verify remote IP is correct
@@ -197,9 +196,11 @@ curl --max-time 5 http://[2001:db8::1]:80
 
 /// warning | IPv6 gateway IP
 
-If instead of the remote IPv6 address, you may notice the gateway IP for the IPv6 subnet your DMS container belongs to.
+If instead of the remote IPv6 address you see the gateway IP for the network your DMS container belongs to, the connection went through the userland proxy. Common causes:
 
-This will happen when DMS has an IPv6 IP address assigned, for the same reason as with IPv4, `userland-proxy: true`. It indicates that your `daemon.json` has not been configured correctly or had the updated config applied for `ip6tables :true` + `experimental: true`. Make sure you used `systemctl restart docker` after updating `daemon.json`.
+- The container is not connected to an IPv6-enabled network (_see the examples above_).
+- The test connection was made from the Docker host itself via a loopback address (eg: `[::1]`), use a remote client instead.
+- Docker `v26` or older without `ip6tables: true` + `experimental: true` in `daemon.json`, or the daemon was not restarted after updating it.
 ///
 
 /// info | IPv6 ULA address priority
@@ -216,12 +217,16 @@ The preference can be controlled with [`/etc/gai.conf`][networking-gai], and app
 [wikipedia-openrelay]: https://en.wikipedia.org/wiki/Open_mail_relay
 
 [docs-compat]: ../debugging.md#compatibility
+[docker-release-27]: https://docs.docker.com/engine/release-notes/27/#270
+[docker-release-28]: https://docs.docker.com/engine/release-notes/28/#2800
+[docker-docs-port-publishing-v6-to-v4]: https://docs.docker.com/engine/network/port-publishing/
+[docker-docs-gateway-modes]: https://docs.docker.com/engine/network/port-publishing/#gateway-modes
 
 [gh-pull-3244-proxy]: https://github.com/docker-mailserver/docker-mailserver/pull/3244#issuecomment-1603436809
-[docker-docs-enable-ipv6]: https://docs.docker.com/config/daemon/ipv6/
-[docker-docs-ipv6-create-custom]: https://docs.docker.com/config/daemon/ipv6/#create-an-ipv6-network
-[docker-docs-ipv6-create-default]: https://docs.docker.com/config/daemon/ipv6/#use-ipv6-for-the-default-bridge-network
-[docker-docs-ipv6-supernets]: https://docs.docker.com/config/daemon/ipv6/#dynamic-ipv6-subnet-allocation
+[docker-docs-enable-ipv6]: https://docs.docker.com/engine/daemon/ipv6/
+[docker-docs-ipv6-create-custom]: https://docs.docker.com/engine/daemon/ipv6/#create-an-ipv6-network
+[docker-docs-ipv6-create-default]: https://docs.docker.com/engine/daemon/ipv6/#use-ipv6-for-the-default-bridge-network
+[docker-docs-ipv6-supernets]: https://docs.docker.com/engine/daemon/ipv6/#dynamic-ipv6-subnet-allocation
 [docker-docs-network-external]: https://docs.docker.com/compose/compose-file/06-networks/#name
 [docker-docs-network-compose-default]: https://docs.docker.com/compose/networking/#configure-the-default-network
 [docker-docs-network-bridge-legacy]: https://docs.docker.com/network/drivers/bridge/#use-the-default-bridge-network
