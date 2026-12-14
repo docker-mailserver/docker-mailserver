@@ -426,3 +426,14 @@ function __touch_shares_file() {
   __acl_has_not "${TMP_ACCOUNT}" INBOX "user=${GRANTEE}"
   __acl_has_not "${TMP_ACCOUNT}" INBOX 'authenticated'
 }
+
+@test 'setup share add: INBOX is stored in one spelling' {
+  local SHARE_OWNER='user1@localhost.localdomain'
+
+  __run_and_wait_for_change_detection setup share add "${SHARE_OWNER}" inbox "${OWNER}"
+  _run_in_container_bash "grep -c '^${SHARE_OWNER}|INBOX|${OWNER}|' '${SHARES_FILE}'"
+  assert_output 1
+  __run_and_wait_for_change_detection setup share del "${SHARE_OWNER}" Inbox "${OWNER}"
+  _run_in_container grep -F "${SHARE_OWNER}|INBOX|${OWNER}|" "${SHARES_FILE}"
+  assert_failure
+}

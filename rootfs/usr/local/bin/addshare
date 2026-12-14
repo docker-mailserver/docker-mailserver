@@ -10,6 +10,8 @@ function _main() {
 
   local OWNER="${1,,}"
   local MAILBOX="${2}"
+  # Dovecot treats INBOX case-insensitively, keep a single spelling in the config:
+  [[ ${MAILBOX^^} == INBOX ]] && MAILBOX=INBOX
   local SHARE_USER="${3,,}"
   shift 3
   local RIGHTS="${*}"
