@@ -85,6 +85,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- **CI**
+  - Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`). ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
 - **Dovecot**
   - Master accounts (`dovecot-masters.cf`, `setup dovecot-master`) are now supported with `ACCOUNT_PROVISIONER=LDAP`. Changes to `dovecot-masters.cf` are applied by the change detection service regardless of the account provisioner ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
 - **TLS**

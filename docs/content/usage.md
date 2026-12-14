@@ -103,6 +103,15 @@ The newest release of every supported major version (_currently `v16` and `v17`_
 - A given set of pending updates is not retried until the set changes or the 7-day attempt record expires, even if the rebuild fails or the updates stay pending afterward. To retry earlier, re-run the failed jobs or dispatch the workflow manually without `only-if-updates`.
 ///
 
+/// tip | Verifying an image
+
+Published images have a signed build provenance attestation (stored with GitHub, not in the registry). Verify an image digest with the GitHub CLI:
+
+```bash
+gh attestation verify oci://ghcr.io/docker-mailserver/docker-mailserver:latest -R docker-mailserver/docker-mailserver
+```
+///
+
 [github-ci]: https://github.com/docker-mailserver/docker-mailserver/actions
 [dockerhub-image]: https://hub.docker.com/r/mailserver/docker-mailserver
 [ghcr-image]: https://github.com/docker-mailserver/docker-mailserver/pkgs/container/docker-mailserver

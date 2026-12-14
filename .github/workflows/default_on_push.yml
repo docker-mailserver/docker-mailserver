@@ -43,6 +43,8 @@ jobs:
     permissions:
       contents: read
       packages: write # Publish the image to GHCR.
+      id-token: write # Sign the build provenance attestations.
+      attestations: write # Store the build provenance attestations.
     secrets:
       DOCKER_REPOSITORY: ${{ secrets.DOCKER_REPOSITORY }}
       GHCR_REPOSITORY: ${{ secrets.GHCR_REPOSITORY }}

@@ -48,6 +48,8 @@ jobs:
     permissions:
       contents: read
       packages: write # Publish the image to GHCR.
+      id-token: write # Sign the build provenance attestations.
+      attestations: write # Store the build provenance attestations.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -121,6 +123,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and publish images
+        id: build
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
@@ -135,3 +138,13 @@ jobs:
             type=gha,scope=${{ inputs.cache-prefix }}linux-arm64
           # Disable provenance attestation: https://docs.docker.com/build/attestations/slsa-provenance/
           provenance: false
+
+      # The index stays `provenance: false`; the attestation is stored with GitHub only. Both registries get the same digest.
+      # Verify with `gh attestation verify oci://<image> -R docker-mailserver/docker-mailserver`.
+      - name: Attest build provenance
+        if: ${{ !inputs.dry-run }}
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ secrets.GHCR_REPOSITORY }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: false
