@@ -42,6 +42,7 @@ nav = [
       { "Auto-discovery" = "config/best-practices/autodiscover.md" },
       { "DKIM, DMARC & SPF" = "config/best-practices/dkim_dmarc_spf.md" },
       { "MTA-STS" = "config/best-practices/mta-sts.md" },
+      { "TLSRPT" = "config/best-practices/tlsrpt.md" },
     ] },
     { "Security" = [
       { "Understanding the Ports" = "config/security/understanding-the-ports.md" },
