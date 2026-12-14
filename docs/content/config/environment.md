@@ -124,7 +124,19 @@ Enables additional ports for Postfix and Dovecot that require the [PROXY protoco
 | Submission      | 10587         | ManageSieve     | 14190         |
 | Submissions     | 10465         | IMAP / IMAPS    | 10143 / 10993 |
 
-Dovecot rejects connections from other sources. Postfix cannot, DMS drops them with `nftables` when the container has the `NET_ADMIN` capability (otherwise it logs a warning). Only trust the proxy, any other client of these ports can forge its IP.
+Dovecot rejects connections from other sources. Postfix cannot, DMS drops them with `nftables` (needs `NET_ADMIN`). Only trust the proxy, any other client of these ports can forge its IP. Overrides in `postfix-master.cf` for `smtp`, `submission` or `submissions` do not apply to the PROXY services (use their names, e.g. `10587/inet/...`).
+
+##### PROXY_PROTOCOL_FIREWALL
+
+Only used with `PROXY_PROTOCOL_TRUSTED_NETWORKS`.
+
+- **1** => DMS restricts the Postfix PROXY ports with `nftables` and **stops the startup** when it cannot (e.g. the container lacks `NET_ADMIN`)
+- 0 => No firewall rules: restrict the Postfix ports 12525, 10587 and 10465 elsewhere, e.g. with a Kubernetes `NetworkPolicy` or a host firewall (`NET_ADMIN` is unusual in Kubernetes)
+
+/// note
+With `network_mode: host` the rules apply to the host network and remain after the container stops.
+///
+
 
 ##### TZ
 

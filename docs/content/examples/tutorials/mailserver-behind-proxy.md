@@ -276,9 +276,11 @@ services:
 
 Traefik labels (or any other proxy) need to route to these ports instead (eg: `.loadbalancer.server.port=10465`), while clients inside the network can keep using the standard ports.
 
-- Dovecot rejects PROXY connections from other sources. Postfix cannot do this itself, DMS drops them with `nftables` when the container has the `NET_ADMIN` capability, otherwise it logs a warning and the Postfix ports must not be reachable by untrusted clients.
+- Dovecot rejects PROXY connections from other sources. Postfix cannot do this itself, so DMS drops them with `nftables` (re-applied on every start). This needs the `NET_ADMIN` capability, **the startup fails without it**. When the Postfix PROXY ports (12525, 10587, 10465) are restricted elsewhere instead (eg: Kubernetes `NetworkPolicy`, a host firewall), set `PROXY_PROTOCOL_FIREWALL=0`. Any client that can reach these ports can otherwise forge its IP.
+- With `network_mode: host` the rules apply to the host network and remain after the container stops.
 - The ports of services that are disabled (`ENABLE_IMAP`, `ENABLE_POP3`, `ENABLE_MANAGESIEVE`, `SMTP_ONLY`) are not opened.
-- The client IP is logged by Postfix and Dovecot as usual, Fail2Ban is not affected.
+- Postfix and Dovecot log the real client IP, but a Fail2Ban ban only acts on the connection source, which is the proxy. Enforce bans at the proxy (or do not rely on Fail2Ban for these ports), see [monitoring](#monitoring).
+- Overrides in `postfix-master.cf` for `smtp`, `submission` or `submissions` do not apply to the PROXY services, use their names (eg: `10587/inet/...`).
 - To adjust these services further, use the same service names as `postfix-master.cf` (eg: `10587/inet/...`) and the listener names `*-proxyprotocol` in `dovecot.cf`.
 ///
 

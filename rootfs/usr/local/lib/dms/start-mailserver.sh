@@ -196,6 +196,12 @@ if [[ -f /CONTAINER_START ]]; then
   # shellcheck source=./startup/setup.d/mail_state.sh
   source /usr/local/lib/dms/startup/setup.d/mail_state.sh
   _setup_adjust_state_permissions
+
+  # The PROXY protocol firewall rules do not survive a restart, `_start_proxy_protocol_firewall` re-applies them:
+  # shellcheck source=./startup/setup.d/networking.sh
+  source /usr/local/lib/dms/startup/setup.d/networking.sh
+  # shellcheck source=./startup/setup.d/proxy-protocol.sh
+  source /usr/local/lib/dms/startup/setup.d/proxy-protocol.sh
 else
   _setup
 fi

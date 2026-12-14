@@ -9,8 +9,11 @@ CONTAINER_NAME='dms-test_proxy-protocol'
 CLIENT_TRUSTED='dms-test_proxy-protocol_client-trusted'
 CLIENT_UNTRUSTED='dms-test_proxy-protocol_client-untrusted'
 
-# The forged client IP that is sent in the PROXY header (documentation range)
-PROXIED_IP='198.51.100.7'
+# Forged client IPs (documentation range) sent in the PROXY header, one per port to tie the log lines to the port
+declare -A PROXIED_IP=(
+  [12525]=198.51.100.21 [10587]=198.51.100.22 [10465]=198.51.100.23
+  [10143]=198.51.100.31 [10993]=198.51.100.32 [10110]=198.51.100.33 [10995]=198.51.100.34 [14190]=198.51.100.35
+)
 
 function setup_file() {
   # Two clients (only `nc` is needed): one is trusted to send PROXY headers, the other is not.
@@ -52,7 +55,7 @@ function teardown_file() {
 # @param ${2} = port
 function __send_proxy_header() {
   local CLIENT=${1} PORT=${2}
-  run docker exec "${CLIENT}" bash -c "{ printf 'PROXY TCP4 ${PROXIED_IP} 192.0.2.1 54321 ${PORT}\r\n'; sleep 1; } | nc -w 3 ${DMS_IP} ${PORT}"
+  run docker exec "${CLIENT}" bash -c "{ printf 'PROXY TCP4 ${PROXIED_IP[${PORT}]} 192.0.2.1 54321 ${PORT}\r\n'; sleep 1; } | nc -w 3 ${DMS_IP} ${PORT}"
 }
 
 @test "should listen on the PROXY ports next to the standard ports" {
@@ -64,31 +67,31 @@ function __send_proxy_header() {
 }
 
 @test "Postfix should log the client IP of the PROXY header (smtp, submission, submissions)" {
-  __send_proxy_header "${CLIENT_TRUSTED}" 12525
-  __send_proxy_header "${CLIENT_TRUSTED}" 10587
-  __send_proxy_header "${CLIENT_TRUSTED}" 10465
+  local PORT
+  for PORT in 12525 10587 10465; do
+    __send_proxy_header "${CLIENT_TRUSTED}" "${PORT}"
+  done
 
-  _run_until_success_or_timeout 20 _run_in_container grep -E "postfix/postscreen.*CONNECT from \[${PROXIED_IP}\]:.* to \[${DMS_IP}\]:12525" /var/log/mail/mail.log
+  _run_until_success_or_timeout 20 _run_in_container grep -E "postfix/postscreen.*CONNECT from \[${PROXIED_IP[12525]}\]:.* to \[${DMS_IP}\]:12525" /var/log/mail/mail.log
   assert_success
-  _run_until_success_or_timeout 20 _run_in_container grep -E "postfix/submission/smtpd.*connect from unknown\[${PROXIED_IP}\]" /var/log/mail/mail.log
+  _run_until_success_or_timeout 20 _run_in_container grep -E "postfix/submission/smtpd.*connect from unknown\[${PROXIED_IP[10587]}\]" /var/log/mail/mail.log
   assert_success
-  _run_until_success_or_timeout 20 _run_in_container grep -E "postfix/submissions/smtpd.*connect from unknown\[${PROXIED_IP}\]" /var/log/mail/mail.log
+  _run_until_success_or_timeout 20 _run_in_container grep -E "postfix/submissions/smtpd.*connect from unknown\[${PROXIED_IP[10465]}\]" /var/log/mail/mail.log
   assert_success
 }
 
 @test "Dovecot should log the client IP of the PROXY header (imap, imaps, pop3, pop3s, managesieve)" {
   local PORT
-  for PORT in 10143 10993 10110 10995 14190; do
+  declare -A SERVICE=([10143]=imap [10993]=imap [10110]=pop3 [10995]=pop3 [14190]=managesieve)
+  for PORT in "${!SERVICE[@]}"; do
     __send_proxy_header "${CLIENT_TRUSTED}" "${PORT}"
   done
 
-  # The login processes log the real client IP (`rip`) and the address it connected to (`lip`) with the PROXY port:
-  _run_until_success_or_timeout 20 _run_in_container_bash "grep -E 'imap-login: .*rip=${PROXIED_IP}, lip=${DMS_IP}' /var/log/mail/mail.log"
-  assert_success
-  _run_until_success_or_timeout 20 _run_in_container_bash "grep -E 'pop3-login: .*rip=${PROXIED_IP}, lip=${DMS_IP}' /var/log/mail/mail.log"
-  assert_success
-  _run_until_success_or_timeout 20 _run_in_container_bash "grep -E 'managesieve-login: .*rip=${PROXIED_IP}, lip=${DMS_IP}' /var/log/mail/mail.log"
-  assert_success
+  # The login processes log the real client IP (`rip`), each port has its own forged IP:
+  for PORT in "${!SERVICE[@]}"; do
+    _run_until_success_or_timeout 20 _run_in_container_bash "grep -E '${SERVICE[${PORT}]}-login: .*rip=${PROXIED_IP[${PORT}]}, lip=${DMS_IP}' /var/log/mail/mail.log"
+    assert_success
+  done
 }
 
 @test "the standard ports should still work without the PROXY header" {
@@ -100,10 +103,14 @@ function __send_proxy_header() {
 }
 
 @test "the PROXY ports should reject connections without the PROXY header" {
-  run docker exec "${CLIENT_TRUSTED}" bash -c "{ sleep 1; printf 'QUIT\r\n'; } | nc -w 5 ${DMS_IP} 10587"
-  refute_output --partial '220 mail.example.test ESMTP'
-  run docker exec "${CLIENT_TRUSTED}" bash -c "{ sleep 1; printf 'a1 LOGOUT\r\n'; } | nc -w 5 ${DMS_IP} 10143"
-  refute_output --partial '* OK'
+  # The connection is accepted but gets closed by the service without a greeting (a timeout would take the full `-w 5`):
+  local PORT
+  for PORT in 10587 10143; do
+    run docker exec "${CLIENT_TRUSTED}" bash -c "SECONDS=0; { sleep 1; printf 'QUIT\r\n'; } | nc -w 5 ${DMS_IP} ${PORT}; echo \"closed=\${SECONDS}\""
+    refute_output --partial 'ESMTP'
+    refute_output --partial '* OK'
+    assert_output --regexp 'closed=[0-3]$'
+  done
 }
 
 @test "Postfix should drop PROXY port connections from untrusted networks" {
@@ -145,7 +152,7 @@ function __send_proxy_header() {
   export CONTAINER_NAME='dms-test_proxy-protocol_enabled-protocols'
 
   _init_with_defaults
-  local CUSTOM_SETUP_ARGUMENTS=(--env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24, 2001:DB8::/32')
+  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24, 2001:DB8::/32')
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
 
@@ -169,5 +176,44 @@ function __send_proxy_header() {
 
   _run_in_container_bash 'ss -tln | grep -E ":(12525|10587|10465|10143|10993)\b"'
   assert_failure
+  _default_teardown
+}
+
+@test "should keep restricting the Postfix PROXY ports after a restart" {
+  run docker restart "${CONTAINER_NAME}"
+  assert_success
+  _repeat_until_success_or_timeout 60 _exec_in_container_bash 'ss -tln | grep -q :12525'
+
+  _run_in_container nft list table inet dms-proxy-protocol
+  assert_success
+  assert_output --partial 'tcp dport { 10465, 10587, 12525 } drop'
+
+  DMS_IP=$(_get_container_ip)
+  run docker exec "${CLIENT_UNTRUSTED}" nc -z -w 3 "${DMS_IP}" 12525
+  assert_failure
+  run docker exec "${CLIENT_TRUSTED}" nc -z -w 3 "${DMS_IP}" 12525
+  assert_success
+}
+
+@test "should refuse to start without NET_ADMIN, unless the firewall is disabled" {
+  export CONTAINER_NAME='dms-test_proxy-protocol_no-net-admin'
+
+  _init_with_defaults
+  local CUSTOM_SETUP_ARGUMENTS=(--env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24')
+  _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
+  _common_container_start
+
+  _repeat_until_success_or_timeout 60 bash -c "docker logs ${CONTAINER_NAME} 2>&1 | grep -F 'the container needs the NET_ADMIN capability'"
+  _repeat_until_success_or_timeout 60 bash -c "[[ \$(docker inspect -f '{{.State.Running}}' ${CONTAINER_NAME}) == 'false' ]]"
+  _default_teardown
+
+  export CONTAINER_NAME='dms-test_proxy-protocol_no-firewall'
+  _init_with_defaults
+  CUSTOM_SETUP_ARGUMENTS+=(--env PROXY_PROTOCOL_FIREWALL=0)
+  _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
+  _repeat_until_success_or_timeout 60 _exec_in_container_bash 'ss -tln | grep -q :12525'
+
+  run docker logs "${CONTAINER_NAME}"
+  assert_output --partial 'PROXY_PROTOCOL_FIREWALL=0'
   _default_teardown
 }

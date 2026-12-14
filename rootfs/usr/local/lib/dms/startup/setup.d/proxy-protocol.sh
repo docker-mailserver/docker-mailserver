@@ -53,10 +53,16 @@ function _setup_proxy_protocol() {
 }
 
 # Dovecot drops PROXY connections from other sources, Postfix has no such setting (any client of these ports can forge
-# its address). With the `NET_ADMIN` capability the container drops them instead. nftables rules do not survive a
-# container restart, so this runs on every start (before Postfix).
+# its address). The container drops them instead with `nftables` (needs `NET_ADMIN`), unless `PROXY_PROTOCOL_FIREWALL=0`.
+# Fails closed: the startup stops when the rules cannot be installed. They do not survive a container restart, so this
+# runs on every start (before Postfix).
 function _start_proxy_protocol_firewall() {
-  local NETWORK
+  if [[ ${PROXY_PROTOCOL_FIREWALL} -eq 0 ]]; then
+    _log 'warn' "PROXY_PROTOCOL_FIREWALL=0: The Postfix PROXY protocol ports (12525, 10587, 10465) accept any client, restrict access to them elsewhere"
+    return 0
+  fi
+
+  local NETWORK ERROR
   local -a NETWORKS_V4=() NETWORKS_V6=()
   while read -r NETWORK; do
     if [[ ${NETWORK} == *:* ]]; then NETWORKS_V6+=("${NETWORK}"); else NETWORKS_V4+=("${NETWORK}"); fi
@@ -75,9 +81,11 @@ table inet dms-proxy-protocol {
   }
 }"
 
-  if nft -f - <<< "${RULES}" 2>/dev/null; then
+  if ERROR=$(nft -f - <<< "${RULES}" 2>&1); then
     _log 'debug' 'The Postfix PROXY protocol ports only accept connections from PROXY_PROTOCOL_TRUSTED_NETWORKS'
+  elif [[ ${ERROR} == *'Operation not permitted'* ]]; then
+    _dms_panic__general "Cannot restrict the Postfix PROXY protocol ports to PROXY_PROTOCOL_TRUSTED_NETWORKS: the container needs the NET_ADMIN capability. Add it, or set PROXY_PROTOCOL_FIREWALL=0 when the ports are restricted elsewhere (eg: NetworkPolicy, host firewall)" 'PROXY protocol setup'
   else
-    _log 'warn' "Cannot restrict the Postfix PROXY protocol ports (12525, 10587, 10465) to 'PROXY_PROTOCOL_TRUSTED_NETWORKS' (needs the NET_ADMIN capability). Do not expose them to untrusted clients, those could forge their address"
+    _dms_panic__general "Cannot restrict the Postfix PROXY protocol ports to PROXY_PROTOCOL_TRUSTED_NETWORKS (nft: ${ERROR//$'\n'/ }). Set PROXY_PROTOCOL_FIREWALL=0 when the ports are restricted elsewhere" 'PROXY protocol setup'
   fi
 }
