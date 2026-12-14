@@ -6,3 +6,6 @@ cache:
   type: sqlite
   options:
     filename: /var/lib/mta-sts/cache.db
+# Postfix 3.10+ ignores the TLSRPT attributes unless `smtp_tlsrpt_enable = yes`.
+default_zone:
+  tlsrpt: true

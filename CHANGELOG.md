@@ -104,6 +104,8 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Release rebuilds**
   - Conditional rebuilds wait until the published image is at least 5 days old, unless updates from Debian's security repository are pending. <!-- Add PR link when opened. -->
+- **MTA-STS**
+  - The MTA-STS resolver (`ENABLE_MTA_STS=1`) now sets `tlsrpt: true`, so it returns the attributes Postfix needs for [TLSRPT](https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/tlsrpt/). Postfix ignores them unless `smtp_tlsrpt_enable = yes`. ([#4907](https://github.com/docker-mailserver/docker-mailserver/pull/4907))
 - **Dovecot**
   - With the build argument `DOVECOT_COMMUNITY_REPO=1`, the build no longer downloads the packages of Debian's Dovecot to extract their config, as DMS provides the complete config itself ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
 - **OpenDKIM**

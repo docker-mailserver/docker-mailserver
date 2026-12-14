@@ -102,17 +102,11 @@ smtp_tlsrpt_socket_name = /run/tlsrpt/collectd.socket
 
 [`smtp_tlsrpt_skip_reused_handshakes`][postfix::skip-reused] keeps its default (`yes` as of Postfix 3.10), which only counts new TLS handshakes.
 
-With [`ENABLE_MTA_STS=1`](../environment.md#enable_mta_sts), the MTA-STS resolver must also return the extra attributes Postfix needs for TLSRPT. Enable that with a [user patch](../advanced/override-defaults/user-patches.md):
-
-```bash title="docker-data/dms/config/user-patches.sh"
-#!/bin/bash
-
-grep -q '^default_zone:' /etc/mta-sts-daemon.yml || printf 'default_zone:\n  tlsrpt: true\n' >> /etc/mta-sts-daemon.yml
-```
+With [`ENABLE_MTA_STS=1`](../environment.md#enable_mta_sts), DMS configures the MTA-STS resolver to return the extra attributes Postfix needs for TLSRPT. Nothing else is required.
 
 ### Delivering Reports
 
-`tlsrpt-reportd` hands each report to `SSMTP_MAILHUB`. Reports sent by email must carry a valid DKIM signature of the sending domain, or receivers ignore them (RFC 8460, section 3). Reports are also sent with `TLS-Required: no`, so they are not held back by TLS failures.
+`tlsrpt-reportd` needs outbound DNS (_and HTTPS, if a `rua` uses `https:`_). It hands each report to `SSMTP_MAILHUB`. Reports sent by email must carry a valid DKIM signature of the sending domain, or receivers ignore them (RFC 8460, section 3). Reports are also sent with `TLS-Required: no`, so they are not held back by TLS failures.
 
 Sending them through DMS provides the DKIM signature, but needs `tlsrpt-reportd` to be a trusted client:
 
