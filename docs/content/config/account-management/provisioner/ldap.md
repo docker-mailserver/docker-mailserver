@@ -151,6 +151,35 @@ To enable LDAP over StartTLS (on port 389), you need to set the following enviro
 - SASLAUTHD_LDAP_START_TLS=yes
 ```
 
+### Private CA
+
+If the LDAP server certificate is signed by a private CA, add the CA certificate to the trust store of the DMS container. Dovecot (verifies the certificate by default), Postfix and `saslauthd` then all use it, without per-service settings.
+
+Mount the CA certificate (PEM format, file extension `.crt`) into `/usr/local/share/ca-certificates/`, and run `update-ca-certificates` from [`user-patches.sh`][docs::user-patches]:
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    volumes:
+      - ./docker-data/dms/config/:/tmp/docker-mailserver/
+      - ./private-ca.crt:/usr/local/share/ca-certificates/private-ca.crt:ro
+```
+
+```bash title="docker-data/dms/config/user-patches.sh"
+#!/bin/bash
+
+update-ca-certificates >/dev/null 2>&1
+```
+
+Postfix (`LDAP_TLS_REQUIRE_CERT`) and `saslauthd` (`SASLAUTHD_LDAP_TLS_CHECK_PEER`) accept an untrusted certificate unless told to verify it. Enable both once the CA is trusted:
+
+```yaml
+- LDAP_TLS_REQUIRE_CERT=yes
+- SASLAUTHD_LDAP_TLS_CHECK_PEER=yes
+```
+
+To verify, run `doveadm auth test <user> <password>` (Dovecot), `postmap -q <address> ldap:/etc/postfix/ldap/users.cf` (Postfix) and `testsaslauthd -u <user> -p <password>` (`saslauthd`) in the container. Without the CA in the trust store, these fail with a TLS connection error in the logs.
+
 ## Active Directory Configurations (Tested with Samba4 AD Implementation)
 
 In addition to LDAP explanation above, when Docker Mailserver is intended to be used with Active Directory (or the equivalent implementations like Samba4 AD DC) the following points should be taken into consideration:
@@ -323,3 +352,4 @@ services:
 ///
 
 [docs-environment]: ../../environment.md
+[docs::user-patches]: ../../advanced/override-defaults/user-patches.md
