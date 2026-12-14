@@ -1,0 +1,83 @@
+#!/bin/bash
+
+# Prints the normalized CIDR ranges of `PROXY_PROTOCOL_TRUSTED_NETWORKS`, one per line. Fails the startup for anything else.
+function __proxy_protocol__trusted_networks() {
+  local ENTRY NETWORK
+  local -a ENTRIES NETWORKS=()
+  IFS=', ' read -r -a ENTRIES <<< "${PROXY_PROTOCOL_TRUSTED_NETWORKS}"
+  for ENTRY in "${ENTRIES[@]}"; do
+    [[ -z ${ENTRY} ]] && continue
+    NETWORK=$(__trusted_networks__normalize "${ENTRY}") || _dms_panic__invalid_value "PROXY_PROTOCOL_TRUSTED_NETWORKS ('${ENTRY}' is not a CIDR range)" 'PROXY protocol setup'
+    NETWORKS+=("${NETWORK}")
+  done
+
+  [[ ${#NETWORKS[@]} -eq 0 ]] && _dms_panic__invalid_value "PROXY_PROTOCOL_TRUSTED_NETWORKS ('${PROXY_PROTOCOL_TRUSTED_NETWORKS}' contains no CIDR range)" 'PROXY protocol setup'
+  printf '%s\n' "${NETWORKS[@]}"
+}
+
+# Adds a PROXY protocol variant of the Postfix services for port 25 (postscreen), 587 and 465 (as `postconf -Mf` prints them).
+function __proxy_protocol__setup_postfix() {
+  {
+    postconf -Mf smtp/inet        | sed -E 's/^[^[:space:]]+/12525/'
+    postconf -Mf submission/inet  | sed -E 's/^[^[:space:]]+/10587/'
+    postconf -Mf submissions/inet | sed -E 's/^[^[:space:]]+/10465/'
+  } >>/etc/postfix/master.cf
+
+  postconf -P \
+    12525/inet/postscreen_upstream_proxy_protocol=haproxy \
+    10587/inet/smtpd_upstream_proxy_protocol=haproxy \
+    10465/inet/smtpd_upstream_proxy_protocol=haproxy
+
+  # Multiple postscreen services need to share the cache through `proxymap`:
+  # https://www.postfix.org/POSTSCREEN_README.html#temp_white_list
+  _adjust_mtime_for_postfix_maincf
+  # shellcheck disable=SC2016
+  postconf 'postscreen_cache_map = proxy:btree:$data_directory/postscreen_cache'
+}
+
+# Extra listeners that expect PROXY protocol, for clients that connect through a proxy or load balancer.
+# Postfix: SMTP 12525, Submission 10587, Submissions 10465
+# Dovecot: IMAP 10143, IMAPS 10993, POP3 10110, POP3S 10995, ManageSieve 14190
+function _setup_proxy_protocol() {
+  _log 'debug' "Setting up PROXY protocol (PROXY_PROTOCOL_TRUSTED_NETWORKS='${PROXY_PROTOCOL_TRUSTED_NETWORKS}')"
+
+  local NETWORKS
+  NETWORKS=$(__proxy_protocol__trusted_networks | tr '\n' ' ')
+
+  __proxy_protocol__setup_postfix
+
+  if [[ ${SMTP_ONLY} -ne 1 ]]; then
+    cp /etc/dovecot/features/proxy-protocol.conf /etc/dovecot/features.d/proxy-protocol.conf
+    sedfile -i "s|^\(haproxy_trusted_networks =\).*|\1 ${NETWORKS% }|" /etc/dovecot/features.d/proxy-protocol.conf
+  fi
+}
+
+# Dovecot drops PROXY connections from other sources, Postfix has no such setting (any client of these ports can forge
+# its address). With the `NET_ADMIN` capability the container drops them instead. nftables rules do not survive a
+# container restart, so this runs on every start (before Postfix).
+function _start_proxy_protocol_firewall() {
+  local NETWORK
+  local -a NETWORKS_V4=() NETWORKS_V6=()
+  while read -r NETWORK; do
+    if [[ ${NETWORK} == *:* ]]; then NETWORKS_V6+=("${NETWORK}"); else NETWORKS_V4+=("${NETWORK}"); fi
+  done < <(__proxy_protocol__trusted_networks)
+
+  local PORTS='{ 12525, 10587, 10465 }' RULES='' DROP_V4='meta nfproto ipv4' DROP_V6='meta nfproto ipv6'
+  [[ ${#NETWORKS_V4[@]} -gt 0 ]] && DROP_V4="ip saddr != { ${NETWORKS_V4[*]// /, } }"
+  [[ ${#NETWORKS_V6[@]} -gt 0 ]] && DROP_V6="ip6 saddr != { ${NETWORKS_V6[*]// /, } }"
+  RULES="table inet dms-proxy-protocol
+flush table inet dms-proxy-protocol
+table inet dms-proxy-protocol {
+  chain input {
+    type filter hook input priority filter; policy accept
+    ${DROP_V4} tcp dport ${PORTS} drop
+    ${DROP_V6} tcp dport ${PORTS} drop
+  }
+}"
+
+  if nft -f - <<< "${RULES}" 2>/dev/null; then
+    _log 'debug' 'The Postfix PROXY protocol ports only accept connections from PROXY_PROTOCOL_TRUSTED_NETWORKS'
+  else
+    _log 'warn' "Cannot restrict the Postfix PROXY protocol ports (12525, 10587, 10465) to 'PROXY_PROTOCOL_TRUSTED_NETWORKS' (needs the NET_ADMIN capability). Do not expose them to untrusted clients, those could forge their address"
+  fi
+}

@@ -85,6 +85,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- **PROXY protocol**
+  - New `PROXY_PROTOCOL_TRUSTED_NETWORKS` (opt-in, no default trust) adds extra ports for Postfix (12525, 10587, 10465) and Dovecot (10143, 10993, 10110, 10995, 14190) that require PROXY protocol, while the standard ports keep working without it. Config overrides are no longer needed for this. See the [guide](https://docker-mailserver.github.io/docker-mailserver/edge/examples/tutorials/mailserver-behind-proxy/) ([#3866](https://github.com/docker-mailserver/docker-mailserver/issues/3866)).
 - **Dovecot**
   - Master accounts (`dovecot-masters.cf`, `setup dovecot-master`) are now supported with `ACCOUNT_PROVISIONER=LDAP`. Changes to `dovecot-masters.cf` are applied by the change detection service regardless of the account provisioner ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
 - **TLS**

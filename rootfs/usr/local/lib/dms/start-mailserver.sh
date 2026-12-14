@@ -95,6 +95,7 @@ function _register_functions() {
   # Due to conditional check for /etc/postfix/regexp
   _register_setup_function '_setup_spoof_protection'
 
+  [[ -n ${PROXY_PROTOCOL_TRUSTED_NETWORKS} ]] && _register_setup_function '_setup_proxy_protocol' # must come before `_setup_postfix_late` (user overrides)
   _register_setup_function '_setup_postfix_late'
 
   if [[ ${ENABLE_SRS} -eq 1  ]]; then
@@ -156,6 +157,7 @@ function _register_functions() {
   [[ ${ENABLE_POSTGREY}         -eq 1 ]] &&	_register_start_daemon '_start_daemon_postgrey'
   _register_start_daemon '_wait_for_daemons'
 
+  [[ -n ${PROXY_PROTOCOL_TRUSTED_NETWORKS} ]] && _register_start_daemon '_start_proxy_protocol_firewall'
   _register_start_daemon '_start_daemon_postfix'
   _register_start_daemon '_wait_for_daemons'
 
