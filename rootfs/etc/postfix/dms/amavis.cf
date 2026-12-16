@@ -11,6 +11,7 @@ smtp-amavis     unix    -       -       n       -       2       smtp
   -o max_use=20
   -o smtp_tls_security_level=none
   -o smtp_tls_wrappermode=no
+  -o smtp_header_checks=
 
 127.0.0.1:10025 inet    n       -       n       -       -       smtpd
   -o syslog_name=postfix/smtpd-amavis

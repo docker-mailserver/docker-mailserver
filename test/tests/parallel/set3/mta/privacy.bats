@@ -66,3 +66,58 @@ function teardown_file() { _default_teardown ; }
   _run_in_container_bash 'grep -rhE "^X-MS-Reactions: disallow" /var/mail/otherdomain.tld/user2/new'
   _should_output_number_of_lines 1
 }
+
+# Headers of mail from other servers can be covered by the DKIM signature of the sender.
+# These tests cover https://github.com/docker-mailserver/docker-mailserver/issues/4607
+@test "(Postfix) does not modify headers of received mail" {
+  _send_email --to user3@localhost.localdomain --data 'privacy-protected-headers.txt'
+
+  _wait_for_empty_mail_queue_in_container
+  _count_files_in_directory_in_container '/var/mail/localhost.localdomain/user3/new/' '1'
+
+  _run_in_container_bash 'grep -rhE "^(User-Agent|X-Mailer): Outer" /var/mail/localhost.localdomain/user3/new'
+  _should_output_number_of_lines 2
+  _run_in_container_bash 'grep -rhE "^X-MS-Reactions:" /var/mail/localhost.localdomain/user3/new'
+  _should_output_number_of_lines 0
+}
+
+@test "(Postfix) does not modify headers of forwarded mail" {
+  _start_smtp_sink
+
+  _run_in_container setup alias add forward@localhost.localdomain user@forwarded.test
+  assert_success
+  _repeat_until_success_or_timeout 30 _exec_in_container postmap -q forward@localhost.localdomain texthash:/etc/postfix/virtual
+
+  _send_email --to forward@localhost.localdomain --data 'privacy-protected-headers.txt'
+  _wait_for_empty_mail_queue_in_container
+
+  _run_in_container grep -E '^(User-Agent|X-Mailer): Outer' /tmp/smtp-sink.txt
+  _should_output_number_of_lines 2
+  _run_in_container grep -E '^X-MS-Reactions:|amavisd-new|\(localhost \[127\.0\.0\.1\]\)' /tmp/smtp-sink.txt
+  _should_output_number_of_lines 0
+}
+
+@test "(Postfix) removes privacy details from submitted mail to other servers" {
+  _start_smtp_sink
+
+  _send_email \
+    --port 587 -tls --auth PLAIN \
+    --auth-user user1@localhost.localdomain \
+    --auth-password mypassword \
+    --to user@forwarded.test \
+    --data 'privacy-protected-headers.txt'
+  _wait_for_empty_mail_queue_in_container
+
+  _run_in_container grep -E '^(User-Agent|X-Mailer): Inner' /tmp/smtp-sink.txt
+  _should_output_number_of_lines 2
+  _run_in_container grep -E '^(User-Agent|X-Mailer): Outer|ESMTPSA|amavisd-new|\(localhost \[127\.0\.0\.1\]\)' /tmp/smtp-sink.txt
+  _should_output_number_of_lines 0
+}
+
+# Delivers mail for `forwarded.test` to a local SMTP server that writes it to `/tmp/smtp-sink.txt`:
+function _start_smtp_sink() {
+  _run_in_container_bash 'pkill smtp-sink ; rm -f /tmp/smtp-sink.txt ; postconf -e "transport_maps = inline:{forwarded.test=smtp:[127.0.0.1]:2525}" && postfix reload'
+  assert_success
+  _exec_in_container_bash 'setsid smtp-sink -u postfix -D /tmp/smtp-sink.txt 127.0.0.1:2525 10 &>/dev/null &'
+  _wait_for_tcp_port_in_container 2525
+}
