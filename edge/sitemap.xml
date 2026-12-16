@@ -82,6 +82,9 @@
         <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/mta-sts/</loc>
       </url>
       <url>
+        <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/tlsrpt/</loc>
+      </url>
+      <url>
         <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/debugging/</loc>
       </url>
       <url>
