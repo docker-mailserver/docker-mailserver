@@ -2,7 +2,7 @@
 title: 'Best practices | TLSRPT'
 ---
 
-TLSRPT ([RFC 8460][rfc::tlsrpt]) lets a mail domain ask other mail servers to report how their TLS connections to it went, via a daily summary report. It is most useful together with [MTA-STS](mta-sts.md) or DANE, as it reveals failures that would otherwise go unnoticed (_expired certificates, missing STARTTLS, downgrade attempts_).
+TLSRPT ([RFC 8460][rfc::tlsrpt]) lets a mail domain ask other mail servers to report how their TLS connections to it went, via a daily summary report. It is most useful together with [MTA-STS][docs::mta-sts] or DANE, as it reveals failures that would otherwise go unnoticed (_expired certificates, missing STARTTLS, downgrade attempts_).
 
 There are two independent parts:
 
@@ -30,8 +30,8 @@ Postfix (DMS) --> tlsrpt-collectd --> tlsrpt-reportd --> report address of the r
 
 /// info | Requirements
 
-- Postfix only reports for destination domains that publish a TLSRPT record **and** are checked with [MTA-STS](mta-sts.md) or DANE. Opportunistic TLS to other domains is not reported.
-- DMS only uses TLS for outbound mail when [TLS is configured](../security/ssl.md) (`SSL_TYPE`), otherwise `smtp_tls_security_level` is `none`.
+- Postfix only reports for destination domains that publish a TLSRPT record **and** are checked with [MTA-STS][docs::mta-sts] or DANE. Opportunistic TLS to other domains is not reported.
+- DMS only uses TLS for outbound mail when [TLS is configured][docs::ssl] (`SSL_TYPE`), otherwise `smtp_tls_security_level` is `none`.
 ///
 
 The reporter is [`tlsrpt-reporter`][gh::tlsrpt-reporter] from the TLSRPT authors. It is not packaged for Debian, and no prebuilt image is published, so the example builds the image from a pinned release tag using the Dockerfile in the project's `contrib/docker` directory.
@@ -44,7 +44,7 @@ services:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     hostname: mail.example.com
     environment:
-      - DMS_TRUSTED_NETWORKS=172.28.250.0/29 # (1)
+      - DMS_TRUSTED_NETWORKS=172.28.250.2/32 # (1)
       - SSL_TYPE=letsencrypt
     volumes:
       - ./docker-data/dms/config/:/tmp/docker-mailserver/
@@ -75,23 +75,27 @@ services:
     restart: always
     volumes:
       - tlsrpt-data:/tlsrpt-data
-    networks: [tlsrpt]
+    networks:
+      tlsrpt:
+        ipv4_address: 172.28.250.2
 
 networks:
   tlsrpt:
     ipam:
       config:
         - subnet: 172.28.250.0/29
+          ip_range: 172.28.250.4/30 # (5)
 
 volumes:
   tlsrpt-data:
   tlsrpt-socket:
 ```
 
-1. Trusts only the dedicated `tlsrpt` network below, so that `tlsrpt-reportd` may relay without authenticating. See [Delivering Reports](#delivering-reports).
-2. Do not use a path below `/var/spool/postfix`, DMS moves the Postfix spool when [state is persisted](../advanced/optional-config.md#volumes-state).
+1. Trusts only the fixed address of `tlsrpt-reportd`, so that it may relay without authenticating. See [Delivering Reports](#delivering-reports).
+2. Do not use a path below `/var/spool/postfix`, DMS moves the Postfix spool when [state is persisted][docs::volumes-state].
 3. The reporter submits mail via `ssmtp`, and the container configures no authentication.
-4. Use an address of a domain that has a [DKIM key](dkim_dmarc_spf.md#dkim).
+4. Use an address of a domain that has a [DKIM key][docs::dkim].
+5. Containers without a fixed address (_DMS_) get one from this range, so they cannot take the address of `tlsrpt-reportd`.
 
 Enable the collector socket in Postfix with `docker-data/dms/config/postfix-main.cf`:
 
@@ -102,7 +106,7 @@ smtp_tlsrpt_socket_name = /run/tlsrpt/collectd.socket
 
 [`smtp_tlsrpt_skip_reused_handshakes`][postfix::skip-reused] keeps its default (`yes` as of Postfix 3.10), which only counts new TLS handshakes.
 
-With [`ENABLE_MTA_STS=1`](../environment.md#enable_mta_sts), DMS configures the MTA-STS resolver to return the extra attributes Postfix needs for TLSRPT. Nothing else is required.
+With [`ENABLE_MTA_STS=1`][docs::env-mta-sts], DMS configures the MTA-STS resolver to return the extra attributes Postfix needs for TLSRPT. Nothing else is required.
 
 ### Delivering Reports
 
@@ -110,13 +114,13 @@ With [`ENABLE_MTA_STS=1`](../environment.md#enable_mta_sts), DMS configures the 
 
 Sending them through DMS provides the DKIM signature, but needs `tlsrpt-reportd` to be a trusted client:
 
-- [`DMS_TRUSTED_NETWORKS`](../environment.md#dms_trusted_networks) lists the networks that may relay without authenticating. The example trusts a dedicated network that only holds DMS and `tlsrpt-reportd`, instead of a wider Docker network.
-- **Rspamd** (default) does not sign mail from trusted (_local_) networks. Create a [DKIM key for the sender domain](dkim_dmarc_spf.md#generating-keys), then set `sign_local = true;` in the generated `docker-data/dms/config/rspamd/override.d/dkim_signing.conf`.
+- [`DMS_TRUSTED_NETWORKS`][docs::env-trusted-networks] lists the networks that may relay without authenticating. The example trusts only the address of `tlsrpt-reportd` (_`/32`_), not the whole `tlsrpt` network: that would include its gateway, which the Docker host and some forwarded connections use as their source address.
+- **Rspamd** (default) does not sign mail from trusted (_local_) networks. Create a [DKIM key for the sender domain][docs::dkim-generating-keys], then set `sign_local = true;` in the generated `docker-data/dms/config/rspamd/override.d/dkim_signing.conf`.
 - **OpenDKIM** (`ENABLE_OPENDKIM=1`) signs mail from trusted networks when a DKIM key exists for the sender domain.
 
 /// warning | Trust only what you must
 
-Every client in a trusted network can send mail as any sender through DMS. Do not add other containers to the `tlsrpt` network.
+Every trusted client can send mail as any sender through DMS. Do not trust a wider range than the address of `tlsrpt-reportd`.
 ///
 
 ### Verification
@@ -131,6 +135,13 @@ Every client in a trusted network can send mail as any sender through DMS. Do no
 - The collector stores the counters: `docker compose exec tlsrpt-collectd sh -c 'echo "select day, domain, cntrtotal, cntrfailure from finalresults" | sqlite3 /tlsrpt-data/collectd.sqlite'`
 - After the UTC day changes, `tlsrpt-reportd` creates a report for the previous day and sends it within the following ten hours (`TLSRPT_REPORTD_SPREAD_OUT_DELIVERY`, in seconds). `docker compose exec tlsrpt-reportd tlsrptctl status --dbname /tlsrpt-data/reportd.sqlite` lists fetched and sent reports.
 
+[docs::mta-sts]: mta-sts.md
+[docs::ssl]: ../security/ssl.md
+[docs::volumes-state]: ../advanced/optional-config.md#volumes-state
+[docs::dkim]: dkim_dmarc_spf.md#dkim
+[docs::dkim-generating-keys]: dkim_dmarc_spf.md#generating-keys
+[docs::env-mta-sts]: ../environment.md#enable_mta_sts
+[docs::env-trusted-networks]: ../environment.md#dms_trusted_networks
 [rfc::tlsrpt]: https://datatracker.ietf.org/doc/html/rfc8460
 [gh::tlsrpt-reporter]: https://github.com/sys4/tlsrpt-reporter
 [postfix::skip-reused]: https://www.postfix.org/postconf.5.html#smtp_tlsrpt_skip_reused_handshakes
