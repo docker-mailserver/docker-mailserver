@@ -882,6 +882,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Secure Connection with LDAPS or StartTLS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#private-ca" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Private CA
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2922,6 +2939,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Secure Connection with LDAPS or StartTLS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#private-ca" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Private CA
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3098,6 +3132,24 @@
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DOVECOT_TLS=yes</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SASLAUTHD_LDAP_START_TLS=yes</span>
 </code></pre></div>
+<p>Dovecot verifies the LDAP server certificate by default. Postfix (<code>LDAP_TLS_REQUIRE_CERT</code>) and <code>saslauthd</code> (<code>SASLAUTHD_LDAP_TLS_CHECK_PEER</code>) accept any certificate unless told to verify it, so enable both:</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LDAP_TLS_REQUIRE_CERT=yes</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SASLAUTHD_LDAP_TLS_CHECK_PEER=yes</span>
+</code></pre></div>
+<h3 id="private-ca">Private CA</h3>
+<p>If the LDAP server certificate is signed by a private CA, add the CA certificate to the trust store of the DMS container. Dovecot, Postfix and <code>saslauthd</code> then all use it, without per-service settings.</p>
+<p>Mount the CA certificate (PEM format, file extension <code>.crt</code>) into <code>/usr/local/share/ca-certificates/</code>, and run <code>update-ca-certificates</code> from <a href="../../../advanced/override-defaults/user-patches/"><code>user-patches.sh</code></a>:</p>
+<div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./docker-data/dms/config/:/tmp/docker-mailserver/</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./private-ca.crt:/usr/local/share/ca-certificates/private-ca.crt:ro</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">docker-data/dms/config/user-patches.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
+
+update-ca-certificates<span class="w"> </span>&gt;/dev/null
+</code></pre></div>
+<p>To verify, run <code>doveadm auth test &lt;user&gt; &lt;password&gt;</code> (Dovecot), <code>postmap -q &lt;address&gt; ldap:/etc/postfix/ldap/users.cf</code> (Postfix) and <code>testsaslauthd -u &lt;user&gt; -p &lt;password&gt;</code> (<code>saslauthd</code>) in the container. Without the CA in the trust store, these fail with a TLS connection error in the logs.</p>
 <h2 id="active-directory-configurations-tested-with-samba4-ad-implementation">Active Directory Configurations (Tested with Samba4 AD Implementation)</h2>
 <p>In addition to LDAP explanation above, when Docker Mailserver is intended to be used with Active Directory (or the equivalent implementations like Samba4 AD DC) the following points should be taken into consideration:</p>
 <ul>
@@ -3109,16 +3161,9 @@
 <p>To deliver the emails to different members of Active Directory <strong>Security Group</strong> or <strong>Distribution Group</strong> (similar to mailing lists), the groups lookup table needs <code>leaf_result_attribute = mail</code> and <code>special_result_attribute = member</code>. This is configured via <code>POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE</code> and <code>POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE</code> in the example below. The configuration shown to get the Group to work is from <a href="https://doc.zarafa.com/trunk/Administrator_Manual/en-US/html/_MTAIntegration.html">here</a> and <a href="https://kb.kopano.io/display/WIKI/Postfix">here</a>.</p>
 </li>
 <li>
-<p>In <code>/etc/ldap/ldap.conf</code>, if the <code>TLS_REQCERT</code> is <code>demand</code> / <code>hard</code> (default), the CA certificate used to verify the LDAP server certificate must be recognized as a trusted CA. This can be done by volume mounting the <code>ca.crt</code> file and updating the trust store via a <code>user-patches.sh</code> script:</p>
+<p>If the certificate of the domain controller is signed by a private CA, add that CA to the trust store as described in <a href="#private-ca">Private CA</a>.</p>
 </li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="c1"># user-patches.sh</span>
-
-...
-cp<span class="w"> </span>/MOUNTED_FOLDER/ca.crt<span class="w"> </span>/usr/local/share/ca-certificates/
-update-ca-certificates
-...
-</code></pre></div>
 <p>The changes on the configurations necessary to work with Active Directory (<strong>only changes are listed, the rest of the LDAP configuration can be taken from the other examples</strong> shown in this documentation):</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># If StartTLS is the chosen method to establish a secure connection with Active Directory.</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LDAP_START_TLS=yes</span>

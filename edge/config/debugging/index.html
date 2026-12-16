@@ -3139,8 +3139,8 @@
 </li>
 <li><strong>IPv6:</strong><ul>
 <li>Requires <a href=".././advanced/ipv6/">additional configuration</a> to prevent or properly support IPv6 connections (eg: Preserving the Client IP).</li>
-<li>Support in 2023 is still considered experimental. You are advised to use at least Docker Engine <code>v23</code> (2023Q1).</li>
-<li>Various networking bug fixes have been addressed since the initial IPv6 support arrived in Docker Engine <code>v20.10.0</code> (2020Q4).</li>
+<li>Use Docker Engine <code>v27.0</code> (2024Q2) or newer: <code>ip6tables</code> is enabled by default (no longer experimental) and IPv6-enabled networks get a ULA subnet automatically (<a href="https://docs.docker.com/engine/release-notes/27/#270">release notes</a>). Older releases need <code>ip6tables</code> + <code>experimental</code> set in <code>daemon.json</code>.</li>
+<li>Docker networks remain IPv4-only by default, a container needs to be connected to an IPv6-enabled network to see the real client IP of IPv6 connections.</li>
 </ul>
 </li>
 </ul>
