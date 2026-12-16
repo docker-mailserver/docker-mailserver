@@ -550,8 +550,24 @@ function _should_have_matching_setting() {
   assert_success
   assert_output --partial '* some.user INBOX -> some.other.user: lookup read write-seen'
   assert_output --partial '* some.user Sent -> some.other.user: lookup'
-  _run_in_container setup share del some.user Sent some.other.user
+  # The address also works for listing and deleting:
+  _run_in_container setup share list "some.user@${FQDN_LOCALHOST_A}"
   assert_success
+  assert_output --partial '* some.user Sent -> some.other.user: lookup'
+  _run_in_container setup share del "some.user@${FQDN_LOCALHOST_A}" Sent "some.other.user@${FQDN_LOCALHOST_B}"
+  assert_success
+  _run_in_container setup share list some.user
+  assert_success
+  refute_output --partial 'Sent'
+  # An account that is unknown to LDAP (e.g. already deleted) can still be removed:
+  _run_in_container_bash "echo 'gone.user@${FQDN_LOCALHOST_A}|INBOX|some.user|lookup' >>/tmp/docker-mailserver/dovecot-shares.cf"
+  assert_success
+  _run_in_container setup share del "gone.user@${FQDN_LOCALHOST_A}" INBOX some.user
+  assert_success
+  # Field separators must not end up in the config:
+  _run_in_container setup share add 'some.user|x' INBOX some.other.user
+  assert_failure
+  assert_output --partial "Invalid account name 'some.user|x'"
   _run_in_container_bash "doveadm save -u some.user -m INBOX < /tmp/docker-mailserver-test/emails/test-email.txt"
   assert_success
 

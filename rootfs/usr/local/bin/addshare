@@ -60,26 +60,26 @@ ${ORANGE}EXIT STATUS${RESET}
 "
 }
 
-# Prints the account name to store; with LDAP the Dovecot username (an address resolving like its local part is stored as the local part)
+# Prints the account name to store. stdout is captured by the caller, print the usage to stderr.
 function __share_account_name() {
   local MAIL_ACCOUNT=${1}
 
   if [[ ${ACCOUNT_PROVISIONER:-FILE} == 'LDAP' ]]; then
     # LDAP usernames need not be addresses, ask the userdb instead of `postfix-accounts.cf`:
-    [[ -z ${MAIL_ACCOUNT} ]] && { __usage ; _exit_with_error 'No account specified' ; }
-    [[ ${MAIL_ACCOUNT} == -* || ${MAIL_ACCOUNT} == *['*?']* ]] && _exit_with_error "Invalid account name '${MAIL_ACCOUNT}'"
+    [[ -z ${MAIL_ACCOUNT} ]] && { __usage >&2 ; _exit_with_error 'No account specified' ; }
+    if [[ ${MAIL_ACCOUNT} == -* || ${MAIL_ACCOUNT} == *['*?|']* || ${MAIL_ACCOUNT} == *[$'\n\r']* ]]; then
+      _exit_with_error "Invalid account name '${MAIL_ACCOUNT}'"
+    fi
+    doveadm user "${MAIL_ACCOUNT}" &>/dev/null || _exit_with_error "'${MAIL_ACCOUNT}' does not exist"
 
-    local HOME_DIR LOCAL_HOME_DIR
-    HOME_DIR=$(doveadm user -f home "${MAIL_ACCOUNT}" 2>/dev/null) || _exit_with_error "'${MAIL_ACCOUNT}' does not exist"
-    if [[ ${MAIL_ACCOUNT} == *@* ]]; then
-      LOCAL_HOME_DIR=$(doveadm user -f home "${MAIL_ACCOUNT%%@*}" 2>/dev/null)
-      if [[ -n ${LOCAL_HOME_DIR} && ${LOCAL_HOME_DIR} == "${HOME_DIR}" ]]; then
-        _log 'info' "Using the Dovecot username '${MAIL_ACCOUNT%%@*}' for '${MAIL_ACCOUNT}'" >&2
-        MAIL_ACCOUNT=${MAIL_ACCOUNT%%@*}
-      fi
+    local USERNAME
+    USERNAME=$(_shares_account_name "${MAIL_ACCOUNT}")
+    if [[ ${USERNAME} != "${MAIL_ACCOUNT}" ]]; then
+      _log 'info' "Using the Dovecot username '${USERNAME}' for '${MAIL_ACCOUNT}'" >&2
+      MAIL_ACCOUNT=${USERNAME}
     fi
   else
-    _arg_expect_mail_account
+    _arg_expect_mail_account >&2
     _account_should_already_exist
   fi
 

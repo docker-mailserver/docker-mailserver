@@ -40,9 +40,13 @@ function _list_entries() {
   local OWNER_FILTER=${2}
   _db_should_exist_with_content "${DATABASE}"
 
+  # With LDAP, `setup share add` may have stored the local part of an address:
+  local OWNER_USERNAME
+  OWNER_USERNAME=$(_shares_account_name "${OWNER_FILTER}")
+
   local OWNER MAILBOX SHARE_USER RIGHTS
   while IFS='|' read -r OWNER MAILBOX SHARE_USER RIGHTS; do
-    [[ -n ${OWNER_FILTER} && ${OWNER,,} != "${OWNER_FILTER}" ]] && continue
+    [[ -n ${OWNER_FILTER} && ${OWNER,,} != "${OWNER_FILTER}" && ${OWNER,,} != "${OWNER_USERNAME}" ]] && continue
     echo -e "* ${OWNER} ${MAILBOX} -> ${SHARE_USER}: ${RIGHTS}\n"
   done < <(_get_valid_lines_from_file "${DATABASE}")
 }

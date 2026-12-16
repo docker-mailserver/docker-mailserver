@@ -106,7 +106,29 @@ team@example.com|Projects/2026|authenticated|lookup read
 
 With `ACCOUNT_PROVISIONER=LDAP`, the shared namespace uses the home of the owner from the userdb (`mailHomeDirectory` by default) as its mail location, so the mail storage of each account must be its home (`mailStorageDirectory` equal to `mailHomeDirectory`). Otherwise, override `mail_path` of `namespace shared` in [`dovecot.cf`][docs::dovecot-override].
 
-Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `user` field of the passdb, `uniqueIdentifier` by default), not necessarily an address. `setup share` checks them against the userdb and stores an address as its local part when both resolve to the same account. `setup email del` does not apply to LDAP accounts: remove their shares with `setup share del` before deleting them from the directory.
+Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `user` field of the passdb, `uniqueIdentifier` by default), not necessarily an address. `setup share` checks them against the userdb and stores an address as its local part when both resolve to the same account.
+
+/// warning | Usernames must be lower case
+`setup share` and `dovecot-shares.cf` use lower case names, and Dovecot compares the user of a grant case-sensitively. If the directory returns `John.Doe` as the username, a grant to `john.doe` has no effect for that login. Use lower case values in the directory, or convert the username at login:
+
+```yaml
+- DOVECOT_PASS_ATTRS==user=%{ldap:uniqueIdentifier | lower},userPassword=password
+```
+///
+
+/// warning | Before deleting an account from the directory
+`setup email del` does not apply to LDAP accounts, and `setup share del` does not revoke grants made via IMAP. These stay in the mail storage of the owner, and a new account with the same username inherits them. `doveadm` can only change the grants of an owner that exists in the directory, so clean up first:
+
+1. Remove the shares of the account (_as owner and as user_) with `setup share del`.
+2. Check each folder of the account, and the folders that others share with it (_`shared/<OWNER>/...` in `doveadm mailbox list -u <USER>`_), for remaining grants and delete them:
+
+    ```bash
+    doveadm acl get -u <OWNER> <MAILBOX>
+    doveadm acl delete -u <OWNER> <MAILBOX> user=<USER>
+    ```
+
+Avoid reusing the username of a deleted account.
+///
 
 [docs::env::shared-mailboxes]: ../../environment.md#enable_shared_mailboxes
 [dms::config::shared-mailboxes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/features/shared-mailboxes.conf

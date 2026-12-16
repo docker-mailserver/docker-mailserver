@@ -437,3 +437,10 @@ function __touch_shares_file() {
   _run_in_container grep -F "${SHARE_OWNER}|INBOX|${OWNER}|" "${SHARES_FILE}"
   assert_failure
 }
+
+@test 'setup share add: prints the usage for an account without a domain' {
+  _run_in_container setup share add owner INBOX "${GRANTEE}"
+  assert_failure
+  assert_output --partial 'USAGE'
+  assert_output --partial "'owner' should include the domain"
+}

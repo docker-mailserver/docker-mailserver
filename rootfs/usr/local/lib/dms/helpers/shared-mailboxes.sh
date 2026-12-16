@@ -31,6 +31,21 @@ function _shares_identifier() {
   fi
 }
 
+# Prints the name an account is stored with in `dovecot-shares.cf`. With LDAP, an address that resolves to the same
+# account as its local part is stored as the local part. Otherwise (also if the lookup fails) prints the input.
+function _shares_account_name() {
+  local ACCOUNT=${1}
+  local HOME_DIR LOCAL_HOME_DIR
+
+  if [[ ${ACCOUNT_PROVISIONER:-FILE} == 'LDAP' && ${ACCOUNT} == ?*@* ]]; then
+    HOME_DIR=$(doveadm user -f home "${ACCOUNT}" 2>/dev/null) || HOME_DIR=
+    LOCAL_HOME_DIR=$(doveadm user -f home "${ACCOUNT%%@*}" 2>/dev/null) || LOCAL_HOME_DIR=
+    [[ -n ${HOME_DIR} && ${LOCAL_HOME_DIR} == "${HOME_DIR}" ]] && ACCOUNT=${ACCOUNT%%@*}
+  fi
+
+  printf '%s' "${ACCOUNT}"
+}
+
 function _apply_dovecot_shares() {
   [[ -f /etc/dovecot/features.d/shared-mailboxes.conf ]] || return 0
 
