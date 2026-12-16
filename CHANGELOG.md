@@ -104,6 +104,8 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Release rebuilds**
   - Conditional rebuilds wait until the published image is at least 5 days old, unless updates from Debian's security repository are pending. <!-- Add PR link when opened. -->
+- **MTA-STS**
+  - The MTA-STS resolver (`ENABLE_MTA_STS=1`) now sets `tlsrpt: true`, so it returns the attributes Postfix needs for [TLSRPT](https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/tlsrpt/). Postfix ignores them unless `smtp_tlsrpt_enable = yes`. ([#4907](https://github.com/docker-mailserver/docker-mailserver/pull/4907))
 - **Dovecot**
   - With the build argument `DOVECOT_COMMUNITY_REPO=1`, the build no longer downloads the packages of Debian's Dovecot to extract their config, as DMS provides the complete config itself ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
 - **OpenDKIM**
@@ -160,6 +162,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Postfix**
   - Documented `setup email restrict`: the syntax, what the `send` and `receive` lists match, where they are stored, when a change takes effect, and the limitations of the command ([#3632](https://github.com/docker-mailserver/docker-mailserver/issues/3632))
   - Explain how to trace outbound Postfix delivery per recipient ([#4883](https://github.com/docker-mailserver/docker-mailserver/pull/4883)).
+  - Added a guide for sending TLSRPT reports (_RFC 8460_) with `tlsrpt-reporter`, and a note about receiving them ([#4648](https://github.com/docker-mailserver/docker-mailserver/issues/4648)).
   - Updated the SMTP-only forwarding guide and FAQ to explain alias-only domains, trusted relay, and authenticated submission with `saslauthd` ([#4142](https://github.com/docker-mailserver/docker-mailserver/issues/4142), [#4897](https://github.com/docker-mailserver/docker-mailserver/pull/4897)).
 - **TLS**
   - Replaced the outdated TLS 1.0/1.1 workaround link with a tested `user-patches.sh` example for isolated DMS deployments ([#3892](https://github.com/docker-mailserver/docker-mailserver/issues/3892), [#4898](https://github.com/docker-mailserver/docker-mailserver/pull/4898)).
