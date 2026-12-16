@@ -3,13 +3,29 @@
 # Report a quota usage warning to a user.
 # Dovecot invokes this as: <percent-or-below> %{user}
 
-PERCENT="${1}"
+# shellcheck source=../lib/dms/helpers/log.sh
+source /usr/local/lib/dms/helpers/log.sh
+
+THRESHOLD="${1}"
 USER="${2}"
 DOMAIN="${USER#*@}"
 
+if [[ ${THRESHOLD} == below ]]; then
+  SUBJECT='quota warning: mailbox is no longer full'
+  BODY='Your mailbox is below its quota again. New mail is accepted once more.'
+elif [[ ${THRESHOLD} =~ ^[0-9]+$ ]]; then
+  SUBJECT='quota warning'
+  BODY="Your mailbox is now ${THRESHOLD}% full."
+else
+  _log 'error' "Unsupported threshold '${THRESHOLD}'"
+  exit 1
+fi
+
 cat << EOF | /usr/lib/dovecot/dovecot-lda -d "${USER}" -o quota_enforce=no
 From: postmaster@${DOMAIN}
-Subject: quota warning
+To: ${USER}
+Date: $(date -R)
+Subject: ${SUBJECT}
 
-Your mailbox is now ${PERCENT}% full.
+${BODY}
 EOF

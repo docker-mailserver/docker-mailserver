@@ -273,3 +273,30 @@ function teardown_file() { _default_teardown ; }
   _run_in_container setup email del -y quotauser@otherdomain.tld
   assert_success
 }
+
+@test 'quota-warning should deliver a clear message for percentage and "below" thresholds' {
+  _add_mail_account_then_wait_until_ready 'warnuser@otherdomain.tld'
+  local MAILDIR='/var/mail/otherdomain.tld/warnuser/new'
+
+  _run_in_container /usr/local/bin/quota-warning 80 warnuser@otherdomain.tld
+  assert_success
+  _run_in_container_bash "grep -rh 'Your mailbox is now 80% full.' '${MAILDIR}'"
+  assert_success
+
+  _run_in_container /usr/local/bin/quota-warning below warnuser@otherdomain.tld
+  assert_success
+  _run_in_container_bash "grep -rh 'Your mailbox is below its quota again' '${MAILDIR}'"
+  assert_success
+  _run_in_container_bash "grep -rh 'below% full' '${MAILDIR}'"
+  assert_failure
+
+  _run_in_container /usr/local/bin/quota-warning bogus warnuser@otherdomain.tld
+  assert_failure
+  assert_output --partial "Unsupported threshold 'bogus'"
+  _run_in_container_bash "ls '${MAILDIR}' | wc -l"
+  assert_success
+  assert_output '2'
+
+  _run_in_container setup email del -y warnuser@otherdomain.tld
+  assert_success
+}
