@@ -3,6 +3,9 @@
 # Report a quota usage warning to a user.
 # Dovecot invokes this as: <percent-or-below> %{user}
 
+# shellcheck source=../lib/dms/helpers/log.sh
+source /usr/local/lib/dms/helpers/log.sh
+
 THRESHOLD="${1}"
 USER="${2}"
 DOMAIN="${USER#*@}"
@@ -14,7 +17,7 @@ elif [[ ${THRESHOLD} =~ ^[0-9]+$ ]]; then
   SUBJECT='quota warning'
   BODY="Your mailbox is now ${THRESHOLD}% full."
 else
-  echo "quota-warning: unsupported threshold '${THRESHOLD}'" >&2
+  _log 'error' "Unsupported threshold '${THRESHOLD}'"
   exit 1
 fi
 

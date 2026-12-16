@@ -292,6 +292,10 @@ function teardown_file() { _default_teardown ; }
 
   _run_in_container /usr/local/bin/quota-warning bogus warnuser@otherdomain.tld
   assert_failure
+  assert_output --partial "Unsupported threshold 'bogus'"
+  _run_in_container_bash "ls '${MAILDIR}' | wc -l"
+  assert_success
+  assert_output '2'
 
   _run_in_container setup email del -y warnuser@otherdomain.tld
   assert_success
