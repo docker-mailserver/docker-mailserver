@@ -45,10 +45,11 @@ ${ORANGE}EXIT STATUS${RESET}
 function _share_should_exist() {
   _share_exists && return 0
 
-  # With LDAP, `setup share add` may have stored the local part of an address:
+  # With LDAP, `setup share add` stores the Dovecot username, which can differ from the given name:
   local GIVEN_OWNER=${OWNER} GIVEN_USER=${SHARE_USER}
   OWNER=$(_shares_account_name "${OWNER}")
-  SHARE_USER=$(_shares_account_name "${SHARE_USER}")
+  [[ ${SHARE_USER} != 'authenticated' ]] && SHARE_USER=$(_shares_account_name "${SHARE_USER}")
+  OWNER=${OWNER,,} SHARE_USER=${SHARE_USER,,}
   _share_exists && return 0
 
   __usage

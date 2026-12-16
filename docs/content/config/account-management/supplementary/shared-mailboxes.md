@@ -104,9 +104,15 @@ team@example.com|Projects/2026|authenticated|lookup read
 
 ## LDAP
 
-With `ACCOUNT_PROVISIONER=LDAP`, the shared namespace uses the home of the owner from the userdb (`mailHomeDirectory` by default) as its mail location, so the mail storage of each account must be its home (`mailStorageDirectory` equal to `mailHomeDirectory`). Otherwise, override `mail_path` of `namespace shared` in [`dovecot.cf`][docs::dovecot-override].
+With `ACCOUNT_PROVISIONER=LDAP`, the shared namespace uses the home of the owner from the userdb (`mailHomeDirectory` by default) as its mail location, so the mail storage of each account must be its home (`mailStorageDirectory` equal to `mailHomeDirectory`). Otherwise, override `mail_path` of `namespace shared` in [`dovecot.cf`][docs::dovecot-override]. For example, when the usernames are addresses and the mail is stored in the default location:
 
-Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `user` field of the passdb, `uniqueIdentifier` by default), not necessarily an address. `setup share` checks them against the userdb and stores an address as its local part when both resolve to the same account.
+```cf-extra title="dovecot.cf"
+namespace shared {
+  mail_path = /var/mail/%{owner_user | domain}/%{owner_user | username}
+}
+```
+
+Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `user` field of the passdb, `uniqueIdentifier` by default), not necessarily an address. `setup share` checks them against the userdb and stores the username that the passdb returns, so any name that can be used to login works as input.
 
 /// warning | Usernames must be lower case
 `setup share` and `dovecot-shares.cf` use lower case names, and Dovecot compares the user of a grant case-sensitively. If the directory returns `John.Doe` as the username, a grant to `john.doe` has no effect for that login. Use lower case values in the directory, or convert the username at login:

@@ -31,19 +31,17 @@ function _shares_identifier() {
   fi
 }
 
-# Prints the name an account is stored with in `dovecot-shares.cf`. With LDAP, an address that resolves to the same
-# account as its local part is stored as the local part. Otherwise (also if the lookup fails) prints the input.
+# Prints the Dovecot username of an account. With LDAP, the passdb can replace the name used to login (field `user`),
+# and ACLs only match the result. Prints the input if there is no such field or the lookup fails (e.g. deleted account).
 function _shares_account_name() {
   local ACCOUNT=${1}
-  local HOME_DIR LOCAL_HOME_DIR
+  local USERNAME=
 
-  if [[ ${ACCOUNT_PROVISIONER:-FILE} == 'LDAP' && ${ACCOUNT} == ?*@* ]]; then
-    HOME_DIR=$(doveadm user -f home "${ACCOUNT}" 2>/dev/null) || HOME_DIR=
-    LOCAL_HOME_DIR=$(doveadm user -f home "${ACCOUNT%%@*}" 2>/dev/null) || LOCAL_HOME_DIR=
-    [[ -n ${HOME_DIR} && ${LOCAL_HOME_DIR} == "${HOME_DIR}" ]] && ACCOUNT=${ACCOUNT%%@*}
+  if [[ ${ACCOUNT_PROVISIONER:-FILE} == 'LDAP' && -n ${ACCOUNT} ]]; then
+    USERNAME=$(doveadm auth lookup "${ACCOUNT}" 2>/dev/null | sed -n 's/^ *user *: *//p' | head -n 1)
   fi
 
-  printf '%s' "${ACCOUNT}"
+  printf '%s' "${USERNAME:-${ACCOUNT}}"
 }
 
 function _apply_dovecot_shares() {

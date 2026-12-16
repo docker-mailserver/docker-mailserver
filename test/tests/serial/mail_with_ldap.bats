@@ -140,6 +140,7 @@ function setup_file() {
     "${ENV_LDAP_CONFIG[@]}"
     "${ENV_SUPPORT[@]}"
     --env ENABLE_SHARED_MAILBOXES=1
+    --env DOVECOT_PASS_ATTRS='uid=user,userPassword=password'
 
     --hostname "${FQDN_MAIL}"
     --network "${DMS_TEST_NETWORK}"
@@ -543,7 +544,7 @@ function _should_have_matching_setting() {
   assert_output --partial "'nobody.here' does not exist"
   _run_in_container setup share add some.user INBOX some.other.user
   assert_success
-  # Addresses that resolve like their local part are stored as the Dovecot username:
+  # Addresses are stored as the Dovecot username:
   _run_in_container setup share add "some.user@${FQDN_LOCALHOST_A}" Sent "some.other.user@${FQDN_LOCALHOST_B}" lookup
   assert_success
   _run_in_container setup share list some.user
@@ -584,4 +585,16 @@ function _should_have_matching_setting() {
   assert_success
   _repeat_until_success_or_timeout 20 _exec_in_container_bash \
     "LIST=\$(doveadm mailbox list -u some.other.user) && ! grep -F 'shared/' <<< \"\${LIST}\""
+
+  # The username can also be the address (the passdb field `user`), then the local part is stored as the address:
+  _run_in_container_bash "sed -i 's|user = %{ldap:uid}|user = %{ldap:mail}|' /etc/dovecot/features.d/auth-ldap.conf && doveadm reload"
+  assert_success
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash "doveadm auth lookup some.user | grep -F 'some.user@'"
+  _run_in_container setup share add some.user INBOX some.other.user
+  assert_success
+  _run_in_container setup share list some.user
+  assert_success
+  assert_output --partial "* some.user@${FQDN_LOCALHOST_A} INBOX -> some.other.user@${FQDN_LOCALHOST_B}: lookup read write-seen"
+  _run_in_container setup share del some.user INBOX some.other.user
+  assert_success
 }

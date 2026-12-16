@@ -74,9 +74,12 @@ function __share_account_name() {
 
     local USERNAME
     USERNAME=$(_shares_account_name "${MAIL_ACCOUNT}")
-    if [[ ${USERNAME} != "${MAIL_ACCOUNT}" ]]; then
-      _log 'info' "Using the Dovecot username '${USERNAME}' for '${MAIL_ACCOUNT}'" >&2
-      MAIL_ACCOUNT=${USERNAME}
+    if [[ ${USERNAME} != "${USERNAME,,}" ]]; then
+      _log 'warn' "The Dovecot username '${USERNAME}' has uppercase letters, shares with this user have no effect"
+    fi
+    if [[ ${USERNAME,,} != "${MAIL_ACCOUNT}" ]]; then
+      _log 'info' "Using the Dovecot username '${USERNAME,,}' for '${MAIL_ACCOUNT}'" >&2
+      MAIL_ACCOUNT=${USERNAME,,}
     fi
   else
     _arg_expect_mail_account >&2
