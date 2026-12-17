@@ -7,6 +7,9 @@ CONTAINER_NAME='dms-test_privacy'
 function setup_file() {
   _init_with_defaults
 
+  # Delivers mail for `forwarded.test` to a local SMTP server that writes it to `/tmp/smtp-sink.txt`:
+  echo 'transport_maps = inline:{forwarded.test=smtp:[127.0.0.1]:2525}' >"${TEST_TMP_CONFIG}/postfix-main.cf"
+
   local CUSTOM_SETUP_ARGUMENTS=(
     --env ENABLE_AMAVIS=1
     --env ENABLE_MANAGESIEVE=1
@@ -19,6 +22,9 @@ function setup_file() {
   # Port 10024 (Amavis)
   _wait_for_tcp_port_in_container 10024
   _wait_for_smtp_port_in_container
+
+  _exec_in_container_bash 'setsid smtp-sink -u postfix -D /tmp/smtp-sink.txt 127.0.0.1:2525 10 &>/dev/null &'
+  _wait_for_tcp_port_in_container 2525
 }
 
 function teardown_file() { _default_teardown ; }
@@ -37,6 +43,8 @@ function teardown_file() { _default_teardown ; }
   _count_files_in_directory_in_container '/var/mail/localhost.localdomain/user1/new/' '1'
 
   _run_in_container_bash 'grep -rE "^User-Agent:" /var/mail/localhost.localdomain/user1/new'
+  _should_output_number_of_lines 0
+  _run_in_container_bash 'grep -r "ESMTPSA" /var/mail/localhost.localdomain/user1/new'
   _should_output_number_of_lines 0
 }
 
@@ -82,8 +90,6 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test "(Postfix) does not modify headers of forwarded mail" {
-  _start_smtp_sink
-
   _run_in_container setup alias add forward@localhost.localdomain user@forwarded.test
   assert_success
   _repeat_until_success_or_timeout 30 _exec_in_container postmap -q forward@localhost.localdomain texthash:/etc/postfix/virtual
@@ -98,7 +104,8 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test "(Postfix) removes privacy details from submitted mail to other servers" {
-  _start_smtp_sink
+  # `smtp-sink` appends to its dump file, created by the previous test:
+  _exec_in_container truncate --no-create --size 0 /tmp/smtp-sink.txt
 
   _send_email \
     --port 587 -tls --auth PLAIN \
@@ -110,14 +117,6 @@ function teardown_file() { _default_teardown ; }
 
   _run_in_container grep -E '^(User-Agent|X-Mailer): Inner' /tmp/smtp-sink.txt
   _should_output_number_of_lines 2
-  _run_in_container grep -E '^(User-Agent|X-Mailer): Outer|ESMTPSA|amavisd-new|\(localhost \[127\.0\.0\.1\]\)' /tmp/smtp-sink.txt
+  _run_in_container grep -E '^(User-Agent|X-Mailer): Outer|amavisd-new|\(localhost \[127\.0\.0\.1\]\)' /tmp/smtp-sink.txt
   _should_output_number_of_lines 0
-}
-
-# Delivers mail for `forwarded.test` to a local SMTP server that writes it to `/tmp/smtp-sink.txt`:
-function _start_smtp_sink() {
-  _run_in_container_bash 'pkill smtp-sink ; rm -f /tmp/smtp-sink.txt ; postconf -e "transport_maps = inline:{forwarded.test=smtp:[127.0.0.1]:2525}" && postfix reload'
-  assert_success
-  _exec_in_container_bash 'setsid smtp-sink -u postfix -D /tmp/smtp-sink.txt 127.0.0.1:2525 10 &>/dev/null &'
-  _wait_for_tcp_port_in_container 2525
 }
