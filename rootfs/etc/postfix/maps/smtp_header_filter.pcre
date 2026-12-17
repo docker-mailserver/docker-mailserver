@@ -1,0 +1,4 @@
+# Applied by the `smtp` transports to all outbound mail (also forwarded mail that is already DKIM-signed by its sender).
+# Only remove the trace headers of the local Amavis hop, any other header can be part of a signature.
+/^\s*Received:.*amavisd-new/        IGNORE
+/^\s*Received: from.*127.0.0.1/     IGNORE

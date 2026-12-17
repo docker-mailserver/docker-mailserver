@@ -242,13 +242,12 @@ function _should_have_correct_mail_headers() {
   assert_line --index 5 --partial '(envelope-from <SRS0='
   assert_line --index 5 --partial "@${EXPECTED_DOMAINPART}>"
   # Arrived via Postfix:
-  # NOTE: The first `localhost` in this line would actually be `mail.external.tld`,
-  # but Amavis is changing that. It also changes protocol from SMTP to ESMTP.
+  # NOTE: This is the hop from Amavis back to Postfix.
   assert_line --index 7 --partial 'Received: from localhost (localhost [127.0.0.1])'
   assert_line --index 8 --partial "by ${EXPECTED_FQDN} (Postfix) with ESMTP id"
-  assert_line --index 14 'X-MS-Reactions: disallow'
-  assert_line --index 15 --partial 'Message-Id:'
-  assert_line --index 15 --partial "@${EXPECTED_FQDN}>"
+  assert_line --index 10 --partial 'Received: from mail.external.tld (localhost [127.0.0.1])'
+  assert_line --index 17 --partial 'Message-Id:'
+  assert_line --index 17 --partial "@${EXPECTED_FQDN}>"
 
   # Mail contents example:
   #
@@ -261,6 +260,9 @@ function _should_have_correct_mail_headers() {
   #   for <user1@localhost.localdomain>; Sun, 22 Jan 2023 04:10:53 +0000
   # Received: from localhost (localhost [127.0.0.1])
   #   by mail.example.test (Postfix) with ESMTP id 8CFC4C30F9C4
+  #   for <user1@localhost.localdomain>; Sun, 22 Jan 2023 04:10:53 +0000 (UTC)
+  # Received: from mail.external.tld (localhost [127.0.0.1])
+  #   by mail.example.test (Postfix) with ESMTP id 5A5F1C2F608E
   #   for <user1@localhost.localdomain>; Sun, 22 Jan 2023 04:10:53 +0000 (UTC)
   # From: Docker Mail Server <dockermailserver@external.tld>
   # To: Existing Local User <user1@localhost.localdomain>
