@@ -146,6 +146,6 @@ jobs:
         if: ${{ !inputs.dry-run }}
         uses: actions/attest@v4
         with:
-          subject-name: ${{ secrets.GHCR_REPOSITORY }}
+          subject-name: ghcr.io/${{ github.repository }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: false
