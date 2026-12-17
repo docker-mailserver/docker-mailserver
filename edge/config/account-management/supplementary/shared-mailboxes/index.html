@@ -950,6 +950,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#ldap" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        LDAP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2833,6 +2844,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#ldap" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        LDAP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2879,7 +2901,7 @@
 <div class="admonition info">
 <p class="admonition-title">Info</p>
 <p>A <em>team mailbox</em> is a regular DMS account (<code>team@example.com</code>) that other users get rights on. Mail sent to it lands in its <code>INBOX</code>, quota and Sieve work as for any account.</p>
-<p>This feature is only supported with <code>ACCOUNT_PROVISIONER=FILE</code>.</p>
+<p>This feature is supported with <code>ACCOUNT_PROVISIONER=FILE</code> and <code>LDAP</code> (<a href="#ldap">see below</a>).</p>
 </div>
 <h2 id="configuration">Configuration</h2>
 <p>Set <a href="../../../environment/#enable_shared_mailboxes"><code>ENABLE_SHARED_MAILBOXES=1</code></a>. The shared mailboxes of other users then appear below the prefix <code>shared/&lt;owner&gt;/</code>.</p>
@@ -2958,6 +2980,33 @@ team@example.com|Projects/2026|authenticated|lookup read
 <li>Only <code>doveadm acl</code>, <code>setup share</code> and IMAP <code>SETACL</code> update the sharing map. After losing it, rebuild it per owner with <code>doveadm acl recalc -u team@example.com</code>.</li>
 <li>Shared mailboxes count against the quota of the owner.</li>
 </ul>
+</div>
+<h2 id="ldap">LDAP</h2>
+<p>With <code>ACCOUNT_PROVISIONER=LDAP</code>, the shared namespace uses the home of the owner from the userdb (<code>mailHomeDirectory</code> by default) as its mail location, so the mail storage of each account must be its home (<code>mailStorageDirectory</code> equal to <code>mailHomeDirectory</code>). Otherwise, override <code>mail_path</code> of <code>namespace shared</code> in <a href="../../../advanced/override-defaults/dovecot/"><code>dovecot.cf</code></a>. For example, when the usernames are addresses and the mail is stored in the default location:</p>
+<div class="highlight"><span class="filename">dovecot.cf</span><pre><span></span><code>namespace shared {
+  mail_path = /var/mail/%{owner_user | domain}/%{owner_user | username}
+}
+</code></pre></div>
+<p>Owners and users are Dovecot usernames, i.e. the name a login resolves to (the <code>user</code> field of the passdb, <code>uniqueIdentifier</code> by default), not necessarily an address. <code>setup share</code> checks them against the userdb and stores the username that the passdb returns, so any name that can be used to login works as input.</p>
+<div class="admonition warning">
+<p class="admonition-title">Usernames must be lower case</p>
+<p><code>setup share</code> and <code>dovecot-shares.cf</code> use lower case names, and Dovecot compares the user of a grant case-sensitively. If the directory returns <code>John.Doe</code> as the username, a grant to <code>john.doe</code> has no effect for that login. Use lower case values in the directory, or convert the username at login:</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DOVECOT_PASS_ATTRS==user=%{ldap:uniqueIdentifier | lower},userPassword=password</span>
+</code></pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Before deleting an account from the directory</p>
+<p><code>setup email del</code> does not apply to LDAP accounts, and <code>setup share del</code> does not revoke grants made via IMAP. These stay in the mail storage of the owner, and a new account with the same username inherits them. <code>doveadm</code> can only change the grants of an owner that exists in the directory, so clean up first:</p>
+<ol>
+<li>Remove the shares of the account (<em>as owner and as user</em>) with <code>setup share del</code>.</li>
+<li>
+<p>Check each folder of the account, and the folders that others share with it (<em><code>shared/&lt;OWNER&gt;/...</code> in <code>doveadm mailbox list -u &lt;USER&gt;</code></em>), for remaining grants and delete them:</p>
+<div class="highlight"><pre><span></span><code>doveadm<span class="w"> </span>acl<span class="w"> </span>get<span class="w"> </span>-u<span class="w"> </span>&lt;OWNER&gt;<span class="w"> </span>&lt;MAILBOX&gt;
+doveadm<span class="w"> </span>acl<span class="w"> </span>delete<span class="w"> </span>-u<span class="w"> </span>&lt;OWNER&gt;<span class="w"> </span>&lt;MAILBOX&gt;<span class="w"> </span><span class="nv">user</span><span class="o">=</span>&lt;USER&gt;
+</code></pre></div>
+</li>
+</ol>
+<p>Avoid reusing the username of a deleted account.</p>
 </div>
 
   
