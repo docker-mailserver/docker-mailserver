@@ -31,6 +31,19 @@ function _shares_identifier() {
   fi
 }
 
+# Prints the Dovecot username of an account. With LDAP, the passdb can replace the name used to login (field `user`),
+# and ACLs only match the result. Prints the input if there is no such field or the lookup fails (e.g. deleted account).
+function _shares_account_name() {
+  local ACCOUNT=${1}
+  local USERNAME=
+
+  if [[ ${ACCOUNT_PROVISIONER:-FILE} == 'LDAP' && -n ${ACCOUNT} ]]; then
+    USERNAME=$(doveadm auth lookup "${ACCOUNT}" 2>/dev/null | sed -n 's/^ *user *: *//p' | head -n 1)
+  fi
+
+  printf '%s' "${USERNAME:-${ACCOUNT}}"
+}
+
 function _apply_dovecot_shares() {
   [[ -f /etc/dovecot/features.d/shared-mailboxes.conf ]] || return 0
 
@@ -63,7 +76,7 @@ function _apply_dovecot_shares() {
       local RC=0
       doveadm acl delete -u "${OWNER}" "${MAILBOX}" "$(_shares_identifier "${USER}")" &>/dev/null || RC=${?}
       if [[ ! ${RC} =~ ^(0|67|68)$ ]]; then
-        # Temporary failure, keep the entry to retry with the next change:
+        # Temporary failure (e.g. LDAP unavailable), keep it to retry with the next change:
         _log 'warn' "Shared mailboxes - Revoking '${MAILBOX}' of '${OWNER}' from '${USER}' failed (exit code ${RC}), retried with the next change of the config or the next start"
         printf '%s\n' "${APPLIED["${OWNER}|${MAILBOX}|${USER}"]}" >>"${NEW_STATE}"
       fi

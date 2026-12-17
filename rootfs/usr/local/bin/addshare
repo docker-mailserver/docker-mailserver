@@ -10,6 +10,8 @@ function _main() {
 
   local OWNER="${1,,}"
   local MAILBOX="${2}"
+  # Dovecot treats INBOX case-insensitively, keep a single spelling in the config:
+  [[ ${MAILBOX^^} == INBOX ]] && MAILBOX=INBOX
   local SHARE_USER="${3,,}"
   shift 3
   local RIGHTS="${*}"
@@ -40,7 +42,8 @@ ${ORANGE}DESCRIPTION${RESET}
     inherited by subfolders. Without <RIGHT> arguments 'lookup read write-seen' is used.
     Valid rights: ${VALID_RIGHTS}
 
-    Requires ENABLE_SHARED_MAILBOXES=1 and ACCOUNT_PROVISIONER=FILE.
+    Requires ENABLE_SHARED_MAILBOXES=1 and ACCOUNT_PROVISIONER=FILE or LDAP.
+    With LDAP, <OWNER> and <USER> are Dovecot usernames (the name a login resolves to).
     The share is applied when the change detection picks up the change.
 
 ${ORANGE}EXAMPLES${RESET}
@@ -57,24 +60,44 @@ ${ORANGE}EXIT STATUS${RESET}
 "
 }
 
+# Prints the account name to store. stdout is captured by the caller, print the usage to stderr.
+function __share_account_name() {
+  local MAIL_ACCOUNT=${1}
+
+  if [[ ${ACCOUNT_PROVISIONER:-FILE} == 'LDAP' ]]; then
+    # LDAP usernames need not be addresses, ask the userdb instead of `postfix-accounts.cf`:
+    [[ -z ${MAIL_ACCOUNT} ]] && { __usage >&2 ; _exit_with_error 'No account specified' ; }
+    if [[ ${MAIL_ACCOUNT} == -* || ${MAIL_ACCOUNT} == *['*?|']* || ${MAIL_ACCOUNT} == *[$'\n\r']* ]]; then
+      _exit_with_error "Invalid account name '${MAIL_ACCOUNT}'"
+    fi
+    doveadm user "${MAIL_ACCOUNT}" &>/dev/null || _exit_with_error "'${MAIL_ACCOUNT}' does not exist"
+
+    local USERNAME
+    USERNAME=$(_shares_account_name "${MAIL_ACCOUNT}")
+    if [[ ${USERNAME} != "${USERNAME,,}" ]]; then
+      _log 'warn' "The Dovecot username '${USERNAME}' has uppercase letters, shares with this user have no effect"
+    fi
+    if [[ ${USERNAME,,} != "${MAIL_ACCOUNT}" ]]; then
+      _log 'info' "Using the Dovecot username '${USERNAME,,}' for '${MAIL_ACCOUNT}'" >&2
+      MAIL_ACCOUNT=${USERNAME,,}
+    fi
+  else
+    _arg_expect_mail_account >&2
+    _account_should_already_exist
+  fi
+
+  printf '%s' "${MAIL_ACCOUNT}"
+}
+
 function _validate_parameters() {
   # Same condition as for applying the shares (not enabled with SMTP_ONLY=1 or another account provisioner):
   if [[ ! -f /etc/dovecot/features.d/shared-mailboxes.conf ]]; then
-    _exit_with_error "Shared mailboxes are not enabled (requires 'ENABLE_SHARED_MAILBOXES=1', 'ACCOUNT_PROVISIONER=FILE' and SMTP_ONLY=0)"
+    _exit_with_error "Shared mailboxes are not enabled (requires 'ENABLE_SHARED_MAILBOXES=1', 'ACCOUNT_PROVISIONER=FILE' or 'LDAP' and SMTP_ONLY=0)"
   fi
 
-  local MAIL_ACCOUNT
-
-  # OWNER
-  MAIL_ACCOUNT=${OWNER}
-  _arg_expect_mail_account
-  _account_should_already_exist
-
-  # USER
+  OWNER=$(__share_account_name "${OWNER}") || exit 1
   if [[ ${SHARE_USER} != 'authenticated' ]]; then
-    MAIL_ACCOUNT=${SHARE_USER}
-    _arg_expect_mail_account
-    _account_should_already_exist
+    SHARE_USER=$(__share_account_name "${SHARE_USER}") || exit 1
   fi
   [[ ${SHARE_USER} == "${OWNER}" ]] && { __usage ; _exit_with_error 'The user must differ from the owner' ; }
 

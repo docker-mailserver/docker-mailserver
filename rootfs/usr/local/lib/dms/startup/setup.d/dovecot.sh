@@ -135,12 +135,17 @@ function _setup_dovecot_quota() {
 function _setup_dovecot_shared_mailboxes() {
   _log 'debug' 'Setting up Dovecot shared mailboxes'
 
-  if [[ ${ACCOUNT_PROVISIONER} != 'FILE' ]]; then
-    _log 'warn' "'ENABLE_SHARED_MAILBOXES=1' is only supported with 'ACCOUNT_PROVISIONER=FILE' - not enabling it"
+  if [[ ! ${ACCOUNT_PROVISIONER} =~ ^(FILE|LDAP)$ ]]; then
+    _log 'warn' "'ENABLE_SHARED_MAILBOXES=1' is only supported with 'ACCOUNT_PROVISIONER=FILE' or 'LDAP' - not enabling it"
     return 0
   fi
 
   cp /etc/dovecot/features/shared-mailboxes.conf /etc/dovecot/features.d/shared-mailboxes.conf
+
+  # LDAP logins need not contain the domain, so the mail location of the owner is its home from the userdb instead:
+  if [[ ${ACCOUNT_PROVISIONER} == 'LDAP' ]]; then
+    sedfile --strict -i 's|^\(\s*mail_path\s*=\s*\).*%{owner_user.*$|\1%{owner_home}|' /etc/dovecot/features.d/shared-mailboxes.conf
+  fi
 
   # Persistent with the state volume (`/var/lib/dovecot`), IMAP processes run as `docker` and must write here:
   mkdir -p /var/lib/dovecot/shared-mailboxes

@@ -345,7 +345,7 @@ See [shared mailboxes][docs-shared-mailboxes].
 
 /// warning | Compatibility
 
-This feature is only compatible with `ACCOUNT_PROVISIONER=FILE`. Before enabling it on an existing installation, update nested folder references in mail clients, Sieve scripts, and Dovecot overrides: the folder hierarchy separator changes from `.` to `/`.
+This feature is only compatible with `ACCOUNT_PROVISIONER=FILE` and `LDAP`. Before enabling it on an existing installation, update nested folder references in mail clients, Sieve scripts, and Dovecot overrides: the folder hierarchy separator changes from `.` to `/`.
 ///
 
 ##### POSTFIX_MESSAGE_SIZE_LIMIT

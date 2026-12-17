@@ -10,7 +10,7 @@ Users can share their mailboxes with other users via the IMAP [ACL extension][rf
 
 A _team mailbox_ is a regular DMS account (`team@example.com`) that other users get rights on. Mail sent to it lands in its `INBOX`, quota and Sieve work as for any account.
 
-This feature is only supported with `ACCOUNT_PROVISIONER=FILE`.
+This feature is supported with `ACCOUNT_PROVISIONER=FILE` and `LDAP` ([see below](#ldap)).
 ///
 
 ## Configuration
@@ -102,6 +102,40 @@ team@example.com|Projects/2026|authenticated|lookup read
 - Shared mailboxes count against the quota of the owner.
 ///
 
+## LDAP
+
+With `ACCOUNT_PROVISIONER=LDAP`, the shared namespace uses the home of the owner from the userdb (`mailHomeDirectory` by default) as its mail location, so the mail storage of each account must be its home (`mailStorageDirectory` equal to `mailHomeDirectory`). Otherwise, override `mail_path` of `namespace shared` in [`dovecot.cf`][docs::dovecot-override]. For example, when the usernames are addresses and the mail is stored in the default location:
+
+```cf-extra title="dovecot.cf"
+namespace shared {
+  mail_path = /var/mail/%{owner_user | domain}/%{owner_user | username}
+}
+```
+
+Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `user` field of the passdb, `uniqueIdentifier` by default), not necessarily an address. `setup share` checks them against the userdb and stores the username that the passdb returns, so any name that can be used to login works as input.
+
+/// warning | Usernames must be lower case
+`setup share` and `dovecot-shares.cf` use lower case names, and Dovecot compares the user of a grant case-sensitively. If the directory returns `John.Doe` as the username, a grant to `john.doe` has no effect for that login. Use lower case values in the directory, or convert the username at login:
+
+```yaml
+- DOVECOT_PASS_ATTRS==user=%{ldap:uniqueIdentifier | lower},userPassword=password
+```
+///
+
+/// warning | Before deleting an account from the directory
+`setup email del` does not apply to LDAP accounts, and `setup share del` does not revoke grants made via IMAP. These stay in the mail storage of the owner, and a new account with the same username inherits them. `doveadm` can only change the grants of an owner that exists in the directory, so clean up first:
+
+1. Remove the shares of the account (_as owner and as user_) with `setup share del`.
+2. Check each folder of the account, and the folders that others share with it (_`shared/<OWNER>/...` in `doveadm mailbox list -u <USER>`_), for remaining grants and delete them:
+
+    ```bash
+    doveadm acl get -u <OWNER> <MAILBOX>
+    doveadm acl delete -u <OWNER> <MAILBOX> user=<USER>
+    ```
+
+Avoid reusing the username of a deleted account.
+///
+
 [docs::env::shared-mailboxes]: ../../environment.md#enable_shared_mailboxes
 [dms::config::shared-mailboxes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/features/shared-mailboxes.conf
 [rfc::4314]: https://datatracker.ietf.org/doc/html/rfc4314
@@ -109,4 +143,5 @@ team@example.com|Projects/2026|authenticated|lookup read
 [dovecot-docs::acl]: https://doc.dovecot.org/main/core/plugins/acl.html
 [dovecot-docs::acl::rights]: https://doc.dovecot.org/main/core/plugins/acl.html#acl-rights
 [docs::change-detection]: ../../advanced/change-detection.md
+[docs::dovecot-override]: ../../advanced/override-defaults/dovecot.md
 [docs::volumes::state]: ../../advanced/optional-config.md#volumes-state

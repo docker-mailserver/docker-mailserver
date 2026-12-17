@@ -8,6 +8,8 @@ function _main() {
 
   local OWNER="${1,,}"
   local MAILBOX="${2}"
+  # Dovecot treats INBOX case-insensitively, keep a single spelling in the config:
+  [[ ${MAILBOX^^} == INBOX ]] && MAILBOX=INBOX
   local SHARE_USER="${3,,}"
 
   _share_should_exist
@@ -41,6 +43,20 @@ ${ORANGE}EXIT STATUS${RESET}
 }
 
 function _share_should_exist() {
+  _share_exists && return 0
+
+  # With LDAP, `setup share add` stores the Dovecot username, which can differ from the given name:
+  local GIVEN_OWNER=${OWNER} GIVEN_USER=${SHARE_USER}
+  OWNER=$(_shares_account_name "${OWNER}")
+  [[ ${SHARE_USER} != 'authenticated' ]] && SHARE_USER=$(_shares_account_name "${SHARE_USER}")
+  OWNER=${OWNER,,} SHARE_USER=${SHARE_USER,,}
+  _share_exists && return 0
+
+  __usage
+  _exit_with_error "No share of '${MAILBOX}' of '${GIVEN_OWNER}' for '${GIVEN_USER}' exists"
+}
+
+function _share_exists() {
   local FOUND=0
   if [[ -f ${DATABASE_SHARES} ]]; then
     FOUND=$(_get_valid_lines_from_file "${DATABASE_SHARES}" \
@@ -48,7 +64,7 @@ function _share_should_exist() {
         'tolower($1) == ENVIRON["O"] && $2 == ENVIRON["M"] && tolower($3) == ENVIRON["U"] { N++ } END { print N+0 }')
   fi
 
-  [[ ${FOUND} -gt 0 ]] || { __usage ; _exit_with_error "No share of '${MAILBOX}' of '${OWNER}' for '${SHARE_USER}' exists" ; }
+  [[ ${FOUND} -gt 0 ]]
 }
 
 _main "${@}"
