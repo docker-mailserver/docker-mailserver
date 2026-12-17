@@ -15,6 +15,7 @@ function setup_file() {
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
   # Record mailbox ownership writes while still performing the real chown.
+  # shellcheck disable=SC2016 # The chown wrapper expands these variables when it runs.
   _run_in_container_bash '
     mkdir -p /tmp/mailbox-ownership-bin
     cat > /tmp/mailbox-ownership-bin/chown << "EOF"
@@ -48,6 +49,7 @@ function setup() {
 }
 
 function _regenerate_accounts() {
+  # shellcheck disable=SC2016 # PATH is expanded inside the container.
   _run_in_container_bash '
     set -e
     source /etc/dms-settings
@@ -126,6 +128,7 @@ function _regenerate_accounts() {
   _run_in_container chown 0:0 /var/mail/localhost.localdomain/user1/ownership-test/nested
   assert_success
 
+  # shellcheck disable=SC2016 # PATH is expanded inside the container.
   _run_in_container_bash '
     set -e
     source /etc/dms-settings

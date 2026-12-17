@@ -83,4 +83,5 @@ lint: ALWAYS_RUN
 		--tmpfs /tmp/test/helper/bats-assert \
 		--env "CONFIG_FILE_HADOLINT=/tmp/.github/linter/hadolint.yaml" \
 		--env "CONFIG_FILE_ZIZMOR=/tmp/.github/linter/zizmor.yaml" \
+		--env "FIND_COMMAND_SHELLCHECK=( -name *.sh -or -name *.bash -or -name *.bats -or -path ./rootfs/usr/local/bin/* -not -name *.py )" \
 		ghcr.io/georglauterbach/linter:0.6.4

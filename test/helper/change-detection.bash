@@ -31,8 +31,8 @@ function _wait_until_expected_count_is_matched() {
 
   # WARNING: Keep in mind it is a '>=' comparison.
   # If you provide an explicit count to match, ensure it is not too low to cause a false-positive.
+  # shellcheck disable=SC2329
   function __has_expected_count() {
-    # shellcheck disable=SC2317
     [[ $(__get_count) -ge "${EXPECTED_COUNT}" ]]
   }
 

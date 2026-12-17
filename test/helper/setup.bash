@@ -69,7 +69,7 @@ function _duplicate_config_for_container() {
 
   rm -rf "${OUTPUT_FOLDER:?}/"
   mkdir -p "${OUTPUT_FOLDER}"
-  cp -r "${REPOSITORY_ROOT}/test/config/${1:?}/." "${OUTPUT_FOLDER}" || return $?
+  cp -R "${REPOSITORY_ROOT}/test/config/${1:?}/." "${OUTPUT_FOLDER}" || return $?
 
   echo "${OUTPUT_FOLDER}"
 }

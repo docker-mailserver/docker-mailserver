@@ -111,7 +111,7 @@ function _validate_parameters() {
   # RIGHTS
   local RIGHT
   for RIGHT in ${RIGHTS}; do
-    if [[ ! " ${VALID_RIGHTS} " == *" ${RIGHT} "* ]]; then
+    if [[ " ${VALID_RIGHTS} " != *" ${RIGHT} "* ]]; then
       __usage
       _exit_with_error "Invalid right '${RIGHT}'. Valid rights: ${VALID_RIGHTS}"
     fi

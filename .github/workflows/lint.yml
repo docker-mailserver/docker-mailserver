@@ -32,3 +32,4 @@ jobs:
         env:
           CONFIG_FILE_HADOLINT: .github/linter/hadolint.yaml
           CONFIG_FILE_ZIZMOR: .github/linter/zizmor.yaml
+          FIND_COMMAND_SHELLCHECK: ( -name *.sh -or -name *.bash -or -name *.bats -or -path ./rootfs/usr/local/bin/* -not -name *.py )
