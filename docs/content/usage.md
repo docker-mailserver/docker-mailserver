@@ -105,11 +105,14 @@ The newest release of every supported major version (_currently `v16` and `v17`_
 
 /// tip | Verifying an image
 
-Published images have a signed build provenance attestation (stored with GitHub, not in the registry). Verify an image digest with the GitHub CLI:
+Every image that our CI publishes now has a signed build provenance attestation (stored with GitHub, not in the registry). Images published earlier, such as the original `v17.0.0` build (`17.0.0-r0`), have none. Both registries serve the same digest, so you can verify an image from either one with the GitHub CLI. It resolves a tag to its digest:
 
 ```bash
 gh attestation verify oci://ghcr.io/docker-mailserver/docker-mailserver:latest -R docker-mailserver/docker-mailserver
+gh attestation verify oci://docker.io/mailserver/docker-mailserver:latest -R docker-mailserver/docker-mailserver
 ```
+
+Release rebuilds (_`X.Y.Z-rN` with `N` > 0_) run from `master`, so their attestation names `master` and its commit as the source instead of the release tag. Do not verify them with `--source-ref`. The commit an image was built from is its `org.opencontainers.image.revision` label.
 ///
 
 [github-ci]: https://github.com/docker-mailserver/docker-mailserver/actions

@@ -85,8 +85,6 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
-- **CI**
-  - Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`). ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
 - **Dovecot**
   - Master accounts (`dovecot-masters.cf`, `setup dovecot-master`) are now supported with `ACCOUNT_PROVISIONER=LDAP`. Changes to `dovecot-masters.cf` are applied by the change detection service regardless of the account provisioner ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
 - **TLS**
@@ -177,6 +175,10 @@ All notable changes to this project will be documented in this file. The format 
   - The repository directories `config-examples/` and `demo-setups/` were removed. The `compose.yaml` demos for Fetchmail and Relay Hosts are now part of their documentation pages, together with the commands to verify them. The Fail2Ban page describes how to view the defaults inside the container instead of linking to outdated copies, and the page about user patches no longer references a non-existent `user-patches.sh.dist`. All other example files only repeated what the documentation already shows
 - **Change Detection**
   - Added a page about the change detection service: the monitored files, what is applied for each of them, how the logs and `DMS_CONFIG_POLL` fit in, and the limitations. The note at `DMS_CONFIG_POLL` that change detection is disabled with `ACCOUNT_PROVISIONER=LDAP` was outdated, it now describes what is handled ([#4869](https://github.com/docker-mailserver/docker-mailserver/pull/4869))
+
+### CI
+
+- Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`) ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
 
 ## [v17.0.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v17.0.0)
 

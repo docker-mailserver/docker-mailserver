@@ -141,6 +141,7 @@ jobs:
 
       # The index stays `provenance: false`; the attestation is stored with GitHub only. Both registries get the same digest.
       # Verify with `gh attestation verify oci://<image> -R docker-mailserver/docker-mailserver`.
+      # The source ref and commit come from the workflow run, so release rebuilds (run from `master`) name `master`, not the release tag.
       - name: Attest build provenance
         if: ${{ !inputs.dry-run }}
         uses: actions/attest@v4
