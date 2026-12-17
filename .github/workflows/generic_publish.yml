@@ -4,17 +4,20 @@ name: Publish the DMS Container Image
 on: # yamllint disable-line rule:truthy
   workflow_call:
     inputs:
-      # Release tag (eg `v17.0.0`) to (re)publish, provided by the rebuild workflow. Defaults to the triggering tag, if any:
+      # Release tag (eg `v17.0.0`) to (re)publish, provided by the
+      # rebuild workflow. Defaults to the triggering tag, if any:
       release-tag:
         required: false
         type: string
         default: ''
-      # Rebuild counter for the immutable `X.Y.Z-rN` tag (`0` is the original release build):
+      # Rebuild counter for the immutable `X.Y.Z-rN` tag (`0` is
+      # the original release build):
       rebuild:
         required: false
         type: string
         default: '0'
-      # Whether this release may move `latest` (only the newest release overall may):
+      # Whether this release may move `latest` (only the newest
+      # release overall may):
       latest:
         required: false
         type: boolean
@@ -48,6 +51,8 @@ jobs:
     permissions:
       contents: read
       packages: write # Publish the image to GHCR.
+      id-token: write # Sign the build provenance attestations.
+      attestations: write # Store the build provenance attestations.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -58,11 +63,15 @@ jobs:
           persist-credentials: false
 
       # Determines which release is published, as `steps.release.outputs.tag`:
-      # - Rebuilds provide `release-tag`. This wins, as they run from `master` and not from the tag.
+      #
+      # - Rebuilds provide `release-tag`. This wins, as they run from `master`
+      #   and not from the tag.
       # - Pushing a release tag publishes that tag.
       # - Otherwise (push to `master`) the tag is empty, which means an `:edge` build.
+      #
       # Later steps check for an empty tag to enable `:edge` and the release tags.
-      # The input is passed via `env` instead of being interpolated into the script, to avoid injection.
+      # The input is passed via `env` instead of being interpolated into the script,
+      # to avoid injection.
       - name: Resolve release tag
         id: release
         shell: bash
@@ -77,7 +86,8 @@ jobs:
         env:
           INPUT_TAG: ${{ inputs.release-tag }}
 
-      # The commit of the published code. For rebuilds this is the release tag, not the triggering `master`.
+      # The commit of the published code. For rebuilds this is the release tag,
+      # not the triggering `master`.
       - name: Resolve revision
         id: revision
         shell: bash
@@ -121,6 +131,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and publish images
+        id: build
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
@@ -135,3 +146,16 @@ jobs:
             type=gha,scope=${{ inputs.cache-prefix }}linux-arm64
           # Disable provenance attestation: https://docs.docker.com/build/attestations/slsa-provenance/
           provenance: false
+
+      # The index stays `provenance: false`; the attestation is stored with
+      # GitHub only. Both registries get the same digest. Verify with
+      # `gh attestation verify oci://<image> -R docker-mailserver/docker-mailserver`.
+      # The source ref and commit come from the workflow run, so release
+      # rebuilds (run from `master`) name `master`, not the release tag.
+      - name: Attest build provenance
+        if: ${{ !inputs.dry-run }}
+        uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: false

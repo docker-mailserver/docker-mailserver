@@ -288,6 +288,8 @@ jobs:
     permissions:
       contents: read
       packages: write # Publish the rebuilt image to GHCR.
+      id-token: write # Sign the build provenance attestations.
+      attestations: write # Store the build provenance attestations.
     with:
       tag: ${{ matrix.tag }}
       major: ${{ matrix.major }}
