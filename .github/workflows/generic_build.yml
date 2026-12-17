@@ -17,7 +17,8 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: string
         default: ''
-      # Prefix for the GHA cache scope, so a rebuild does not share (and get overwritten via) the default scope:
+      # Prefix for the GHA cache scope, so a rebuild does not share (and
+      # get overwritten via) the default scope:
       cache-prefix:
         required: false
         type: string
