@@ -1,4 +1,0 @@
-enable=all
-disable=SC2030,SC2031,SC2034,SC2155,SC2154,SC2310,SC2311,SC2312
-external-sources=true
-source-path=SCRIPTDIR

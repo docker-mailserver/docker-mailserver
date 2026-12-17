@@ -105,6 +105,8 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Release rebuilds**
   - Conditional rebuilds wait until the published image is at least 5 days old, unless updates from Debian's security repository are pending. <!-- Add PR link when opened. -->
+- **MTA-STS**
+  - The MTA-STS resolver (`ENABLE_MTA_STS=1`) now sets `tlsrpt: true`, so it returns the attributes Postfix needs for [TLSRPT](https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/tlsrpt/). Postfix ignores them unless `smtp_tlsrpt_enable = yes`. ([#4907](https://github.com/docker-mailserver/docker-mailserver/pull/4907))
 - **Dovecot**
   - With the build argument `DOVECOT_COMMUNITY_REPO=1`, the build no longer downloads the packages of Debian's Dovecot to extract their config, as DMS provides the complete config itself ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
 - **OpenDKIM**
@@ -117,6 +119,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Networking**
   - The container no longer fails to start with `Detecting the container IP address failed` when it has no IPv4 address at its network interface (_e.g. in an IPv6-only network_). The address was looked up even though the default `PERMIT_DOCKER=none` did not need it ([#4634](https://github.com/docker-mailserver/docker-mailserver/issues/4634))
 - **Dovecot**
+  - The quota warning sent when a mailbox drops below its quota again now reads "Your mailbox is below its quota again" instead of "Your mailbox is now below% full.". `quota-warning` also rejects an unsupported threshold argument ([#4697](https://github.com/docker-mailserver/docker-mailserver/issues/4697))
   - The vmail user `docker` (UID 5000) is now a system account with a locked password, the shell `/usr/sbin/nologin`, and the home `/nonexistent`. Previously it had the password `docker` and the shell `/bin/bash`, so any unprivileged process in the container could `su docker` and gain access to all mailboxes. Custom scripts that run commands as this user with `su docker -c '...'` must now pass a shell explicitly, e.g. `su -s /bin/sh -c '...' docker` ([#4842](https://github.com/docker-mailserver/docker-mailserver/pull/4842))
   - `DOVECOT_MAILBOX_FORMAT=sdbox` and `mdbox` now set `mail_home` to `/var/mail/<domain>/<user>` as intended. The `sed` expression used `|` as its delimiter, which collided with the Dovecot 2.4 filter syntax in the replacement (`%{user | domain}`), so it failed at startup with ``unknown option to `s'`` and left the default `mail_home` (`.../<user>/home`) in place.
   - Every `*.sieve` file in `/usr/lib/dovecot/sieve-global/before/` and `/usr/lib/dovecot/sieve-global/after/` runs again, in file name order, as it did up to v15. Since v16 (the Dovecot 2.4 migration), DMS only registered its own scripts one by one, so any other script placed there (e.g. by `user-patches.sh`) compiled but was silently ignored ([#4847](https://github.com/docker-mailserver/docker-mailserver/issues/4847))
@@ -147,6 +150,9 @@ All notable changes to this project will be documented in this file. The format 
   - Migrated admonitions, collapsible details, and tabs to [PyMdown Blocks](https://facelessuser.github.io/pymdown-extensions/extensions/blocks/). Removed the unused abbreviation extension and replaced emoji shortcodes with Unicode. <!-- Add PR link when opened. -->
 - **Account Management**
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
+  - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
+- **IPv6**
+  - The IPv6 page and debugging section now reflect current Docker defaults (`ip6tables` enabled, automatic ULA subnets, gateway modes); legacy daemon settings are kept as a note for Docker `v26` and older ([#4906](https://github.com/docker-mailserver/docker-mailserver/pull/4906))
 - **Auto-discovery**
   - Linked to the maintained `autodiscover-email-settings` fork and clarified which clients discover mail settings automatically and which need a configuration profile ([#4891](https://github.com/docker-mailserver/docker-mailserver/pull/4891)).
 - **Dovecot**
@@ -157,6 +163,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Postfix**
   - Documented `setup email restrict`: the syntax, what the `send` and `receive` lists match, where they are stored, when a change takes effect, and the limitations of the command ([#3632](https://github.com/docker-mailserver/docker-mailserver/issues/3632))
   - Explain how to trace outbound Postfix delivery per recipient ([#4883](https://github.com/docker-mailserver/docker-mailserver/pull/4883)).
+  - Added a guide for sending TLSRPT reports (_RFC 8460_) with `tlsrpt-reporter`, and a note about receiving them ([#4648](https://github.com/docker-mailserver/docker-mailserver/issues/4648)).
   - Updated the SMTP-only forwarding guide and FAQ to explain alias-only domains, trusted relay, and authenticated submission with `saslauthd` ([#4142](https://github.com/docker-mailserver/docker-mailserver/issues/4142), [#4897](https://github.com/docker-mailserver/docker-mailserver/pull/4897)).
 - **TLS**
   - Replaced the outdated TLS 1.0/1.1 workaround link with a tested `user-patches.sh` example for isolated DMS deployments ([#3892](https://github.com/docker-mailserver/docker-mailserver/issues/3892), [#4898](https://github.com/docker-mailserver/docker-mailserver/pull/4898)).

@@ -151,6 +151,35 @@ To enable LDAP over StartTLS (on port 389), you need to set the following enviro
 - SASLAUTHD_LDAP_START_TLS=yes
 ```
 
+Dovecot verifies the LDAP server certificate by default. Postfix (`LDAP_TLS_REQUIRE_CERT`) and `saslauthd` (`SASLAUTHD_LDAP_TLS_CHECK_PEER`) accept any certificate unless told to verify it, so enable both:
+
+```yaml
+- LDAP_TLS_REQUIRE_CERT=yes
+- SASLAUTHD_LDAP_TLS_CHECK_PEER=yes
+```
+
+### Private CA
+
+If the LDAP server certificate is signed by a private CA, add the CA certificate to the trust store of the DMS container. Dovecot, Postfix and `saslauthd` then all use it, without per-service settings.
+
+Mount the CA certificate (PEM format, file extension `.crt`) into `/usr/local/share/ca-certificates/`, and run `update-ca-certificates` from [`user-patches.sh`][docs::user-patches]:
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    volumes:
+      - ./docker-data/dms/config/:/tmp/docker-mailserver/
+      - ./private-ca.crt:/usr/local/share/ca-certificates/private-ca.crt:ro
+```
+
+```bash title="docker-data/dms/config/user-patches.sh"
+#!/bin/bash
+
+update-ca-certificates >/dev/null
+```
+
+To verify, run `doveadm auth test <user> <password>` (Dovecot), `postmap -q <address> ldap:/etc/postfix/ldap/users.cf` (Postfix) and `testsaslauthd -u <user> -p <password>` (`saslauthd`) in the container. Without the CA in the trust store, these fail with a TLS connection error in the logs.
+
 ## Active Directory Configurations (Tested with Samba4 AD Implementation)
 
 In addition to LDAP explanation above, when Docker Mailserver is intended to be used with Active Directory (or the equivalent implementations like Samba4 AD DC) the following points should be taken into consideration:
@@ -161,16 +190,7 @@ In addition to LDAP explanation above, when Docker Mailserver is intended to be 
 - Active Directory is used typically not only as LDAP Directory storage, but also as a _domain controller_, i.e., it will do many things including authenticating users. Mixing Linux and Windows clients requires the usage of [RFC2307 attributes](https://wiki.samba.org/index.php/Administer_Unix_Attributes_in_AD_using_samba-tool_and_ldb-tools), namely `uidNumber`, `gidNumber` instead of the typical `uid`. Assigning different owner to email folders can also be done in this approach, nevertheless [there is a bug at the moment in Docker Mailserver that overwrites all permissions](https://github.com/docker-mailserver/docker-mailserver/pull/2256) when starting the container. Either a manual fix is necessary now, or a temporary workaround to use a hard-coded `ldap:uidNumber` that equals to `5000` until this issue is fixed.
 - To deliver the emails to different members of Active Directory **Security Group** or **Distribution Group** (similar to mailing lists), the groups lookup table needs `leaf_result_attribute = mail` and `special_result_attribute = member`. This is configured via `POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE` and `POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE` in the example below. The configuration shown to get the Group to work is from [here](https://doc.zarafa.com/trunk/Administrator_Manual/en-US/html/_MTAIntegration.html) and [here](https://kb.kopano.io/display/WIKI/Postfix).
 
-- In `/etc/ldap/ldap.conf`, if the `TLS_REQCERT` is `demand` / `hard` (default), the CA certificate used to verify the LDAP server certificate must be recognized as a trusted CA. This can be done by volume mounting the `ca.crt` file and updating the trust store via a `user-patches.sh` script:
-
-```bash
-# user-patches.sh
-
-...
-cp /MOUNTED_FOLDER/ca.crt /usr/local/share/ca-certificates/
-update-ca-certificates
-...
-```
+- If the certificate of the domain controller is signed by a private CA, add that CA to the trust store as described in [Private CA](#private-ca).
 
 The changes on the configurations necessary to work with Active Directory (**only changes are listed, the rest of the LDAP configuration can be taken from the other examples** shown in this documentation):
 
@@ -323,3 +343,4 @@ services:
 ///
 
 [docs-environment]: ../../environment.md
+[docs::user-patches]: ../../advanced/override-defaults/user-patches.md
