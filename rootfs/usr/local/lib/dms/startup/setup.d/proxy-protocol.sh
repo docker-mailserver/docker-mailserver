@@ -57,8 +57,9 @@ function _setup_proxy_protocol() {
 # Fails closed: the startup stops when the rules cannot be installed. They do not survive a container restart, so this
 # runs on every start (before Postfix).
 function _start_proxy_protocol_firewall() {
+  _env_var_expect_zero_or_one 'PROXY_PROTOCOL_FIREWALL' || _dms_panic__invalid_value "PROXY_PROTOCOL_FIREWALL ('${PROXY_PROTOCOL_FIREWALL}' is not 0 or 1)" 'PROXY protocol setup'
   if [[ ${PROXY_PROTOCOL_FIREWALL} -eq 0 ]]; then
-    _log 'warn' "PROXY_PROTOCOL_FIREWALL=0: The Postfix PROXY protocol ports (12525, 10587, 10465) accept any client, restrict access to them elsewhere"
+    _log 'warn' "PROXY_PROTOCOL_FIREWALL=0: The Postfix PROXY protocol ports (12525, 10587, 10465) accept any client (an open relay on 12525), restrict access to them elsewhere"
     return 0
   fi
 
@@ -69,8 +70,8 @@ function _start_proxy_protocol_firewall() {
   done < <(__proxy_protocol__trusted_networks)
 
   local PORTS='{ 12525, 10587, 10465 }' RULES='' DROP_V4='meta nfproto ipv4' DROP_V6='meta nfproto ipv6'
-  [[ ${#NETWORKS_V4[@]} -gt 0 ]] && DROP_V4="ip saddr != { ${NETWORKS_V4[*]// /, } }"
-  [[ ${#NETWORKS_V6[@]} -gt 0 ]] && DROP_V6="ip6 saddr != { ${NETWORKS_V6[*]// /, } }"
+  [[ ${#NETWORKS_V4[@]} -gt 0 ]] && DROP_V4="ip saddr != { $(IFS=','; echo "${NETWORKS_V4[*]}") }"
+  [[ ${#NETWORKS_V6[@]} -gt 0 ]] && DROP_V6="ip6 saddr != { $(IFS=','; echo "${NETWORKS_V6[*]}") }"
   RULES="table inet dms-proxy-protocol
 flush table inet dms-proxy-protocol
 table inet dms-proxy-protocol {

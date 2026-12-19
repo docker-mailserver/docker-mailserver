@@ -131,12 +131,11 @@ Dovecot rejects connections from other sources. Postfix cannot, DMS drops them w
 Only used with `PROXY_PROTOCOL_TRUSTED_NETWORKS`.
 
 - **1** => DMS restricts the Postfix PROXY ports with `nftables` and **stops the startup** when it cannot (e.g. the container lacks `NET_ADMIN`)
-- 0 => No firewall rules: restrict the Postfix ports 12525, 10587 and 10465 elsewhere, e.g. with a Kubernetes `NetworkPolicy` or a host firewall (`NET_ADMIN` is unusual in Kubernetes)
+- 0 => No firewall rules: restrict the Postfix ports 12525, 10587 and 10465 elsewhere, e.g. with a Kubernetes `NetworkPolicy` or a host firewall (`NET_ADMIN` is unusual in Kubernetes). Unrestricted access to port 12525 makes DMS an open relay, as a client can claim a trusted address (`127.0.0.1`) in the PROXY header
 
 /// note
 With `network_mode: host` the rules apply to the host network and remain after the container stops.
 ///
-
 
 ##### TZ
 

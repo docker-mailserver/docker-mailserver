@@ -217,3 +217,33 @@ function __send_proxy_header() {
   assert_output --partial 'PROXY_PROTOCOL_FIREWALL=0'
   _default_teardown
 }
+
+@test "should install the firewall for multiple ranges of the same address family" {
+  export CONTAINER_NAME='dms-test_proxy-protocol_multiple-ranges'
+
+  _init_with_defaults
+  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.5, 192.0.2.9, 2001:DB8::/32, 2001:DBA::/32')
+  _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
+  _wait_for_smtp_port_in_container
+
+  _run_in_container nft list table inet dms-proxy-protocol
+  assert_success
+  assert_output --partial '192.0.2.5'
+  assert_output --partial '192.0.2.9'
+  assert_output --partial '2001:db8::/32'
+  assert_output --partial '2001:dba::/32'
+  _default_teardown
+}
+
+@test "should refuse to start when PROXY_PROTOCOL_FIREWALL is not 0 or 1" {
+  export CONTAINER_NAME='dms-test_proxy-protocol_invalid-firewall'
+
+  _init_with_defaults
+  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24' --env PROXY_PROTOCOL_FIREWALL=true)
+  _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
+  _common_container_start
+
+  _repeat_until_success_or_timeout 60 bash -c "docker logs ${CONTAINER_NAME} 2>&1 | grep -F \"Invalid value for PROXY_PROTOCOL_FIREWALL ('true' is not 0 or 1)\""
+  _repeat_until_success_or_timeout 60 bash -c "[[ \$(docker inspect -f '{{.State.Running}}' ${CONTAINER_NAME}) == 'false' ]]"
+  _default_teardown
+}
