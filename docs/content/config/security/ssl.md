@@ -147,7 +147,7 @@ This process can also be [automated via _cron_ or _systemd timers_][certbot::aut
 Certbot does support [alternative certificate providers via the `--server`][certbot::custom-ca] option. In most cases you'll want to use the default _Let's Encrypt_.
 ///
 
-#### Example using `certbot-dns-route53`
+#### Example using `certbot-dns-route53` { data-toc-label='certbot-dns-route53 with Docker' }
 
 ```yaml
 services:
