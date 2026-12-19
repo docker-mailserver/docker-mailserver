@@ -147,6 +147,30 @@ This process can also be [automated via _cron_ or _systemd timers_][certbot::aut
 Certbot does support [alternative certificate providers via the `--server`][certbot::custom-ca] option. In most cases you'll want to use the default _Let's Encrypt_.
 ///
 
+#### Example using `certbot-dns-route53`
+
+```yaml
+services:
+  certbot-route53-cron-renew: # can be run on a cron job or systemd timer
+    image: certbot/dns-route53:latest
+    command: renew --dns-route53
+    volumes:
+      - ./docker-data/certbot/certs/:/etc/letsencrypt/
+      - ./docker-data/certbot/certs/:/var/log/letsencrypt/
+    secrets:
+      - aws-credentials
+
+secrets:
+  aws-credentials:
+    file: ./aws.ini
+```
+
+Command for Cron or Systemd timer:
+
+```bash
+docker-compose up --rm certbot-route53-new
+```
+
 #### Example using `certbot-dns-cloudflare` with Docker { data-toc-label='certbot-dns-cloudflare with Docker' }
 
 If you are unable get a certificate via the `HTTP-01` (port 80) or `TLS-ALPN-01` (port 443) [challenge types](https://letsencrypt.org/docs/challenge-types/), the `DNS-01` challenge can be useful (_this challenge can additionally issue wildcard certificates_). This guide shows how to use the `DNS-01` challenge with Cloudflare as your DNS provider.
