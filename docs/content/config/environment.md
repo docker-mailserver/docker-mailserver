@@ -111,6 +111,32 @@ Trusting a network that contains untrusted clients creates an [**open relay**](h
 The ENV `NETWORK_INTERFACE` is not needed anymore and has been removed.
 ///
 
+##### PROXY_PROTOCOL_TRUSTED_NETWORKS
+
+Enables additional ports for Postfix and Dovecot that require the [PROXY protocol][docs::proxy] (to preserve the client IP when connecting through a reverse proxy or load balancer). The standard ports are not changed and keep working without it.
+
+- **empty** => Disabled
+- A list of CIDR ranges, separated by spaces and / or commas (e.g. `172.16.42.2, fd00::/8`) => The proxies that may send a PROXY protocol header. There is no default trust, an invalid value stops the startup.
+
+| Service         | Port          | Service         | Port          |
+| --------------- | ------------- | --------------- | ------------- |
+| SMTP            | 12525         | POP3 / POP3S    | 10110 / 10995 |
+| Submission      | 10587         | ManageSieve     | 14190         |
+| Submissions     | 10465         | IMAP / IMAPS    | 10143 / 10993 |
+
+Dovecot rejects connections from other sources. Postfix cannot, DMS drops them with `nftables` (needs `NET_ADMIN`). Only trust the proxy, any other client of these ports can forge its IP. Overrides in `postfix-master.cf` for `smtp`, `submission` or `submissions` do not apply to the PROXY services (use their names, e.g. `10587/inet/...`).
+
+##### PROXY_PROTOCOL_FIREWALL
+
+Only used with `PROXY_PROTOCOL_TRUSTED_NETWORKS`.
+
+- **1** => DMS restricts the Postfix PROXY ports with `nftables` and **stops the startup** when it cannot (e.g. the container lacks `NET_ADMIN`)
+- 0 => No firewall rules: restrict the Postfix ports 12525, 10587 and 10465 elsewhere, e.g. with a Kubernetes `NetworkPolicy` or a host firewall (`NET_ADMIN` is unusual in Kubernetes). Unrestricted access to port 12525 makes DMS an open relay, as a client can claim a trusted address (`127.0.0.1`) in the PROXY header
+
+/// note
+With `network_mode: host` the rules apply to the host network and remain after the container stops.
+///
+
 ##### TZ
 
 Set the timezone. If this variable is unset, the container runtime will try to detect the time using `/etc/localtime`, which you can alternatively mount into the container. The value of this variable must follow the pattern `AREA/ZONE`, i.e. of you want to use Germany's time zone, use `Europe/Berlin`. You can lookup all available timezones [here](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List).
@@ -1354,6 +1380,7 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [gh-issue::vmail-uid-cannot-be-root]: https://github.com/docker-mailserver/docker-mailserver/issues/4098#issuecomment-2257201025
 
 [docs-rspamd]: ./security/rspamd.md
+[docs::proxy]: ../examples/tutorials/mailserver-behind-proxy.md
 [docs-rspamd-local-networks]: ./security/rspamd.md#local-networks
 [docs-dkim-dmarc-spf]: ./best-practices/dkim_dmarc_spf.md
 [docs-getmail]: ./advanced/mail-getmail.md
