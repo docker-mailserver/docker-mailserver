@@ -162,12 +162,12 @@ function _create_config_postfix() {
   fi
 }
 
-# `/var/mail` is owned by `DMS_VMAIL_UID` / `DMS_VMAIL_GID`. Accounts with another UID from LDAP cannot access their mailbox.
+# `/var/mail` is owned by `DMS_VMAIL_UID` / `DMS_VMAIL_GID`. Accounts with other IDs cannot access their mailbox.
 function _dovecot_ldap_check_userdb_ids() {
   local CONFIG_FILE=${1:?Config file is required}
 
-  if grep -qE '^    (uid|gid) = .*%\{ldap:' "${CONFIG_FILE}"; then
-    _log 'warn' "'DOVECOT_USER_ATTRS' takes 'uid' or 'gid' from LDAP, but '/var/mail' is owned by 'DMS_VMAIL_UID' and 'DMS_VMAIL_GID' - remove both mappings unless the values are identical"
+  if grep -qP "^    (?!uid = ${DMS_VMAIL_UID}$|gid = ${DMS_VMAIL_GID}$)(uid|gid) = " "${CONFIG_FILE}"; then
+    _log 'warn' "'DOVECOT_USER_ATTRS' sets 'uid' or 'gid' to other values than 'DMS_VMAIL_UID' and 'DMS_VMAIL_GID' (${DMS_VMAIL_UID}:${DMS_VMAIL_GID}), which own '/var/mail' - remove both mappings"
   fi
 }
 

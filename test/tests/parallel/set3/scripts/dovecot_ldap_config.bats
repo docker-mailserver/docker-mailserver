@@ -72,7 +72,10 @@ function teardown() {
   assert_failure
 }
 
-@test "warns when the mailbox UID or GID is taken from LDAP" {
+@test "warns when the mailbox UID or GID differs from DMS_VMAIL_UID / DMS_VMAIL_GID" {
+  DMS_VMAIL_UID=5000
+  DMS_VMAIL_GID=5000
+
   run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
   assert_success
   refute_output
@@ -82,10 +85,17 @@ function teardown() {
   run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
   refute_output
 
+  # A fixed value is not safe either when it differs:
+  DMS_VMAIL_GID=9042
+  run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
+  assert_success
+  assert_output --partial "'DOVECOT_USER_ATTRS' sets 'uid' or 'gid' to other values than 'DMS_VMAIL_UID' and 'DMS_VMAIL_GID' (5000:9042)"
+  DMS_VMAIL_GID=5000
+
   cp "${REPOSITORY_ROOT}/rootfs/etc/dovecot/features/auth-ldap.conf" "${TMP_CONFIG_FILE}"
   run _dovecot_ldap_replace_fields '    # DOVECOT_USERDB_FIELDS' 'uidNumber=uid,homeDirectory=home' "${TMP_CONFIG_FILE}"
   assert_success
   run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
   assert_success
-  assert_output --partial "'DOVECOT_USER_ATTRS' takes 'uid' or 'gid' from LDAP"
+  assert_output --partial "'DOVECOT_USER_ATTRS' sets 'uid' or 'gid'"
 }
