@@ -29,7 +29,7 @@ function setup_file() {
     --hostname "${FQDN_LDAP}" \
     --network "${DMS_TEST_NETWORK}" \
     --entrypoint sh \
-    ghcr.io/freifunkmuc/openldap-docker:2.6.10-r12 -ec '
+    ghcr.io/freifunkmuc/openldap-docker:2.6.10-r12@sha256:c51d1502b4b49af79446385364ef5388853bf804e7ad738eb52142de3248363f -ec '
       slapadd -n0 -F /etc/ldap/slapd.d -l /test/slapd.ldif
       for LDIF in /test/ldifs/*.ldif; do slapadd -n1 -F /etc/ldap/slapd.d -l "${LDIF}"; done
       exec slapd -d stats -F /etc/ldap/slapd.d -h ldap://0.0.0.0:389/

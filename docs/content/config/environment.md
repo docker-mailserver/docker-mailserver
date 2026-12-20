@@ -79,7 +79,7 @@ Configures the [provisioning source of user accounts][docs::account-management::
 - **FILE** => use local files
 - LDAP => use LDAP authentication
 
-LDAP requires an external service, for example [OpenLDAP](https://www.openldap.org/) (_e.g. with the image [`ghcr.io/freifunkmuc/openldap-docker`](https://github.com/freifunkMUC/openldap-docker), which is also used by our tests_).
+LDAP requires an external service (_e.g. [OpenLDAP](https://www.openldap.org/)_).
 
 ##### DMS_TRUSTED_NETWORKS
 
