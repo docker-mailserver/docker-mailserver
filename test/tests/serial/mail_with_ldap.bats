@@ -21,19 +21,21 @@ function setup_file() {
   docker network create "${DMS_TEST_NETWORK}"
 
   # Setup local openldap service:
-  # TODO: Migrate away from `bitnamilegacy/openldap`: https://github.com/docker-mailserver/docker-mailserver/issues/4582
+  # The image only contains `slapd` without any setup scripts, hence the config and the entries are loaded here before `slapd` is started:
+  # https://github.com/freifunkMUC/openldap-docker
+  # shellcheck disable=SC2016
   docker run --rm -d --name "${CONTAINER2_NAME}" \
-    --env LDAP_ADMIN_PASSWORD=secret \
-    --env LDAP_ROOT='dc=example,dc=test' \
-    --env LDAP_PORT_NUMBER=389 \
-    --env LDAP_SKIP_DEFAULT_TREE=yes \
-    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/ldifs/:/ldifs/:ro" \
-    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/schemas/:/schemas/:ro" \
+    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/:/test/:ro" \
     --hostname "${FQDN_LDAP}" \
     --network "${DMS_TEST_NETWORK}" \
-    bitnamilegacy/openldap:latest
+    --entrypoint sh \
+    ghcr.io/freifunkmuc/openldap-docker:2.6.10-r12@sha256:c51d1502b4b49af79446385364ef5388853bf804e7ad738eb52142de3248363f -ec '
+      slapadd -n0 -F /etc/ldap/slapd.d -l /test/slapd.ldif
+      for LDIF in /test/ldifs/*.ldif; do slapadd -n1 -F /etc/ldap/slapd.d -l "${LDIF}"; done
+      exec slapd -d stats -F /etc/ldap/slapd.d -h ldap://0.0.0.0:389/
+    '
 
-  _run_until_success_or_timeout 20 sh -c "docker logs ${CONTAINER2_NAME} 2>&1 | grep 'LDAP setup finished'"
+  _run_until_success_or_timeout 20 docker exec "${CONTAINER2_NAME}" ldapwhoami -x -H ldap://localhost -D 'cn=admin,dc=example,dc=test' -w secret
 
   #
   # Setup DMS container
@@ -353,6 +355,19 @@ EOF
   # NOTE: Mail is delivered to location defined in `.ldif` (an account config setting, either `mailHomeDirectory` or `mailStorageDirectory`).
   # `some.other.user` has been configured to use a mailbox domain different from it's address domain part, hence the difference here:
   _should_successfully_deliver_mail_to "some.other.user@${FQDN_LOCALHOST_B}" "/var/mail/${FQDN_LOCALHOST_A}/some.other.user/new/"
+}
+
+@test "dovecot: ldap accounts access their mailbox with the vmail UID and GID" {
+  # The LDAP entry of this account has the IDs 6000:6000, `/var/mail` is owned by 5000:5000:
+  local LOGIN="some.user.id@${FQDN_LOCALHOST_A}"
+
+  _run_in_container doveadm mailbox create -u "${LOGIN}" vmail-test
+  assert_success
+  _run_in_container doveadm mailbox status -u "${LOGIN}" messages vmail-test
+  assert_success
+
+  _run_in_container stat -c '%u:%g' "/var/mail/${FQDN_LOCALHOST_A}/some.user.id"
+  assert_output '5000:5000'
 }
 
 @test "dovecot: ldap config overwrites success" {
