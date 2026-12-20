@@ -361,6 +361,77 @@ function teardown() {
   done
 }
 
+@test "dovecot: ldap auth cache is enabled" {
+  _run_in_container doveconf auth_cache_size auth_cache_ttl auth_cache_negative_ttl
+  assert_success
+  assert_line 'auth_cache_size = 10M'
+  assert_line 'auth_cache_ttl = 5 min'
+  assert_line 'auth_cache_negative_ttl = 1 min'
+}
+
+# The account `some.user.id` is not used by other tests. Its password hash is restored at the end.
+@test "dovecot: ldap auth cache honours a changed password and does not hide wrong passwords" {
+  local LOGIN="some.user.id@${FQDN_LOCALHOST_A}"
+  local ORIGINAL_HASH='{SSHA}eLtqGpid+hkSVhxvsdTPztv4uapRofGx'
+
+  function _set_ldap_password() {
+    _run_in_container doveadm pw -s SSHA -p "${1}"
+    assert_success
+    docker exec -i "${CONTAINER2_NAME}" ldapmodify -x -H ldap://localhost:389 -D 'cn=admin,dc=example,dc=test' -w secret <<EOF
+dn: uid=some.user.id,ou=users,dc=example,dc=test
+changetype: modify
+replace: userPassword
+userPassword: ${output}
+EOF
+  }
+
+  _set_ldap_password 'oldpassword'
+  _run_in_container doveadm auth cache flush
+  assert_success
+
+  # Wrong passwords fail on every attempt, and each one is logged (Fail2Ban reads these lines):
+  _run_in_container_bash "grep -c 'Password mismatch' /var/log/mail/mail.log || true"
+  local MISMATCHES_BEFORE=${output}
+  for _ in 1 2 3; do
+    _run_in_container doveadm auth test "${LOGIN}" wrongpassword
+    assert_output --partial 'auth failed'
+  done
+  _run_in_container_bash "grep -c 'Password mismatch' /var/log/mail/mail.log"
+  assert_output $((MISMATCHES_BEFORE + 3))
+  _run_in_container doveadm auth cache flush
+  assert_success
+  _run_in_container doveadm auth test "${LOGIN}" oldpassword
+  assert_output --partial 'auth succeeded'
+
+  # A cached entry does not accept the new password, Dovecot looks it up again. The new password works at once:
+  _set_ldap_password 'newpassword'
+  _run_in_container doveadm auth test "${LOGIN}" newpassword
+  assert_output --partial 'auth succeeded'
+  _run_in_container doveadm auth test "${LOGIN}" oldpassword
+  assert_output --partial 'auth failed'
+
+  # A cached entry is used until the TTL expires, unless the cache is flushed:
+  _set_ldap_password 'oldpassword'
+  _run_in_container doveadm auth test "${LOGIN}" newpassword
+  assert_output --partial 'auth succeeded'
+  _run_in_container doveadm auth cache flush
+  assert_success
+  _run_in_container doveadm auth test "${LOGIN}" newpassword
+  assert_output --partial 'auth failed'
+  _run_in_container doveadm auth test "${LOGIN}" oldpassword
+  assert_output --partial 'auth succeeded'
+
+  # Restore the account:
+  docker exec -i "${CONTAINER2_NAME}" ldapmodify -x -H ldap://localhost:389 -D 'cn=admin,dc=example,dc=test' -w secret <<EOF
+dn: uid=some.user.id,ou=users,dc=example,dc=test
+changetype: modify
+replace: userPassword
+userPassword: ${ORIGINAL_HASH}
+EOF
+  _run_in_container doveadm auth cache flush
+  assert_success
+}
+
 # Requires ENV `POSTMASTER_ADDRESS`
 # NOTE: Not important to LDAP feature tests?
 @test "dovecot: postmaster address" {

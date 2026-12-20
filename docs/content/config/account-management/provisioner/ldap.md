@@ -139,6 +139,25 @@ The LDAP server configuration for dovecot will be taken mostly from postfix, oth
 
 Set this to `yes` to enable authentication binds ([more details in the Dovecot documentation](https://doc.dovecot.org/2.4.4/core/config/auth/databases/ldap.html#authentication-binds)). Dovecot verifies the supplied password by binding as the user, so the `password` field in `DOVECOT_PASS_ATTRS` is ignored.
 
+### Authentication Cache
+
+With `ACCOUNT_PROVISIONER=LDAP`, Dovecot caches the results of its passdb and userdb lookups (_logins, SMTP authentication through Dovecot, and mail delivery_), so repeated logins do not each query the LDAP server. The defaults are:
+
+```cf
+auth_cache_size         = 10M
+auth_cache_ttl          = 5 min
+auth_cache_negative_ttl = 1 min
+```
+
+Changes in LDAP take effect after the TTL at the latest:
+
+- The old password stays valid for up to `auth_cache_ttl` after it was changed. When a login with a different password follows a successful one, Dovecot looks the account up again, so the new password usually works at once. After a failed attempt it does not, and the new password is rejected until the TTL expires or the cache is flushed.
+- A disabled or deleted account can still log in and receive mail for up to `auth_cache_ttl`.
+- An unknown account stays unknown for up to `auth_cache_negative_ttl`, even after it was created in LDAP.
+- While the LDAP server is unreachable, Dovecot also uses expired cache entries: accounts that logged in before can still log in with their last known password, also after the TTL. Accounts that are not in the cache get a temporary error.
+
+To apply a change at once, flush the cache: `docker exec <CONTAINER NAME> doveadm auth cache flush` (optionally followed by a user name). To change the values or to turn the cache off, set them in [`dovecot.cf`][docs-dovecot] (`auth_cache_size = 0` disables it).
+
 ### `SASLAUTHD_LDAP_FILTER`
 
 This filter is used for `saslauthd`, which is called by postfix when someone is authenticating through SMTP (assuming that `SASLAUTHD_MECHANISMS=ldap` is being used). Note that you'll need to set up the LDAP server for saslauthd separately from postfix.
@@ -366,5 +385,6 @@ services:
 ```
 ///
 
+[docs-dovecot]: ../../advanced/override-defaults/dovecot.md
 [docs-environment]: ../../environment.md
 [docs::user-patches]: ../../advanced/override-defaults/user-patches.md
