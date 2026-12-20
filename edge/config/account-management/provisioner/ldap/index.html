@@ -833,6 +833,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="POSTFIX_&lt;KIND&gt;_QUERY_FILTER">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sending-as-a-group-address" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sending as a Group Address
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2917,6 +2934,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="POSTFIX_&lt;KIND&gt;_QUERY_FILTER">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sending-as-a-group-address" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sending as a Group Address
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -3073,6 +3107,8 @@
 <li>This only applies if <code>SPOOF_PROTECTION=1</code>.</li>
 <li>If the <code>SENDERS</code> filter is missing, the <code>USERS</code>, <code>ALIASES</code> and <code>GROUPS</code> lookup tables are used instead.</li>
 <li>To for example allow users from the <code>admin</code> group to spoof any sender email address, and to force everyone else to only use their personal mailbox address for outgoing email, you can use something like this: <code>(|(memberOf=cn=admin,*)(mail=%s))</code></li>
+<li>The returned values are compared to the login name of the authenticated user, as it is known to Postfix. The <code>SENDERS</code> lookup table returns <code>mail</code> and <code>uid</code> by default, the <code>USERS</code>, <code>ALIASES</code> and <code>GROUPS</code> lookup tables only return <code>mail</code>.</li>
+<li>To allow members of a mail group to send with the group address, see <a href="#sending-as-a-group-address">Sending as a group address</a>.</li>
 </ul>
 </li>
 </ul>
@@ -3103,6 +3139,21 @@
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mail=admin@*))</span>
 </code></pre></div>
 </details>
+<h4 id="sending-as-a-group-address">Sending as a Group Address</h4>
+<p>How a user is allowed to send with the address of a mail group depends on how the group is stored in the directory:</p>
+<ul>
+<li><strong>Group address as an attribute of each member</strong> (<em>like <code>mailGroupMember</code> from the postfix-book schema</em>): the sender address is found on the entries of the members, which then return their own <code>mail</code>. This works with the default fallback (<code>GROUPS</code> lookup table) and with a <code>SENDERS</code> filter that contains the attribute, for example <code>(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s))</code>.</li>
+<li><strong>Group entry with member DNs</strong> (<em><code>groupOfNames</code> with <code>member</code> or <code>groupOfUniqueNames</code> with <code>uniqueMember</code>, and an own <code>mail</code> attribute</em>): the sender address is found on the group entry, which only holds the DNs of its members. Tell Postfix to follow these DNs with <code>special_result_attribute</code>, so that it returns the <code>mail</code> and <code>uid</code> of the members instead. The search base must include the group entries.</li>
+</ul>
+<details class="example">
+<summary>Example for both models</summary>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">POSTFIX_SENDERS_SEARCH_BASE=dc=example,dc=org</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s))</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">POSTFIX_SENDERS_SPECIAL_RESULT_ATTRIBUTE=member, uniqueMember</span>
+</code></pre></div>
+<p>With <code>postmap -q hr@example.org ldap:/etc/postfix/ldap/senders.cf</code> in the container you can check which login names are allowed to send as an address. A login name that is not in the output is rejected with <code>Sender address rejected: not owned by user</code>.</p>
+</details>
+<p>If the LDAP server cannot be reached while checking the sender, Postfix does not accept the mail but answers with a temporary error (<code>451 4.3.0 ... Temporary lookup failure</code>).</p>
 <h3 id="dovecot__filter-dovecot__attrs"><code>DOVECOT_*_FILTER</code> &amp; <code>DOVECOT_*_ATTRS</code></h3>
 <p>These variables specify the LDAP filters that dovecot uses to determine if a user can log in to their IMAP account, and which mailbox is responsible to receive email for a specific postfix user.</p>
 <p>This is split into the following two lookups, both using <code>%{user}</code> as the placeholder for the full login name (<a href="https://doc.dovecot.org/2.4.4/core/config/settings.html">see Dovecot documentation for a full list of placeholders</a>). Usually you only need to set <code>DOVECOT_USER_FILTER</code>, in which case it will be used for both filters.</p>
