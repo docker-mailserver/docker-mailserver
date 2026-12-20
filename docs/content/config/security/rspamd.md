@@ -405,6 +405,19 @@ Only add networks whose mail sources you trust. If forwarded mail arrives with t
 
 There is a dedicated [section for setting up DKIM with Rspamd in our documentation][docs::dkim-with-rspamd].
 
+Mail from authenticated users is signed (`sign_authenticated`). So is mail that is created inside the container: `sendmail` (_e.g. cron jobs and scripts_), Sieve vacation replies and other mail that Postfix does not receive via `smtpd`. DMS passes such mail to Rspamd (`non_smtpd_milters`) and adds loopback (`127.0.0.1` and `::1`) to `sign_networks` in `dkim_signing.conf`. Mail from other trusted networks (`DMS_TRUSTED_NETWORKS`) is not signed, unless you set `sign_local = true;`.
+
+Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore turns signing off with two Rspamd [settings][rspamd-docs::settings] rules (`no_dkim_signing_redirected` and `no_dkim_signing_loopback_smtp`, see `rspamadm configdump settings`):
+
+- Mail redirected by a Sieve `redirect` (it carries the header `X-Sieve-Redirected-From`). It keeps the signature it had.
+- Mail that a client delivers to port 25 on loopback with another EHLO name than `localhost`, such as Fetchmail (_it announces the hostname_). Getmail with the Dovecot delivery agent from [the documentation][docs::getmail] does not use Postfix at all.
+
+/// note | Your own `dkim_signing.conf`
+
+The rules apply to `sign_local = true;` as well. If your `dkim_signing.conf` sets `sign_networks`, it replaces the DMS default, so add `"127.0.0.1", "::1"` to it to keep signing local mail. A client that connects to loopback and announces another name than `localhost` or `rspamd.localhost` (_the name of Rspamd's own DMARC reports_) is not signed. Rules with the same name in `rspamd/override.d/settings.conf` replace the DMS ones.
+
+///
+
 ### ARC (Authenticated Received Chain)
 
 [ARC][wikipedia::arc] support in DMS is opt-in via config file. [Enable the ARC Rspamd module][rspamd-docs::arc] by creating a config file at `docker-data/dms/config/rspamd/override.d/arc.conf`.
@@ -492,6 +505,8 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [rspamd-docs::config::overview]: https://docs.rspamd.com/configuration/
 [rspamd-docs::config::quickstart]: https://rspamd.com/doc/tutorials/quickstart.html#configuring-rspamd
 [rspamd-docs::config::global]: https://rspamd.com/doc/configuration/options.html
+[rspamd-docs::settings]: https://rspamd.com/doc/configuration/settings.html
+[docs::getmail]: ../advanced/mail-getmail.md
 [rspamd-docs::config::workers]: https://rspamd.com/doc/workers/
 [rspamd-docs::config::worker-controller]: https://rspamd.com/doc/workers/controller.html
 [rspamd-docs::config::worker-proxy]: https://rspamd.com/doc/workers/rspamd_proxy.html

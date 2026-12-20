@@ -120,6 +120,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Rspamd**
+  - Mail that does not enter Postfix via `smtpd` (_`sendmail` in the container, Sieve vacation replies_) is now passed to Rspamd (`non_smtpd_milters`), as it already was with OpenDKIM, and is signed with DKIM when it comes from loopback, without `sign_local = true`. Previously such mail left unsigned, and a vacation reply (_empty envelope sender_) then had no aligned DKIM or SPF result for DMARC. Mail redirected by Sieve and mail that Fetchmail delivers is not signed, so a forged sender address of your domain does not get a signature. If your `dkim_signing.conf` sets `sign_networks`, add `127.0.0.1` and `::1` ([#4930](https://github.com/docker-mailserver/docker-mailserver/issues/4930))
 - **Account provisioning**
   - Mailbox ownership repair during startup and account changes now updates only entries with a mismatched UID or GID, instead of recursively rewriting ownership of every message. This avoids redundant metadata writes on NFS while still repairing nested files, directories and symlinks ([#4878](https://github.com/docker-mailserver/docker-mailserver/pull/4878)).
 - **Networking**

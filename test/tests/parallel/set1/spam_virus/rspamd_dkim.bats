@@ -216,6 +216,94 @@ function teardown_file() { _default_teardown ; }
   __check_selector_map_entry "${DOMAIN_NAME}" 'mail-ed25519'
 }
 
+# Mail that is created inside the container (`sendmail`, Sieve vacation replies) or authenticated
+# by a user is signed, mail from elsewhere is not, even when it is re-injected locally.
+@test 'mail created inside the container is signed' {
+  __prepare_local_mail_signing
+
+  _run_in_container_bash "printf 'From: sender@${DOMAIN_NAME}\nTo: user1@localhost.localdomain\nSubject: dkim-sendmail\n\nBody\n' | sendmail -f sender@${DOMAIN_NAME} user1@localhost.localdomain"
+  assert_success
+  # A vacation reply has an empty envelope sender and is created by Dovecot (via `sendmail`).
+  _send_email --from 'user1@localhost.localdomain' --to "carol@${DOMAIN_NAME}" --header 'Subject: dkim-vacation-trigger'
+
+  __assert_signature_count 'dkim-sendmail' 1
+  __assert_signature_count 'dkim-vacation-reply' 1
+}
+
+@test 'mail from an authenticated user is signed' {
+  __prepare_local_mail_signing
+
+  _send_email --port 587 --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' \
+    --auth LOGIN --auth-user "bob@${DOMAIN_NAME}" --auth-password 'password_not_relevant_to_test' \
+    --header 'Subject: dkim-submission'
+
+  __assert_signature_count 'dkim-submission' 1
+}
+
+# The test client connects from loopback with a foreign EHLO, like Fetchmail does.
+@test 'mail from outside is not signed, not even when redirected by Sieve or delivered to loopback' {
+  __prepare_local_mail_signing
+
+  # Sender address of the own domain, with the same or an empty envelope sender:
+  _send_email --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' \
+    --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-direct-own'
+  _send_email --from '<>' --to 'user1@localhost.localdomain' \
+    --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-direct-null'
+  # `alice` redirects all mail to `user1`:
+  _send_email --from "bob@${DOMAIN_NAME}" --to "alice@${DOMAIN_NAME}" \
+    --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-redirect-own'
+  _send_email --from '<>' --to "alice@${DOMAIN_NAME}" \
+    --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-redirect-null'
+
+  __assert_signature_count 'dkim-direct-own' 0
+  __assert_signature_count 'dkim-direct-null' 0
+  __assert_signature_count 'dkim-redirect-own' 0
+  __assert_signature_count 'dkim-redirect-null' 0
+}
+
+# Creates a key, signs without checking DNS, adds accounts and Sieve scripts for the tests of local mail.
+function __prepare_local_mail_signing() {
+  __create_key 'rsa' 'mail'
+  assert_success
+
+  # The sandboxed test has no public key in DNS, so skip the check for it.
+  _exec_in_container sed -i 's/^check_pubkey = true/check_pubkey = false/' "${SIGNING_CONF_FILE}" /etc/rspamd/override.d/dkim_signing.conf
+  _exec_in_container supervisorctl restart rspamd
+  _wait_for_service rspamd
+  _wait_for_rspamd_port_in_container
+
+  local ACCOUNT
+  for ACCOUNT in alice bob carol; do
+    _run_in_container setup email list
+    if [[ ${output} != *"${ACCOUNT}@${DOMAIN_NAME}"* ]]; then
+      _add_mail_account_then_wait_until_ready "${ACCOUNT}@${DOMAIN_NAME}" 'password_not_relevant_to_test'
+    fi
+  done
+
+  _exec_in_container_bash "mkdir -p /var/mail/${DOMAIN_NAME}/{alice,carol}/home
+    echo 'redirect \"user1@localhost.localdomain\";' >/var/mail/${DOMAIN_NAME}/alice/home/.dovecot.sieve
+    printf 'require [\"vacation\"];\nvacation :days 1 :subject \"dkim-vacation-reply\" :addresses [\"carol@${DOMAIN_NAME}\"] \"away\";\n' >/var/mail/${DOMAIN_NAME}/carol/home/.dovecot.sieve
+    chown -R 5000:5000 /var/mail/${DOMAIN_NAME}/{alice,carol}/home"
+}
+
+# Waits until a mail with the subject is delivered to `user1` and checks how many DKIM signatures it has.
+#
+# @param ${1} = subject
+# @param ${2} = expected number of `DKIM-Signature` headers
+function __assert_signature_count() {
+  local SUBJECT=${1:?Subject must be provided}
+  local EXPECTED=${2:?Expected count must be provided}
+
+  # shellcheck disable=SC2329
+  function __delivered() {
+    _run_in_container_bash "FILE=\$(grep -l '^Subject: ${SUBJECT}\$' /var/mail/localhost.localdomain/user1/{new,cur}/* 2>/dev/null | head -1)
+      [[ -n \${FILE} ]] && { sed '/^\r\?\$/q' \"\${FILE}\" | grep -c '^DKIM-Signature:' || true ; }"
+  }
+
+  _repeat_until_success_or_timeout 60 __delivered
+  assert_output "${EXPECTED}"
+}
+
 # Create DKIM keys.
 #
 # @param ${1} = keytype (default: rsa)
