@@ -100,7 +100,7 @@ All notable changes to this project will be documented in this file. The format 
   - Shared mailboxes also work with `ACCOUNT_PROVISIONER=LDAP` ([#4901](https://github.com/docker-mailserver/docker-mailserver/pull/4901)).
 
 - **Rspamd**
-  - Opt-in `RSPAMD_DMARC_REPORTS=1` collects data for DMARC aggregate reports and sends them daily ([#4240](https://github.com/docker-mailserver/docker-mailserver/issues/4240)).
+  - Opt-in `RSPAMD_DMARC_REPORTS=1` collects data for DMARC aggregate reports and sends them daily ([#4240](https://github.com/docker-mailserver/docker-mailserver/issues/4240), [#4926](https://github.com/docker-mailserver/docker-mailserver/pull/4926)).
 
 ### Updated
 
