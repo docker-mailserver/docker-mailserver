@@ -253,85 +253,36 @@ A solution is to configure alternative service ports that offer PROXY protocol s
 Alternatively routing connections to DMS through the local reverse proxy via [DNS query rewriting][gh-dms::dns-rewrite-example] can work too.
 ///
 
-/// details | Configuring services with separate ports for PROXY protocol
+/// details | Extra ports for PROXY protocol (`PROXY_PROTOCOL_TRUSTED_NETWORKS`)
     type: example
 
-In this example we'll take the original service ports and add `10000` for the new PROXY protocol service ports.
+Instead of changing the existing ports, DMS can offer additional ports that require PROXY protocol, while the standard ports keep working without it. Set [`PROXY_PROTOCOL_TRUSTED_NETWORKS`][docs::env::proxy-protocol-trusted-networks] to the proxy IP or a CIDR range to enable them (_no config overrides are needed_):
 
-Traefik labels will need to update their service ports accordingly (eg: `.loadbalancer.server.port=10465`).
-
----
-
-Postfix config now requires [our `user-patches.sh` support][docs::overrides::user-patches] to add new services in `/etc/postfix/master.cf`:
-
-```bash title="docker-data/dms/config/user-patches.sh"
-#!/bin/bash
-
-# Duplicate the config for the submission(s) service ports (587 / 465) with adjustments for the PROXY ports (10587 / 10465) and `syslog_name` setting:
-postconf -Mf submission/inet | sed -e s/^submission/10587/ -e 's/submission/submission-proxyprotocol/' >> /etc/postfix/master.cf
-postconf -Mf submissions/inet | sed -e s/^submissions/10465/ -e 's/submissions/submissions-proxyprotocol/' >> /etc/postfix/master.cf
-# Enable PROXY Protocol support for these new service variants:
-postconf -P 10587/inet/smtpd_upstream_proxy_protocol=haproxy
-postconf -P 10465/inet/smtpd_upstream_proxy_protocol=haproxy
-
-# Create a variant for port 25 too (NOTE: Port 10025 is already assigned in DMS to Amavis):
-postconf -Mf smtp/inet | sed -e s/^smtp/12525/ >> /etc/postfix/master.cf
-# Enable PROXY Protocol support:
-# - Uses a different setting as port 25 is handled via the postscreen service
-# - Optionally configure a `syslog_name` to distinguish in logs
-postconf -P \
-  12525/inet/postscreen_upstream_proxy_protocol=haproxy \
-  12525/inet/syslog_name=postfix/smtpd-proxyprotocol
-
-# Supporting port 25 with an additional PROXY protocol port (12525) will also require to
-# share a postscreen cache between each running postscreen service via a `proxymap`:
-postconf 'postscreen_cache_map = proxy:btree:$data_directory/postscreen_cache'
+```yaml title="compose.yaml"
+services:
+  dms:
+    environment:
+      PROXY_PROTOCOL_TRUSTED_NETWORKS: 172.16.42.2
 ```
 
----
+| Service         | Standard port | PROXY protocol port |
+| --------------- | ------------- | ------------------- |
+| SMTP            | 25            | 12525               |
+| Submission      | 587           | 10587               |
+| Submissions     | 465           | 10465               |
+| IMAP / IMAPS    | 143 / 993     | 10143 / 10993       |
+| POP3 / POP3S    | 110 / 995     | 10110 / 10995       |
+| ManageSieve     | 4190          | 14190               |
 
-Dovecot is mostly the same as before:
+Traefik labels (or any other proxy) need to route to these ports instead (eg: `.loadbalancer.server.port=10465`), while clients inside the network can keep using the standard ports.
 
-- A new service name instead of targeting one to modify.
-- Add the new port assignment.
-- Set [`ssl = yes`][dovecot-docs::service-config::ssl] when implicit TLS is needed.
-
-```ini  title="docker-data/dms/config/dovecot.cf"
-haproxy_trusted_networks = 172.16.42.2
-
-service imap-login {
-  inet_listener imap-proxyprotocol {
-    haproxy = yes
-    port = 10143
-  }
-
-  inet_listener imaps-proxyprotocol {
-    haproxy = yes
-    port = 10993
-    ssl = yes
-  }
-}
-
-service pop3-login {
-  inet_listener pop3-proxyprotocol {
-    haproxy = yes
-    port = 10110
-  }
-
-  inet_listener pop3s-proxyprotocol {
-    haproxy = yes
-    port = 10995
-    ssl = yes
-  }
-}
-
-service managesieve-login {
-  inet_listener sieve-proxyprotocol {
-    haproxy = yes
-    port = 14190
-  }
-}
-```
+- Dovecot rejects PROXY connections from other sources. Postfix cannot do this itself, so DMS drops them with `nftables` (re-applied on every start). This needs the `NET_ADMIN` capability, **the startup fails without it**. When the Postfix PROXY ports (12525, 10587, 10465) are restricted elsewhere instead (eg: Kubernetes `NetworkPolicy`, a host firewall), set `PROXY_PROTOCOL_FIREWALL=0`. Without such a restriction, any client that can reach these ports can forge its IP, which makes DMS an open relay on port 12525.
+- The rules match the source address the container sees. Rootless Docker/Podman port forwarders and Kubernetes Services with `externalTrafficPolicy: Cluster` replace the client address with their own: trusting that address then trusts every client.
+- When switching from `user-patches.sh` / `dovecot.cf` snippets that define the same ports (10587, 10465, 12525, ...), remove them, or `master.cf` ends up with duplicate services.
+- With `network_mode: host` the rules apply to the host network and remain after the container stops.
+- The ports of services that are disabled (`ENABLE_IMAP`, `ENABLE_POP3`, `ENABLE_MANAGESIEVE`, `SMTP_ONLY`) are not opened.
+- Postfix and Dovecot log the real client IP, but a Fail2Ban ban only acts on the connection source, which is the proxy. Enforce bans at the proxy (or do not rely on Fail2Ban for these ports), see [monitoring](#monitoring).
+- Overrides in `postfix-master.cf` for `smtp`, `submission` or `submissions` do not apply to the PROXY services. To adjust these, use their own names in `postfix-master.cf` (eg: `10587/inet/...`) and the listener names `*-proxyprotocol` in `dovecot.cf`.
 ///
 
 ## Verification
@@ -392,7 +343,7 @@ Postfix does not appear to have a way to configure trusted proxies like Dovecot 
 
 [`postscreen_access_list`][postfix-docs::settings::postscreen_access_list] (_or [`smtpd_client_restrictions`][postfix-docs::settings::smtpd_client_restrictions] with [`check_client_access`][postfix-docs::settings::check_client_access] for ports 587/465_) can both restrict access by IP via a [CIDR lookup table][postfix-docs::config-table::cidr], however the client IP is already rewritten at this point via PROXY protocol.
 
-Thus those settings cannot be used for restricting access to only trusted proxies, only to the actual clients.
+Thus those settings cannot be used for restricting access to only trusted proxies, only to the actual clients. The extra ports from `PROXY_PROTOCOL_TRUSTED_NETWORKS` are restricted by a firewall rule instead (requires `NET_ADMIN`).
 
 A similar setting [`mynetworks`][postfix-docs::settings::mynetworks] / [`DMS_TRUSTED_NETWORKS`][docs::env::trusted_networks] manages elevated trust for bypassing security restrictions. While it is intended for trusted clients, it has no relevance to trusting proxies for the same reasons.
 ///
@@ -422,6 +373,7 @@ You should adjust configuration of these monitoring services to monitor for auth
 [docs::ipv6::security-risks]: ../../config/advanced/ipv6.md#what-can-go-wrong
 [docs::tls::traefik]: ../../config/security/ssl.md#traefik
 [docs::env::trusted_networks]: ../../config/environment.md#dms_trusted_networks
+[docs::env::proxy-protocol-trusted-networks]: ../../config/environment.md#proxy_protocol_trusted_networks
 [gh-dms::dns-rewrite-example]: https://github.com/docker-mailserver/docker-mailserver/issues/3866#issuecomment-1928877236
 
 [nginx-docs::proxyprotocol]: https://docs.nginx.com/nginx/admin-guide/load-balancer/using-proxy-protocol

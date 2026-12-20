@@ -85,6 +85,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- **PROXY protocol**
+  - New `PROXY_PROTOCOL_TRUSTED_NETWORKS` (opt-in, no default trust) adds extra ports for Postfix (12525, 10587, 10465) and Dovecot (10143, 10993, 10110, 10995, 14190) that require PROXY protocol, while the standard ports keep working without it. Postfix cannot limit who sends a PROXY header: DMS drops other sources with `nftables` and fails to start without `NET_ADMIN`, unless `PROXY_PROTOCOL_FIREWALL=0` (the ports are restricted elsewhere, e.g. a Kubernetes `NetworkPolicy`). Config overrides are no longer needed for this. See the [guide](https://docker-mailserver.github.io/docker-mailserver/edge/examples/tutorials/mailserver-behind-proxy/) ([#3866](https://github.com/docker-mailserver/docker-mailserver/issues/3866), [#4908](https://github.com/docker-mailserver/docker-mailserver/pull/4908)).
 - **Dovecot**
   - Master accounts (`dovecot-masters.cf`, `setup dovecot-master`) are now supported with `ACCOUNT_PROVISIONER=LDAP`. Changes to `dovecot-masters.cf` are applied by the change detection service regardless of the account provisioner ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
 - **TLS**
@@ -156,6 +158,7 @@ All notable changes to this project will be documented in this file. The format 
   - Documented how to limit outbound mail per authenticated user with the `ratelimit` module ([#4914](https://github.com/docker-mailserver/docker-mailserver/issues/4914), [#4917](https://github.com/docker-mailserver/docker-mailserver/pull/4917))
 - **Account Management**
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
+  - The LDAP page explains how to allow members of a mail group to send with the group address, for groups stored as an attribute of each member and as group entries with member DNs ([#2547](https://github.com/docker-mailserver/docker-mailserver/issues/2547), [#4918](https://github.com/docker-mailserver/docker-mailserver/pull/4918)).
   - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
 - **IPv6**
   - The IPv6 page and debugging section now reflect current Docker defaults (`ip6tables` enabled, automatic ULA subnets, gateway modes); legacy daemon settings are kept as a note for Docker `v26` and older ([#4906](https://github.com/docker-mailserver/docker-mailserver/pull/4906))
@@ -164,6 +167,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Dovecot**
   - Added a guide for shared mailboxes (_IMAP ACL_): sharing a mailbox with other users, with a team mailbox as a regular account ([#3091](https://github.com/docker-mailserver/docker-mailserver/issues/3091)).
   - The page about overriding the Dovecot defaults describes how the configuration is read (`dovecot.conf`, `features.d/`, `conf.d/`, `local.conf`) and how to add your own files. The pages about mailbox folders, Lua authentication, the iOS push support, and the LDAP ENV were adjusted to the new layout ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
+  - The statistics section of the page about overriding the Dovecot defaults has an example for the OpenMetrics `http` listener with metrics for authentication and mail delivery, and a note that the listener has no authentication ([#4913](https://github.com/docker-mailserver/docker-mailserver/issues/4913), [#4916](https://github.com/docker-mailserver/docker-mailserver/pull/4916))
 - **OAuth2**
   - Documented how to authenticate against an RFC 7662 `/introspect` endpoint that requires client credentials (_via a `dovecot.cf` override with `introspection_mode = post`_). The page now also explains that `OAUTH2_INTROSPECTION_URL` is the Dovecot `introspection_url` setting, which by default queries a `/userinfo` endpoint ([#4081](https://github.com/docker-mailserver/docker-mailserver/issues/4081))
 - **Postfix**
