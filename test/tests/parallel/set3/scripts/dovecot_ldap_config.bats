@@ -71,3 +71,21 @@ function teardown() {
   run grep -E '^    password = ' "${TMP_CONFIG_FILE}"
   assert_failure
 }
+
+@test "warns when the mailbox UID or GID is taken from LDAP" {
+  run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
+  assert_success
+  refute_output
+
+  run _dovecot_ldap_replace_fields '    # DOVECOT_USERDB_FIELDS' '=uid=5000,=gid=5000,homeDirectory=home' "${TMP_CONFIG_FILE}"
+  assert_success
+  run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
+  refute_output
+
+  cp "${REPOSITORY_ROOT}/rootfs/etc/dovecot/features/auth-ldap.conf" "${TMP_CONFIG_FILE}"
+  run _dovecot_ldap_replace_fields '    # DOVECOT_USERDB_FIELDS' 'uidNumber=uid,homeDirectory=home' "${TMP_CONFIG_FILE}"
+  assert_success
+  run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
+  assert_success
+  assert_output --partial "'DOVECOT_USER_ATTRS' takes 'uid' or 'gid' from LDAP"
+}
