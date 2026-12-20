@@ -464,7 +464,7 @@ authenticated {
 
 - A user above the limit gets a temporary error at the end of the `DATA` command (`451 4.7.1 Ratelimit "user" exceeded`). Mail clients usually show this error to the user, who can send the mail again later. Other mail servers or applications that relay through the account typically queue the mail and retry.
 - The override replaces the whole `authenticated` block of DMS, so keep `groups_enabled = [dkim]` or DKIM signing of outgoing mail stops.
-- With [`RSPAMD_CHECK_AUTHENTICATED=1`][docs::env::rspamd-check-authenticated] DMS drops that block, so only `ratelimit.conf` is needed.
+- With [`RSPAMD_CHECK_AUTHENTICATED=1`][docs::env::rspamd-check-authenticated] DMS drops that block from its own `settings.conf`, so only `ratelimit.conf` is needed. Remove the `settings.conf` override in this case: DMS does not change your file, and with `groups_enabled = [dkim]` in it the ENV has no effect.
 - Other selectors such as `to` or `bounce_to` and the bucket options are described in the [module documentation][rspamd-docs::ratelimit].
 
 ### _Abusix_ Integration
