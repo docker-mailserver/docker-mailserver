@@ -875,6 +875,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#authentication-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Authentication Cache
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#saslauthd_ldap_filter" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2976,6 +2987,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#authentication-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Authentication Cache
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#saslauthd_ldap_filter" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3192,6 +3214,20 @@
 <p>The LDAP server configuration for dovecot will be taken mostly from postfix, other options can be found in <a href="../../../environment/">the environment section in the docs</a>.</p>
 <h3 id="dovecot_auth_bind"><code>DOVECOT_AUTH_BIND</code></h3>
 <p>Set this to <code>yes</code> to enable authentication binds (<a href="https://doc.dovecot.org/2.4.4/core/config/auth/databases/ldap.html#authentication-binds">more details in the Dovecot documentation</a>). Dovecot verifies the supplied password by binding as the user, so the <code>password</code> field in <code>DOVECOT_PASS_ATTRS</code> is ignored.</p>
+<h3 id="authentication-cache">Authentication Cache</h3>
+<p>With <code>ACCOUNT_PROVISIONER=LDAP</code>, Dovecot caches the results of its passdb and userdb lookups (<em>logins, SMTP authentication through Dovecot, and mail delivery</em>), so repeated logins do not each query the LDAP server. The defaults are:</p>
+<div class="highlight"><pre><span></span><code>auth_cache_size         = 10M
+auth_cache_ttl          = 5 min
+auth_cache_negative_ttl = 1 min
+</code></pre></div>
+<p>Changes in LDAP take effect after the TTL at the latest:</p>
+<ul>
+<li>The old password stays valid for up to <code>auth_cache_ttl</code> after it was changed. When a login with a different password follows a successful one, Dovecot looks the account up again, so the new password usually works at once. After a failed attempt it does not, and the new password is rejected until the TTL expires or the cache is flushed.</li>
+<li>A disabled or deleted account can still log in and receive mail for up to <code>auth_cache_ttl</code>.</li>
+<li>An unknown account stays unknown for up to <code>auth_cache_negative_ttl</code>, even after it was created in LDAP.</li>
+<li>While the LDAP server is unreachable, Dovecot also uses expired cache entries: accounts that logged in before can still log in with their last known password, also after the TTL. Accounts that are not in the cache get a temporary error.</li>
+</ul>
+<p>To apply a change at once, flush the cache: <code>docker exec &lt;CONTAINER NAME&gt; doveadm auth cache flush</code> (optionally followed by a user name). To change the values or to turn the cache off, set them in <a href="../../../advanced/override-defaults/dovecot/"><code>dovecot.cf</code></a> (<code>auth_cache_size = 0</code> disables it).</p>
 <h3 id="saslauthd_ldap_filter"><code>SASLAUTHD_LDAP_FILTER</code></h3>
 <p>This filter is used for <code>saslauthd</code>, which is called by postfix when someone is authenticating through SMTP (assuming that <code>SASLAUTHD_MECHANISMS=ldap</code> is being used). Note that you'll need to set up the LDAP server for saslauthd separately from postfix.</p>
 <p>The filter variables are explained in detail <a href="https://github.com/winlibs/cyrus-sasl/blob/master/saslauthd/LDAP_SASLAUTHD#L121">in the <code>LDAP_SASLAUTHD</code> file</a>, but unfortunately, this method doesn't really support domains right now - that means that <code>%U</code> is the only token that makes sense in this variable.</p>
