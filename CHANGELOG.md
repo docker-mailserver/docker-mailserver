@@ -184,6 +184,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### CI
 
+- The scheduled `:edge` build now ignores cached layers, so Debian package updates are included instead of waiting for the next change to the `Dockerfile` ([#3740](https://github.com/docker-mailserver/docker-mailserver/issues/3740))
 - Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`) ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
 
 ## [v17.0.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v17.0.0)

@@ -13,6 +13,10 @@ jobs:
   build-image-amd64:
     name: Build AMD64 Image
     uses: ./.github/workflows/generic_build.yml
+    with:
+      # Ignore cached layers so Debian package updates are included. The fresh layers are still exported
+      # to the default cache scope, which `publish-images` and later builds read from.
+      no-cache: true
 
   build-image-arm64:
     name: Build ARM64 Image
@@ -20,6 +24,7 @@ jobs:
     with:
       platforms: linux/arm64
       runner: ubuntu-24.04-arm
+      no-cache: true
 
   scan-image:
     name: Scan Image for Vulnerabilities
