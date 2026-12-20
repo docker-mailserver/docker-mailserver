@@ -347,6 +347,19 @@ function teardown() {
   _should_successfully_deliver_mail_to "some.other.user@${FQDN_LOCALHOST_B}" "/var/mail/${FQDN_LOCALHOST_A}/some.other.user/new/"
 }
 
+@test "dovecot: ldap accounts access their mailbox with the vmail UID and GID" {
+  # The LDAP entry of this account has the IDs 6000:6000, `/var/mail` is owned by 5000:5000:
+  local LOGIN="some.user.id@${FQDN_LOCALHOST_A}"
+
+  _run_in_container doveadm mailbox create -u "${LOGIN}" vmail-test
+  assert_success
+  _run_in_container doveadm mailbox status -u "${LOGIN}" messages vmail-test
+  assert_success
+
+  _run_in_container stat -c '%u:%g' "/var/mail/${FQDN_LOCALHOST_A}/some.user.id"
+  assert_output '5000:5000'
+}
+
 @test "dovecot: ldap config overwrites success" {
   local LDAP_SETTINGS_DOVECOT=(
     "ldap_uris = ldap://${FQDN_LDAP}" # ldap://ldap.example.test
