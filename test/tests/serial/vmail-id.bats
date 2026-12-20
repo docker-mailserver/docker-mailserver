@@ -20,13 +20,13 @@ function setup_file() {
 function teardown_file() { _default_teardown ; }
 
 @test 'vmail user has the custom IDs and cannot log in' {
-  _run_in_container getent passwd docker
+  _run_in_container getent passwd vmail
   assert_success
-  assert_output 'docker:x:9042:9042::/nonexistent:/usr/sbin/nologin'
+  assert_output 'vmail:x:9042:9042::/nonexistent:/usr/sbin/nologin'
 
-  _run_in_container getent shadow docker
+  _run_in_container getent shadow vmail
   assert_success
-  assert_output --regexp '^docker:!:'
+  assert_output --regexp '^vmail:!:'
 }
 
 @test 'should successfully deliver mail' {
