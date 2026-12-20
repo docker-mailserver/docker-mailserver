@@ -6265,7 +6265,7 @@
 <li><strong>FILE</strong> =&gt; use local files</li>
 <li>LDAP =&gt; use LDAP authentication</li>
 </ul>
-<p>LDAP requires an external service (e.g. <a href="https://hub.docker.com/r/bitnami/openldap/"><code>bitnami/openldap</code></a>).</p>
+<p>LDAP requires an external service (<em>e.g. <a href="https://www.openldap.org/">OpenLDAP</a></em>).</p>
 <h5 id="dms_trusted_networks">DMS_TRUSTED_NETWORKS</h5>
 <p>Configures which clients may relay mail without authenticating. This sets the Postfix <a href="https://www.postfix.org/postconf.5.html#mynetworks"><code>mynetworks</code></a> option (which can be overridden in <code>postfix-main.cf</code>), and the same clients are trusted by OpenDKIM and OpenDMARC when they are enabled. Both IPv4 and IPv6 are supported.</p>
 <p>Rspamd treats these clients as <a href=".././security/rspamd/#local-networks">local</a>, along with loopback (even when <code>none</code> is set). Some checks, including SPF and DMARC, skip local clients by default. Overriding <code>mynetworks</code> in <code>postfix-main.cf</code> does not change Rspamd's list.</p>
