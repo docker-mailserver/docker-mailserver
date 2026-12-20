@@ -28,6 +28,8 @@ Those variables contain the LDAP lookup filters for postfix, using `%s` as the p
     - This only applies if `SPOOF_PROTECTION=1`.
     - If the `SENDERS` filter is missing, the `USERS`, `ALIASES` and `GROUPS` lookup tables are used instead.
     - To for example allow users from the `admin` group to spoof any sender email address, and to force everyone else to only use their personal mailbox address for outgoing email, you can use something like this: `(|(memberOf=cn=admin,*)(mail=%s))`
+    - The returned values are compared to the login name of the authenticated user, as it is known to Postfix. The `SENDERS` lookup table returns `mail` and `uid` by default, the `USERS`, `ALIASES` and `GROUPS` lookup tables only return `mail`.
+    - To allow members of a mail group to send with the group address, see [Sending as a group address](#sending-as-a-group-address).
 
 A lookup table without a filter is disabled, Postfix will then not query LDAP for it.
 
@@ -61,6 +63,28 @@ A really simple configuration, using only the _users filter_ and allowing only `
 - POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mail=admin@*))
 ```
 ///
+
+#### Sending as a Group Address
+
+How a user is allowed to send with the address of a mail group depends on how the group is stored in the directory:
+
+- **Group address as an attribute of each member** (_like `mailGroupMember` from the postfix-book schema_): the sender address is found on the entries of the members, which then return their own `mail`. This works with the default fallback (`GROUPS` lookup table) and with a `SENDERS` filter that contains the attribute, for example `(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s))`.
+- **Group entry with member DNs** (_`groupOfNames` with `member` or `groupOfUniqueNames` with `uniqueMember`, and an own `mail` attribute_): the sender address is found on the group entry, which only holds the DNs of its members. Tell Postfix to follow these DNs with `special_result_attribute`, so that it returns the `mail` and `uid` of the members instead. The search base must include the group entries.
+
+/// details | Example for both models
+    type: example
+
+```yaml
+- POSTFIX_SENDERS_SEARCH_BASE=dc=example,dc=org
+- POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s))
+- POSTFIX_SENDERS_SPECIAL_RESULT_ATTRIBUTE=member, uniqueMember
+```
+
+With `postmap -q hr@example.org ldap:/etc/postfix/ldap/senders.cf` in the container you can check which login names are allowed to send as an address. A login name that is not in the output is rejected with `Sender address rejected: not owned by user`.
+
+///
+
+If the LDAP server cannot be reached while checking the sender, Postfix does not accept the mail but answers with a temporary error (`451 4.3.0 ... Temporary lookup failure`).
 
 ### `DOVECOT_*_FILTER` & `DOVECOT_*_ATTRS`
 
