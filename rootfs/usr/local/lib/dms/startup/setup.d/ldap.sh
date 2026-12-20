@@ -162,6 +162,15 @@ function _create_config_postfix() {
   fi
 }
 
+# `/var/mail` is owned by `DMS_VMAIL_UID` / `DMS_VMAIL_GID`. Accounts with other IDs cannot access their mailbox.
+function _dovecot_ldap_check_userdb_ids() {
+  local CONFIG_FILE=${1:?Config file is required}
+
+  if grep -qP "^    (?!uid = ${DMS_VMAIL_UID}$|gid = ${DMS_VMAIL_GID}$)(uid|gid) = " "${CONFIG_FILE}"; then
+    _log 'warn' "'DOVECOT_USER_ATTRS' sets 'uid' or 'gid' to other values than 'DMS_VMAIL_UID' and 'DMS_VMAIL_GID' (${DMS_VMAIL_UID}:${DMS_VMAIL_GID}), which own '/var/mail' - remove both mappings"
+  fi
+}
+
 function _setup_ldap() {
   _log 'debug' 'Setting up LDAP'
   _log 'trace' 'Configuring Postfix LDAP'
@@ -203,6 +212,10 @@ function _setup_ldap() {
   DOVECOT_LDAP_MAPPING['DOVECOT_PASSDB_LDAP_BIND']="${DOVECOT_PASSDB_LDAP_BIND:=${DOVECOT_AUTH_BIND:=no}}"
   DOVECOT_LDAP_MAPPING['DOVECOT_PASSDB_DEFAULT_PASSWORD_SCHEME']="${DOVECOT_DEFAULT_PASS_SCHEME:=SSHA}"
 
+  # LDAP accounts use the same UID and GID as the files in `/var/mail`:
+  DOVECOT_LDAP_MAPPING['DOVECOT_MAIL_UID']="${DMS_VMAIL_UID}"
+  DOVECOT_LDAP_MAPPING['DOVECOT_MAIL_GID']="${DMS_VMAIL_GID}"
+
   # Temporary compatibility to support fallback from Dovecot 2.3 settings ENV (used prior to DMS v16):
   DOVECOT_LDAP_MAPPING['DOVECOT_USERDB_LDAP_FILTER']="${DOVECOT_USERDB_LDAP_FILTER:=${DOVECOT_USER_FILTER}}"
   DOVECOT_LDAP_MAPPING['DOVECOT_PASSDB_LDAP_FILTER']="${DOVECOT_PASSDB_LDAP_FILTER:=${DOVECOT_PASS_FILTER}}"
@@ -232,6 +245,7 @@ function _setup_ldap() {
       '    # DOVECOT_USERDB_FIELDS' \
       "${DOVECOT_USER_ATTRS}" \
       /etc/dovecot/features.d/auth-ldap.conf
+    _dovecot_ldap_check_userdb_ids /etc/dovecot/features.d/auth-ldap.conf
   fi
 
   if [[ ${DOVECOT_PASSDB_LDAP_BIND,,} == yes ]]; then
