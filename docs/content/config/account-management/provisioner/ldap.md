@@ -64,7 +64,7 @@ A really simple configuration, using only the _users filter_ and allowing only `
 ```
 ///
 
-#### Sending as a group address
+#### Sending as a Group Address
 
 How a user is allowed to send with the address of a mail group depends on how the group is stored in the directory:
 
