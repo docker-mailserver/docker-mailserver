@@ -70,6 +70,57 @@ docker exec -it mailserver doveadm -f table stats dump
 
 To collect metrics or expose them via the OpenMetrics `http` listener, add the relevant configuration to `dovecot.cf` as described in the [Dovecot statistics docs](https://doc.dovecot.org/main/core/config/statistics.html).
 
+### OpenMetrics Example
+
+Dovecot only counts what you define as a `metric`. This `dovecot.cf` enables the `http` listener of the `stats` service and counts successful and failed authentications and delivered mails:
+
+```ini
+service stats {
+  inet_listener http {
+    port = 9900
+  }
+}
+
+metric auth_success {
+  filter = event=auth_request_finished AND success=yes
+}
+
+metric auth_failures {
+  filter = event=auth_request_finished AND NOT success=yes
+}
+
+metric mail_delivered {
+  filter = event=mail_delivery_finished
+}
+```
+
+After restarting DMS, the metrics are available at `/metrics`:
+
+```console
+$ docker exec mailserver curl -s http://127.0.0.1:9900/metrics
+# TYPE dovecot_auth_success counter
+dovecot_auth_success_total 2
+# TYPE dovecot_auth_failures counter
+dovecot_auth_failures_total 1
+# TYPE dovecot_mail_delivered counter
+dovecot_mail_delivered_total 1
+```
+
+The default permissions of the `stats` sockets are sufficient, no further configuration is needed. See the [list of events](https://doc.dovecot.org/main/core/events.html) for other metrics.
+
+/// warning | The listener has no authentication
+
+Anyone who can reach port `9900` can read the metrics. Do not publish the port (_no `ports:` entry in `compose.yaml`_). Let your scraper reach it over a private Docker network that only DMS and the scraper share, for example with this Prometheus `scrape_configs` entry (_`mailserver` is the container or service name_):
+
+```yaml
+scrape_configs:
+  - job_name: dovecot
+    static_configs:
+      - targets: ['mailserver:9900']
+```
+
+///
+
 ## Debugging
 
 To debug your dovecot configuration you can use:
