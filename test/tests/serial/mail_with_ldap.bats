@@ -188,6 +188,16 @@ function teardown_file() {
 # This will otherwise handle it implicitly which is helpful when the test-case hits a failure,
 # As failure will bail early missing teardown, which then prevents network cleanup. This way is safer:
 function teardown() {
+  if [[ -n ${ORIGINAL_PASSWORD_LDIF:-} ]]; then
+    docker exec -i "${CONTAINER2_NAME}" ldapmodify -x -H ldap://localhost:389 -D 'cn=admin,dc=example,dc=test' -w secret <<EOF
+dn: uid=some.user.id,ou=users,dc=example,dc=test
+changetype: modify
+replace: userPassword
+${ORIGINAL_PASSWORD_LDIF}
+EOF
+    docker exec "${CONTAINER1_NAME}" doveadm auth cache flush
+  fi
+
   if [[ ${CONTAINER_NAME} != "${CONTAINER1_NAME}" ]] \
   && [[ ${CONTAINER_NAME} != "${CONTAINER2_NAME}" ]] \
   && [[ ${CONTAINER_NAME} != "${CONTAINER3_NAME}" ]]
@@ -369,10 +379,12 @@ function teardown() {
   assert_line 'auth_cache_negative_ttl = 1 min'
 }
 
-# The account `some.user.id` is not used by other tests. Its password hash is restored at the end.
+# `teardown()` restores the password of `some.user.id`, even when an assertion fails:
 @test "dovecot: ldap auth cache honours a changed password and does not hide wrong passwords" {
   local LOGIN="some.user.id@${FQDN_LOCALHOST_A}"
-  local ORIGINAL_HASH='{SSHA}eLtqGpid+hkSVhxvsdTPztv4uapRofGx'
+  ORIGINAL_PASSWORD_LDIF=$(docker exec "${CONTAINER2_NAME}" ldapsearch -x -LLL -o ldif_wrap=no -H ldap://localhost:389 \
+    -D 'cn=admin,dc=example,dc=test' -w secret -b 'uid=some.user.id,ou=users,dc=example,dc=test' -s base userPassword \
+    | grep '^userPassword:')
 
   function _set_ldap_password() {
     _run_in_container doveadm pw -s SSHA -p "${1}"
@@ -396,8 +408,8 @@ EOF
     _run_in_container doveadm auth test "${LOGIN}" wrongpassword
     assert_output --partial 'auth failed'
   done
-  _run_in_container_bash "grep -c 'Password mismatch' /var/log/mail/mail.log"
-  assert_output $((MISMATCHES_BEFORE + 3))
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "[[ \$(grep -c 'Password mismatch' /var/log/mail/mail.log) -eq $((MISMATCHES_BEFORE + 3)) ]]"
   _run_in_container doveadm auth cache flush
   assert_success
   _run_in_container doveadm auth test "${LOGIN}" oldpassword
@@ -420,16 +432,6 @@ EOF
   assert_output --partial 'auth failed'
   _run_in_container doveadm auth test "${LOGIN}" oldpassword
   assert_output --partial 'auth succeeded'
-
-  # Restore the account:
-  docker exec -i "${CONTAINER2_NAME}" ldapmodify -x -H ldap://localhost:389 -D 'cn=admin,dc=example,dc=test' -w secret <<EOF
-dn: uid=some.user.id,ou=users,dc=example,dc=test
-changetype: modify
-replace: userPassword
-userPassword: ${ORIGINAL_HASH}
-EOF
-  _run_in_container doveadm auth cache flush
-  assert_success
 }
 
 # Requires ENV `POSTMASTER_ADDRESS`
