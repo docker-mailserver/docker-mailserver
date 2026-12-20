@@ -1576,6 +1576,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rate-limiting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Limiting Outbound Mail per User
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#abusix-integration" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3248,6 +3259,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rate-limiting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Limiting Outbound Mail per User
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#abusix-integration" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3634,6 +3656,33 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 <p>As with DKIM, the keypair can be shared across your configured domains.</p>
 <p>Your ARC config can share the same DKIM private key + selector (<em>with associated DNS record for the public key</em>).</p>
 </div>
+<h3 id="rate-limiting">Limiting Outbound Mail per User</h3>
+<p>The <a href="https://rspamd.com/doc/modules/ratelimit.html">Rspamd <code>ratelimit</code> module</a> can cap how much mail each authenticated user sends, e.g. to contain a compromised mailbox. DMS sets no limit by default. The module uses <a href="#persistence-with-valkey">Valkey</a>, so it needs the internal Valkey service (or your own instance) for Rspamd.</p>
+<p>DMS limits Rspamd to DKIM signing for authenticated users, which skips the <code>ratelimit</code> module. Two files are needed, the limits and a settings override that keeps <code>RATELIMIT_CHECK</code> enabled for authenticated users:</p>
+<div class="admonition example">
+<p class="admonition-title">Example</p>
+<div class="highlight"><span class="filename">rspamd/override.d/ratelimit.conf</span><pre><span></span><code><span class="na">rates {</span>
+<span class="w">    </span><span class="na">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">{</span>
+<span class="w">        </span><span class="na">bucket = { burst = 100; rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"100 / 1h"</span><span class="c1">; }</span>
+<span class="w">    </span><span class="na">}</span>
+<span class="na">}</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">rspamd/override.d/settings.conf</span><pre><span></span><code><span class="na">authenticated {</span>
+<span class="w">    </span><span class="na">priority</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">high</span><span class="c1">;</span>
+<span class="w">    </span><span class="na">authenticated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span><span class="c1">;</span>
+<span class="w">    </span><span class="na">apply {</span>
+<span class="w">        </span><span class="na">groups_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">[dkim]</span><span class="c1">;</span>
+<span class="w">        </span><span class="na">symbols_enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">["RATELIMIT_CHECK"]</span><span class="c1">;</span>
+<span class="w">    </span><span class="na">}</span>
+<span class="na">}</span>
+</code></pre></div>
+</div>
+<ul>
+<li>A user above the limit gets a temporary error at the end of the <code>DATA</code> command (<code>451 4.7.1 Ratelimit "user" exceeded</code>). Mail clients usually show this error to the user, who can send the mail again later. Other mail servers or applications that relay through the account typically queue the mail and retry.</li>
+<li>The override replaces the whole <code>authenticated</code> block of DMS, so keep <code>groups_enabled = [dkim]</code> or DKIM signing of outgoing mail stops.</li>
+<li>With <a href="../../environment/#rspamd_check_authenticated"><code>RSPAMD_CHECK_AUTHENTICATED=1</code></a> DMS drops that block from its own <code>settings.conf</code>, so only <code>ratelimit.conf</code> is needed. Remove the <code>settings.conf</code> override in this case: DMS does not change your file, and with <code>groups_enabled = [dkim]</code> in it the ENV has no effect.</li>
+<li>Other selectors such as <code>to</code> or <code>bounce_to</code> and the bucket options are described in the <a href="https://rspamd.com/doc/modules/ratelimit.html">module documentation</a>.</li>
+</ul>
 <h3 id="abusix-integration"><em>Abusix</em> Integration</h3>
 <p>This subsection provides information about the integration of <a href="https://abusix.com/">Abusix</a>, "a set of blocklists that work as an additional email security layer for your existing mail environment". The setup is straight-forward and well documented:</p>
 <ol>
