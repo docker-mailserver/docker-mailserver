@@ -154,6 +154,8 @@ All notable changes to this project will be documented in this file. The format 
 - **Documentation Site**
   - The site is now built with [Zensical](https://zensical.org/docs/get-started/) and uses its modern theme. Mermaid diagrams load their script from the documentation site instead of unpkg.
   - Migrated admonitions, collapsible details, and tabs to [PyMdown Blocks](https://facelessuser.github.io/pymdown-extensions/extensions/blocks/). Removed the unused abbreviation extension and replaced emoji shortcodes with Unicode. <!-- Add PR link when opened. -->
+- **Rspamd**
+  - Documented how to limit outbound mail per authenticated user with the `ratelimit` module ([#4914](https://github.com/docker-mailserver/docker-mailserver/issues/4914), [#4917](https://github.com/docker-mailserver/docker-mailserver/pull/4917))
 - **Account Management**
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
   - The LDAP page explains how to allow members of a mail group to send with the group address, for groups stored as an attribute of each member and as group entries with member DNs ([#2547](https://github.com/docker-mailserver/docker-mailserver/issues/2547), [#4918](https://github.com/docker-mailserver/docker-mailserver/pull/4918)).
