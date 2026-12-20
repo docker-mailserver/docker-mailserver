@@ -1732,6 +1732,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Statistics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#openmetrics-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        OpenMetrics Example
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2838,6 +2855,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Statistics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#openmetrics-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        OpenMetrics Example
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2937,6 +2971,46 @@
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>mailserver<span class="w"> </span>doveadm<span class="w"> </span>-f<span class="w"> </span>table<span class="w"> </span>stats<span class="w"> </span>dump
 </code></pre></div>
 <p>To collect metrics or expose them via the OpenMetrics <code>http</code> listener, add the relevant configuration to <code>dovecot.cf</code> as described in the <a href="https://doc.dovecot.org/main/core/config/statistics.html">Dovecot statistics docs</a>.</p>
+<h3 id="openmetrics-example">OpenMetrics Example</h3>
+<p>Dovecot only counts what you define as a <code>metric</code>. This <code>dovecot.cf</code> enables the <code>http</code> listener of the <code>stats</code> service and counts successful and failed authentications and delivered mails:</p>
+<div class="highlight"><pre><span></span><code><span class="na">service stats {</span>
+<span class="w">  </span><span class="na">inet_listener http {</span>
+<span class="w">    </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">9900</span>
+<span class="w">  </span><span class="na">}</span>
+<span class="na">}</span>
+
+<span class="na">metric auth_success {</span>
+<span class="w">  </span><span class="na">filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">event=auth_request_finished AND success=yes</span>
+<span class="na">}</span>
+
+<span class="na">metric auth_failures {</span>
+<span class="w">  </span><span class="na">filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">event=auth_request_finished AND NOT success=yes</span>
+<span class="na">}</span>
+
+<span class="na">metric mail_delivered {</span>
+<span class="w">  </span><span class="na">filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">event=mail_delivery_finished</span>
+<span class="na">}</span>
+</code></pre></div>
+<p><code>auth_success</code> and <code>auth_failures</code> count every authentication request, not only IMAP logins (<em>also SMTP submission and <code>doveadm auth test</code>, for example</em>). User lookups and deliveries via LMTP are not counted.</p>
+<p>After recreating the container (<em>for example with <code>docker compose up -d --force-recreate</code>, a restart does not apply <code>dovecot.cf</code></em>), the metrics are available at <code>/metrics</code>. This is the output after one successful login, one failed login and one delivered mail:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>http://127.0.0.1:9900/metrics
+<span class="gp"># </span>TYPE<span class="w"> </span>dovecot_auth_success<span class="w"> </span>counter
+<span class="go">dovecot_auth_success_total 1</span>
+<span class="gp"># </span>TYPE<span class="w"> </span>dovecot_auth_failures<span class="w"> </span>counter
+<span class="go">dovecot_auth_failures_total 1</span>
+<span class="gp"># </span>TYPE<span class="w"> </span>dovecot_mail_delivered<span class="w"> </span>counter
+<span class="go">dovecot_mail_delivered_total 1</span>
+</code></pre></div>
+<p>The default permissions of the <code>stats</code> sockets are sufficient, no further configuration is needed. See the <a href="https://doc.dovecot.org/main/core/events.html">list of events</a> for other metrics.</p>
+<div class="admonition warning">
+<p class="admonition-title">The listener has no authentication</p>
+<p>Anyone who can reach port <code>9900</code> can read the metrics. Do not publish the port (<em>no <code>ports:</code> entry in <code>compose.yaml</code></em>). The listener binds to all interfaces: with <code>network_mode: host</code> it is reachable on every interface of the host, and in Kubernetes from the whole cluster, so restrict it there with a firewall or a <code>NetworkPolicy</code>. Let your scraper reach it over a private Docker network that only DMS and the scraper share, for example with this Prometheus <code>scrape_configs</code> entry (<em><code>mailserver</code> is the container or service name</em>):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">scrape_configs</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">job_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dovecot</span>
+<span class="w">    </span><span class="nt">static_configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">targets</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'mailserver:9900'</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+</div>
 <h2 id="debugging">Debugging</h2>
 <p>To debug your dovecot configuration you can use:</p>
 <ul>
