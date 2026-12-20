@@ -161,6 +161,7 @@ All notable changes to this project will be documented in this file. The format 
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
   - The LDAP page explains how to allow members of a mail group to send with the group address, for groups stored as an attribute of each member and as group entries with member DNs ([#2547](https://github.com/docker-mailserver/docker-mailserver/issues/2547), [#4918](https://github.com/docker-mailserver/docker-mailserver/pull/4918)).
   - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
+  - Removed the links to the discontinued image `bitnami/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919)).
 - **IPv6**
   - The IPv6 page and debugging section now reflect current Docker defaults (`ip6tables` enabled, automatic ULA subnets, gateway modes); legacy daemon settings are kept as a note for Docker `v26` and older ([#4906](https://github.com/docker-mailserver/docker-mailserver/pull/4906))
 - **Auto-discovery**
@@ -186,6 +187,7 @@ All notable changes to this project will be documented in this file. The format 
 ### CI
 
 - Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`) ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
+- The LDAP tests use `ghcr.io/freifunkmuc/openldap-docker` instead of the discontinued `bitnamilegacy/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919))
 
 ## [v17.0.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v17.0.0)
 
