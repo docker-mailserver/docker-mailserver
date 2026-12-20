@@ -559,6 +559,14 @@ DKIM signing of e-mails will still happen.
 - 1 => All default checks will be performed for authenticated users
 
 [rspamd-scanning-outbound]: https://rspamd.com/doc/tutorials/scanning_outbound.html
+[docs::rspamd::dmarc-reports]: security/rspamd.md#dmarc-aggregate-reports
+
+##### RSPAMD_DMARC_REPORTS
+
+When enabled, Rspamd collects data about the mail DMS received from domains that request [DMARC aggregate reports][docs::rspamd::dmarc-reports] and sends the reports once per day. Requires [`ENABLE_RSPAMD_VALKEY`](#enable_rspamd_valkey) (or an external Valkey/Redis).
+
+- **0** => Disabled
+- 1 => Enabled
 
 ##### RSPAMD_GREYLISTING
 
