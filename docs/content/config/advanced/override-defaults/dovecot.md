@@ -94,12 +94,14 @@ metric mail_delivered {
 }
 ```
 
-After restarting DMS, the metrics are available at `/metrics`:
+`auth_success` and `auth_failures` count every authentication request, not only IMAP logins (_also SMTP submission and `doveadm auth test`, for example_). User lookups and deliveries via LMTP are not counted.
+
+After recreating the container (_for example with `docker compose up -d --force-recreate`, a restart does not apply `dovecot.cf`_), the metrics are available at `/metrics`. This is the output after one successful login, one failed login and one delivered mail:
 
 ```console
 $ docker exec mailserver curl -s http://127.0.0.1:9900/metrics
 # TYPE dovecot_auth_success counter
-dovecot_auth_success_total 2
+dovecot_auth_success_total 1
 # TYPE dovecot_auth_failures counter
 dovecot_auth_failures_total 1
 # TYPE dovecot_mail_delivered counter
@@ -110,7 +112,7 @@ The default permissions of the `stats` sockets are sufficient, no further config
 
 /// warning | The listener has no authentication
 
-Anyone who can reach port `9900` can read the metrics. Do not publish the port (_no `ports:` entry in `compose.yaml`_). Let your scraper reach it over a private Docker network that only DMS and the scraper share, for example with this Prometheus `scrape_configs` entry (_`mailserver` is the container or service name_):
+Anyone who can reach port `9900` can read the metrics. Do not publish the port (_no `ports:` entry in `compose.yaml`_). The listener binds to all interfaces: with `network_mode: host` it is reachable on every interface of the host, and in Kubernetes from the whole cluster, so restrict it there with a firewall or a `NetworkPolicy`. Let your scraper reach it over a private Docker network that only DMS and the scraper share, for example with this Prometheus `scrape_configs` entry (_`mailserver` is the container or service name_):
 
 ```yaml
 scrape_configs:
