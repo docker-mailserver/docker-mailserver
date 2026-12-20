@@ -21,19 +21,21 @@ function setup_file() {
   docker network create "${DMS_TEST_NETWORK}"
 
   # Setup local openldap service:
-  # TODO: Migrate away from `bitnamilegacy/openldap`: https://github.com/docker-mailserver/docker-mailserver/issues/4582
+  # The image only contains `slapd` without any setup scripts, hence the config and the entries are loaded here before `slapd` is started:
+  # https://github.com/freifunkMUC/openldap-docker
+  # shellcheck disable=SC2016
   docker run --rm -d --name "${CONTAINER2_NAME}" \
-    --env LDAP_ADMIN_PASSWORD=secret \
-    --env LDAP_ROOT='dc=example,dc=test' \
-    --env LDAP_PORT_NUMBER=389 \
-    --env LDAP_SKIP_DEFAULT_TREE=yes \
-    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/ldifs/:/ldifs/:ro" \
-    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/schemas/:/schemas/:ro" \
+    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/:/test/:ro" \
     --hostname "${FQDN_LDAP}" \
     --network "${DMS_TEST_NETWORK}" \
-    bitnamilegacy/openldap:latest
+    --entrypoint sh \
+    ghcr.io/freifunkmuc/openldap-docker:2.6.10-r12 -ec '
+      slapadd -n0 -F /etc/ldap/slapd.d -l /test/slapd.ldif
+      for LDIF in /test/ldifs/*.ldif; do slapadd -n1 -F /etc/ldap/slapd.d -l "${LDIF}"; done
+      exec slapd -d stats -F /etc/ldap/slapd.d -h ldap://0.0.0.0:389/
+    '
 
-  _run_until_success_or_timeout 20 sh -c "docker logs ${CONTAINER2_NAME} 2>&1 | grep 'LDAP setup finished'"
+  _run_until_success_or_timeout 20 docker exec "${CONTAINER2_NAME}" ldapwhoami -x -H ldap://localhost -D 'cn=admin,dc=example,dc=test' -w secret
 
   #
   # Setup DMS container
