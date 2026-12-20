@@ -708,6 +708,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#proxy_protocol_trusted_networks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PROXY_PROTOCOL_TRUSTED_NETWORKS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proxy_protocol_firewall" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PROXY_PROTOCOL_FIREWALL
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tz" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4532,6 +4554,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#proxy_protocol_trusted_networks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PROXY_PROTOCOL_TRUSTED_NETWORKS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proxy_protocol_firewall" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PROXY_PROTOCOL_FIREWALL
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tz" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -6265,6 +6309,53 @@
 </tbody>
 </table>
 <p>The ENV <code>NETWORK_INTERFACE</code> is not needed anymore and has been removed.</p>
+</div>
+<h5 id="proxy_protocol_trusted_networks">PROXY_PROTOCOL_TRUSTED_NETWORKS</h5>
+<p>Enables additional ports for Postfix and Dovecot that require the <a href="../../examples/tutorials/mailserver-behind-proxy/">PROXY protocol</a> (to preserve the client IP when connecting through a reverse proxy or load balancer). The standard ports are not changed and keep working without it.</p>
+<ul>
+<li><strong>empty</strong> =&gt; Disabled</li>
+<li>A list of CIDR ranges, separated by spaces and / or commas (e.g. <code>172.16.42.2, fd00::/8</code>) =&gt; The proxies that may send a PROXY protocol header. There is no default trust, an invalid value stops the startup.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Port</th>
+<th>Service</th>
+<th>Port</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMTP</td>
+<td>12525</td>
+<td>POP3 / POP3S</td>
+<td>10110 / 10995</td>
+</tr>
+<tr>
+<td>Submission</td>
+<td>10587</td>
+<td>ManageSieve</td>
+<td>14190</td>
+</tr>
+<tr>
+<td>Submissions</td>
+<td>10465</td>
+<td>IMAP / IMAPS</td>
+<td>10143 / 10993</td>
+</tr>
+</tbody>
+</table>
+<p>Dovecot rejects connections from other sources. Postfix cannot, DMS drops them with <code>nftables</code> (needs <code>NET_ADMIN</code>). Only trust the proxy, any other client of these ports can forge its IP. Overrides in <code>postfix-master.cf</code> for <code>smtp</code>, <code>submission</code> or <code>submissions</code> do not apply to the PROXY services (use their names, e.g. <code>10587/inet/...</code>).</p>
+<h5 id="proxy_protocol_firewall">PROXY_PROTOCOL_FIREWALL</h5>
+<p>Only used with <code>PROXY_PROTOCOL_TRUSTED_NETWORKS</code>.</p>
+<ul>
+<li><strong>1</strong> =&gt; DMS restricts the Postfix PROXY ports with <code>nftables</code> and <strong>stops the startup</strong> when it cannot (e.g. the container lacks <code>NET_ADMIN</code>)</li>
+<li>0 =&gt; No firewall rules: restrict the Postfix ports 12525, 10587 and 10465 elsewhere, e.g. with a Kubernetes <code>NetworkPolicy</code> or a host firewall (<code>NET_ADMIN</code> is unusual in Kubernetes). Unrestricted access to port 12525 makes DMS an open relay, as a client can claim a trusted address (<code>127.0.0.1</code>) in the PROXY header</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>With <code>network_mode: host</code> the rules apply to the host network and remain after the container stops.</p>
 </div>
 <h5 id="tz">TZ</h5>
 <p>Set the timezone. If this variable is unset, the container runtime will try to detect the time using <code>/etc/localtime</code>, which you can alternatively mount into the container. The value of this variable must follow the pattern <code>AREA/ZONE</code>, i.e. of you want to use Germany's time zone, use <code>Europe/Berlin</code>. You can lookup all available timezones <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List">here</a>.</p>

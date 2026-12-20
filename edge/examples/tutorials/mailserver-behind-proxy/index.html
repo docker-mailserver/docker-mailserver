@@ -3276,75 +3276,64 @@
 <p>Alternatively routing connections to DMS through the local reverse proxy via <a href="https://github.com/docker-mailserver/docker-mailserver/issues/3866#issuecomment-1928877236">DNS query rewriting</a> can work too.</p>
 </div>
 <details class="example">
-<summary>Configuring services with separate ports for PROXY protocol</summary>
-<p>In this example we'll take the original service ports and add <code>10000</code> for the new PROXY protocol service ports.</p>
-<p>Traefik labels will need to update their service ports accordingly (eg: <code>.loadbalancer.server.port=10465</code>).</p>
-<hr />
-<p>Postfix config now requires <a href="../../../config/advanced/override-defaults/user-patches/">our <code>user-patches.sh</code> support</a> to add new services in <code>/etc/postfix/master.cf</code>:</p>
-<div class="highlight"><span class="filename">docker-data/dms/config/user-patches.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
-
-<span class="c1"># Duplicate the config for the submission(s) service ports (587 / 465) with adjustments for the PROXY ports (10587 / 10465) and `syslog_name` setting:</span>
-postconf<span class="w"> </span>-Mf<span class="w"> </span>submission/inet<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-e<span class="w"> </span>s/^submission/10587/<span class="w"> </span>-e<span class="w"> </span><span class="s1">'s/submission/submission-proxyprotocol/'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/postfix/master.cf
-postconf<span class="w"> </span>-Mf<span class="w"> </span>submissions/inet<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-e<span class="w"> </span>s/^submissions/10465/<span class="w"> </span>-e<span class="w"> </span><span class="s1">'s/submissions/submissions-proxyprotocol/'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/postfix/master.cf
-<span class="c1"># Enable PROXY Protocol support for these new service variants:</span>
-postconf<span class="w"> </span>-P<span class="w"> </span><span class="m">10587</span>/inet/smtpd_upstream_proxy_protocol<span class="o">=</span>haproxy
-postconf<span class="w"> </span>-P<span class="w"> </span><span class="m">10465</span>/inet/smtpd_upstream_proxy_protocol<span class="o">=</span>haproxy
-
-<span class="c1"># Create a variant for port 25 too (NOTE: Port 10025 is already assigned in DMS to Amavis):</span>
-postconf<span class="w"> </span>-Mf<span class="w"> </span>smtp/inet<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-e<span class="w"> </span>s/^smtp/12525/<span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/postfix/master.cf
-<span class="c1"># Enable PROXY Protocol support:</span>
-<span class="c1"># - Uses a different setting as port 25 is handled via the postscreen service</span>
-<span class="c1"># - Optionally configure a `syslog_name` to distinguish in logs</span>
-postconf<span class="w"> </span>-P<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span><span class="m">12525</span>/inet/postscreen_upstream_proxy_protocol<span class="o">=</span>haproxy<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span><span class="m">12525</span>/inet/syslog_name<span class="o">=</span>postfix/smtpd-proxyprotocol
-
-<span class="c1"># Supporting port 25 with an additional PROXY protocol port (12525) will also require to</span>
-<span class="c1"># share a postscreen cache between each running postscreen service via a `proxymap`:</span>
-postconf<span class="w"> </span><span class="s1">'postscreen_cache_map = proxy:btree:$data_directory/postscreen_cache'</span>
+<summary>Extra ports for PROXY protocol (<code>PROXY_PROTOCOL_TRUSTED_NETWORKS</code>)</summary>
+<p>Instead of changing the existing ports, DMS can offer additional ports that require PROXY protocol, while the standard ports keep working without it. Set <a href="../../../config/environment/#proxy_protocol_trusted_networks"><code>PROXY_PROTOCOL_TRUSTED_NETWORKS</code></a> to the proxy IP or a CIDR range to enable them (<em>no config overrides are needed</em>):</p>
+<div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">dms</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">PROXY_PROTOCOL_TRUSTED_NETWORKS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">172.16.42.2</span>
 </code></pre></div>
-<hr />
-<p>Dovecot is mostly the same as before:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Standard port</th>
+<th>PROXY protocol port</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMTP</td>
+<td>25</td>
+<td>12525</td>
+</tr>
+<tr>
+<td>Submission</td>
+<td>587</td>
+<td>10587</td>
+</tr>
+<tr>
+<td>Submissions</td>
+<td>465</td>
+<td>10465</td>
+</tr>
+<tr>
+<td>IMAP / IMAPS</td>
+<td>143 / 993</td>
+<td>10143 / 10993</td>
+</tr>
+<tr>
+<td>POP3 / POP3S</td>
+<td>110 / 995</td>
+<td>10110 / 10995</td>
+</tr>
+<tr>
+<td>ManageSieve</td>
+<td>4190</td>
+<td>14190</td>
+</tr>
+</tbody>
+</table>
+<p>Traefik labels (or any other proxy) need to route to these ports instead (eg: <code>.loadbalancer.server.port=10465</code>), while clients inside the network can keep using the standard ports.</p>
 <ul>
-<li>A new service name instead of targeting one to modify.</li>
-<li>Add the new port assignment.</li>
-<li>Set <a href="https://doc.dovecot.org/configuration_manual/service_configuration/#ssl"><code>ssl = yes</code></a> when implicit TLS is needed.</li>
+<li>Dovecot rejects PROXY connections from other sources. Postfix cannot do this itself, so DMS drops them with <code>nftables</code> (re-applied on every start). This needs the <code>NET_ADMIN</code> capability, <strong>the startup fails without it</strong>. When the Postfix PROXY ports (12525, 10587, 10465) are restricted elsewhere instead (eg: Kubernetes <code>NetworkPolicy</code>, a host firewall), set <code>PROXY_PROTOCOL_FIREWALL=0</code>. Without such a restriction, any client that can reach these ports can forge its IP, which makes DMS an open relay on port 12525.</li>
+<li>The rules match the source address the container sees. Rootless Docker/Podman port forwarders and Kubernetes Services with <code>externalTrafficPolicy: Cluster</code> replace the client address with their own: trusting that address then trusts every client.</li>
+<li>When switching from <code>user-patches.sh</code> / <code>dovecot.cf</code> snippets that define the same ports (10587, 10465, 12525, ...), remove them, or <code>master.cf</code> ends up with duplicate services.</li>
+<li>With <code>network_mode: host</code> the rules apply to the host network and remain after the container stops.</li>
+<li>The ports of services that are disabled (<code>ENABLE_IMAP</code>, <code>ENABLE_POP3</code>, <code>ENABLE_MANAGESIEVE</code>, <code>SMTP_ONLY</code>) are not opened.</li>
+<li>Postfix and Dovecot log the real client IP, but a Fail2Ban ban only acts on the connection source, which is the proxy. Enforce bans at the proxy (or do not rely on Fail2Ban for these ports), see <a href="#monitoring">monitoring</a>.</li>
+<li>Overrides in <code>postfix-master.cf</code> for <code>smtp</code>, <code>submission</code> or <code>submissions</code> do not apply to the PROXY services. To adjust these, use their own names in <code>postfix-master.cf</code> (eg: <code>10587/inet/...</code>) and the listener names <code>*-proxyprotocol</code> in <code>dovecot.cf</code>.</li>
 </ul>
-<div class="highlight"><span class="filename">docker-data/dms/config/dovecot.cf</span><pre><span></span><code><span class="na">haproxy_trusted_networks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">172.16.42.2</span>
-
-<span class="na">service imap-login {</span>
-<span class="w">  </span><span class="na">inet_listener imap-proxyprotocol {</span>
-<span class="w">    </span><span class="na">haproxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">    </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">10143</span>
-<span class="w">  </span><span class="na">}</span>
-
-<span class="w">  </span><span class="na">inet_listener imaps-proxyprotocol {</span>
-<span class="w">    </span><span class="na">haproxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">    </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">10993</span>
-<span class="w">    </span><span class="na">ssl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">  </span><span class="na">}</span>
-<span class="na">}</span>
-
-<span class="na">service pop3-login {</span>
-<span class="w">  </span><span class="na">inet_listener pop3-proxyprotocol {</span>
-<span class="w">    </span><span class="na">haproxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">    </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">10110</span>
-<span class="w">  </span><span class="na">}</span>
-
-<span class="w">  </span><span class="na">inet_listener pop3s-proxyprotocol {</span>
-<span class="w">    </span><span class="na">haproxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">    </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">10995</span>
-<span class="w">    </span><span class="na">ssl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">  </span><span class="na">}</span>
-<span class="na">}</span>
-
-<span class="na">service managesieve-login {</span>
-<span class="w">  </span><span class="na">inet_listener sieve-proxyprotocol {</span>
-<span class="w">    </span><span class="na">haproxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">    </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">14190</span>
-<span class="w">  </span><span class="na">}</span>
-<span class="na">}</span>
-</code></pre></div>
 </details>
 <h2 id="verification">Verification</h2>
 <p>Send an email through the reverse proxy. If you do not use the DNS query rewriting approach, you'll need to do this from an external client.</p>
@@ -3389,7 +3378,7 @@ swaks<span class="w"> </span>--helo<span class="w"> </span>not-relevant.test<spa
 <summary>Postfix has no concept of trusted proxies</summary>
 <p>Postfix does not appear to have a way to configure trusted proxies like Dovecot does (<code>haproxy_trusted_networks</code>).</p>
 <p><a href="https://www.postfix.org/postconf.5.html#postscreen_access_list"><code>postscreen_access_list</code></a> (<em>or <a href="https://www.postfix.org/postconf.5.html#smtpd_client_restrictions"><code>smtpd_client_restrictions</code></a> with <a href="https://www.postfix.org/postconf.5.html#check_client_access"><code>check_client_access</code></a> for ports 587/465</em>) can both restrict access by IP via a <a href="https://www.postfix.org/cidr_table.5.html">CIDR lookup table</a>, however the client IP is already rewritten at this point via PROXY protocol.</p>
-<p>Thus those settings cannot be used for restricting access to only trusted proxies, only to the actual clients.</p>
+<p>Thus those settings cannot be used for restricting access to only trusted proxies, only to the actual clients. The extra ports from <code>PROXY_PROTOCOL_TRUSTED_NETWORKS</code> are restricted by a firewall rule instead (requires <code>NET_ADMIN</code>).</p>
 <p>A similar setting <a href="https://www.postfix.org/postconf.5.html#mynetworks"><code>mynetworks</code></a> / <a href="../../../config/environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a> manages elevated trust for bypassing security restrictions. While it is intended for trusted clients, it has no relevance to trusting proxies for the same reasons.</p>
 </details>
 <h3 id="monitoring">Monitoring</h3>
