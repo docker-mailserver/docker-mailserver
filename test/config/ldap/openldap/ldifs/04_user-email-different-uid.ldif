@@ -18,4 +18,4 @@ mailEnabled: TRUE
 # These are ignored, mailboxes use `DMS_VMAIL_UID` / `DMS_VMAIL_GID`:
 mailUidNumber: 6000
 mailGidNumber: 6000
-mailQuota: 10240
+# Has no `mailQuota` (quota tests expect no limit)
