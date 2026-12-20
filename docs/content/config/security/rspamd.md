@@ -433,6 +433,40 @@ As with DKIM, the keypair can be shared across your configured domains.
 Your ARC config can share the same DKIM private key + selector (_with associated DNS record for the public key_).
 ///
 
+### Limiting Outbound Mail per User { #rate-limiting }
+
+The [Rspamd `ratelimit` module][rspamd-docs::ratelimit] can cap how much mail each authenticated user sends, e.g. to contain a compromised mailbox. DMS sets no limit by default. The module uses [Valkey](#persistence-with-valkey), so it needs the internal Valkey service (or your own instance) for Rspamd.
+
+DMS limits Rspamd to DKIM signing for authenticated users, which skips the `ratelimit` module. Two files are needed, the limits and a settings override that keeps `RATELIMIT_CHECK` enabled for authenticated users:
+
+/// example
+
+```ini title="rspamd/override.d/ratelimit.conf"
+rates {
+    user = {
+        bucket = { burst = 100; rate = "100 / 1h"; }
+    }
+}
+```
+
+```ini title="rspamd/override.d/settings.conf"
+authenticated {
+    priority = high;
+    authenticated = yes;
+    apply {
+        groups_enabled = [dkim];
+        symbols_enabled = ["RATELIMIT_CHECK"];
+    }
+}
+```
+
+///
+
+- A user above the limit gets a temporary error at the end of the `DATA` command (`451 4.7.1 Ratelimit "user" exceeded`). Mail clients usually show this error to the user, who can send the mail again later. Other mail servers or applications that relay through the account typically queue the mail and retry.
+- The override replaces the whole `authenticated` block of DMS, so keep `groups_enabled = [dkim]` or DKIM signing of outgoing mail stops.
+- With [`RSPAMD_CHECK_AUTHENTICATED=1`][docs::env::rspamd-check-authenticated] DMS drops that block, so only `ratelimit.conf` is needed.
+- Other selectors such as `to` or `bounce_to` and the bucket options are described in the [module documentation][rspamd-docs::ratelimit].
+
 ### _Abusix_ Integration
 
 This subsection provides information about the integration of [Abusix][abusix-web], "a set of blocklists that work as an additional email security layer for your existing mail environment". The setup is straight-forward and well documented:
@@ -464,6 +498,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 
 [wikipedia::arc]: https://en.wikipedia.org/wiki/Authenticated_Received_Chain
 [rspamd-docs::arc]: https://rspamd.com/doc/modules/arc.html
+[rspamd-docs::ratelimit]: https://rspamd.com/doc/modules/ratelimit.html
 
 [www::rbl-vs-dnsbl]: https://forum.eset.com/topic/25277-dnsbl-vs-rbl-mail-security/#comment-119818
 [abusix-web]: https://abusix.com/
@@ -477,6 +512,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [gh-dms::guide::rspamd-web]: https://github.com/orgs/docker-mailserver/discussions/4269#discussioncomment-11329588
 
 [docs::env::enable-valkey]: ../environment.md#enable_rspamd_valkey
+[docs::env::rspamd-check-authenticated]: ../environment.md#rspamd_check_authenticated
 [docs::env::trusted-networks]: ../environment.md#dms_trusted_networks
 [docs::spam-to-junk]: ../environment.md#move_spam_to_junk
 [docs::dkim-dmarc-spf]: ../best-practices/dkim_dmarc_spf.md
