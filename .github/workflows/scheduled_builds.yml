@@ -26,6 +26,11 @@ jobs:
       runner: ubuntu-24.04-arm
       no-cache: true
 
+  run-tests:
+    name: Test AMD64 Image
+    needs: build-image-amd64
+    uses: ./.github/workflows/generic_test.yml
+
   scan-image:
     name: Scan Image for Vulnerabilities
     needs: build-image-amd64
@@ -36,7 +41,7 @@ jobs:
 
   publish-images:
     name: Publish Images
-    needs: [build-image-amd64, build-image-arm64]
+    needs: [build-image-amd64, build-image-arm64, run-tests]
     uses: ./.github/workflows/generic_publish.yml
     permissions:
       contents: read
