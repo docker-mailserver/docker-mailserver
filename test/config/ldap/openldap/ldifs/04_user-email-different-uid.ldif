@@ -15,6 +15,7 @@ mailHomeDirectory: /var/mail/localhost.localdomain/some.user.id/
 mailStorageDirectory: /var/mail/localhost.localdomain/some.user.id/
 # postfix-book.schema generic options:
 mailEnabled: TRUE
-mailUidNumber: 5000
-mailGidNumber: 5000
+# These are ignored, mailboxes use `DMS_VMAIL_UID` / `DMS_VMAIL_GID`:
+mailUidNumber: 6000
+mailGidNumber: 6000
 mailQuota: 10240

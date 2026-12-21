@@ -79,6 +79,50 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'user@example.com'
 }
 
+# The mode of existing files is kept:
+@test "files with credentials or aliases are created without access for others" {
+  local CONFIG_DIR
+  CONFIG_DIR=$(mktemp -d)
+  local DOCKER_RUN=(docker run --rm -v "${CONFIG_DIR}:/tmp/docker-mailserver")
+  local SETUP=("${DOCKER_RUN[@]}" "${IMAGE_NAME}" setup)
+  local CHMOD=("${DOCKER_RUN[@]}" --entrypoint chmod "${IMAGE_NAME}")
+
+  run "${SETUP[@]}" email add user@example.com test_password
+  assert_success
+  run "${SETUP[@]}" dovecot-master add master test_password
+  assert_success
+  run "${SETUP[@]}" relay add-auth example.org smtp_user smtp_pass
+  assert_success
+  run "${SETUP[@]}" alias add alias@example.com user@example.com
+  assert_success
+
+  local FILE
+  for FILE in postfix-accounts.cf dovecot-masters.cf postfix-sasl-password.cf postfix-virtual.cf; do
+    assert_equal "$(stat -c '%a' "${CONFIG_DIR}/${FILE}")" '640'
+  done
+
+  # Mode survives update + delete (sed rewrites the file), and is not changed on an existing file:
+  "${CHMOD[@]}" 664 /tmp/docker-mailserver/postfix-accounts.cf
+  run "${SETUP[@]}" email add other@example.com test_password
+  assert_success
+  run "${SETUP[@]}" email update user@example.com new_password
+  assert_success
+  assert_equal "$(stat -c '%a' "${CONFIG_DIR}/postfix-accounts.cf")" '664'
+  "${CHMOD[@]}" 600 /tmp/docker-mailserver/postfix-accounts.cf
+  run "${SETUP[@]}" email del -n other@example.com
+  assert_success
+  assert_equal "$(stat -c '%a' "${CONFIG_DIR}/postfix-accounts.cf")" '600'
+
+  # Other files, unchanged behaviour:
+  run "${SETUP[@]}" relay add-domain example.org smtp.example.org
+  assert_success
+  assert_equal "$(stat -c '%a' "${CONFIG_DIR}/postfix-relaymap.cf")" '644'
+
+  # Files are owned by root:
+  "${DOCKER_RUN[@]}" --entrypoint sh "${IMAGE_NAME}" -c 'rm -rf /tmp/docker-mailserver/*'
+  rmdir "${CONFIG_DIR}"
+}
+
 # Update an existing account
 @test "email update" {
   local MAIL_ACCOUNT='user@example.com'
@@ -319,11 +363,12 @@ function teardown_file() { _default_teardown ; }
   ./setup.sh -c "${CONTAINER_NAME}" relay add-auth example2.org smtp_user2 smtp_pass2
   ./setup.sh -c "${CONTAINER_NAME}" relay add-auth example2.org smtp_user2 smtp_pass_new
 
+  # The file is created by root without access for others, so it is read inside the container:
   # test adding
-  run /bin/sh -c "cat ${TEST_TMP_CONFIG}/postfix-sasl-password.cf | grep -c -e '^@example.org\s\+smtp_user:smtp_pass' | grep 1"
+  run /bin/sh -c "docker exec ${CONTAINER_NAME} cat /tmp/docker-mailserver/postfix-sasl-password.cf | grep -c -e '^@example.org\s\+smtp_user:smtp_pass' | grep 1"
   assert_success
   # test updating
-  run /bin/sh -c "cat ${TEST_TMP_CONFIG}/postfix-sasl-password.cf | grep -c -e '^@example2.org\s\+smtp_user2:smtp_pass_new' | grep 1"
+  run /bin/sh -c "docker exec ${CONTAINER_NAME} cat /tmp/docker-mailserver/postfix-sasl-password.cf | grep -c -e '^@example2.org\s\+smtp_user2:smtp_pass_new' | grep 1"
   assert_success
 }
 

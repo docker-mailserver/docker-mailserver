@@ -92,19 +92,24 @@ These variables specify the LDAP filters that dovecot uses to determine if a use
 
 This is split into the following two lookups, both using `%{user}` as the placeholder for the full login name ([see Dovecot documentation for a full list of placeholders](https://doc.dovecot.org/2.4.4/core/config/settings.html)). Usually you only need to set `DOVECOT_USER_FILTER`, in which case it will be used for both filters.
 
-- `DOVECOT_USER_FILTER` is used to get the account details (uid, gid, home directory, quota, ...) of a user.
+- `DOVECOT_USER_FILTER` is used to get the account details (home directory, quota, ...) of a user.
 - `DOVECOT_PASS_FILTER` is used to get the password information of the user, and is in pretty much all cases identical to `DOVECOT_USER_FILTER` (which is the default behavior if left away).
 
 If your directory doesn't have the [postfix-book schema](https://github.com/variablenix/ldap-mail-schema/blob/master/postfix-book.schema) installed, then you must change the internal attribute handling for Dovecot. For this you have to change the `pass_attr` and `user_attr` mappings, as shown in the example below:
 
 ```yaml
 - DOVECOT_PASS_ATTRS=<YOUR_USER_IDENTIFIER_ATTRIBUTE>=user,<YOUR_USER_PASSWORD_ATTRIBUTE>=password
-- DOVECOT_USER_ATTRS=<YOUR_USER_HOME_DIRECTORY_ATTRIBUTE>=home,<YOUR_USER_MAILSTORE_ATTRIBUTE>=mail,<YOUR_USER_MAIL_UID_ATTRIBUTE>=uid,<YOUR_USER_MAIL_GID_ATTRIBUTE>=gid
+- DOVECOT_USER_ATTRS=<YOUR_USER_HOME_DIRECTORY_ATTRIBUTE>=home,<YOUR_USER_MAILSTORE_ATTRIBUTE>=mail
 ```
+
+/// warning | Do not map `uid` and `gid` from LDAP
+
+DMS changes the owner of all files in `/var/mail` to [`DMS_VMAIL_UID`][docs::env::vmail-uid] and `DMS_VMAIL_GID` at startup, and uses these IDs for all LDAP accounts. With other IDs from LDAP, an account can log in but not access its mailbox (`Permission denied` in the logs).
+///
 
 /// note
 
-For `DOVECOT_*_ATTRS`, you can replace `ldapAttr=dovecotAttr` with `=dovecotAttr=%{ldap:ldapAttr}` for more flexibility, like for example `=home=/var/mail/%{ldap:uid}` or just `=uid=5000`. DMS converts these legacy mappings to Dovecot 2.4 `fields { }` entries. The `mail` field is converted to `mail_path`, and a leading `maildir:` prefix is removed.
+For `DOVECOT_*_ATTRS`, you can replace `ldapAttr=dovecotAttr` with `=dovecotAttr=%{ldap:ldapAttr}` for more flexibility, like for example `=home=/var/mail/%{ldap:uid}`. DMS converts these legacy mappings to Dovecot 2.4 `fields { }` entries. The `mail` field is converted to `mail_path`, and a leading `maildir:` prefix is removed.
 
 A list of dovecot attributes can be found [in the dovecot documentation](https://doc.dovecot.org/configuration_manual/authentication/user_databases_userdb/#authentication-user-database).
 ///
@@ -114,7 +119,7 @@ A list of dovecot attributes can be found [in the dovecot documentation](https:/
     open: True
 
 ```yaml
-- DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailUidNumber=uid,mailGidNumber=gid,mailStorageDirectory=mail
+- DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail
 - DOVECOT_PASS_ATTRS=uniqueIdentifier=user,userPassword=password
 - DOVECOT_USER_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))
 ```
@@ -128,7 +133,7 @@ Setup for a directory that has the [qmail-schema](https://github.com/amery/qmail
 
 ```yaml
 - DOVECOT_PASS_ATTRS=uid=user,userPassword=password
-- DOVECOT_USER_ATTRS=homeDirectory=home,qmailUID=uid,qmailGID=gid,mailMessageStore=mail
+- DOVECOT_USER_ATTRS=homeDirectory=home,mailMessageStore=mail
 - DOVECOT_USER_FILTER=(&(objectClass=qmailUser)(uid=%{user})(accountStatus=active))
 ```
 ///
@@ -138,6 +143,25 @@ The LDAP server configuration for dovecot will be taken mostly from postfix, oth
 ### `DOVECOT_AUTH_BIND`
 
 Set this to `yes` to enable authentication binds ([more details in the Dovecot documentation](https://doc.dovecot.org/2.4.4/core/config/auth/databases/ldap.html#authentication-binds)). Dovecot verifies the supplied password by binding as the user, so the `password` field in `DOVECOT_PASS_ATTRS` is ignored.
+
+### Authentication Cache
+
+With `ACCOUNT_PROVISIONER=LDAP`, Dovecot caches the results of its passdb and userdb lookups (_logins, SMTP authentication through Dovecot, and mail delivery_), so repeated logins do not each query the LDAP server. The defaults are:
+
+```cf
+auth_cache_size         = 10M
+auth_cache_ttl          = 5 min
+auth_cache_negative_ttl = 1 min
+```
+
+Changes in LDAP take effect after the TTL at the latest:
+
+- The old password stays valid for up to `auth_cache_ttl` after it was changed. When a login with a different password follows a successful one, Dovecot looks the account up again, so the new password usually works at once. After a failed attempt it does not, and the new password is rejected until the TTL expires or the cache is flushed.
+- A disabled or deleted account can still log in and receive mail for up to `auth_cache_ttl`.
+- An unknown account stays unknown for up to `auth_cache_negative_ttl`, even after it was created in LDAP.
+- While the LDAP server is unreachable, Dovecot also uses expired cache entries: accounts that logged in before can still log in with their last known password, also after the TTL. Accounts that are not in the cache get a temporary error.
+
+To apply a change at once, flush the cache: `docker exec <CONTAINER NAME> doveadm auth cache flush` (optionally followed by a user name). To change the values or to turn the cache off, set them in [`dovecot.cf`][docs-dovecot] (`auth_cache_size = 0` disables it).
 
 ### `SASLAUTHD_LDAP_FILTER`
 
@@ -211,8 +235,8 @@ In addition to LDAP explanation above, when Docker Mailserver is intended to be 
 - Samba4 Active Directory requires a **secure connection** to the domain controller (DC), either via SSL/TLS (LDAPS) or via StartTLS.
 - The username equivalent in Active Directory is: `sAMAccountName`.
 - `proxyAddresses` can be used to store email aliases of single users. The convention is to prefix the email aliases with `smtp:` (e.g: `smtp:some.name@example.com`).
-- Active Directory is used typically not only as LDAP Directory storage, but also as a _domain controller_, i.e., it will do many things including authenticating users. Mixing Linux and Windows clients requires the usage of [RFC2307 attributes](https://wiki.samba.org/index.php/Administer_Unix_Attributes_in_AD_using_samba-tool_and_ldb-tools), namely `uidNumber`, `gidNumber` instead of the typical `uid`. Assigning different owner to email folders can also be done in this approach, nevertheless [there is a bug at the moment in Docker Mailserver that overwrites all permissions](https://github.com/docker-mailserver/docker-mailserver/pull/2256) when starting the container. Either a manual fix is necessary now, or a temporary workaround to use a hard-coded `ldap:uidNumber` that equals to `5000` until this issue is fixed.
-- To deliver the emails to different members of Active Directory **Security Group** or **Distribution Group** (similar to mailing lists), the groups lookup table needs `leaf_result_attribute = mail` and `special_result_attribute = member`. This is configured via `POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE` and `POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE` in the example below. The configuration shown to get the Group to work is from [here](https://doc.zarafa.com/trunk/Administrator_Manual/en-US/html/_MTAIntegration.html) and [here](https://kb.kopano.io/display/WIKI/Postfix).
+- Active Directory is used typically not only as LDAP Directory storage, but also as a _domain controller_, i.e., it will do many things including authenticating users. Mixing Linux and Windows clients requires the usage of [RFC2307 attributes](https://wiki.samba.org/index.php/Administer_Unix_Attributes_in_AD_using_samba-tool_and_ldb-tools), namely `uidNumber`, `gidNumber` instead of the typical `uid`. These attributes are not relevant for DMS, all mailboxes belong to [`DMS_VMAIL_UID`][docs::env::vmail-uid] and `DMS_VMAIL_GID`.
+- To deliver the emails to different members of Active Directory **Security Group** or **Distribution Group** (similar to mailing lists), the groups lookup table needs `leaf_result_attribute = mail` and `special_result_attribute = member`. This is configured via `POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE` and `POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE` in the example below. The configuration shown to get the Group to work is from [here](https://web.archive.org/web/20180122015934/https://doc.zarafa.com/trunk/Administrator_Manual/en-US/html/_MTAIntegration.html) and [here](https://web.archive.org/web/20230131060648/https://kb.kopano.io/display/WIKI/Postfix).
 
 - If the certificate of the domain controller is signed by a private CA, add that CA to the trust store as described in [Private CA](#private-ca).
 
@@ -236,8 +260,7 @@ The changes on the configurations necessary to work with Active Directory (**onl
 - POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(proxyAddresses=smtp:%s)(memberOf=cn=Domain Admins,cn=Users,dc=*))
 
 - DOVECOT_USER_FILTER=(&(objectclass=person)(sAMAccountName=%{user | username}))
-# At the moment to be able to use %{ldap:uidNumber}, a manual bug fix as described above must be used. Otherwise %{ldap:uidNumber} %{ldap:uidNumber} must be replaced by the hard-coded value 5000.
-- DOVECOT_USER_ATTRS==uid=%{ldap:uidNumber},=gid=5000,=home=/var/mail/%{user | username},=mail=maildir:~/Maildir
+- DOVECOT_USER_ATTRS==home=/var/mail/%{user | username},=mail=maildir:~/Maildir
 - DOVECOT_PASS_ATTRS=sAMAccountName=user,userPassword=password
 - SASLAUTHD_LDAP_FILTER=(&(sAMAccountName=%U)(objectClass=person))
 ```
@@ -290,7 +313,7 @@ services:
       # >>> Dovecot LDAP Integration
       - DOVECOT_USER_FILTER=(&(objectClass=inetOrgPerson)(mail=%{user}))
       - DOVECOT_PASS_ATTRS=uid=user,userPassword=password
-      - DOVECOT_USER_ATTRS==home=/var/mail/%{ldap:uid},=mail=maildir:~/Maildir,uidNumber=uid,gidNumber=gid
+      - DOVECOT_USER_ATTRS==home=/var/mail/%{ldap:uid},=mail=maildir:~/Maildir
       # <<< Dovecot LDAP Integration
 
       # >>> SASL LDAP Authentication
@@ -366,5 +389,7 @@ services:
 ```
 ///
 
+[docs-dovecot]: ../../advanced/override-defaults/dovecot.md
 [docs-environment]: ../../environment.md
+[docs::env::vmail-uid]: ../../environment.md#dms_vmail_uid
 [docs::user-patches]: ../../advanced/override-defaults/user-patches.md
