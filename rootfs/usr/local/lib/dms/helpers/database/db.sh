@@ -110,7 +110,7 @@ function _db_operation() {
       # Fallback action 'Add new entry':
       ( 'append' | 'replace' )
         [[ ! -d ${DMS_CONFIG} ]] && mkdir -p "${DMS_CONFIG}"
-        echo "${ENTRY}" >>"${DATABASE}"
+        __db_append_entry
         ;;
 
       # Nothing to remove, return success status
@@ -124,6 +124,21 @@ function _db_operation() {
 
     esac
   fi
+}
+
+# Internal method for: _db_operation
+# Files with credentials or aliases are created without access for others (`umask` is scoped to the subshell).
+# The mode of an existing file is never changed.
+function __db_append_entry() {
+  case "${DATABASE}" in
+    ( "${DATABASE_ACCOUNTS}" | "${DATABASE_DOVECOT_MASTERS}" | "${DATABASE_PASSWD}" | "${DATABASE_VIRTUAL}" )
+      ( umask 027 && echo "${ENTRY}" >>"${DATABASE}" )
+      ;;
+
+    ( * )
+      echo "${ENTRY}" >>"${DATABASE}"
+      ;;
+  esac
 }
 
 # Internal method for: _db_operation
