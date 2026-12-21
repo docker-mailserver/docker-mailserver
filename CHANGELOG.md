@@ -49,6 +49,7 @@ All notable changes to this project will be documented in this file. The format 
   - The Dovecot master user (_`dovecot-masters.cf`_) passdb and `auth_master_user_separator = *` are now always part of the configuration, not only when `dovecot-masters.cf` exists. Without master users, the passdb is empty.
   - ManageSieve (`ENABLE_MANAGESIEVE=1`) no longer opens the deprecated listener on port `2000` that Debian's config added (_it was not exposed by DMS_). Only port `4190` remains.
   - The `fts_autoindex = yes`, `fts_autoindex_max_recent_msgs = 999` and `fts_search_add_missing = yes` defaults that Debian's `90-fts.conf` set are gone. They had no effect without an FTS plugin. If you configured one (_Flatcurve or Solr_) and relied on them, add the settings to your FTS configuration.
+  - With `ACCOUNT_PROVISIONER=LDAP`, the UID and GID of mailboxes are no longer taken from LDAP (_`mailUidNumber`, `mailGidNumber`_). All accounts use `DMS_VMAIL_UID` and `DMS_VMAIL_GID`, which already own all files in `/var/mail` since DMS changes the owner at startup. Accounts with other IDs could log in but not access their mailbox. If `DOVECOT_USER_ATTRS` maps `uid` or `gid` from LDAP, remove these mappings (_DMS logs a warning_) ([#2238](https://github.com/docker-mailserver/docker-mailserver/issues/2238), [#475](https://github.com/docker-mailserver/docker-mailserver/issues/475), [#4921](https://github.com/docker-mailserver/docker-mailserver/pull/4921))
 - **Internal scripts**
   - The scripts that DMS uses internally have moved from `/usr/local/bin/` to `/usr/local/lib/dms/`. **`user-patches.sh` scripts and bind mounts that source, replace or call them must be migrated**. The commands (_`setup`, `sedfile`, `dms-healthcheck`, `virus-wiper`, ..._) remain in `/usr/local/bin/`, as does everything that is in your `PATH`:
 
@@ -111,6 +112,7 @@ All notable changes to this project will be documented in this file. The format 
   - The MTA-STS resolver (`ENABLE_MTA_STS=1`) now sets `tlsrpt: true`, so it returns the attributes Postfix needs for [TLSRPT](https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/tlsrpt/). Postfix ignores them unless `smtp_tlsrpt_enable = yes`. ([#4907](https://github.com/docker-mailserver/docker-mailserver/pull/4907))
 - **Dovecot**
   - With the build argument `DOVECOT_COMMUNITY_REPO=1`, the build no longer downloads the packages of Debian's Dovecot to extract their config, as DMS provides the complete config itself ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
+  - With `ACCOUNT_PROVISIONER=LDAP`, Dovecot now caches passdb and userdb lookups (`auth_cache_size = 10M`, `auth_cache_ttl = 5 min`, `auth_cache_negative_ttl = 1 min`). Password changes and disabled accounts in LDAP apply after at most 5 minutes, or when running `doveadm auth cache flush`. Set `auth_cache_size = 0` in `dovecot.cf` to turn it off ([#4915](https://github.com/docker-mailserver/docker-mailserver/issues/4915), [#4920](https://github.com/docker-mailserver/docker-mailserver/pull/4920))
 - **OpenDKIM**
   - Outgoing mail is now signed with `relaxed/relaxed` canonicalization instead of `relaxed/simple`, as Rspamd already does. The signature now survives whitespace changes to the body by forwarding servers (_e.g. stripped trailing spaces_) ([#4751](https://github.com/docker-mailserver/docker-mailserver/issues/4751))
 - **Postfix**
@@ -162,6 +164,7 @@ All notable changes to this project will be documented in this file. The format 
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
   - The LDAP page explains how to allow members of a mail group to send with the group address, for groups stored as an attribute of each member and as group entries with member DNs ([#2547](https://github.com/docker-mailserver/docker-mailserver/issues/2547), [#4918](https://github.com/docker-mailserver/docker-mailserver/pull/4918)).
   - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
+  - Removed the links to the discontinued image `bitnami/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919)).
 - **IPv6**
   - The IPv6 page and debugging section now reflect current Docker defaults (`ip6tables` enabled, automatic ULA subnets, gateway modes); legacy daemon settings are kept as a note for Docker `v26` and older ([#4906](https://github.com/docker-mailserver/docker-mailserver/pull/4906))
 - **Auto-discovery**
@@ -187,6 +190,7 @@ All notable changes to this project will be documented in this file. The format 
 ### CI
 
 - Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`) ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
+- The LDAP tests use `ghcr.io/freifunkmuc/openldap-docker` instead of the discontinued `bitnamilegacy/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919))
 
 ## [v17.0.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v17.0.0)
 

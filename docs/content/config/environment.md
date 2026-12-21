@@ -79,7 +79,7 @@ Configures the [provisioning source of user accounts][docs::account-management::
 - **FILE** => use local files
 - LDAP => use LDAP authentication
 
-LDAP requires an external service (e.g. [`bitnami/openldap`](https://hub.docker.com/r/bitnami/openldap/)).
+LDAP requires an external service (_e.g. [OpenLDAP](https://www.openldap.org/)_).
 
 ##### DMS_TRUSTED_NETWORKS
 
@@ -1079,7 +1079,7 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 
 ##### DOVECOT_USER_ATTRS
 
-- e.g. `homeDirectory=home,qmailUID=uid,qmailGID=gid,mailMessageStore=mail`
+- e.g. `homeDirectory=home,mailMessageStore=mail`
 - => Specify the directory to dovecot attribute mapping that fits your directory structure.
 - Note: This is necessary for directories that do not use the Postfix Book Schema.
 - Note: The left-hand value is the directory attribute, the right hand value is the dovecot variable.
