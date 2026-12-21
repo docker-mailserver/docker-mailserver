@@ -270,7 +270,7 @@ function teardown_file() { _default_teardown ; }
 
   # The same as what DMS does for `RSPAMD_CHECK_AUTHENTICATED=1`:
   _exec_in_container sed -i -E '/DMS::SED_TAG::1::START/,/DMS::SED_TAG::1::END/d' /etc/rspamd/local.d/settings.conf
-  _exec_in_container supervisorctl restart rspamd
+  _repeat_until_success_or_timeout 30 _exec_in_container supervisorctl restart rspamd
   _wait_for_service rspamd
   _wait_for_rspamd_port_in_container
 
@@ -291,7 +291,7 @@ function __prepare_local_mail_signing() {
 
   # The sandboxed test has no public key in DNS, so skip the check for it.
   _exec_in_container sed -i 's/^check_pubkey = true/check_pubkey = false/' "${SIGNING_CONF_FILE}" /etc/rspamd/override.d/dkim_signing.conf
-  _exec_in_container supervisorctl restart rspamd
+  _repeat_until_success_or_timeout 30 _exec_in_container supervisorctl restart rspamd
   _wait_for_service rspamd
   _wait_for_rspamd_port_in_container
 
