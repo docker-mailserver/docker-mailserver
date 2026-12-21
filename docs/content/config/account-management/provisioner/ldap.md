@@ -144,6 +144,25 @@ The LDAP server configuration for dovecot will be taken mostly from postfix, oth
 
 Set this to `yes` to enable authentication binds ([more details in the Dovecot documentation](https://doc.dovecot.org/2.4.4/core/config/auth/databases/ldap.html#authentication-binds)). Dovecot verifies the supplied password by binding as the user, so the `password` field in `DOVECOT_PASS_ATTRS` is ignored.
 
+### Authentication Cache
+
+With `ACCOUNT_PROVISIONER=LDAP`, Dovecot caches the results of its passdb and userdb lookups (_logins, SMTP authentication through Dovecot, and mail delivery_), so repeated logins do not each query the LDAP server. The defaults are:
+
+```cf
+auth_cache_size         = 10M
+auth_cache_ttl          = 5 min
+auth_cache_negative_ttl = 1 min
+```
+
+Changes in LDAP take effect after the TTL at the latest:
+
+- The old password stays valid for up to `auth_cache_ttl` after it was changed. When a login with a different password follows a successful one, Dovecot looks the account up again, so the new password usually works at once. After a failed attempt it does not, and the new password is rejected until the TTL expires or the cache is flushed.
+- A disabled or deleted account can still log in and receive mail for up to `auth_cache_ttl`.
+- An unknown account stays unknown for up to `auth_cache_negative_ttl`, even after it was created in LDAP.
+- While the LDAP server is unreachable, Dovecot also uses expired cache entries: accounts that logged in before can still log in with their last known password, also after the TTL. Accounts that are not in the cache get a temporary error.
+
+To apply a change at once, flush the cache: `docker exec <CONTAINER NAME> doveadm auth cache flush` (optionally followed by a user name). To change the values or to turn the cache off, set them in [`dovecot.cf`][docs-dovecot] (`auth_cache_size = 0` disables it).
+
 ### `SASLAUTHD_LDAP_FILTER`
 
 This filter is used for `saslauthd`, which is called by postfix when someone is authenticating through SMTP (assuming that `SASLAUTHD_MECHANISMS=ldap` is being used). Note that you'll need to set up the LDAP server for saslauthd separately from postfix.
@@ -217,7 +236,7 @@ In addition to LDAP explanation above, when Docker Mailserver is intended to be 
 - The username equivalent in Active Directory is: `sAMAccountName`.
 - `proxyAddresses` can be used to store email aliases of single users. The convention is to prefix the email aliases with `smtp:` (e.g: `smtp:some.name@example.com`).
 - Active Directory is used typically not only as LDAP Directory storage, but also as a _domain controller_, i.e., it will do many things including authenticating users. Mixing Linux and Windows clients requires the usage of [RFC2307 attributes](https://wiki.samba.org/index.php/Administer_Unix_Attributes_in_AD_using_samba-tool_and_ldb-tools), namely `uidNumber`, `gidNumber` instead of the typical `uid`. These attributes are not relevant for DMS, all mailboxes belong to [`DMS_VMAIL_UID`][docs::env::vmail-uid] and `DMS_VMAIL_GID`.
-- To deliver the emails to different members of Active Directory **Security Group** or **Distribution Group** (similar to mailing lists), the groups lookup table needs `leaf_result_attribute = mail` and `special_result_attribute = member`. This is configured via `POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE` and `POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE` in the example below. The configuration shown to get the Group to work is from [here](https://doc.zarafa.com/trunk/Administrator_Manual/en-US/html/_MTAIntegration.html) and [here](https://kb.kopano.io/display/WIKI/Postfix).
+- To deliver the emails to different members of Active Directory **Security Group** or **Distribution Group** (similar to mailing lists), the groups lookup table needs `leaf_result_attribute = mail` and `special_result_attribute = member`. This is configured via `POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE` and `POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE` in the example below. The configuration shown to get the Group to work is from [here](https://web.archive.org/web/20180122015934/https://doc.zarafa.com/trunk/Administrator_Manual/en-US/html/_MTAIntegration.html) and [here](https://web.archive.org/web/20230131060648/https://kb.kopano.io/display/WIKI/Postfix).
 
 - If the certificate of the domain controller is signed by a private CA, add that CA to the trust store as described in [Private CA](#private-ca).
 
@@ -370,6 +389,7 @@ services:
 ```
 ///
 
+[docs-dovecot]: ../../advanced/override-defaults/dovecot.md
 [docs-environment]: ../../environment.md
 [docs::env::vmail-uid]: ../../environment.md#dms_vmail_uid
 [docs::user-patches]: ../../advanced/override-defaults/user-patches.md

@@ -29,7 +29,7 @@ There is also a script - [`setup.sh`][github-file-setupsh] - supplied with this 
 [docs-usage]: ./usage.md
 [docs-examples]: ./examples/tutorials/basic-installation.md
 [github-file-setupsh]: https://github.com/docker-mailserver/docker-mailserver/blob/master/setup.sh
-[docs-setupsh]: ./config/setup.sh/
+[docs-setupsh]: ./config/setup.sh.md
 
 ### Configuration
 

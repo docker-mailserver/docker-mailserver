@@ -314,7 +314,7 @@ In any case, increment the SPF record's TTL to its final value.
 
 ### Backup MX & Secondary MX for `policyd-spf`
 
-When using the legacy SPF service (`ENABLE_POLICYD_SPF=1`), for whitelisting an IP Address from the SPF test, you can create a config file (see [`policyd-spf.conf`](https://www.linuxcertif.com/man/5/policyd-spf.conf)) and mount that file into `/etc/postfix-policyd-spf-python/policyd-spf.conf`.
+When using the legacy SPF service (`ENABLE_POLICYD_SPF=1`), for whitelisting an IP Address from the SPF test, you can create a config file (see [`policyd-spf.conf`](https://manpages.debian.org/trixie/postfix-policyd-spf-python/policyd-spf.conf.5.en.html)) and mount that file into `/etc/postfix-policyd-spf-python/policyd-spf.conf`.
 
 **Example:** Create and edit a `policyd-spf.conf` file at `docker-data/dms/config/postfix-policyd-spf.conf`:
 
