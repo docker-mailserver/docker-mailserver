@@ -233,32 +233,41 @@ function teardown_file() { _default_teardown ; }
 @test 'mail from an authenticated user is signed' {
   __prepare_local_mail_signing
 
-  _send_email --port 587 --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' \
-    --auth LOGIN --auth-user "bob@${DOMAIN_NAME}" --auth-password 'password_not_relevant_to_test' \
-    --header 'Subject: dkim-submission'
-
+  __send_authenticated_submission 'dkim-submission'
   __assert_signature_count 'dkim-submission' 1
 }
 
-# The test client connects from loopback with a foreign EHLO, like Fetchmail does.
-@test 'mail from outside is not signed, not even when redirected by Sieve or delivered to loopback' {
+# The test client connects from loopback and chooses its EHLO name, as any client does in rootless
+# Podman. Fetchmail is the same: an SMTP client on loopback, with the hostname as EHLO name.
+@test 'mail from SMTP clients on loopback is not signed, nor is mail redirected by Sieve' {
   __prepare_local_mail_signing
 
   # Sender address of the own domain, with the same or an empty envelope sender:
-  _send_email --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' \
-    --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-direct-own'
-  _send_email --from '<>' --to 'user1@localhost.localdomain' \
-    --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-direct-null'
+  local EHLO
+  for EHLO in 'rspamd.localhost' "mail.${DOMAIN_NAME}" 'mail.external.tld'; do
+    _send_email --ehlo "${EHLO}" --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' \
+      --header "From: bob@${DOMAIN_NAME}" --header "Subject: dkim-direct-own-${EHLO}"
+    _send_email --ehlo "${EHLO}" --from '<>' --to 'user1@localhost.localdomain' \
+      --header "From: bob@${DOMAIN_NAME}" --header "Subject: dkim-direct-null-${EHLO}"
+  done
   # `alice` redirects all mail to `user1`:
   _send_email --from "bob@${DOMAIN_NAME}" --to "alice@${DOMAIN_NAME}" \
     --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-redirect-own'
   _send_email --from '<>' --to "alice@${DOMAIN_NAME}" \
     --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-redirect-null'
 
-  __assert_signature_count 'dkim-direct-own' 0
-  __assert_signature_count 'dkim-direct-null' 0
+  for EHLO in 'rspamd.localhost' "mail.${DOMAIN_NAME}" 'mail.external.tld'; do
+    __assert_signature_count "dkim-direct-own-${EHLO}" 0
+    __assert_signature_count "dkim-direct-null-${EHLO}" 0
+  done
   __assert_signature_count 'dkim-redirect-own' 0
   __assert_signature_count 'dkim-redirect-null' 0
+}
+
+function __send_authenticated_submission() {
+  _send_email --port 587 --ehlo 'webmail.external.tld' --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' \
+    --auth LOGIN --auth-user "bob@${DOMAIN_NAME}" --auth-password 'password_not_relevant_to_test' \
+    --header "Subject: ${1:?Subject must be provided}"
 }
 
 # Creates a key, signs without checking DNS, adds accounts and Sieve scripts for the tests of local mail.

@@ -407,14 +407,15 @@ There is a dedicated [section for setting up DKIM with Rspamd in our documentati
 
 Mail from authenticated users is signed (`sign_authenticated`). So is mail that is created inside the container: `sendmail` (_e.g. cron jobs and scripts_), Sieve vacation replies and other mail that Postfix does not receive via `smtpd`. DMS passes such mail to Rspamd (`non_smtpd_milters`) and adds loopback (`127.0.0.1` and `::1`) to `sign_networks` in `dkim_signing.conf`. Mail from other trusted networks (`DMS_TRUSTED_NETWORKS`) is not signed, unless you set `sign_local = true;`.
 
-Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore turns signing off with two Rspamd [settings][rspamd-docs::settings] rules (`no_dkim_signing_redirected` and `no_dkim_signing_loopback_smtp`, see `rspamadm configdump settings`):
+An SMTP client on loopback is not trusted for that, as every client appears as loopback in some setups (_e.g. rootless Podman_), and Fetchmail delivers to loopback as well. Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore passes `sendmail` mail through its own Postfix `cleanup` service (`pickup-cleanup` in `master.cf`) with the milter macro `daemon_name=PICKUP`, which no client can set. Rspamd [settings][rspamd-docs::settings] rules (see `rspamadm configdump settings`) disable signing for mail from loopback, except for:
 
-- Mail redirected by a Sieve `redirect` (it carries the header `X-Sieve-Redirected-From`). It keeps the signature it had.
-- Mail that a client delivers to port 25 on loopback with another EHLO name than `localhost`, such as Fetchmail (_it announces the hostname_). Getmail with the Dovecot delivery agent from [the documentation][docs::getmail] does not use Postfix at all.
+- Mail from `sendmail` (`dkim_signing_pickup`), unless it was redirected by a Sieve `redirect` (`no_dkim_signing_redirected`, it carries the header `X-Sieve-Redirected-From` and keeps the signature it had).
+
+Mail that a client delivers by SMTP to loopback is therefore not signed, whatever its EHLO name is, e.g. from Fetchmail. Getmail with the Dovecot delivery agent from [the documentation][docs::getmail] does not use Postfix at all.
 
 /// note | Your own `dkim_signing.conf`
 
-The rules apply to `sign_local = true;` as well. If your `dkim_signing.conf` sets `sign_networks`, it replaces the DMS default, so add `"127.0.0.1", "::1"` to it to keep signing local mail. A client that connects to loopback and announces another name than `localhost` or `rspamd.localhost` (_the name of Rspamd's own DMARC reports_) is not signed. Rules with the same name in `rspamd/override.d/settings.conf` replace the DMS ones.
+The rules apply to `sign_local = true;` as well. If your `dkim_signing.conf` sets `sign_networks`, it replaces the DMS default, so add `"127.0.0.1", "::1"` to it to keep signing local mail. Rules with the same name in `rspamd/override.d/settings.conf` replace the DMS ones.
 
 ///
 
