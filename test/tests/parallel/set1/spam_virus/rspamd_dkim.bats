@@ -264,6 +264,20 @@ function teardown_file() { _default_teardown ; }
   __assert_signature_count 'dkim-redirect-null' 0
 }
 
+# Without the settings rule for authenticated users, an authenticated loopback submission is signed as well.
+@test 'mail from an authenticated user is signed with RSPAMD_CHECK_AUTHENTICATED=1' {
+  __prepare_local_mail_signing
+
+  # The same as what DMS does for `RSPAMD_CHECK_AUTHENTICATED=1`:
+  _exec_in_container sed -i -E '/DMS::SED_TAG::1::START/,/DMS::SED_TAG::1::END/d' /etc/rspamd/local.d/settings.conf
+  _exec_in_container supervisorctl restart rspamd
+  _wait_for_service rspamd
+  _wait_for_rspamd_port_in_container
+
+  __send_authenticated_submission 'dkim-submission-check-authenticated'
+  __assert_signature_count 'dkim-submission-check-authenticated' 1
+}
+
 function __send_authenticated_submission() {
   _send_email --port 587 --ehlo 'webmail.external.tld' --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' \
     --auth LOGIN --auth-user "bob@${DOMAIN_NAME}" --auth-password 'password_not_relevant_to_test' \

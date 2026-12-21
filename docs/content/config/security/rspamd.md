@@ -410,6 +410,7 @@ Mail from authenticated users is signed (`sign_authenticated`). So is mail that 
 An SMTP client on loopback is not trusted for that, as every client appears as loopback in some setups (_e.g. rootless Podman_), and Fetchmail delivers to loopback as well. Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore passes `sendmail` mail through its own Postfix `cleanup` service (`pickup-cleanup` in `master.cf`) with the milter macro `daemon_name=PICKUP`, which no client can set. Rspamd [settings][rspamd-docs::settings] rules (see `rspamadm configdump settings`) disable signing for mail from loopback, except for:
 
 - Mail from `sendmail` (`dkim_signing_pickup`), unless it was redirected by a Sieve `redirect` (`no_dkim_signing_redirected`, it carries the header `X-Sieve-Redirected-From` and keeps the signature it had).
+- Mail from authenticated users (`dkim_signing_sasl`), also with `RSPAMD_CHECK_AUTHENTICATED=1`.
 
 Mail that a client delivers by SMTP to loopback is therefore not signed, whatever its EHLO name is, e.g. from Fetchmail. Getmail with the Dovecot delivery agent from [the documentation][docs::getmail] does not use Postfix at all.
 

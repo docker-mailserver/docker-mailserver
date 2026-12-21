@@ -289,9 +289,7 @@ function __rspamd__setup_check_authenticated() {
     __rspamd__log 'debug' 'Content checks for authenticated users are disabled'
   else
     __rspamd__log 'debug' 'Enabling content checks for authenticated users'
-    sed -i -E \
-      '/DMS::SED_TAG::1::START/{:a;N;/DMS::SED_TAG::1::END/!ba};/authenticated/d' \
-      "${MODULE_FILE}"
+    sed -i -E '/DMS::SED_TAG::1::START/,/DMS::SED_TAG::1::END/d' "${MODULE_FILE}"
   fi
 }
 
