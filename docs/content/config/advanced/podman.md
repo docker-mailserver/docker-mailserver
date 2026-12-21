@@ -391,7 +391,7 @@ Just map all the privilege port with non-privilege port you set in compose.yaml 
 [firewalld-port-forwarding]: https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/8/html/securing_networks/using-and-configuring-firewalld_securing-networks#port-forwarding_using-and-configuring-firewalld
 
 [podman::quadlet::introduction]: https://mo8it.com/blog/quadlet/
-[podman::quadlet::generated-output-example]: https://blog.while-true-do.io/podman-quadlets/#writing-quadlets
+[podman::quadlet::generated-output-example]: https://web.archive.org/web/20260729222930/https://blog.while-true-do.io/podman-quadlets/#writing-quadlets
 [podman::rootless-differences]: https://matduggan.com/replace-compose-with-quadlet/#rootless
 
 [podman-docs::rootless-mode]: https://docs.podman.io/en/stable/markdown/podman.1.html#rootless-mode

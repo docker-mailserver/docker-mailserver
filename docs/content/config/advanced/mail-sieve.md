@@ -84,8 +84,8 @@ pipe "external-program";
 For more examples or a detailed description of the Sieve language have a look at [the official site][sieve-info::examples]. Other resources are available on the internet where you can find several [examples][third-party::sieve-examples].
 
 [dovecot-docs::sieve-pipe]: https://doc.dovecot.org/configuration_manual/sieve/plugins/extprograms/#pigeonhole-plugin-extprograms
-[sieve-info]: http://sieve.info/
-[sieve-info::examples]: http://sieve.info/examplescripts
+[sieve-info]: https://web.archive.org/web/20260928001918/http://sieve.info/
+[sieve-info::examples]: https://web.archive.org/web/20260713153448/http://sieve.info/examplescripts
 [third-party::sieve-examples]: https://support.tigertech.net/sieve#sieve-example-rules-jmp
 
 ## Automatic Sorting Based on Sub-addresses { #subaddress-mailbox-routing }

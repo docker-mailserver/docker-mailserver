@@ -79,7 +79,7 @@ Configures the [provisioning source of user accounts][docs::account-management::
 - **FILE** => use local files
 - LDAP => use LDAP authentication
 
-LDAP requires an external service (e.g. [`bitnami/openldap`](https://hub.docker.com/r/bitnami/openldap/)).
+LDAP requires an external service (_e.g. [OpenLDAP](https://www.openldap.org/)_).
 
 ##### DMS_TRUSTED_NETWORKS
 
@@ -150,7 +150,7 @@ Amavis content filter (used for ClamAV & SpamAssassin). [Rspamd][docs-rspamd] (`
 
 ##### AMAVIS_LOGLEVEL
 
-[This page](https://lists.amavis.org/pipermail/amavis-users/2011-March/000158.html) provides information on Amavis' logging statistics.
+[This page](https://web.archive.org/web/20251207000552/https://lists.amavis.org/pipermail/amavis-users/2011-March/000158.html) provides information on Amavis' logging statistics.
 
 - -1/-2/-3 => Only show errors
 - **0**    => Show warnings
@@ -445,7 +445,7 @@ Note: More details at <http://www.postfix.org/postconf.5.html#inet_protocols>
 - ipv4 => Listen only on IPv4 interfaces. Most likely you want this behind Docker.
 - ipv6 => Listen only on IPv6 interfaces.
 
-Note: More information at <https://dovecot.org/doc/dovecot-example.conf>
+Note: More information at <https://doc.dovecot.org/2.4.1/core/summaries/settings.html#listen>
 
 ##### MOVE_SPAM_TO_JUNK
 
