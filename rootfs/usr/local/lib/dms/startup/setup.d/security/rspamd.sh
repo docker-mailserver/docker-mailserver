@@ -302,6 +302,12 @@ function __rspamd__setup_check_authenticated() {
 function __rspamd__setup_dmarc_reporting() {
   if _env_var_expect_zero_or_one 'RSPAMD_DMARC_REPORTS' && [[ ${RSPAMD_DMARC_REPORTS} -eq 1 ]]; then
     __rspamd__log 'debug' 'Enabling DMARC aggregate reports'
+    # The address is written to the Postfix service and to Rspamd's config, so it must not need quoting
+    if [[ ! ${POSTMASTER_ADDRESS} =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$ ]]; then
+      __rspamd__log 'warn' "'RSPAMD_DMARC_REPORTS=1' requires 'POSTMASTER_ADDRESS' to be a plain address (letters, digits and '._+-'); no DMARC reports will be sent"
+      return 0
+    fi
+
     # A file that was not written by DMS (e.g. a bind mount) is kept as is
     local DMARC_CONF="${RSPAMD_LOCAL_D}/dmarc.conf"
     if [[ -f ${DMARC_CONF} ]] && ! grep -q '^# DMS::managed' "${DMARC_CONF}"; then
@@ -322,16 +328,16 @@ EOF
     fi
 
     # Port 25 does not relay for loopback clients (`mynetworks` is empty by default), this service on
-    # loopback only does. Sender and recipient checks are skipped, as the recipients are other domains.
+    # loopback only does, and only for the sender of the reports. The recipients are other domains.
     if ! grep -q '^127.0.0.1:10026 ' /etc/postfix/master.cf; then
-      cat >>/etc/postfix/master.cf << "EOF"
+      cat >>/etc/postfix/master.cf << EOF
 
 127.0.0.1:10026 inet n       -       n       -       -       smtpd
   -o syslog_name=postfix/dmarc-reports
   -o mynetworks=127.0.0.0/8
   -o smtpd_client_restrictions=permit_mynetworks,reject
   -o smtpd_helo_restrictions=
-  -o smtpd_sender_restrictions=
+  -o { smtpd_sender_restrictions = check_sender_access inline:{ ${POSTMASTER_ADDRESS}=OK }, reject }
   -o smtpd_relay_restrictions=permit_mynetworks,reject
   -o smtpd_recipient_restrictions=
   -o smtpd_data_restrictions=

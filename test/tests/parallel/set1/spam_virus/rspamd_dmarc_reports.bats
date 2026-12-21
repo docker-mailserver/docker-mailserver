@@ -97,13 +97,17 @@ function teardown_file() {
   assert_output --partial 'dmarc-reports-test'
 }
 
-@test 'the report service relays for loopback only, without restrictions on sender and recipient' {
+@test 'the report service relays for loopback only, and only for the sender of the reports' {
   # Quits before sending data, nothing is delivered
-  _run_in_container swaks --server 127.0.0.1:10026 --from postmaster@unknown.example.test --to rua@sender.example.net --quit-after RCPT
+  _run_in_container swaks --server 127.0.0.1:10026 --from postmaster@example.test --to rua@sender.example.net --quit-after RCPT
   assert_success
   assert_output --partial '250 2.1.5 Ok'
 
-  _run_in_container swaks --server 127.0.0.1:25 --from postmaster@unknown.example.test --to rua@sender.example.net --quit-after RCPT
+  _run_in_container swaks --server 127.0.0.1:10026 --from postmaster@unknown.example.test --to rua@sender.example.net --quit-after RCPT
+  assert_failure
+  assert_output --partial 'Sender address rejected: Access denied'
+
+  _run_in_container swaks --server 127.0.0.1:25 --from postmaster@example.test --to rua@sender.example.net --quit-after RCPT
   assert_failure
 }
 
@@ -150,6 +154,6 @@ function teardown_file() {
   assert_output 1
   _run_in_container bash -c 'ls /etc/cron.d/rspamd-dmarc-report | wc -l; grep -c . /etc/cron.d/rspamd-dmarc-report'
   assert_output $'1\n1'
-  _run_in_container swaks --server 127.0.0.1:10026 --from a@example.test --to b@example.net --quit-after RCPT
+  _run_in_container swaks --server 127.0.0.1:10026 --from postmaster@example.test --to b@example.net --quit-after RCPT
   assert_success
 }
