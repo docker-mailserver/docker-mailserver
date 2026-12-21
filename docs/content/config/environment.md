@@ -79,7 +79,7 @@ Configures the [provisioning source of user accounts][docs::account-management::
 - **FILE** => use local files
 - LDAP => use LDAP authentication
 
-LDAP requires an external service (e.g. [`bitnami/openldap`](https://hub.docker.com/r/bitnami/openldap/)).
+LDAP requires an external service (_e.g. [OpenLDAP](https://www.openldap.org/)_).
 
 ##### DMS_TRUSTED_NETWORKS
 

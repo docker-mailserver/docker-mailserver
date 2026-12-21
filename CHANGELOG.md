@@ -112,6 +112,7 @@ All notable changes to this project will be documented in this file. The format 
   - The MTA-STS resolver (`ENABLE_MTA_STS=1`) now sets `tlsrpt: true`, so it returns the attributes Postfix needs for [TLSRPT](https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/tlsrpt/). Postfix ignores them unless `smtp_tlsrpt_enable = yes`. ([#4907](https://github.com/docker-mailserver/docker-mailserver/pull/4907))
 - **Dovecot**
   - With the build argument `DOVECOT_COMMUNITY_REPO=1`, the build no longer downloads the packages of Debian's Dovecot to extract their config, as DMS provides the complete config itself ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
+  - With `ACCOUNT_PROVISIONER=LDAP`, Dovecot now caches passdb and userdb lookups (`auth_cache_size = 10M`, `auth_cache_ttl = 5 min`, `auth_cache_negative_ttl = 1 min`). Password changes and disabled accounts in LDAP apply after at most 5 minutes, or when running `doveadm auth cache flush`. Set `auth_cache_size = 0` in `dovecot.cf` to turn it off ([#4915](https://github.com/docker-mailserver/docker-mailserver/issues/4915), [#4920](https://github.com/docker-mailserver/docker-mailserver/pull/4920))
 - **OpenDKIM**
   - Outgoing mail is now signed with `relaxed/relaxed` canonicalization instead of `relaxed/simple`, as Rspamd already does. The signature now survives whitespace changes to the body by forwarding servers (_e.g. stripped trailing spaces_) ([#4751](https://github.com/docker-mailserver/docker-mailserver/issues/4751))
 - **Postfix**
@@ -149,6 +150,8 @@ All notable changes to this project will be documented in this file. The format 
   - The check of `setup alias add` and `setup email add` for an address that already exists as an account or alias no longer treats an address as taken when it is only a prefix of another one (_e.g. the alias `user@example.com` was rejected when the account `user@example.com.au` existed_). The check now compares the whole address, case-insensitively ([#4856](https://github.com/docker-mailserver/docker-mailserver/issues/4856))
 - **SRS**
   - PostSRSd (`ENABLE_SRS=1`) no longer fails to listen on ports `10001` and `10002` when the container has a very high limit of open files (`nofile`), as recent Docker and containerd releases set by default. PostSRSd closes every file descriptor up to this limit before it binds its ports, so it never finished and Postfix deferred all mail with `Connection refused` on `localhost:10001`. DMS now lowers the soft limit to `65536` for PostSRSd only, so the `ulimits` workaround is no longer needed ([#4864](https://github.com/docker-mailserver/docker-mailserver/issues/4864))
+- **TLS**
+  - With Traefik's `acme.json` (`SSL_TYPE=letsencrypt`), the certificate that expires last is now used when multiple entries match the FQDN, instead of the first one, which could be an expired certificate. An entry that lacks `key`, `certificate` or `domain` is now skipped, instead of ending the search with an empty result ([#2804](https://github.com/docker-mailserver/docker-mailserver/issues/2804), [#4922](https://github.com/docker-mailserver/docker-mailserver/pull/4922))
 
 ### Documentation
 
@@ -161,6 +164,7 @@ All notable changes to this project will be documented in this file. The format 
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
   - The LDAP page explains how to allow members of a mail group to send with the group address, for groups stored as an attribute of each member and as group entries with member DNs ([#2547](https://github.com/docker-mailserver/docker-mailserver/issues/2547), [#4918](https://github.com/docker-mailserver/docker-mailserver/pull/4918)).
   - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
+  - Removed the links to the discontinued image `bitnami/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919)).
 - **IPv6**
   - The IPv6 page and debugging section now reflect current Docker defaults (`ip6tables` enabled, automatic ULA subnets, gateway modes); legacy daemon settings are kept as a note for Docker `v26` and older ([#4906](https://github.com/docker-mailserver/docker-mailserver/pull/4906))
 - **Auto-discovery**
@@ -186,6 +190,7 @@ All notable changes to this project will be documented in this file. The format 
 ### CI
 
 - Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`) ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
+- The LDAP tests use `ghcr.io/freifunkmuc/openldap-docker` instead of the discontinued `bitnamilegacy/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919))
 
 ## [v17.0.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v17.0.0)
 
