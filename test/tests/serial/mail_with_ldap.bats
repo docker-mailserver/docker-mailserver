@@ -140,6 +140,8 @@ function setup_file() {
     "${ENV_LDAP_CONFIG[@]}"
     "${ENV_SUPPORT[@]}"
     --env ENABLE_SHARED_MAILBOXES=1
+    # Quotas are opt-in with LDAP:
+    --env ENABLE_QUOTAS=1
     --env DOVECOT_PASS_ATTRS='uid=user,userPassword=password'
     # The default mapping extended with the per-account quota (`mailQuota` is in kibibytes) and a smaller grace:
     --env DOVECOT_USER_ATTRS='mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k,=quota_storage_grace=1M'
@@ -383,7 +385,7 @@ function teardown() {
   assert_success
 }
 
-# Quotas are enabled by default (`ENABLE_QUOTAS=1`), but only enforce a limit when one is configured (default: unlimited).
+# Quotas are opt-in with LDAP (`ENABLE_QUOTAS=1`), and only enforce a limit when one is configured (default: unlimited).
 @test "dovecot: quota feature is enabled" {
   _file_exists_in_container /etc/dovecot/features.d/quota.conf
 
@@ -415,13 +417,19 @@ function teardown() {
   assert_output --regexp 'STORAGE +[0-9]+ +-'
 }
 
-@test "dovecot: quota is unlimited without a configured limit" {
+@test "dovecot: quota is disabled by default" {
   export CONTAINER_NAME=${CONTAINER3_NAME}
 
-  _file_exists_in_container /etc/dovecot/features.d/quota.conf
-  _run_in_container doveadm quota get -u some.user@localhost.localdomain
+  _file_does_not_exist_in_container /etc/dovecot/features.d/quota.conf
+  _run_in_container grep '^ENABLE_QUOTAS=' /etc/dms-settings
   assert_success
-  assert_output --regexp 'STORAGE +[0-9]+ +-'
+  assert_output --partial "ENABLE_QUOTAS='0'"
+
+  # Only the explicit ENV enables it (the container with `ENABLE_QUOTAS=1` has the quota setup):
+  export CONTAINER_NAME=${CONTAINER1_NAME}
+  _file_exists_in_container /etc/dovecot/features.d/quota.conf
+  _run_in_container grep '^ENABLE_QUOTAS=' /etc/dms-settings
+  assert_output --partial "ENABLE_QUOTAS='1'"
 }
 
 @test "postfix: quota policy service rejects mail exceeding the LDAP quota" {

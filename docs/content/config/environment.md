@@ -353,13 +353,11 @@ Set the mailbox size limit for all users. If set to zero, the size will be unlim
 - **1** => Dovecot quota is enabled
 - 0 => Dovecot quota is disabled
 
-See [mailbox quota][docs-accounts-quota]. Supported with the `FILE` and `LDAP` account provisioners.
+See [mailbox quota][docs-accounts-quota].
 
 /// info | Compatibility
 
-This feature is presently only compatible with `ACCOUNT_PROVISIONER=FILE`.
-
-When using a different provisioner (or `SMTP_ONLY=1`) this ENV will instead default to `0`.
+With `ACCOUNT_PROVISIONER=LDAP` (or `SMTP_ONLY=1`) this ENV defaults to `0`. For LDAP, set `ENABLE_QUOTAS=1` explicitly to enable it, see [quotas with LDAP][docs-ldap-quotas].
 ///
 
 ##### ENABLE_SHARED_MAILBOXES
@@ -1391,6 +1389,7 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates
 [docs-accounts-quota]: ./account-management/overview.md#quotas
+[docs-ldap-quotas]: ./account-management/provisioner/ldap.md#quotas
 [docs-shared-mailboxes]: ./account-management/supplementary/shared-mailboxes.md
 [docs::account-management::overview]: ./account-management/overview.md
 [docs::relay-host]: ./advanced/mail-forwarding/relay-hosts.md

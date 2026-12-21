@@ -112,8 +112,8 @@ As a side effect of the alias workaround for the `FILE` provisioner with this fe
 
 Enables mail clients with the capability to query a mailbox for disk-space used and capacity limit.
 
-- This feature is enabled by default, opt-out via [`ENABLE_QUOTAS=0`][docs::env::enable-quotas]
-- With the LDAP provisioner no limit applies unless configured: a default limit for all accounts via [`POSTFIX_MAILBOX_SIZE_LIMIT`][docs::env::postfix-mailbox-size-limit], or a limit per account [read from an LDAP attribute][docs::ldap::quota]. `setup quota` only supports the `FILE` provisioner.
+- This feature is enabled by default with the `FILE` provisioner, opt-out via [`ENABLE_QUOTAS=0`][docs::env::enable-quotas]. With the LDAP provisioner it is disabled by default, opt-in via [`ENABLE_QUOTAS=1`][docs::env::enable-quotas].
+- With the LDAP provisioner and `ENABLE_QUOTAS=1` no limit applies unless configured: a default limit for all accounts via [`POSTFIX_MAILBOX_SIZE_LIMIT`][docs::env::postfix-mailbox-size-limit], or a limit per account [read from an LDAP attribute][docs::ldap::quota]. `setup quota` only supports the `FILE` provisioner.
 ///
 
 /// details | How are quotas useful?

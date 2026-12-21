@@ -142,7 +142,7 @@ The LDAP server configuration for dovecot will be taken mostly from postfix, oth
 
 ### Quotas
 
-With [`ENABLE_QUOTAS=1`][docs-environment-quotas] (default), no mailbox limit applies unless one is configured. Either set a default for all accounts with `POSTFIX_MAILBOX_SIZE_LIMIT`, or return a limit per account from LDAP by adding the Dovecot setting `quota_storage_size` to `DOVECOT_USER_ATTRS`:
+Quotas are opt-in with LDAP: set [`ENABLE_QUOTAS=1`][docs-environment-quotas] explicitly (the default is `0` for LDAP). It sets up the quota plugin and the Postfix quota check for all mailboxes. No mailbox limit applies unless one is configured. Either set a default for all accounts with `POSTFIX_MAILBOX_SIZE_LIMIT`, or return a limit per account from LDAP by adding the Dovecot setting `quota_storage_size` to `DOVECOT_USER_ATTRS`:
 
 ```yaml
 - DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k

@@ -210,9 +210,10 @@ function __environment_variables_general_setup() {
 
   _log 'trace' 'Setting environment variables that require other variables to be set first'
 
-  # The Dovecot Quotas feature requires an IMAP service. Disable it for SMTP_ONLY, unless it's been
-  # explicitly set via ENV (to avoid mismatch between explicit ENV and sourcing from /etc/dms-settings)
-  if [[ ${SMTP_ONLY} -eq 1 ]] && [[ ${ENABLE_QUOTAS:-1} -eq 1 ]]; then
+  # The Dovecot Quotas feature requires an IMAP service, and is opt-in with the LDAP provisioner. Disable it
+  # for SMTP_ONLY and LDAP by default, unless it's been explicitly set via ENV (to avoid mismatch between
+  # explicit ENV and sourcing from /etc/dms-settings)
+  if [[ ${ACCOUNT_PROVISIONER} != 'FILE' || ${SMTP_ONLY} -eq 1 ]] && [[ ${ENABLE_QUOTAS:-1} -eq 1 ]]; then
     _log 'debug' "The 'ENABLE_QUOTAS' feature is enabled (by default) but is not compatible with your config. Disabling"
     VARS[ENABLE_QUOTAS]="${ENABLE_QUOTAS:=0}"
   else
