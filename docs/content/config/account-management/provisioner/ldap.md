@@ -150,7 +150,14 @@ Quotas are opt-in with LDAP: set [`ENABLE_QUOTAS=1`][docs-environment-quotas] ex
 
 The `postfix-book` attribute `mailQuota` is in kibibytes, hence the `k` suffix (`0` is unlimited). The `default(0)` filter is required: without it, Dovecot fails the lookup (no login, no delivery) for every account that lacks the attribute. Such accounts are unlimited. A value that is not a valid size (such as `abc`) fails the same way, but only for that account. The default `quota_storage_grace` (`10M`, extra space the last delivery may use) applies on top of every account quota, add `=quota_storage_grace=<size>` to lower it for small quotas. Other directories can use any attribute that holds a [Dovecot size][dovecot-docs-size], such as `10M`, without the suffix.
 
-Postfix asks Dovecot about the recipient before accepting mail. Recipients Dovecot does not know as a user (aliases, or when the `DOVECOT_USER_FILTER` does not match a full address) are accepted at this point and checked at delivery. `setup quota` is not supported with LDAP.
+Postfix asks Dovecot about every recipient address before accepting mail, and rejects it with `552` when the mailbox is over its quota. Recipients that Dovecot does not find as a user (for example aliases) are accepted at this point and checked at delivery.
+
+/// warning | Multiple domains
+
+The default `DOVECOT_USER_FILTER` matches the local part only (`uniqueIdentifier=%{user | username}`). An alias such as `info@example.org` then resolves to whichever account has `uniqueIdentifier: info`, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, for example `(&(objectClass=PostfixBookMailAccount)(mail=%{user}))`.
+///
+
+`setup quota` is not supported with LDAP.
 
 [docs-environment-quotas]: ../../environment.md#enable_quotas
 [dovecot-docs-size]: https://doc.dovecot.org/2.4.4/core/config/settings.html
