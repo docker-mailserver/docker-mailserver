@@ -142,7 +142,11 @@ function setup_file() {
     "${ENV_LDAP_CONFIG[@]}"
     "${ENV_SUPPORT[@]}"
     --env ENABLE_SHARED_MAILBOXES=1
+    # Quotas are opt-in with LDAP:
+    --env ENABLE_QUOTAS=1
     --env DOVECOT_PASS_ATTRS='uid=user,userPassword=password'
+    # The default mapping extended with the per-account quota (`mailQuota` is in kibibytes) and a smaller grace:
+    --env DOVECOT_USER_ATTRS='mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k,=quota_storage_grace=1M'
 
     --hostname "${FQDN_MAIL}"
     --network "${DMS_TEST_NETWORK}"
@@ -456,19 +460,81 @@ EOF
   assert_success
 }
 
-# NOTE: `rootfs/usr/local/lib/dms/startup/setup.d/dovecot.sh` should prevent enabling the quotas feature when using LDAP:
-@test "dovecot: quota plugin is disabled" {
-  # Dovecot configs have not enabled the quota plugins or services:
-  _run_in_container doveconf -n
-  assert_success
-  refute_output --partial 'quota'
+# Quotas are opt-in with LDAP (`ENABLE_QUOTAS=1`), and only enforce a limit when one is configured (default: unlimited).
+@test "dovecot: quota feature is enabled" {
+  _file_exists_in_container /etc/dovecot/features.d/quota.conf
 
-  # Dovecot Quota config is not enabled (copied to `features.d/`):
-  _file_does_not_exist_in_container /etc/dovecot/features.d/quota.conf
-
-  # Postfix quotas policy service not configured in `main.cf`:
   _run_in_container postconf smtpd_recipient_restrictions
-  refute_output --partial 'check_policy_service inet:localhost:65265'
+  assert_output --partial 'check_policy_service inet:localhost:65265'
+
+  # `setup quota` only applies to the FILE provisioner, there is no quota database for LDAP:
+  _run_in_container setup quota set some.user@localhost.localdomain 10M
+  assert_failure
+  assert_output --partial "only compatible with 'ACCOUNT_PROVISIONER=FILE'"
+  _file_does_not_exist_in_container /tmp/docker-mailserver/dovecot-quotas.cf
+}
+
+@test "dovecot: quota limit is read from LDAP" {
+  _run_in_container doveadm quota get -u some.user@localhost.localdomain
+  assert_success
+  # `mailQuota: 10240` (KiB):
+  assert_output --regexp 'STORAGE +[0-9]+ +10240'
+}
+
+@test "dovecot: account without a quota attribute in LDAP is unlimited" {
+  # Without `default`, a missing LDAP attribute would fail the lookup (login and delivery):
+  _run_in_container doveadm user "some.user.id@${FQDN_LOCALHOST_A}"
+  assert_success
+  assert_output --regexp 'quota_storage_size[[:space:]]+0k'
+
+  _run_in_container doveadm quota get -u "some.user.id@${FQDN_LOCALHOST_A}"
+  assert_success
+  assert_output --regexp 'STORAGE +[0-9]+ +-'
+}
+
+@test "dovecot: quota is disabled by default" {
+  export CONTAINER_NAME=${CONTAINER3_NAME}
+
+  _file_does_not_exist_in_container /etc/dovecot/features.d/quota.conf
+  _run_in_container grep '^ENABLE_QUOTAS=' /etc/dms-settings
+  assert_success
+  assert_output --partial "ENABLE_QUOTAS='0'"
+
+  # Only the explicit ENV enables it (the container with `ENABLE_QUOTAS=1` has the quota setup):
+  export CONTAINER_NAME=${CONTAINER1_NAME}
+  _file_exists_in_container /etc/dovecot/features.d/quota.conf
+  _run_in_container grep '^ENABLE_QUOTAS=' /etc/dms-settings
+  assert_output --partial "ENABLE_QUOTAS='1'"
+}
+
+@test "postfix: quota policy service rejects mail exceeding the LDAP quota" {
+  local USER='some.other.user@localhost.otherdomain'
+  local POLICY_REQUEST="printf '%s\n' 'request=smtpd_access_policy' 'protocol_state=RCPT' 'protocol_name=SMTP' 'recipient=${USER}' 'size=3000000' '' | nc -q 1 127.0.0.1 65265"
+
+  _run_in_container_bash "${POLICY_REQUEST}"
+  assert_success
+  assert_output --partial 'action=DUNNO'
+
+  # Fill the mailbox (limit is 10 MiB) so another 3 MB message no longer fits:
+  _run_in_container_bash "{ printf 'From: a@example.test\nTo: ${USER}\nSubject: big\n\n'; head -c 9000000 /dev/zero | tr '\0' 'a' | fold -w 78; } | doveadm save -u ${USER}"
+  assert_success
+
+  _run_in_container_bash "${POLICY_REQUEST}"
+  assert_success
+  assert_output --partial 'action=552 5.2.2 Mailbox is full'
+
+  _run_in_container doveadm expunge -u "${USER}" mailbox INBOX all
+  assert_success
+}
+
+@test "postfix: quota policy service defers aliases and unknown recipients" {
+  # Not a Dovecot user (alias, or unknown), Postfix resolves these later:
+  local RECIPIENT
+  for RECIPIENT in 'postmaster@localhost.localdomain' 'unknown@localhost.localdomain'; do
+    _run_in_container_bash "printf '%s\n' 'request=smtpd_access_policy' 'protocol_state=RCPT' 'protocol_name=SMTP' 'recipient=${RECIPIENT}' 'size=30000000' '' | nc -q 1 127.0.0.1 65265"
+    assert_success
+    assert_output --partial 'action=DUNNO'
+  done
 }
 
 @test "saslauthd: sasl ldap authentication works" {
