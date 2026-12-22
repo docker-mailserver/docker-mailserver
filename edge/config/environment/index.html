@@ -1198,6 +1198,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rspamd_dmarc_reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RSPAMD_DMARC_REPORTS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rspamd_greylisting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -5044,6 +5055,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rspamd_dmarc_reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RSPAMD_DMARC_REPORTS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rspamd_greylisting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -6700,6 +6722,12 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <ul>
 <li><strong>0</strong> =&gt; No checks will be performed for authenticated users</li>
 <li>1 =&gt; All default checks will be performed for authenticated users</li>
+</ul>
+<h5 id="rspamd_dmarc_reports">RSPAMD_DMARC_REPORTS</h5>
+<p>When enabled, Rspamd collects data about the mail DMS received from domains that request <a href="../security/rspamd/#dmarc-aggregate-reports">DMARC aggregate reports</a> and sends the reports once per day. Requires <a href="#enable_rspamd_valkey"><code>ENABLE_RSPAMD_VALKEY</code></a> (or an external Valkey/Redis).</p>
+<ul>
+<li><strong>0</strong> =&gt; Disabled</li>
+<li>1 =&gt; Enabled</li>
 </ul>
 <h5 id="rspamd_greylisting">RSPAMD_GREYLISTING</h5>
 <p>Controls whether the <a href="https://rspamd.com/doc/modules/greylisting.html">Rspamd Greylisting module</a> is enabled. This module can further assist in avoiding spam emails by <a href="https://en.wikipedia.org/wiki/Greylisting_(email)">greylisting</a> e-mails with a certain spam score.</p>

@@ -1587,6 +1587,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#dmarc-aggregate-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DMARC Aggregate Reports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#abusix-integration" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3270,6 +3281,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#dmarc-aggregate-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DMARC Aggregate Reports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#abusix-integration" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3683,6 +3705,29 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 <li>With <a href="../../environment/#rspamd_check_authenticated"><code>RSPAMD_CHECK_AUTHENTICATED=1</code></a> DMS drops that block from its own <code>settings.conf</code>, so only <code>ratelimit.conf</code> is needed. Remove the <code>settings.conf</code> override in this case: DMS does not change your file, and with <code>groups_enabled = [dkim]</code> in it the ENV has no effect.</li>
 <li>Other selectors such as <code>to</code> or <code>bounce_to</code> and the bucket options are described in the <a href="https://rspamd.com/doc/modules/ratelimit.html">module documentation</a>.</li>
 </ul>
+<h3 id="dmarc-aggregate-reports">DMARC Aggregate Reports</h3>
+<p>Domains that publish a DMARC record with an <code>rua</code> address can receive <a href="https://rspamd.com/doc/modules/dmarc.html#reporting">aggregate reports</a> about the mail you received that claims to be from them. Enable this with <a href="../../environment/#rspamd_dmarc_reports"><code>RSPAMD_DMARC_REPORTS=1</code></a>:</p>
+<ul>
+<li>Rspamd stores the data in Valkey. With <a href="../../environment/#enable_rspamd_valkey"><code>ENABLE_RSPAMD_VALKEY=0</code></a> you need to configure an external instance, otherwise a warning is logged at startup and no reports are sent.</li>
+<li>A cron job runs <code>rspamadm dmarc_report</code> daily at 00:30 and sends the reports of the previous day. Data that has not been sent yet is lost when the Valkey data is lost (<em>see <a href="#persistence-with-valkey">Persistence with Valkey</a></em>). The output of the job is written to the mail log, errors with the priority <code>mail.err</code>. If Valkey is unreachable, the job only logs <code>No reports for &lt;date&gt;</code>; send the reports of that day with <code>rspamadm dmarc_report &lt;YYYYMMDD&gt;</code> within about one day, as Rspamd deletes the data after 48 hours by default.</li>
+<li>Reports are submitted to a Postfix service that only listens on <code>127.0.0.1:10026</code> (port 25 does not relay for local clients by default) and are delivered like other outgoing mail. This service relays without authentication for everything that can reach it on loopback, but only for mail with the sender address below. With <code>network_mode: host</code> that includes all processes on the host, and containers that share the network namespace (e.g. other containers in a Kubernetes pod) can use it too. As this mail is local, it is only signed with DKIM when <code>sign_local = true</code> is set in <code>dkim_signing.conf</code>. The sender address is <a href="../../environment/#postmaster_address"><code>POSTMASTER_ADDRESS</code></a> (the domain of this address should authorize this server via SPF, as the reports are unsigned by default), and the organization name is the domain name of the DMS hostname. Mail from <a href="#local-networks">local networks</a> is not evaluated and hence not reported.</li>
+</ul>
+<p>A <code>local.d/dmarc.conf</code> that DMS did not write (e.g. a bind mount) is kept as is, then set <code>reporting</code> there yourself (with <code>smtp_port = 10026</code>). <code>POSTMASTER_ADDRESS</code> must be a plain address (letters, digits and <code>._+-</code>), otherwise a warning is logged and the reports are not set up.</p>
+<p>To change a setting, such as the organization name or the sender, or to exclude domains, add a <code>reporting</code> section to <code>rspamd/override.d/dmarc.conf</code>. It replaces the whole <code>reporting</code> section that DMS writes (<em>the two are not merged</em>), so it must be complete:</p>
+<div class="highlight"><span class="filename">rspamd/override.d/dmarc.conf</span><pre><span></span><code><span class="n">reporting</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">  </span><span class="n">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"dmarc-reports@example.com"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">domain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"example.com"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">org_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Example Mail"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">exclude_domains</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"example.org"</span><span class="p">];</span>
+<span class="w">  </span><span class="cp"># The report service of DMS, without these two lines the reports are not delivered:</span>
+<span class="w">  </span><span class="n">smtp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"127.0.0.1"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">smtp_port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10026</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The report service only accepts <code>POSTMASTER_ADDRESS</code> as sender. If you change <code>email</code>, set <code>POSTMASTER_ADDRESS</code> to the same address (<code>postfix-master.cf</code> cannot adjust the restriction, as <code>postconf -P</code> does not accept whitespace in values).</p>
+<p>To test, run <code>rspamadm dmarc_report -n</code> in the container (<em><code>-n</code> keeps the data and does not send</em>), or <code>rspamadm dmarc_report -v &lt;YYYYMMDD&gt;</code> for a specific day.</p>
+<p>If you configured reporting manually before, without this ENV, nothing changes.</p>
 <h3 id="abusix-integration"><em>Abusix</em> Integration</h3>
 <p>This subsection provides information about the integration of <a href="https://abusix.com/">Abusix</a>, "a set of blocklists that work as an additional email security layer for your existing mail environment". The setup is straight-forward and well documented:</p>
 <ol>
