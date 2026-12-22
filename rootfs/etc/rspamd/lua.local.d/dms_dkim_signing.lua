@@ -8,6 +8,8 @@
 rspamd_config:register_symbol({
   name = 'DMS_NO_DKIM_SIGNING',
   type = 'prefilter',
+  -- Settings rules with `symbols_enabled` or `groups_enabled` turn off all other symbols, except those with this flag:
+  flags = 'explicit_disable',
   callback = function(task)
     local ip = task:get_from_ip()
     local address = ip and ip:is_valid() and tostring(ip)

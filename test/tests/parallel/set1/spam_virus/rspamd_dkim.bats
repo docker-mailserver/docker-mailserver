@@ -240,8 +240,12 @@ function teardown_file() { _default_teardown ; }
 # The test client connects from loopback and chooses its EHLO name, as any client does in rootless
 # Podman. Fetchmail is the same: an SMTP client on loopback, with the hostname as EHLO name.
 @test 'mail from SMTP clients on loopback is not signed, nor is mail redirected by Sieve' {
-  # A settings rule of the user which matches some of the mails must not allow signing them:
-  _exec_in_container_bash "printf 'user_rule_own_sender {\\n  priority = high;\\n  from = \"bob@${DOMAIN_NAME}\";\\n  apply { symbols_disabled = [\"BAYES_SPAM\"]; }\\n}\\n' >/etc/rspamd/override.d/settings.conf"
+  # A settings rule of the user which matches some of the mails must not allow signing them, not even if it
+  # limits Rspamd to signing. Both directories, as change detection replaces `/etc/rspamd/override.d` with a link
+  # to the other one:
+  _exec_in_container_bash "mkdir -p /tmp/docker-mailserver/rspamd/override.d /etc/rspamd/override.d
+    printf 'user_rule_own_sender {\\n  priority = high;\\n  from = \"bob@${DOMAIN_NAME}\";\\n  apply { symbols_enabled = [\"DKIM_SIGNED\"]; symbols = [\"USER_RULE_APPLIED\"]; }\\n}\\n' \
+      | tee /tmp/docker-mailserver/rspamd/override.d/settings.conf >/etc/rspamd/override.d/settings.conf"
   __prepare_local_mail_signing
 
   # Sender address of the own domain, with the same or an empty envelope sender:
@@ -264,8 +268,10 @@ function teardown_file() { _default_teardown ; }
   done
   __assert_signature_count 'dkim-redirect-own' 0
   __assert_signature_count 'dkim-redirect-null' 0
-  _run_in_container grep -F 'user_rule_own_sender' /var/log/mail/rspamd.log
+  # The rule was not only loaded, but also applied to the mail:
+  _run_in_container grep -E 'rspamd_task_write_log.*USER_RULE_APPLIED' /var/log/mail/rspamd.log
   assert_success
+  _exec_in_container rm -f /tmp/docker-mailserver/rspamd/override.d/settings.conf /etc/rspamd/override.d/settings.conf
 }
 
 # The same without the settings rule for authenticated users.
