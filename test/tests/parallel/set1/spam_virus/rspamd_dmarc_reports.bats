@@ -153,6 +153,10 @@ function teardown_file() {
     'smtp = \"127.0.0.1\";' 'smtp_port = 10026;' '}' >/etc/rspamd/override.d/dmarc.conf"
   assert_success
 
+  _run_in_container rspamadm configdump dmarc
+  assert_success
+  assert_output --partial 'org_name = "Example Mail";'
+
   # A domain that DMS does not host, only the report service relays for it:
   local DAY KEY
   DAY=$(docker exec "${CONTAINER_NAME}" date -d yesterday +%Y%m%d)
