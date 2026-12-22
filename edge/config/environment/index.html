@@ -6252,7 +6252,7 @@
 <p class="admonition-title">Incompatible UID values</p>
 <ul>
 <li>A value of <a href="https://github.com/docker-mailserver/docker-mailserver/issues/4098#issuecomment-2257201025"><code>0</code> (root) is not compatible</a>.</li>
-<li>This feature will attempt to adjust the <code>uid</code> for the <code>docker</code> user (<code>/etc/passwd</code>), hence the error emitted to logs if the UID is already assigned to another user.</li>
+<li>This feature will attempt to adjust the <code>uid</code> for the <code>vmail</code> user (<code>/etc/passwd</code>), hence the error emitted to logs if the UID is already assigned to another user.</li>
 <li>The feature appears to work with other UID values that are already assigned in <code>/etc/passwd</code>, even though Dovecot by default has a setting for the minimum UID as <code>500</code>.</li>
 </ul>
 </div>
