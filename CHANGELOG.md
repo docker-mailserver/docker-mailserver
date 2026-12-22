@@ -83,6 +83,8 @@ All notable changes to this project will be documented in this file. The format 
   - Port 25 now follows `DMS_TLS_LEVEL` for inbound TLS 1.2 instead of offering Postfix's broader default cipher list. `intermediate` restores only the four ECDHE AES-CBC suites; it does not restore DHE, ARIA, or AES-CCM suites (including AES-CCM_8, which the [NCSC-NL TLS guidelines](https://www.ncsc.nl/en/transport-layer-security/tls-security-guidelines) rate insufficient). If needed, set `smtpd_tls_ciphers = medium` in `postfix-main.cf` to use the broader list on port 25 without changing submission or re-enabling TLS 1.2 where disabled. With no shared cipher suite, peers may retry in plaintext or defer delivery ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
   - `DMS_TLS_LEVEL=modern` now prefers AES-256-GCM and ChaCha20-Poly1305 over AES-128-GCM. The cipher suites themselves are unchanged ([#4880](https://github.com/docker-mailserver/docker-mailserver/issues/4880)).
   - Postfix no longer offers the finite field group `ffdhe2048` for TLS 1.3 key exchange, which NCSC-NL rates insufficient.
+- **DKIM signing with Rspamd**
+  - With `sign_local = true;`, unauthenticated mail that a client delivers by SMTP to loopback (_e.g. Fetchmail, or any client with rootless Podman_) is no longer signed. Mail from `sendmail` and from authenticated users is still signed ([#4930](https://github.com/docker-mailserver/docker-mailserver/issues/4930), [#4931](https://github.com/docker-mailserver/docker-mailserver/pull/4931)).
 
 ### Added
 

@@ -240,6 +240,8 @@ function teardown_file() { _default_teardown ; }
 # The test client connects from loopback and chooses its EHLO name, as any client does in rootless
 # Podman. Fetchmail is the same: an SMTP client on loopback, with the hostname as EHLO name.
 @test 'mail from SMTP clients on loopback is not signed, nor is mail redirected by Sieve' {
+  # A settings rule of the user which matches some of the mails must not allow signing them:
+  _exec_in_container_bash "printf 'user_rule_own_sender {\\n  priority = high;\\n  from = \"bob@${DOMAIN_NAME}\";\\n  apply { symbols_disabled = [\"BAYES_SPAM\"]; }\\n}\\n' >/etc/rspamd/override.d/settings.conf"
   __prepare_local_mail_signing
 
   # Sender address of the own domain, with the same or an empty envelope sender:
@@ -262,9 +264,11 @@ function teardown_file() { _default_teardown ; }
   done
   __assert_signature_count 'dkim-redirect-own' 0
   __assert_signature_count 'dkim-redirect-null' 0
+  _run_in_container grep -F 'user_rule_own_sender' /var/log/mail/rspamd.log
+  assert_success
 }
 
-# Without the settings rule for authenticated users, an authenticated loopback submission is signed as well.
+# The same without the settings rule for authenticated users.
 @test 'mail from an authenticated user is signed with RSPAMD_CHECK_AUTHENTICATED=1' {
   __prepare_local_mail_signing
 
@@ -321,6 +325,8 @@ function __assert_signature_count() {
   function __delivered() {
     _run_in_container_bash "FILE=\$(grep -l '^Subject: ${SUBJECT}\$' /var/mail/localhost.localdomain/user1/{new,cur}/* 2>/dev/null | head -1)
       [[ -n \${FILE} ]] && { sed '/^\r\?\$/q' \"\${FILE}\" | grep -c '^DKIM-Signature:' || true ; }"
+    # `run` always succeeds, so return the status of the command to retry until the mail is delivered:
+    [[ ${status} -eq 0 ]]
   }
 
   _repeat_until_success_or_timeout 60 __delivered

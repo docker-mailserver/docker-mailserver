@@ -407,16 +407,16 @@ There is a dedicated [section for setting up DKIM with Rspamd in our documentati
 
 Mail from authenticated users is signed (`sign_authenticated`). So is mail that is created inside the container: `sendmail` (_e.g. cron jobs and scripts_), Sieve vacation replies and other mail that Postfix does not receive via `smtpd`. DMS passes such mail to Rspamd (`non_smtpd_milters`) and adds loopback (`127.0.0.1` and `::1`) to `sign_networks` in `dkim_signing.conf`. Mail from other trusted networks (`DMS_TRUSTED_NETWORKS`) is not signed, unless you set `sign_local = true;`.
 
-An SMTP client on loopback is not trusted for that, as every client appears as loopback in some setups (_e.g. rootless Podman_), and Fetchmail delivers to loopback as well. Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore passes `sendmail` mail through its own Postfix `cleanup` service (`pickup-cleanup` in `master.cf`) with the milter macro `daemon_name=PICKUP`, which no client can set. Rspamd [settings][rspamd-docs::settings] rules (see `rspamadm configdump settings`) disable signing for mail from loopback, except for:
+An SMTP client on loopback is not trusted for that, as every client appears as loopback in some setups (_e.g. rootless Podman_), and Fetchmail delivers to loopback as well. Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore passes `sendmail` mail through its own Postfix `cleanup` service (`pickup-cleanup` in `master.cf`) with the milter macro `daemon_name=PICKUP`, which no client can set. For mail from loopback, `/etc/rspamd/lua.local.d/dms_dkim_signing.lua` disables signing, except for:
 
-- Mail from `sendmail` (`dkim_signing_pickup`), unless it was redirected by a Sieve `redirect` (`no_dkim_signing_redirected`, it carries the header `X-Sieve-Redirected-From` and keeps the signature it had).
-- Mail from authenticated users (`dkim_signing_sasl`), also with `RSPAMD_CHECK_AUTHENTICATED=1`.
+- Mail from `sendmail`, unless it was redirected by a Sieve `redirect` (it carries the header `X-Sieve-Redirected-From` and keeps the signature it had).
+- Mail from authenticated users.
 
 Mail that a client delivers by SMTP to loopback is therefore not signed, whatever its EHLO name is, e.g. from Fetchmail. Getmail with the Dovecot delivery agent from [the documentation][docs::getmail] does not use Postfix at all.
 
-/// note | Your own `dkim_signing.conf`
+/// note | Your own Rspamd config
 
-The rules apply to `sign_local = true;` as well. If your `dkim_signing.conf` sets `sign_networks`, it replaces the DMS default, so add `"127.0.0.1", "::1"` to it to keep signing local mail. Rules with the same name in `rspamd/override.d/settings.conf` replace the DMS ones.
+This applies to `sign_local = true;` as well, and regardless of your [settings][rspamd-docs::settings] rules. If your `dkim_signing.conf` sets `sign_networks`, it replaces the DMS default, so add `"127.0.0.1", "::1"` to it to keep signing local mail. If you really need signatures for SMTP clients on loopback, remove the Lua file with [`user-patches.sh`][docs::user-patches].
 
 ///
 
@@ -509,6 +509,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [rspamd-docs::config::global]: https://rspamd.com/doc/configuration/options.html
 [rspamd-docs::settings]: https://rspamd.com/doc/configuration/settings.html
 [docs::getmail]: ../advanced/mail-getmail.md
+[docs::user-patches]: ../advanced/override-defaults/user-patches.md
 [rspamd-docs::config::workers]: https://rspamd.com/doc/workers/
 [rspamd-docs::config::worker-controller]: https://rspamd.com/doc/workers/controller.html
 [rspamd-docs::config::worker-proxy]: https://rspamd.com/doc/workers/rspamd_proxy.html
