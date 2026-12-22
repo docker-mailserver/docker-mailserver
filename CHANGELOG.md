@@ -100,6 +100,9 @@ All notable changes to this project will be documented in this file. The format 
   - Shared mailboxes can be managed declaratively with `setup share add|del|list` and `dovecot-shares.cf`. The change detection service applies the file ([#4900](https://github.com/docker-mailserver/docker-mailserver/pull/4900)).
   - Shared mailboxes also work with `ACCOUNT_PROVISIONER=LDAP` ([#4901](https://github.com/docker-mailserver/docker-mailserver/pull/4901)).
 
+- **Rspamd**
+  - Opt-in `RSPAMD_DMARC_REPORTS=1` collects data for DMARC aggregate reports and sends them daily ([#4240](https://github.com/docker-mailserver/docker-mailserver/issues/4240), [#4926](https://github.com/docker-mailserver/docker-mailserver/pull/4926)).
+
 ### Updated
 
 - **Rspamd**

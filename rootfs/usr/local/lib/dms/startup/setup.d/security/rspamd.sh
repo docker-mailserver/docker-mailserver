@@ -22,14 +22,19 @@ function _setup_rspamd() {
     __rspamd__setup_hfilter_group
     __rspamd__setup_neural
     __rspamd__setup_check_authenticated
+    __rspamd__setup_dmarc_reporting
     _rspamd_handle_user_modules_adjustments   # must run last
 
     # only performing checks, no further setup handled from here onwards
     __rspamd__check_dkim_permissions
+    __rspamd__check_dmarc_reporting
 
     __rspamd__log 'trace' '----------  Setup finished  ----------'
   else
     _log 'debug' 'Rspamd is disabled'
+    if [[ ${RSPAMD_DMARC_REPORTS:-0} -eq 1 ]]; then
+      _log 'warn' "'RSPAMD_DMARC_REPORTS=1' has no effect, because Rspamd is disabled"
+    fi
   fi
 }
 
@@ -289,6 +294,70 @@ function __rspamd__setup_check_authenticated() {
     sed -i -E \
       '/DMS::SED_TAG::1::START/{:a;N;/DMS::SED_TAG::1::END/!ba};/authenticated/d' \
       "${MODULE_FILE}"
+  fi
+}
+
+# If 'RSPAMD_DMARC_REPORTS' is enabled, Rspamd stores the data for DMARC aggregate reports and a daily
+# cron job sends them through a Postfix service on loopback. Values from the user's own config win.
+function __rspamd__setup_dmarc_reporting() {
+  if _env_var_expect_zero_or_one 'RSPAMD_DMARC_REPORTS' && [[ ${RSPAMD_DMARC_REPORTS} -eq 1 ]]; then
+    __rspamd__log 'debug' 'Enabling DMARC aggregate reports'
+    # The address is written to the Postfix service and to Rspamd's config, so it must not need quoting
+    if [[ ! ${POSTMASTER_ADDRESS} =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$ ]]; then
+      __rspamd__log 'warn' "'RSPAMD_DMARC_REPORTS=1' requires 'POSTMASTER_ADDRESS' to be a plain address (letters, digits and '._+-'); no DMARC reports will be sent"
+      return 0
+    fi
+
+    # A file that was not written by DMS (e.g. a bind mount) is kept as is
+    local DMARC_CONF="${RSPAMD_LOCAL_D}/dmarc.conf"
+    if [[ -f ${DMARC_CONF} ]] && ! grep -q '^# DMS::managed' "${DMARC_CONF}"; then
+      __rspamd__log 'warn' "'${DMARC_CONF}' already exists and is kept, set 'reporting' (with 'smtp_port = 10026') there yourself"
+    else
+      cat >"${DMARC_CONF}" << EOF
+# DMS::managed (documentation: https://rspamd.com/doc/modules/dmarc.html#reporting)
+
+reporting {
+  enabled = true;
+  email = "${POSTMASTER_ADDRESS}";
+  domain = "${DOMAINNAME}";
+  org_name = "${DOMAINNAME}";
+  smtp = "127.0.0.1";
+  smtp_port = 10026;
+}
+EOF
+    fi
+
+    # Port 25 does not relay for loopback clients (`mynetworks` is empty by default), this service on
+    # loopback only does, and only for the sender of the reports. The recipients are other domains.
+    if ! grep -q '^127.0.0.1:10026 ' /etc/postfix/master.cf; then
+      cat >>/etc/postfix/master.cf << EOF
+
+127.0.0.1:10026 inet n       -       n       -       -       smtpd
+  -o syslog_name=postfix/dmarc-reports
+  -o mynetworks=127.0.0.0/8
+  -o smtpd_client_restrictions=permit_mynetworks,reject
+  -o smtpd_helo_restrictions=
+  -o { smtpd_sender_restrictions = check_sender_access inline:{ ${POSTMASTER_ADDRESS}=OK }, reject }
+  -o smtpd_relay_restrictions=permit_mynetworks,reject
+  -o smtpd_recipient_restrictions=
+  -o smtpd_data_restrictions=
+EOF
+    fi
+
+    # Errors (stderr) and the summary (stdout, e.g. "No reports for ..." also when Valkey is unreachable) both go to the mail log
+    echo '30 0 * * * _rspamd { /usr/bin/rspamadm dmarc_report 2>&1 >&3 | /usr/bin/logger -t rspamd-dmarc-report -p mail.err; } 3>&1 | /usr/bin/logger -t rspamd-dmarc-report -p mail.info' >/etc/cron.d/rspamd-dmarc-report
+    chmod 644 /etc/cron.d/rspamd-dmarc-report
+  else
+    __rspamd__log 'debug' 'DMARC aggregate reports are disabled'
+  fi
+}
+
+# The collected report data is stored in Valkey (or Redis), without it no reports can be sent.
+function __rspamd__check_dmarc_reporting() {
+  [[ ${RSPAMD_DMARC_REPORTS} -eq 1 ]] || return 0
+
+  if ! rspamadm configdump redis | grep -q 'servers ='; then
+    __rspamd__log 'warn' "'RSPAMD_DMARC_REPORTS=1' requires Valkey (or Redis), but no server is configured (see 'ENABLE_RSPAMD_VALKEY'); no DMARC reports will be sent"
   fi
 }
 
