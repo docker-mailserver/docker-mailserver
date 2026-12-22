@@ -344,8 +344,8 @@ EOF
 EOF
     fi
 
-    # Progress output is dropped, only errors (written to stderr) end up in the mail log
-    echo '30 0 * * * _rspamd /usr/bin/rspamadm dmarc_report 2>&1 >/dev/null | /usr/bin/logger -t rspamd-dmarc-report -p mail.err' >/etc/cron.d/rspamd-dmarc-report
+    # Errors (stderr) and the summary (stdout, e.g. "No reports for ..." also when Valkey is unreachable) both go to the mail log
+    echo '30 0 * * * _rspamd { /usr/bin/rspamadm dmarc_report 2>&1 >&3 | /usr/bin/logger -t rspamd-dmarc-report -p mail.err; } 3>&1 | /usr/bin/logger -t rspamd-dmarc-report -p mail.info' >/etc/cron.d/rspamd-dmarc-report
     chmod 644 /etc/cron.d/rspamd-dmarc-report
   else
     __rspamd__log 'debug' 'DMARC aggregate reports are disabled'

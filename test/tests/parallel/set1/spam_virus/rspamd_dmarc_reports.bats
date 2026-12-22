@@ -70,7 +70,7 @@ function teardown_file() {
 @test 'a daily cron job is installed' {
   _run_in_container cat /etc/cron.d/rspamd-dmarc-report
   assert_success
-  assert_output --regexp '^30 0 \* \* \* _rspamd /usr/bin/rspamadm dmarc_report '
+  assert_output --regexp '^30 0 \* \* \* _rspamd \{ /usr/bin/rspamadm dmarc_report '
 }
 
 @test 'a warning is logged when Valkey is disabled' {
@@ -122,6 +122,8 @@ function teardown_file() {
   _run_in_container bash -c "$(docker exec "${CONTAINER_NAME}" sed -E 's/^([^ ]+ +){5}_rspamd +//' /etc/cron.d/rspamd-dmarc-report)"
   assert_success
   assert_output ''
+  # ... but leaves a trace in the mail log:
+  _repeat_in_container_until_success_or_timeout 10 "${CONTAINER_NAME}" grep -E 'rspamd-dmarc-report.*No reports for' /var/log/mail/mail.log
 
   # Store data for one message from the reported domain, as Rspamd does when scanning mail (yesterday's report):
   local DAY KEY
@@ -142,6 +144,29 @@ function teardown_file() {
   assert_output --partial 'From: "Rspamd" <postmaster@example.test>'
   assert_output --partial "Subject: Report Domain: ${REPORTED_DOMAIN}"
   assert_output --partial 'Content-Type: application/gzip'
+}
+
+@test 'a reporting override in override.d is used to send to other domains' {
+  # Same settings as the example in the docs. It replaces the section that DMS writes.
+  _run_in_container_bash "mkdir -p /etc/rspamd/override.d && printf '%s\\n' 'reporting {' 'enabled = true;' \
+    'email = \"postmaster@example.test\";' 'domain = \"example.test\";' 'org_name = \"Example Mail\";' \
+    'smtp = \"127.0.0.1\";' 'smtp_port = 10026;' '}' >/etc/rspamd/override.d/dmarc.conf"
+  assert_success
+
+  # A domain that DMS does not host, only the report service relays for it:
+  local DAY KEY
+  DAY=$(docker exec "${CONTAINER_NAME}" date -d yesterday +%Y%m%d)
+  KEY="dmarc_rpt;remote.example.net;mailto:rua@remote.example.net;${DAY}"
+  _run_in_container valkey-cli SADD "dmarc_idx;${DAY}" "${KEY}"
+  assert_success
+  _run_in_container valkey-cli ZINCRBY "${KEY}" 1 '192.0.2.1,pass,fail,none,,remote.example.net,,example.com,,,remote.example.net,pass'
+  assert_success
+
+  _run_in_container su _rspamd -s /bin/bash -c "/usr/bin/rspamadm dmarc_report ${DAY}"
+  assert_success
+  assert_output --partial '1 reports: 1 completed, 0 failed'
+  _repeat_in_container_until_success_or_timeout 30 "${CONTAINER_NAME}" grep -F 'to=<rua@remote.example.net>' /var/log/mail/mail.log
+  _run_in_container rm /etc/rspamd/override.d/dmarc.conf
 }
 
 @test 'a container restart does not duplicate the service or the cron job' {
