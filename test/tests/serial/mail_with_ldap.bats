@@ -21,19 +21,21 @@ function setup_file() {
   docker network create "${DMS_TEST_NETWORK}"
 
   # Setup local openldap service:
-  # TODO: Migrate away from `bitnamilegacy/openldap`: https://github.com/docker-mailserver/docker-mailserver/issues/4582
+  # The image only contains `slapd` without any setup scripts, hence the config and the entries are loaded here before `slapd` is started:
+  # https://github.com/freifunkMUC/openldap-docker
+  # shellcheck disable=SC2016
   docker run --rm -d --name "${CONTAINER2_NAME}" \
-    --env LDAP_ADMIN_PASSWORD=secret \
-    --env LDAP_ROOT='dc=example,dc=test' \
-    --env LDAP_PORT_NUMBER=389 \
-    --env LDAP_SKIP_DEFAULT_TREE=yes \
-    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/ldifs/:/ldifs/:ro" \
-    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/schemas/:/schemas/:ro" \
+    --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/:/test/:ro" \
     --hostname "${FQDN_LDAP}" \
     --network "${DMS_TEST_NETWORK}" \
-    bitnamilegacy/openldap:latest
+    --entrypoint sh \
+    ghcr.io/freifunkmuc/openldap-docker:2.6.10-r12@sha256:c51d1502b4b49af79446385364ef5388853bf804e7ad738eb52142de3248363f -ec '
+      slapadd -n0 -F /etc/ldap/slapd.d -l /test/slapd.ldif
+      for LDIF in /test/ldifs/*.ldif; do slapadd -n1 -F /etc/ldap/slapd.d -l "${LDIF}"; done
+      exec slapd -d stats -F /etc/ldap/slapd.d -h ldap://0.0.0.0:389/
+    '
 
-  _run_until_success_or_timeout 20 sh -c "docker logs ${CONTAINER2_NAME} 2>&1 | grep 'LDAP setup finished'"
+  _run_until_success_or_timeout 20 docker exec "${CONTAINER2_NAME}" ldapwhoami -x -H ldap://localhost -D 'cn=admin,dc=example,dc=test' -w secret
 
   #
   # Setup DMS container
@@ -192,6 +194,16 @@ function teardown_file() {
 # This will otherwise handle it implicitly which is helpful when the test-case hits a failure,
 # As failure will bail early missing teardown, which then prevents network cleanup. This way is safer:
 function teardown() {
+  if [[ -n ${ORIGINAL_PASSWORD_LDIF:-} ]]; then
+    docker exec -i "${CONTAINER2_NAME}" ldapmodify -x -H ldap://localhost:389 -D 'cn=admin,dc=example,dc=test' -w secret <<EOF
+dn: uid=some.user.id,ou=users,dc=example,dc=test
+changetype: modify
+replace: userPassword
+${ORIGINAL_PASSWORD_LDIF}
+EOF
+    docker exec "${CONTAINER1_NAME}" doveadm auth cache flush
+  fi
+
   if [[ ${CONTAINER_NAME} != "${CONTAINER1_NAME}" ]] \
   && [[ ${CONTAINER_NAME} != "${CONTAINER2_NAME}" ]] \
   && [[ ${CONTAINER_NAME} != "${CONTAINER3_NAME}" ]]
@@ -376,6 +388,69 @@ function teardown() {
   for LDAP_SETTING in "${LDAP_SETTINGS_DOVECOT[@]}"; do
     _should_have_matching_setting "${LDAP_SETTING}" /etc/dovecot/features.d/auth-ldap.conf
   done
+}
+
+@test "dovecot: ldap auth cache is enabled" {
+  _run_in_container doveconf auth_cache_size auth_cache_ttl auth_cache_negative_ttl
+  assert_success
+  assert_line 'auth_cache_size = 10M'
+  assert_line 'auth_cache_ttl = 5 min'
+  assert_line 'auth_cache_negative_ttl = 1 min'
+}
+
+# `teardown()` restores the password of `some.user.id`, even when an assertion fails:
+@test "dovecot: ldap auth cache honours a changed password and does not hide wrong passwords" {
+  local LOGIN="some.user.id@${FQDN_LOCALHOST_A}"
+  ORIGINAL_PASSWORD_LDIF=$(docker exec "${CONTAINER2_NAME}" ldapsearch -x -LLL -o ldif_wrap=no -H ldap://localhost:389 \
+    -D 'cn=admin,dc=example,dc=test' -w secret -b 'uid=some.user.id,ou=users,dc=example,dc=test' -s base userPassword \
+    | grep '^userPassword:')
+
+  function _set_ldap_password() {
+    _run_in_container doveadm pw -s SSHA -p "${1}"
+    assert_success
+    docker exec -i "${CONTAINER2_NAME}" ldapmodify -x -H ldap://localhost:389 -D 'cn=admin,dc=example,dc=test' -w secret <<EOF
+dn: uid=some.user.id,ou=users,dc=example,dc=test
+changetype: modify
+replace: userPassword
+userPassword: ${output}
+EOF
+  }
+
+  _set_ldap_password 'oldpassword'
+  _run_in_container doveadm auth cache flush
+  assert_success
+
+  # Wrong passwords fail on every attempt, and each one is logged (Fail2Ban reads these lines):
+  _run_in_container_bash "grep -c 'Password mismatch' /var/log/mail/mail.log || true"
+  local MISMATCHES_BEFORE=${output}
+  for _ in 1 2 3; do
+    _run_in_container doveadm auth test "${LOGIN}" wrongpassword
+    assert_output --partial 'auth failed'
+  done
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "[[ \$(grep -c 'Password mismatch' /var/log/mail/mail.log) -eq $((MISMATCHES_BEFORE + 3)) ]]"
+  _run_in_container doveadm auth cache flush
+  assert_success
+  _run_in_container doveadm auth test "${LOGIN}" oldpassword
+  assert_output --partial 'auth succeeded'
+
+  # A cached entry does not accept the new password, Dovecot looks it up again. The new password works at once:
+  _set_ldap_password 'newpassword'
+  _run_in_container doveadm auth test "${LOGIN}" newpassword
+  assert_output --partial 'auth succeeded'
+  _run_in_container doveadm auth test "${LOGIN}" oldpassword
+  assert_output --partial 'auth failed'
+
+  # A cached entry is used until the TTL expires, unless the cache is flushed:
+  _set_ldap_password 'oldpassword'
+  _run_in_container doveadm auth test "${LOGIN}" newpassword
+  assert_output --partial 'auth succeeded'
+  _run_in_container doveadm auth cache flush
+  assert_success
+  _run_in_container doveadm auth test "${LOGIN}" newpassword
+  assert_output --partial 'auth failed'
+  _run_in_container doveadm auth test "${LOGIN}" oldpassword
+  assert_output --partial 'auth succeeded'
 }
 
 # Requires ENV `POSTMASTER_ADDRESS`

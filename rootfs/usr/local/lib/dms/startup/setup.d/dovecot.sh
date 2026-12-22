@@ -148,9 +148,9 @@ function _setup_dovecot_shared_mailboxes() {
     sedfile --strict -i 's|^\(\s*mail_path\s*=\s*\).*%{owner_user.*$|\1%{owner_home}|' /etc/dovecot/features.d/shared-mailboxes.conf
   fi
 
-  # Persistent with the state volume (`/var/lib/dovecot`), IMAP processes run as `docker` and must write here:
+  # Persistent with the state volume (`/var/lib/dovecot`), IMAP processes run as `vmail` and must write here:
   mkdir -p /var/lib/dovecot/shared-mailboxes
-  chown docker:docker /var/lib/dovecot/shared-mailboxes
+  chown vmail:vmail /var/lib/dovecot/shared-mailboxes
 }
 
 function _setup_dovecot_local_user() {

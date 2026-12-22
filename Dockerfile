@@ -92,7 +92,7 @@ RUN <<EOF
   adduser amavis clamav
   # no syslog user in Debian compared to Ubuntu
   adduser --system syslog
-  adduser docker --system --uid 5000 --group
+  adduser vmail --system --uid 5000 --group
 
   # Amavis: delete old quarantined virus mails (see `VIRUSMAILS_DELETE_DELAY`)
   echo "0 4 * * * /usr/local/bin/virus-wiper" | crontab -

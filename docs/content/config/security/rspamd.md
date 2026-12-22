@@ -467,6 +467,37 @@ authenticated {
 - With [`RSPAMD_CHECK_AUTHENTICATED=1`][docs::env::rspamd-check-authenticated] DMS drops that block from its own `settings.conf`, so only `ratelimit.conf` is needed. Remove the `settings.conf` override in this case: DMS does not change your file, and with `groups_enabled = [dkim]` in it the ENV has no effect.
 - Other selectors such as `to` or `bounce_to` and the bucket options are described in the [module documentation][rspamd-docs::ratelimit].
 
+### DMARC Aggregate Reports { #dmarc-aggregate-reports }
+
+Domains that publish a DMARC record with an `rua` address can receive [aggregate reports][rspamd-docs::dmarc-reporting] about the mail you received that claims to be from them. Enable this with [`RSPAMD_DMARC_REPORTS=1`][docs::env::rspamd-dmarc-reports]:
+
+- Rspamd stores the data in Valkey. With [`ENABLE_RSPAMD_VALKEY=0`][docs::env::enable-valkey] you need to configure an external instance, otherwise a warning is logged at startup and no reports are sent.
+- A cron job runs `rspamadm dmarc_report` daily at 00:30 and sends the reports of the previous day. Data that has not been sent yet is lost when the Valkey data is lost (_see [Persistence with Valkey](#persistence-with-valkey)_). The output of the job is written to the mail log, errors with the priority `mail.err`. If Valkey is unreachable, the job only logs `No reports for <date>`; send the reports of that day with `rspamadm dmarc_report <YYYYMMDD>` within about one day, as Rspamd deletes the data after 48 hours by default.
+- Reports are submitted to a Postfix service that only listens on `127.0.0.1:10026` (port 25 does not relay for local clients by default) and are delivered like other outgoing mail. This service relays without authentication for everything that can reach it on loopback, but only for mail with the sender address below. With `network_mode: host` that includes all processes on the host, and containers that share the network namespace (e.g. other containers in a Kubernetes pod) can use it too. As this mail is local, it is only signed with DKIM when `sign_local = true` is set in `dkim_signing.conf`. The sender address is [`POSTMASTER_ADDRESS`][docs::env::postmaster-address] (the domain of this address should authorize this server via SPF, as the reports are unsigned by default), and the organization name is the domain name of the DMS hostname. Mail from [local networks](#local-networks) is not evaluated and hence not reported.
+
+A `local.d/dmarc.conf` that DMS did not write (e.g. a bind mount) is kept as is, then set `reporting` there yourself (with `smtp_port = 10026`). `POSTMASTER_ADDRESS` must be a plain address (letters, digits and `._+-`), otherwise a warning is logged and the reports are not set up.
+
+To change a setting, such as the organization name or the sender, or to exclude domains, add a `reporting` section to `rspamd/override.d/dmarc.conf`. It replaces the whole `reporting` section that DMS writes (_the two are not merged_), so it must be complete:
+
+```cpp title="rspamd/override.d/dmarc.conf"
+reporting {
+  enabled = true;
+  email = "dmarc-reports@example.com";
+  domain = "example.com";
+  org_name = "Example Mail";
+  exclude_domains = ["example.org"];
+  # The report service of DMS, without these two lines the reports are not delivered:
+  smtp = "127.0.0.1";
+  smtp_port = 10026;
+}
+```
+
+The report service only accepts `POSTMASTER_ADDRESS` as sender. If you change `email`, set `POSTMASTER_ADDRESS` to the same address (`postfix-master.cf` cannot adjust the restriction, as `postconf -P` does not accept whitespace in values).
+
+To test, run `rspamadm dmarc_report -n` in the container (_`-n` keeps the data and does not send_), or `rspamadm dmarc_report -v <YYYYMMDD>` for a specific day.
+
+If you configured reporting manually before, without this ENV, nothing changes.
+
 ### _Abusix_ Integration
 
 This subsection provides information about the integration of [Abusix][abusix-web], "a set of blocklists that work as an additional email security layer for your existing mail environment". The setup is straight-forward and well documented:
@@ -513,6 +544,9 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 
 [docs::env::enable-valkey]: ../environment.md#enable_rspamd_valkey
 [docs::env::rspamd-check-authenticated]: ../environment.md#rspamd_check_authenticated
+[docs::env::rspamd-dmarc-reports]: ../environment.md#rspamd_dmarc_reports
+[docs::env::postmaster-address]: ../environment.md#postmaster_address
+[rspamd-docs::dmarc-reporting]: https://rspamd.com/doc/modules/dmarc.html#reporting
 [docs::env::trusted-networks]: ../environment.md#dms_trusted_networks
 [docs::spam-to-junk]: ../environment.md#move_spam_to_junk
 [docs::dkim-dmarc-spf]: ../best-practices/dkim_dmarc_spf.md

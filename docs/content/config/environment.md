@@ -62,7 +62,7 @@ The User ID assigned to the static vmail user for `/var/mail` (_Mail storage man
 /// warning | Incompatible UID values
 
 - A value of [`0` (root) is not compatible][gh-issue::vmail-uid-cannot-be-root].
-- This feature will attempt to adjust the `uid` for the `docker` user (`/etc/passwd`), hence the error emitted to logs if the UID is already assigned to another user.
+- This feature will attempt to adjust the `uid` for the `vmail` user (`/etc/passwd`), hence the error emitted to logs if the UID is already assigned to another user.
 - The feature appears to work with other UID values that are already assigned in `/etc/passwd`, even though Dovecot by default has a setting for the minimum UID as `500`.
 ///
 
@@ -79,7 +79,7 @@ Configures the [provisioning source of user accounts][docs::account-management::
 - **FILE** => use local files
 - LDAP => use LDAP authentication
 
-LDAP requires an external service (e.g. [`bitnami/openldap`](https://hub.docker.com/r/bitnami/openldap/)).
+LDAP requires an external service (_e.g. [OpenLDAP](https://www.openldap.org/)_).
 
 ##### DMS_TRUSTED_NETWORKS
 
@@ -150,7 +150,7 @@ Amavis content filter (used for ClamAV & SpamAssassin). [Rspamd][docs-rspamd] (`
 
 ##### AMAVIS_LOGLEVEL
 
-[This page](https://lists.amavis.org/pipermail/amavis-users/2011-March/000158.html) provides information on Amavis' logging statistics.
+[This page](https://web.archive.org/web/20251207000552/https://lists.amavis.org/pipermail/amavis-users/2011-March/000158.html) provides information on Amavis' logging statistics.
 
 - -1/-2/-3 => Only show errors
 - **0**    => Show warnings
@@ -443,7 +443,7 @@ Note: More details at <http://www.postfix.org/postconf.5.html#inet_protocols>
 - ipv4 => Listen only on IPv4 interfaces. Most likely you want this behind Docker.
 - ipv6 => Listen only on IPv6 interfaces.
 
-Note: More information at <https://dovecot.org/doc/dovecot-example.conf>
+Note: More information at <https://doc.dovecot.org/2.4.1/core/summaries/settings.html#listen>
 
 ##### MOVE_SPAM_TO_JUNK
 
@@ -557,6 +557,14 @@ DKIM signing of e-mails will still happen.
 - 1 => All default checks will be performed for authenticated users
 
 [rspamd-scanning-outbound]: https://rspamd.com/doc/tutorials/scanning_outbound.html
+[docs::rspamd::dmarc-reports]: security/rspamd.md#dmarc-aggregate-reports
+
+##### RSPAMD_DMARC_REPORTS
+
+When enabled, Rspamd collects data about the mail DMS received from domains that request [DMARC aggregate reports][docs::rspamd::dmarc-reports] and sends the reports once per day. Requires [`ENABLE_RSPAMD_VALKEY`](#enable_rspamd_valkey) (or an external Valkey/Redis).
+
+- **0** => Disabled
+- 1 => Enabled
 
 ##### RSPAMD_GREYLISTING
 

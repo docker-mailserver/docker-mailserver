@@ -1,0 +1,34 @@
+# Configuration of slapd (`cn=config`) for the test directory `dc=example,dc=test`.
+# The entries are loaded separately from the `ldifs/` directory.
+dn: cn=config
+objectClass: olcGlobal
+cn: config
+olcPidFile: /run/slapd/slapd.pid
+
+dn: cn=module{0},cn=config
+objectClass: olcModuleList
+cn: module{0}
+olcModulePath: /usr/lib/ldap
+olcModuleLoad: back_mdb
+
+dn: cn=schema,cn=config
+objectClass: olcSchemaConfig
+cn: schema
+
+include: file:///etc/ldap/schema/core.ldif
+include: file:///etc/ldap/schema/cosine.ldif
+include: file:///etc/ldap/schema/nis.ldif
+include: file:///etc/ldap/schema/inetorgperson.ldif
+include: file:///test/schemas/postfix-book.ldif
+
+dn: olcDatabase={1}mdb,cn=config
+objectClass: olcDatabaseConfig
+objectClass: olcMdbConfig
+olcDatabase: {1}mdb
+olcDbDirectory: /var/lib/ldap
+olcSuffix: dc=example,dc=test
+olcRootDN: cn=admin,dc=example,dc=test
+olcRootPW: secret
+# Passwords can be used to log in, but are not readable. Everything else requires a login:
+olcAccess: {0}to attrs=userPassword by anonymous auth by * none
+olcAccess: {1}to * by users read by * none
