@@ -3033,8 +3033,8 @@
 <p class="admonition-title">Info</p>
 <p>Enables mail clients with the capability to query a mailbox for disk-space used and capacity limit.</p>
 <ul>
-<li>This feature is enabled by default, opt-out via <a href="../../environment/#enable_quotas"><code>ENABLE_QUOTAS=0</code></a></li>
-<li><strong>Not implemented</strong> for the LDAP provisioner (<em>PR welcome! View the <a href="https://github.com/docker-mailserver/docker-mailserver/issues/2957">feature request for implementation advice</a></em>)</li>
+<li>This feature is enabled by default with the <code>FILE</code> provisioner, opt-out via <a href="../../environment/#enable_quotas"><code>ENABLE_QUOTAS=0</code></a>. With the LDAP provisioner it is disabled by default, opt-in via <a href="../../environment/#enable_quotas"><code>ENABLE_QUOTAS=1</code></a>.</li>
+<li>With the LDAP provisioner and <code>ENABLE_QUOTAS=1</code> no limit applies unless configured: a default limit for all accounts via <a href="../../environment/#postfix_mailbox_size_limit"><code>POSTFIX_MAILBOX_SIZE_LIMIT</code></a>, or a limit per account <a href=".././provisioner/ldap/#quotas">read from an LDAP attribute</a>. <code>setup quota</code> only supports the <code>FILE</code> provisioner.</li>
 </ul>
 </div>
 <details class="tip">

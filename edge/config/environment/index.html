@@ -6563,8 +6563,7 @@ FAIL2BAN_BLOCKTYPE=drop</li>
 <p>See <a href=".././account-management/overview/#quotas">mailbox quota</a>.</p>
 <div class="admonition info">
 <p class="admonition-title">Compatibility</p>
-<p>This feature is presently only compatible with <code>ACCOUNT_PROVISIONER=FILE</code>.</p>
-<p>When using a different provisioner (or <code>SMTP_ONLY=1</code>) this ENV will instead default to <code>0</code>.</p>
+<p>With <code>ACCOUNT_PROVISIONER=LDAP</code> (or <code>SMTP_ONLY=1</code>) this ENV defaults to <code>0</code>. For LDAP, set <code>ENABLE_QUOTAS=1</code> explicitly to enable it, see <a href=".././account-management/provisioner/ldap/#quotas">quotas with LDAP</a>.</p>
 </div>
 <h5 id="enable_shared_mailboxes">ENABLE_SHARED_MAILBOXES</h5>
 <ul>
