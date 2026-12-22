@@ -154,7 +154,14 @@ Postfix asks Dovecot about every recipient address before accepting mail, and re
 
 /// warning | Multiple domains
 
-The default `DOVECOT_USER_FILTER` matches the local part only (`uniqueIdentifier=%{user | username}`). An alias such as `info@example.org` then resolves to whichever account has `uniqueIdentifier: info`, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, for example `(&(objectClass=PostfixBookMailAccount)(mail=%{user}))`.
+The default `DOVECOT_USER_FILTER` matches the local part only (`uniqueIdentifier=%{user | username}`). An alias such as `info@example.org` then resolves to whichever account has `uniqueIdentifier: info`, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, and let the password lookup return that address as the user name:
+
+```yaml
+- DOVECOT_USER_FILTER=(&(objectClass=PostfixBookMailAccount)(mail=%{user}))
+- DOVECOT_PASS_ATTRS=mail=user,userPassword=password
+```
+
+Without the second line, the default mapping replaces the login name with the value of `uniqueIdentifier`, so that the account is not found and the login fails. Users then log in with their full address.
 ///
 
 `setup quota` is not supported with LDAP.
