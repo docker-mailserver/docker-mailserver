@@ -12,7 +12,7 @@ function setup_file() {
 
 function teardown_file() { _default_teardown ; }
 
-# Processes that use `auth-master` start as root, so it does not need the `docker` (vmail) user or `CAP_DAC_OVERRIDE`.
+# Processes that use `auth-master` start as root, so it does not need the `vmail` user or `CAP_DAC_OVERRIDE`.
 @test 'auth-master socket is owned by root and only accessible by root' {
   _run_in_container stat --format '%U:%G %a' /run/dovecot/auth-master
   assert_success

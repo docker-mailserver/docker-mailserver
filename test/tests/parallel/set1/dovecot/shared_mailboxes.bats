@@ -49,7 +49,7 @@ function __imap_as_user2() {
 
   _run_in_container_bash "stat -c '%U' /var/lib/dovecot/shared-mailboxes"
   assert_success
-  assert_output 'docker'
+  assert_output 'vmail'
 }
 
 @test 'mailbox is not visible before it is shared' {
