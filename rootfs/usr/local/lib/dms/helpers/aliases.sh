@@ -73,6 +73,13 @@ function _handle_postfix_aliases_config() {
 
   _adjust_mtime_for_postfix_maincf
   postalias /etc/aliases
+
+  # Without an alias, `local` discards mail for `postmaster`. Added afterwards, so an entry of the user wins:
+  if ! postalias -q postmaster /etc/aliases >/dev/null; then
+    _append_final_newline_if_missing /etc/aliases
+    echo 'postmaster: root' >>/etc/aliases
+    postalias /etc/aliases
+  fi
 }
 
 # Other scripts should call this method, rather than the ones above:

@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Breaking
 
+- **Postfix**
+  - Mail for the local recipient `postmaster` (_e.g. `postmaster@mail.example.com`, or mail addressed to just `postmaster`_) was accepted and then silently discarded. It is now delivered like mail for `root`, to `POSTMASTER_ADDRESS`, and bounces if that address cannot receive mail. A `postmaster` entry in `postfix-aliases.cf` takes precedence ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769), [#PR](https://github.com/docker-mailserver/docker-mailserver/pull/PR))
 - **Environment Variables**
   - `PERMIT_DOCKER` has been replaced by `DMS_TRUSTED_NETWORKS`. The old name implied that it only concerns Docker, and it was limited to IPv4. A still-set `PERMIT_DOCKER` is ignored and logs an error, so **no client is trusted until you migrate** ([#4634](https://github.com/docker-mailserver/docker-mailserver/issues/4634)):
 
