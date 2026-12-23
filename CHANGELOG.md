@@ -197,6 +197,8 @@ All notable changes to this project will be documented in this file. The format 
 - **Troubleshooting**
   - Added notes on volume permissions and network storage, a Fail2Ban that fails to start, Fail2Ban with legacy `iptables`, `idle` and the required hostname with Fetchmail, the Getmail `Return-Path` warning, and a page about testing with `swaks` ([#4955](https://github.com/docker-mailserver/docker-mailserver/pull/4955))
 - **Rspamd**
+  - Documented how to adjust symbol scores and how to allow or block senders with the `multimap` module ([#PR](https://github.com/docker-mailserver/docker-mailserver/pull/PR))
+  - Documented how long lines break DKIM signatures when Postfix sends mail on, and how to check that mail is signed ([#PR](https://github.com/docker-mailserver/docker-mailserver/pull/PR))
   - Documented how to limit outbound mail per authenticated user with the `ratelimit` module ([#4914](https://github.com/docker-mailserver/docker-mailserver/issues/4914), [#4917](https://github.com/docker-mailserver/docker-mailserver/pull/4917))
 - **Account Management**
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
