@@ -130,6 +130,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Fixed
 
 - **Account provisioning**
+  - `setup email list` no longer prints quota errors and an empty quota (`(  /  ) [%]`) with `SMTP_ONLY=1` when `ENABLE_QUOTAS=1` is set, as in the example `mailserver.env`. Dovecot quota is not set up in that case ([#4148](https://github.com/docker-mailserver/docker-mailserver/issues/4148), [#PR](https://github.com/docker-mailserver/docker-mailserver/pull/PR)).
   - `setup` now creates `postfix-accounts.cf`, `dovecot-masters.cf`, `postfix-sasl-password.cf` and `postfix-virtual.cf` with mode `640`, instead of world-readable. The mode of existing files is not changed ([#4436](https://github.com/docker-mailserver/docker-mailserver/issues/4436), [#4925](https://github.com/docker-mailserver/docker-mailserver/pull/4925)).
   - Mailbox ownership repair during startup and account changes now updates only entries with a mismatched UID or GID, instead of recursively rewriting ownership of every message. This avoids redundant metadata writes on NFS while still repairing nested files, directories and symlinks ([#4878](https://github.com/docker-mailserver/docker-mailserver/pull/4878)).
 - **Networking**

@@ -10,6 +10,7 @@ function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
     --env SMTP_ONLY=1
     --env DMS_TRUSTED_NETWORKS=none
+    --env ENABLE_QUOTAS=1
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -23,6 +24,13 @@ function teardown_file() { _default_teardown ; }
   _run_in_container postconf
   assert_success
   refute_output --partial "check_policy_service inet:localhost:65265'"
+}
+
+@test "(ENV ENABLE_QUOTAS=1) 'setup email list' should not query quotas" {
+  _run_in_container setup email list
+  assert_success
+  assert_line --index 0 '* user1@localhost.localdomain'
+  refute_output --partial 'quota'
 }
 
 @test "managed domains are virtual alias domains" {
