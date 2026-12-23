@@ -251,7 +251,7 @@ function __rspamd__setup_hfilter_group() {
     if _env_var_expect_integer 'RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE' \
     && [[ ${RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE} -ne 6 ]]; then
       __rspamd__log 'trace' "Adjusting score for 'HFILTER_HOSTNAME_UNKNOWN' in Hfilter group module to ${RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE}"
-      sed -i -E \
+      sedfile -i -E \
         "s|(.*score =).*(# __TAG__HFILTER_HOSTNAME_UNKNOWN)|\1 ${RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE}; \2|g" \
         "${MODULE_FILE}"
     else
@@ -294,7 +294,7 @@ function __rspamd__setup_check_authenticated() {
     __rspamd__log 'debug' 'Content checks for authenticated users are disabled'
   else
     __rspamd__log 'debug' 'Enabling content checks for authenticated users'
-    sed -i -E '/DMS::SED_TAG::1::START/,/DMS::SED_TAG::1::END/d' "${MODULE_FILE}"
+    sedfile -i -E '/DMS::SED_TAG::1::START/,/DMS::SED_TAG::1::END/d' "${MODULE_FILE}"
   fi
 }
 

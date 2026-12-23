@@ -43,7 +43,8 @@ case "${COMMAND}" in
     # only adjust Postfix's `main.cf` if we haven't adjusted it before
     STRING_TO_BE_ADDED="${CHECK} texthash:/tmp/docker-mailserver/postfix-${DIRECTION}-access.cf"
     if ! grep -q "${STRING_TO_BE_ADDED}" /etc/postfix/main.cf; then
-      sed -i -E "s|^(${POSTFIX_OPTION} =)(.*)|\1 ${STRING_TO_BE_ADDED},\2|" /etc/postfix/main.cf
+      sedfile --strict -i -E "s|^(${POSTFIX_OPTION} =)(.*)|\1 ${STRING_TO_BE_ADDED},\2|" /etc/postfix/main.cf \
+        || _exit_with_error "Failed to add the restriction to '${POSTFIX_OPTION}' in Postfix's main.cf"
       _reload_postfix
     fi
     ;;

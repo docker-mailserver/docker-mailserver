@@ -30,7 +30,7 @@ function __setup__security__postgrey() {
       's|(^smtpd_recipient_restrictions =.*)|\1, check_policy_service inet:127.0.0.1:10023|' \
       /etc/postfix/main.cf
 
-    sed -i -e \
+    sedfile -i -e \
       "s|\"--inet=127.0.0.1:10023\"|\"--inet=127.0.0.1:10023 --delay=${POSTGREY_DELAY} --max-age=${POSTGREY_MAX_AGE} --auto-whitelist-clients=${POSTGREY_AUTO_WHITELIST_CLIENTS}\"|" \
       /etc/default/postgrey
 
@@ -52,10 +52,15 @@ function __setup__security__postgrey() {
 
 function __setup__security__postscreen() {
   _log 'debug' 'Configuring Postscreen'
-  sed -i \
-    -e "s|postscreen_dnsbl_action = enforce|postscreen_dnsbl_action = ${POSTSCREEN_ACTION}|" \
-    -e "s|postscreen_greet_action = enforce|postscreen_greet_action = ${POSTSCREEN_ACTION}|" \
-    -e "s|postscreen_bare_newline_action = enforce|postscreen_bare_newline_action = ${POSTSCREEN_ACTION}|" /etc/postfix/main.cf
+  # `main.cf` already ships with `enforce`, hence no change to expect for that value:
+  if [[ ${POSTSCREEN_ACTION} != 'enforce' ]]; then
+    local POSTSCREEN_TEST
+    for POSTSCREEN_TEST in 'dnsbl' 'greet' 'bare_newline'; do
+      sedfile -i \
+        "s|postscreen_${POSTSCREEN_TEST}_action = enforce|postscreen_${POSTSCREEN_TEST}_action = ${POSTSCREEN_ACTION}|" \
+        /etc/postfix/main.cf
+    done
+  fi
 
   if [[ ${ENABLE_DNSBL} -eq 0 ]]; then
     _log 'debug' 'Disabling Postscreen DNSBLs'
@@ -91,16 +96,17 @@ function __setup__security__spamassassin() {
     sed -i -r 's|^\$sa_spam_subject_tag (.*);|\$sa_spam_subject_tag = undef;|g' /etc/amavis/conf.d/20-debian_defaults
 
     # activate short circuits when SA BAYES is certain it has spam or ham.
-    if [[ ${SA_SHORTCIRCUIT_BAYES_SPAM} -eq 1 ]]; then
+    if [[ ${SA_SHORTCIRCUIT_BAYES_SPAM} -eq 1 ]] || [[ ${SA_SHORTCIRCUIT_BAYES_HAM} -eq 1 ]]; then
       # automatically activate the Shortcircuit Plugin
-      sed -i -r 's|^# loadplugin Mail::SpamAssassin::Plugin::Shortcircuit|loadplugin Mail::SpamAssassin::Plugin::Shortcircuit|g' /etc/spamassassin/v320.pre
-      sed -i -r 's|^# shortcircuit BAYES_99|shortcircuit BAYES_99|g' /etc/spamassassin/local.cf
+      sedfile -i -r 's|^# loadplugin Mail::SpamAssassin::Plugin::Shortcircuit|loadplugin Mail::SpamAssassin::Plugin::Shortcircuit|g' /etc/spamassassin/v320.pre
+    fi
+
+    if [[ ${SA_SHORTCIRCUIT_BAYES_SPAM} -eq 1 ]]; then
+      sedfile -i -r 's|^# shortcircuit BAYES_99|shortcircuit BAYES_99|g' /etc/spamassassin/local.cf
     fi
 
     if [[ ${SA_SHORTCIRCUIT_BAYES_HAM} -eq 1 ]]; then
-      # automatically activate the Shortcircuit Plugin
-      sed -i -r 's|^# loadplugin Mail::SpamAssassin::Plugin::Shortcircuit|loadplugin Mail::SpamAssassin::Plugin::Shortcircuit|g' /etc/spamassassin/v320.pre
-      sed -i -r 's|^# shortcircuit BAYES_00|shortcircuit BAYES_00|g' /etc/spamassassin/local.cf
+      sedfile -i -r 's|^# shortcircuit BAYES_00|shortcircuit BAYES_00|g' /etc/spamassassin/local.cf
     fi
 
     if [[ -e /tmp/docker-mailserver/spamassassin-rules.cf ]]; then
@@ -111,8 +117,8 @@ function __setup__security__spamassassin() {
       _log 'trace' 'Configuring Spamassassin/Amavis to send SPAM to inbox'
       _log 'debug'  "'SPAMASSASSIN_SPAM_TO_INBOX=1' is set. The 'SA_KILL' ENV will be ignored."
 
-      sed -i "s|\$final_spam_destiny.*=.*$|\$final_spam_destiny = D_PASS;|g" /etc/amavis/conf.d/49-docker-mailserver
-      sed -i "s|\$final_bad_header_destiny.*=.*$|\$final_bad_header_destiny = D_PASS;|g" /etc/amavis/conf.d/49-docker-mailserver
+      sedfile -i "s|\$final_spam_destiny.*=.*$|\$final_spam_destiny = D_PASS;|g" /etc/amavis/conf.d/49-docker-mailserver
+      sedfile -i "s|\$final_bad_header_destiny.*=.*$|\$final_bad_header_destiny = D_PASS;|g" /etc/amavis/conf.d/49-docker-mailserver
     else
       _log 'trace' 'Configuring Spamassassin/Amavis to bounce SPAM'
 
@@ -233,7 +239,7 @@ function __setup__security__amavis() {
     cat /etc/postfix/dms/amavis.cf >>/etc/postfix/master.cf
     postconf 'content_filter = smtp-amavis:[127.0.0.1]:10024'
 
-    sed -i \
+    sedfile -i \
       "s|^#\$myhostname = \"mail.example.com\";|\$myhostname = \"${HOSTNAME}\";|" \
       /etc/amavis/conf.d/05-node_id
   else

@@ -210,6 +210,18 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
+@test "email restrict add fails when the Postfix parameter is missing" {
+  _run_in_container cp /etc/postfix/main.cf /tmp/main.cf.bak
+  _run_in_container sed -i '/^smtpd_recipient_restrictions =/d' /etc/postfix/main.cf
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email restrict add receive missing@impsum.org
+  assert_failure
+  assert_output --partial "Failed to add the restriction to 'smtpd_recipient_restrictions'"
+
+  _run_in_container cp /tmp/main.cf.bak /etc/postfix/main.cf
+  ./setup.sh -c "${CONTAINER_NAME}" email restrict del receive missing@impsum.org
+}
+
 # alias
 @test "alias list" {
   run ./setup.sh -c "${CONTAINER_NAME}" alias list
