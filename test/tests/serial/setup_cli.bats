@@ -352,6 +352,17 @@ function teardown_file() { _default_teardown ; }
   assert_output '# comment_user@example.com'
 }
 
+@test "email list (aliases of an address with a plus sign)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" email add plus+tag@example.com test_password
+  ./setup.sh -c "${CONTAINER_NAME}" alias add plus@example.com plus+tag@example.com
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email list
+  assert_success
+  assert_output --partial '[ aliases -> plus@example.com ]'
+  ./setup.sh -c "${CONTAINER_NAME}" email del -n plus+tag@example.com
+}
+
 # quota
 @test "setquota" {
   ./setup.sh -c "${CONTAINER_NAME}" email add quota_user@example.com test_password
