@@ -69,6 +69,14 @@ function _handle_postfix_aliases_config() {
   echo "root: ${POSTMASTER_ADDRESS}" >/etc/aliases
 
   local DATABASE_ALIASES='/tmp/docker-mailserver/postfix-aliases.cf'
+
+  # Without an alias, mail for these service accounts (e.g. cron output) ends up in an mbox in `/var/mail`,
+  # which nobody reads and `local` cannot update anymore after a restart. The first entry wins, thus skip:
+  local SERVICE_ACCOUNT
+  for SERVICE_ACCOUNT in amavis clamav; do
+    grep -qsiE "^${SERVICE_ACCOUNT}[[:space:]]*:" "${DATABASE_ALIASES}" || echo "${SERVICE_ACCOUNT}: root" >>/etc/aliases
+  done
+
   [[ -f ${DATABASE_ALIASES} ]] && cat "${DATABASE_ALIASES}" >>/etc/aliases
 
   _adjust_mtime_for_postfix_maincf
