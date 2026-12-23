@@ -140,6 +140,35 @@ Setup for a directory that has the [qmail-schema](https://github.com/amery/qmail
 
 The LDAP server configuration for dovecot will be taken mostly from postfix, other options can be found in [the environment section in the docs][docs-environment].
 
+### Quotas
+
+Quotas are opt-in with LDAP: set [`ENABLE_QUOTAS=1`][docs-environment-quotas] explicitly (the default is `0` for LDAP). It sets up the quota plugin and the Postfix quota check for all mailboxes. No mailbox limit applies unless one is configured. Either set a default for all accounts with `POSTFIX_MAILBOX_SIZE_LIMIT`, or return a limit per account from LDAP by adding the Dovecot setting `quota_storage_size` to `DOVECOT_USER_ATTRS`:
+
+```yaml
+- DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k
+```
+
+The `postfix-book` attribute `mailQuota` is in kibibytes, hence the `k` suffix (`0` is unlimited). The `default(0)` filter is required: without it, Dovecot fails the lookup (no login, no delivery) for every account that lacks the attribute. Such accounts are unlimited. A value that is not a valid size (such as `abc`) fails the same way, but only for that account. The default `quota_storage_grace` (`10M`, extra space the last delivery may use) applies on top of every account quota, add `=quota_storage_grace=<size>` to lower it for small quotas. Other directories can use any attribute that holds a [Dovecot size][dovecot-docs-size], such as `10M`, without the suffix.
+
+Postfix asks Dovecot about every recipient address before accepting mail, and rejects it with `552` when the mailbox is over its quota. Recipients that Dovecot does not find as a user (for example aliases) are accepted at this point and checked at delivery.
+
+/// warning | Multiple domains
+
+The default `DOVECOT_USER_FILTER` matches the local part only (`uniqueIdentifier=%{user | username}`). An alias such as `info@example.org` then resolves to whichever account has `uniqueIdentifier: info`, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, and let the password lookup return that address as the user name:
+
+```yaml
+- DOVECOT_USER_FILTER=(&(objectClass=PostfixBookMailAccount)(mail=%{user}))
+- DOVECOT_PASS_ATTRS=mail=user,userPassword=password
+```
+
+Without the second line, the default mapping replaces the login name with the value of `uniqueIdentifier`, so that the account is not found and the login fails. Users then log in with their full address.
+///
+
+`setup quota` is not supported with LDAP.
+
+[docs-environment-quotas]: ../../environment.md#enable_quotas
+[dovecot-docs-size]: https://doc.dovecot.org/2.4.4/core/config/settings.html
+
 ### `DOVECOT_AUTH_BIND`
 
 Set this to `yes` to enable authentication binds ([more details in the Dovecot documentation](https://doc.dovecot.org/2.4.4/core/config/auth/databases/ldap.html#authentication-binds)). Dovecot verifies the supplied password by binding as the user, so the `password` field in `DOVECOT_PASS_ATTRS` is ignored.

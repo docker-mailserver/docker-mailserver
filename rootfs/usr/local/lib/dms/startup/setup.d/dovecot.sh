@@ -103,8 +103,8 @@ function _setup_dovecot_sieve() {
 function _setup_dovecot_quota() {
   _log 'debug' 'Setting up Dovecot quota'
 
-  # Dovecot quota is disabled when using LDAP or SMTP_ONLY or when explicitly disabled.
-  if [[ ${ACCOUNT_PROVISIONER} != 'FILE' ]] || [[ ${SMTP_ONLY} -eq 1 ]] || [[ ${ENABLE_QUOTAS} -eq 0 ]]; then
+  # Dovecot quota is disabled when using SMTP_ONLY or when explicitly disabled.
+  if [[ ${SMTP_ONLY} -eq 1 ]] || [[ ${ENABLE_QUOTAS} -eq 0 ]]; then
     return 0
   fi
 
@@ -121,7 +121,8 @@ function _setup_dovecot_quota() {
     "s|quota_storage_size = .*|quota_storage_size = ${MAILBOX_LIMIT_MB}$([[ ${MAILBOX_LIMIT_MB} -eq 0 ]] && echo "" || echo "M")|g" \
     /etc/dovecot/features.d/quota.conf
 
-  if [[ -d /tmp/docker-mailserver ]] && [[ ! -f /tmp/docker-mailserver/dovecot-quotas.cf ]]; then
+  # Per-account quotas are managed with `setup quota` (FILE only), the LDAP provisioner sets them via `DOVECOT_USER_ATTRS`.
+  if [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] && [[ -d /tmp/docker-mailserver ]] && [[ ! -f /tmp/docker-mailserver/dovecot-quotas.cf ]]; then
     _log 'trace' "'/tmp/docker-mailserver/dovecot-quotas.cf' is not provided. Using default quotas."
     : >/tmp/docker-mailserver/dovecot-quotas.cf
   fi
@@ -147,9 +148,9 @@ function _setup_dovecot_shared_mailboxes() {
     sedfile --strict -i 's|^\(\s*mail_path\s*=\s*\).*%{owner_user.*$|\1%{owner_home}|' /etc/dovecot/features.d/shared-mailboxes.conf
   fi
 
-  # Persistent with the state volume (`/var/lib/dovecot`), IMAP processes run as `docker` and must write here:
+  # Persistent with the state volume (`/var/lib/dovecot`), IMAP processes run as `vmail` and must write here:
   mkdir -p /var/lib/dovecot/shared-mailboxes
-  chown docker:docker /var/lib/dovecot/shared-mailboxes
+  chown vmail:vmail /var/lib/dovecot/shared-mailboxes
 }
 
 function _setup_dovecot_local_user() {

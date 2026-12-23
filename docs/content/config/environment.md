@@ -62,7 +62,7 @@ The User ID assigned to the static vmail user for `/var/mail` (_Mail storage man
 /// warning | Incompatible UID values
 
 - A value of [`0` (root) is not compatible][gh-issue::vmail-uid-cannot-be-root].
-- This feature will attempt to adjust the `uid` for the `docker` user (`/etc/passwd`), hence the error emitted to logs if the UID is already assigned to another user.
+- This feature will attempt to adjust the `uid` for the `vmail` user (`/etc/passwd`), hence the error emitted to logs if the UID is already assigned to another user.
 - The feature appears to work with other UID values that are already assigned in `/etc/passwd`, even though Dovecot by default has a setting for the minimum UID as `500`.
 ///
 
@@ -357,9 +357,7 @@ See [mailbox quota][docs-accounts-quota].
 
 /// info | Compatibility
 
-This feature is presently only compatible with `ACCOUNT_PROVISIONER=FILE`.
-
-When using a different provisioner (or `SMTP_ONLY=1`) this ENV will instead default to `0`.
+With `ACCOUNT_PROVISIONER=LDAP` (or `SMTP_ONLY=1`) this ENV defaults to `0`. For LDAP, set `ENABLE_QUOTAS=1` explicitly to enable it, see [quotas with LDAP][docs-ldap-quotas].
 ///
 
 ##### ENABLE_SHARED_MAILBOXES
@@ -559,6 +557,14 @@ DKIM signing of e-mails will still happen.
 - 1 => All default checks will be performed for authenticated users
 
 [rspamd-scanning-outbound]: https://rspamd.com/doc/tutorials/scanning_outbound.html
+[docs::rspamd::dmarc-reports]: security/rspamd.md#dmarc-aggregate-reports
+
+##### RSPAMD_DMARC_REPORTS
+
+When enabled, Rspamd collects data about the mail DMS received from domains that request [DMARC aggregate reports][docs::rspamd::dmarc-reports] and sends the reports once per day. Requires [`ENABLE_RSPAMD_VALKEY`](#enable_rspamd_valkey) (or an external Valkey/Redis).
+
+- **0** => Disabled
+- 1 => Enabled
 
 ##### RSPAMD_GREYLISTING
 
@@ -1391,6 +1397,7 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates
 [docs-accounts-quota]: ./account-management/overview.md#quotas
+[docs-ldap-quotas]: ./account-management/provisioner/ldap.md#quotas
 [docs-shared-mailboxes]: ./account-management/supplementary/shared-mailboxes.md
 [docs::account-management::overview]: ./account-management/overview.md
 [docs::relay-host]: ./advanced/mail-forwarding/relay-hosts.md

@@ -55,6 +55,7 @@ function teardown_file() { _default_teardown ; }
   assert_line --partial 'Rspamd will not use ClamAV (which has not been enabled)'
   assert_line --partial 'Intelligent learning of spam and ham is disabled'
   assert_line --partial 'Greylisting is disabled'
+  assert_line --partial 'DMARC aggregate reports are disabled'
   assert_line --partial 'Disabling Hfilter (group) module'
   assert_line --partial 'Spam subject is not set'
 }
@@ -74,6 +75,11 @@ function teardown_file() { _default_teardown ; }
   assert_success
   refute_output --partial 'imap_sieve = yes'
   refute_output --partial 'imapsieve_from Junk'
+}
+
+@test 'DMARC aggregate reports are properly disabled' {
+  _file_does_not_exist_in_container /etc/cron.d/rspamd-dmarc-report
+  _file_does_not_exist_in_container /etc/rspamd/local.d/dmarc.conf
 }
 
 @test 'greylisting is properly disabled' {

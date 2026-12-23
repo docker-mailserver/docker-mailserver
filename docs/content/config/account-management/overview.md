@@ -112,8 +112,8 @@ As a side effect of the alias workaround for the `FILE` provisioner with this fe
 
 Enables mail clients with the capability to query a mailbox for disk-space used and capacity limit.
 
-- This feature is enabled by default, opt-out via [`ENABLE_QUOTAS=0`][docs::env::enable-quotas]
-- **Not implemented** for the LDAP provisioner (_PR welcome! View the [feature request for implementation advice][gh-issue::dms-feature-request::dovecot-quotas-ldap]_)
+- This feature is enabled by default with the `FILE` provisioner, opt-out via [`ENABLE_QUOTAS=0`][docs::env::enable-quotas]. With the LDAP provisioner it is disabled by default, opt-in via [`ENABLE_QUOTAS=1`][docs::env::enable-quotas].
+- With the LDAP provisioner and `ENABLE_QUOTAS=1` no limit applies unless configured: a default limit for all accounts via [`POSTFIX_MAILBOX_SIZE_LIMIT`][docs::env::postfix-mailbox-size-limit], or a limit per account [read from an LDAP attribute][docs::ldap::quota]. `setup quota` only supports the `FILE` provisioner.
 ///
 
 /// details | How are quotas useful?
@@ -270,7 +270,8 @@ Dovecot splits all authentication lookups into two categories:
 [postfix::config-table::virtual-alias]: https://www.postfix.org/virtual.5.html
 
 [docs::env::enable-quotas]: ../environment.md#enable_quotas
-[gh-issue::dms-feature-request::dovecot-quotas-ldap]: https://github.com/docker-mailserver/docker-mailserver/issues/2957
+[docs::env::postfix-mailbox-size-limit]: ../environment.md#postfix_mailbox_size_limit
+[docs::ldap::quota]: ./provisioner/ldap.md#quotas
 [dovecot-docs::config::quota-backend-count]: https://doc.dovecot.org/configuration_manual/quota/quota_count/#quota-backend-count
 [dovecot-docs::plugin::imap-quota]: https://doc.dovecot.org/settings/plugin/imap-quota-plugin/
 [gh-pr::dms-feature::dovecot-quotas]: https://github.com/docker-mailserver/docker-mailserver/pull/1469
