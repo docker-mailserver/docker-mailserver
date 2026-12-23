@@ -197,6 +197,8 @@ All notable changes to this project will be documented in this file. The format 
   - The repository directories `config-examples/` and `demo-setups/` were removed. The `compose.yaml` demos for Fetchmail and Relay Hosts are now part of their documentation pages, together with the commands to verify them. The Fail2Ban page describes how to view the defaults inside the container instead of linking to outdated copies, and the page about user patches no longer references a non-existent `user-patches.sh.dist`. All other example files only repeated what the documentation already shows
 - **Change Detection**
   - Added a page about the change detection service: the monitored files, what is applied for each of them, how the logs and `DMS_CONFIG_POLL` fit in, and the limitations. The note at `DMS_CONFIG_POLL` that change detection is disabled with `ACCOUNT_PROVISIONER=LDAP` was outdated, it now describes what is handled ([#4869](https://github.com/docker-mailserver/docker-mailserver/pull/4869))
+- **Customizing DMS**
+  - Added examples for extending the image with `dockerfile_inline`, providing config files with Compose `configs`, adding `master.cf` services and headers with `user-patches.sh`, and logging the client IP of webmail logins. The `user-patches.sh` page explains when the script runs ([#0000](https://github.com/docker-mailserver/docker-mailserver/pull/0000)).
 
 ### CI
 
