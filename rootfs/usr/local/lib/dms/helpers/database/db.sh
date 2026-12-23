@@ -130,6 +130,9 @@ function _db_operation() {
 # Files with credentials or aliases are created without access for others (`umask` is scoped to the subshell).
 # The mode of an existing file is never changed.
 function __db_append_entry() {
+  # Without a final newline, the new entry would become part of the last line:
+  [[ -s ${DATABASE} ]] && _append_final_newline_if_missing "${DATABASE}"
+
   case "${DATABASE}" in
     ( "${DATABASE_ACCOUNTS}" | "${DATABASE_DOVECOT_MASTERS}" | "${DATABASE_PASSWD}" | "${DATABASE_VIRTUAL}" )
       ( umask 027 && echo "${ENTRY}" >>"${DATABASE}" )

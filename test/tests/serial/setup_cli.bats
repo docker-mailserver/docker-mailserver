@@ -277,6 +277,17 @@ function teardown_file() { _default_teardown ; }
   ./setup.sh -c "${CONTAINER_NAME}" email del -y alias1@localhost.localdomai
 }
 
+@test "alias add (file without a final newline)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  printf '%s' 'newline@example.com target1@forward.com' >>"${DATABASE_VIRTUAL}"
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add newline2@example.com target2@forward.com
+  assert_success
+
+  run grep '^newline' "${DATABASE_VIRTUAL}"
+  assert_line --index 0 'newline@example.com target1@forward.com'
+  assert_line --index 1 'newline2@example.com target2@forward.com'
+}
+
 # quota
 @test "setquota" {
   ./setup.sh -c "${CONTAINER_NAME}" email add quota_user@example.com test_password
