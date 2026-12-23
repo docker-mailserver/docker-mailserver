@@ -103,7 +103,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Dovecot**
   - Users can share mailboxes with other users via IMAP ACL (_`doveadm acl`, `SETACL`_). Opt-in with `ENABLE_SHARED_MAILBOXES=1`, see the [guide](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/shared-mailboxes/) ([#4890](https://github.com/docker-mailserver/docker-mailserver/pull/4890)).
   - Shared mailboxes can be managed declaratively with `setup share add|del|list` and `dovecot-shares.cf`. The change detection service applies the file ([#4900](https://github.com/docker-mailserver/docker-mailserver/pull/4900)).
-  - The change detection service applies changes to the Sieve scripts of the config volume (`before.dovecot.sieve`, `after.dovecot.sieve` and `<LOGIN>.dovecot.sieve`), a new container is no longer needed ([#PR](https://github.com/docker-mailserver/docker-mailserver/pull/PR))
+  - The change detection service applies changes to the Sieve scripts of the config volume (`before.dovecot.sieve`, `after.dovecot.sieve` and `<LOGIN>.dovecot.sieve`), a new container is no longer needed ([#4951](https://github.com/docker-mailserver/docker-mailserver/pull/4951))
   - Shared mailboxes also work with `ACCOUNT_PROVISIONER=LDAP` ([#4901](https://github.com/docker-mailserver/docker-mailserver/pull/4901)).
 
 - **Rspamd**
