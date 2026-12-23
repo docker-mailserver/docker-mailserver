@@ -90,6 +90,11 @@ function _handle_changes() {
     _create_masters
   fi
 
+  if [[ ${SMTP_ONLY} -ne 1 ]] && [[ ${CHANGED} =~ /tmp/docker-mailserver/(before|after)\.dovecot\.sieve ]]; then
+    _log 'trace' 'Compiling global Sieve scripts (Dovecot)'
+    _compile_global_sieve_scripts
+  fi
+
   _rspamd_changes
 
   _log 'debug' 'Reloading services due to detected changes'
@@ -130,10 +135,12 @@ function _postfix_dovecot_changes() {
   # Regenerate accounts via `helpers/accounts.sh`:
   # - dovecot-quotas.cf used by _create_accounts + _create_dovecot_alias_dummy_accounts
   # - postfix-virtual.cf used by _create_dovecot_alias_dummy_accounts (only when ENABLE_QUOTAS=1)
+  # - <login>.dovecot.sieve is copied into the home directory of the account
   if [[ ${CHANGED} =~ ${DMS_DIR}/postfix-accounts.cf ]] \
   || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-virtual.cf  ]] \
   || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-aliases.cf  ]] \
-  || [[ ${CHANGED} =~ ${DMS_DIR}/dovecot-quotas.cf   ]]
+  || [[ ${CHANGED} =~ ${DMS_DIR}/dovecot-quotas.cf   ]] \
+  || [[ ${CHANGED} =~ ${DMS_DIR}/[^/]+@[^/]+\.dovecot\.sieve ]]
   then
     _log 'trace' 'Regenerating accounts (Dovecot + Postfix)'
     [[ ${SMTP_ONLY} -ne 1 ]] && _create_accounts

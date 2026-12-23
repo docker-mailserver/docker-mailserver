@@ -24,6 +24,8 @@ Global filters are applied to EVERY incoming mail for EVERY email address.
 - To add more global filters, place compiled Sieve scripts (`sievec <script>.sieve`) into `/usr/lib/dovecot/sieve-global/before/` or `/usr/lib/dovecot/sieve-global/after/` in the container, for example from [`user-patches.sh`][docs::user-patches]. Every `*.sieve` file in these directories runs in file name order, together with the scripts DMS creates itself (`50-before.dovecot.sieve`, `50-after.dovecot.sieve`, `60-spam_mark_as_read.sieve`, `70-spam_to_junk.sieve`, `spam_subject.sieve`). Choose a file name prefix that sorts your script to the position you want.
 - If any filter in this filtering chain discards an incoming mail, the delivery process will stop as well and the mail will not reach any following filters (e.g. global-before stops an incoming spam mail: The mail will get discarded and a user-specific filter won't get applied.)
 
+Changes to these files and to the per-account files described below are applied by the [change detection service][docs::change-detection], a restart is not needed.
+
 To specify a user-defined Sieve filter place a `.dovecot.sieve` file into a virtual user's mail folder (e.g. `/var/mail/example.com/user1/home/.dovecot.sieve`). If this file exists dovecot will apply the filtering rules.
 
 It's even possible to install a user provided Sieve filter at startup during users setup: simply include a Sieve file in the `docker-data/dms/config/` path for each user login that needs a filter. The file name provided should be in the form `<user_login>.dovecot.sieve`, so for example for `user1@example.com` you should provide a Sieve file named `docker-data/dms/config/user1@example.com.dovecot.sieve`.
@@ -193,6 +195,7 @@ The extension is known to work with the following ManageSieve clients:
 [docs::accounts-subaddressing]: ../account-management/overview.md#sub-addressing
 [docs::user-patches]: ./override-defaults/user-patches.md
 [docs::override-dovecot]: ./override-defaults/dovecot.md#add-configuration
+[docs::change-detection]: ./change-detection.md
 
 [dovecot-docs::namespace]: https://doc.dovecot.org/configuration_manual/namespace/
 [dovecot-docs::mailbox-names]: https://doc.dovecot.org/configuration_manual/sieve/usage/#mailbox-names

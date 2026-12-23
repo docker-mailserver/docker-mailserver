@@ -27,6 +27,7 @@ These files in `docker-data/dms/config/` (_`/tmp/docker-mailserver/` in the cont
 - `dovecot-quotas.cf`
 - `dovecot-masters.cf`
 - `dovecot-shares.cf`
+- `*.dovecot.sieve` (_the global `before.dovecot.sieve` / `after.dovecot.sieve` and the per-account `<LOGIN>.dovecot.sieve` [Sieve scripts][docs::sieve]_)
 - Every file in the `rspamd/` directory (_only with `ENABLE_RSPAMD=1`_)
 
 A file that does not exist is skipped. When it is created later, that counts as a change.
@@ -47,6 +48,8 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 | `postfix-regexp.cf`                               | The regexp aliases                                                                                               |
 | `dovecot-quotas.cf`                               | The Dovecot and Postfix accounts                                                                                 |
 | `dovecot-masters.cf`                              | The Dovecot master accounts                                                                                      |
+| `before.dovecot.sieve`, `after.dovecot.sieve`     | The global Sieve scripts are copied into place and compiled (_unless `SMTP_ONLY=1`_)                             |
+| `<LOGIN>.dovecot.sieve`                           | The Dovecot and Postfix accounts, which copies the script into the home directory of the account                 |
 | `dovecot-shares.cf`                               | The shared mailbox rights (_`ENABLE_SHARED_MAILBOXES=1`_)                                                        |
 | `postfix-relaymap.cf`, `postfix-sasl-password.cf` | The relay config                                                                                                 |
 | Files in `rspamd/`                                | A change in `override.d/` or to `custom-commands.conf` rebuilds `/etc/rspamd/override.d/`: its contents are replaced with `override.d/`, and `custom-commands.conf` is applied on top. Then Rspamd is reloaded |
@@ -57,7 +60,7 @@ Every detected change ends with a reload of Postfix and (_unless `SMTP_ONLY=1`_)
 
 /// note | `ACCOUNT_PROVISIONER=LDAP`
 
-With the LDAP provisioner only the TLS certificates, `dovecot-masters.cf` and the `rspamd/` files are handled (_plus the reloads_). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.
+With the LDAP provisioner only the TLS certificates, `dovecot-masters.cf`, the global Sieve scripts and the `rspamd/` files are handled (_plus the reloads_). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.
 ///
 
 ## Other Files
@@ -88,6 +91,7 @@ docker exec <CONTAINER NAME> tail -f /var/log/supervisor/changedetector.log
 - While the service applies a change, it holds the lock file `check-for-changes.sh.lock` in the config volume. Containers that share a config volume therefore do not apply changes at the same time. A lock that is older than one minute is considered stale and removed.
 ///
 
+[docs::sieve]: ./mail-sieve.md
 [docs::env::dms-config-poll]: ../environment.md#dms_config_poll
 [docs::optional-config::volumes-config]: ./optional-config.md#volumes-config
 [gh::check-for-changes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/usr/local/lib/dms/check-for-changes.sh
