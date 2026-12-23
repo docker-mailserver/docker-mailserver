@@ -166,8 +166,8 @@ All notable changes to this project will be documented in this file. The format 
 - **TLS**
   - With Traefik's `acme.json` (`SSL_TYPE=letsencrypt`), the certificate that expires last is now used when multiple entries match the FQDN, instead of the first one, which could be an expired certificate. An entry that lacks `key`, `certificate` or `domain` is now skipped, instead of ending the search with an empty result ([#2804](https://github.com/docker-mailserver/docker-mailserver/issues/2804), [#4922](https://github.com/docker-mailserver/docker-mailserver/pull/4922))
 - **LDAP**
-  - A bind password with `#` (_or a leading `"`, `<`, a trailing `\`, `%{`, etc._) now works with Dovecot, which read it as (part of) its config syntax. `LDAP_BIND_DN` / `LDAP_BIND_PW` / `DOVECOT_DN` / `DOVECOT_DNPASS` are quoted for Dovecot now: **if you added quotes or escapes to these values as a workaround, remove them** ([#4674](https://github.com/docker-mailserver/docker-mailserver/issues/4674), [#XXXX](https://github.com/docker-mailserver/docker-mailserver/pull/XXXX))
-  - ENV values containing `'` no longer break `/etc/dms-settings`, which scripts in the container source ([#XXXX](https://github.com/docker-mailserver/docker-mailserver/pull/XXXX))
+  - A bind password with `#` (_or a leading `"`, `<`, a trailing `\`, `%{`, etc._) now works with Dovecot, which read it as (part of) its config syntax. `LDAP_BIND_DN` / `LDAP_BIND_PW` / `DOVECOT_DN` / `DOVECOT_DNPASS` are quoted for Dovecot now: **if you added quotes or escapes to these values as a workaround, remove them** ([#4674](https://github.com/docker-mailserver/docker-mailserver/issues/4674), [#4939](https://github.com/docker-mailserver/docker-mailserver/pull/4939))
+  - ENV values containing `'` no longer break `/etc/dms-settings`, which scripts in the container source ([#4939](https://github.com/docker-mailserver/docker-mailserver/pull/4939))
 
 ### Documentation
 
