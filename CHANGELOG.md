@@ -199,7 +199,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Change Detection**
   - Added a page about the change detection service: the monitored files, what is applied for each of them, how the logs and `DMS_CONFIG_POLL` fit in, and the limitations. The note at `DMS_CONFIG_POLL` that change detection is disabled with `ACCOUNT_PROVISIONER=LDAP` was outdated, it now describes what is handled ([#4869](https://github.com/docker-mailserver/docker-mailserver/pull/4869))
 - **Relay Hosts**
-  - The relay host page is shorter, covers port 465 and how ENV and config files combine. New FAQ entries on sending through a relay host without authentication and on a backup MX ([#PR](https://github.com/docker-mailserver/docker-mailserver/pull/PR))
+  - The relay host page is shorter, covers port 465 and how ENV and config files combine. New FAQ entries on sending through a relay host without authentication and on a backup MX ([#4960](https://github.com/docker-mailserver/docker-mailserver/pull/4960))
 
 ### CI
 
