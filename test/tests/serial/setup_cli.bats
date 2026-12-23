@@ -288,6 +288,16 @@ function teardown_file() { _default_teardown ; }
   assert_line --index 1 'newline2@example.com target2@forward.com'
 }
 
+@test "alias add (recipient with an ampersand)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" alias add amp@example.com target1@forward.com
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add amp@example.com 'r&d@forward.com'
+  assert_success
+
+  run grep '^amp@' "${DATABASE_VIRTUAL}"
+  assert_output 'amp@example.com target1@forward.com,r&d@forward.com'
+}
+
 # quota
 @test "setquota" {
   ./setup.sh -c "${CONTAINER_NAME}" email add quota_user@example.com test_password

@@ -70,7 +70,7 @@ function _db_operation() {
       ( 'append' )
         __db_list_already_contains_value && return 1
 
-        sedfile --strict -i "/^${KEY_LOOKUP}/s/$/${V_DELIMITER}${VALUE}/" "${DATABASE}"
+        sedfile --strict -i "/^${KEY_LOOKUP}/s/$/${V_DELIMITER}$(sed 's/[\/&]/\\&/g' <<< "${VALUE}")/" "${DATABASE}"
         ;;
 
       ( 'replace' )
