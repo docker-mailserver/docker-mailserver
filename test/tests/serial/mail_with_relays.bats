@@ -82,3 +82,13 @@ function teardown_file() { _default_teardown ; }
   assert_success
   _should_output_number_of_lines 1
 }
+
+@test 'credentials from file take precedence over ENV for the same relay host' {
+  _run_in_container_bash "echo '[default.relay.com]:2525 file_user:file_password' >>/tmp/docker-mailserver/postfix-sasl-password.cf"
+  _run_until_success_or_timeout 20 _exec_in_container grep 'file_user' /etc/postfix/sasl_passwd
+  assert_success
+
+  _run_in_container postmap -q '[default.relay.com]:2525' texthash:/etc/postfix/sasl_passwd
+  assert_success
+  assert_output 'file_user:file_password'
+}

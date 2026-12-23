@@ -88,7 +88,11 @@ function _relayhost_sasl() {
   # Support authentication to a primary relayhost (when configured with credentials via ENV):
   if [[ -n ${DEFAULT_RELAY_HOST} || -n ${RELAY_HOST} ]] \
   && [[ -n ${RELAY_USER} && -n ${RELAY_PASSWORD} ]]; then
-    echo "${DEFAULT_RELAY_HOST:-$(_env_relay_host)}    ${RELAY_USER}:${RELAY_PASSWORD}" >>/etc/postfix/sasl_passwd
+    local RELAY_HOST_KEY="${DEFAULT_RELAY_HOST:-$(_env_relay_host)}"
+    # Postfix fails lookups in a `texthash` table with duplicate keys, the config file takes precedence:
+    if ! KEY="${RELAY_HOST_KEY}" awk 'tolower($1) == tolower(ENVIRON["KEY"]) { found = 1 } END { exit !found }' /etc/postfix/sasl_passwd; then
+      echo "${RELAY_HOST_KEY}    ${RELAY_USER}:${RELAY_PASSWORD}" >>/etc/postfix/sasl_passwd
+    fi
   fi
 
   # Enable credential lookup + SASL authentication to relayhost:

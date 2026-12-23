@@ -129,6 +129,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Relay Hosts**
+  - When `postfix-sasl-password.cf` has an entry for the same relay host as `DEFAULT_RELAY_HOST` / `RELAY_HOST`, the file entry is now used instead of adding a duplicate from `RELAY_USER` + `RELAY_PASSWORD`, which made Postfix fail the lookup and defer mail ([#PR](https://github.com/docker-mailserver/docker-mailserver/pull/PR))
 - **Account provisioning**
   - `setup` now creates `postfix-accounts.cf`, `dovecot-masters.cf`, `postfix-sasl-password.cf` and `postfix-virtual.cf` with mode `640`, instead of world-readable. The mode of existing files is not changed ([#4436](https://github.com/docker-mailserver/docker-mailserver/issues/4436), [#4925](https://github.com/docker-mailserver/docker-mailserver/pull/4925)).
   - Mailbox ownership repair during startup and account changes now updates only entries with a mismatched UID or GID, instead of recursively rewriting ownership of every message. This avoids redundant metadata writes on NFS while still repairing nested files, directories and symlinks ([#4878](https://github.com/docker-mailserver/docker-mailserver/pull/4878)).
