@@ -108,7 +108,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Rspamd**
   - Opt-in `RSPAMD_DMARC_REPORTS=1` collects data for DMARC aggregate reports and sends them daily ([#4240](https://github.com/docker-mailserver/docker-mailserver/issues/4240), [#4926](https://github.com/docker-mailserver/docker-mailserver/pull/4926)).
 - **POP3**
-  - DMS now logs a warning at startup when `ENABLE_POP3=1`, `ENABLE_IMAP=0` and `MOVE_SPAM_TO_JUNK=1`, as spam moved to the Junk folder cannot be retrieved via POP3. The [POP3 page](https://docker-mailserver.github.io/docker-mailserver/edge/config/pop3/) explains how to receive such mail ([#XXXX](https://github.com/docker-mailserver/docker-mailserver/pull/XXXX)).
+  - DMS now logs a warning at startup when `ENABLE_POP3=1`, `ENABLE_IMAP=0` and `MOVE_SPAM_TO_JUNK=1`, as spam moved to the Junk folder cannot be retrieved via POP3. The [POP3 page](https://docker-mailserver.github.io/docker-mailserver/edge/config/pop3/) explains how to receive such mail ([#4944](https://github.com/docker-mailserver/docker-mailserver/pull/4944)).
 
 ### Updated
 
