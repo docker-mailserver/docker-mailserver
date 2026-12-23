@@ -163,6 +163,7 @@ All notable changes to this project will be documented in this file. The format 
   - PostSRSd (`ENABLE_SRS=1`) no longer fails to listen on ports `10001` and `10002` when the container has a very high limit of open files (`nofile`), as recent Docker and containerd releases set by default. PostSRSd closes every file descriptor up to this limit before it binds its ports, so it never finished and Postfix deferred all mail with `Connection refused` on `localhost:10001`. DMS now lowers the soft limit to `65536` for PostSRSd only, so the `ulimits` workaround is no longer needed ([#4864](https://github.com/docker-mailserver/docker-mailserver/issues/4864))
 - **TLS**
   - With Traefik's `acme.json` (`SSL_TYPE=letsencrypt`), the certificate that expires last is now used when multiple entries match the FQDN, instead of the first one, which could be an expired certificate. An entry that lacks `key`, `certificate` or `domain` is now skipped, instead of ending the search with an empty result ([#2804](https://github.com/docker-mailserver/docker-mailserver/issues/2804), [#4922](https://github.com/docker-mailserver/docker-mailserver/pull/4922))
+  - A wildcard certificate that only lists `*.example.com` is now also found in Traefik's `acme.json` without setting `SSL_DOMAIN` ([#PR](https://github.com/docker-mailserver/docker-mailserver/pull/PR))
 
 ### Documentation
 
