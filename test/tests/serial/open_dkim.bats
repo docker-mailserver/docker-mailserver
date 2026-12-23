@@ -67,7 +67,7 @@ function teardown() { _default_teardown ; }
 
   __init_container_without_waiting
 
-  __should_generate_dkim_key 7
+  __should_generate_dkim_key 8
   __assert_outputs_common_dkim_logs
 
   __should_have_tables_trustedhosts_for_domain
@@ -83,7 +83,7 @@ function teardown() { _default_teardown ; }
   # Only mount single config file (postfix-virtual.cf):
   __init_container_without_waiting "${PWD}/test/config/postfix-virtual.cf:/tmp/docker-mailserver/postfix-virtual.cf:ro"
 
-  __should_generate_dkim_key 6
+  __should_generate_dkim_key 7
   __assert_outputs_common_dkim_logs
 
   __should_have_tables_trustedhosts_for_domain
@@ -100,7 +100,7 @@ function teardown() { _default_teardown ; }
   # Only mount single config file (postfix-accounts.cf):
   __init_container_without_waiting "${PWD}/test/config/postfix-accounts.cf:/tmp/docker-mailserver/postfix-accounts.cf:ro"
 
-  __should_generate_dkim_key 6
+  __should_generate_dkim_key 7
   __assert_outputs_common_dkim_logs
 
   __should_have_tables_trustedhosts_for_domain
@@ -118,14 +118,14 @@ function teardown() { _default_teardown ; }
   __init_container_without_waiting '/tmp/docker-mailserver'
 
   # generate first key (with a custom selector)
-  __should_generate_dkim_key 5 '1024' 'domain1.tld' 'mailer'
+  __should_generate_dkim_key 6 '1024' 'domain1.tld' 'mailer'
   __assert_outputs_common_dkim_logs
   # generate two additional keys different to the previous one
-  __should_generate_dkim_key 2 '1024' 'domain2.tld,domain3.tld'
+  __should_generate_dkim_key 3 '1024' 'domain2.tld,domain3.tld'
   __assert_logged_dkim_creation 'domain2.tld'
   __assert_logged_dkim_creation 'domain3.tld'
   # generate an additional key whilst providing already existing domains
-  __should_generate_dkim_key 2 '1024' 'domain3.tld,domain4.tld'
+  __should_generate_dkim_key 3 '1024' 'domain3.tld,domain4.tld'
   assert_output --partial "Not overwriting the existing DKIM private key '/tmp/docker-mailserver/opendkim/keys/domain3.tld/mail.private'"
   __assert_logged_dkim_creation 'domain4.tld'
 
@@ -161,9 +161,9 @@ function teardown() { _default_teardown ; }
   local KEY_FILE='/tmp/docker-mailserver/opendkim/keys/domain1.tld/mail.private'
 
   __init_container_without_waiting '/tmp/docker-mailserver'
-  __should_generate_dkim_key 5 '2048' 'domain1.tld'
+  __should_generate_dkim_key 6 '2048' 'domain1.tld'
 
-  __should_generate_dkim_key 1 '1024' 'domain1.tld'
+  __should_generate_dkim_key 2 '1024' 'domain1.tld'
   assert_output --partial "use '--force' to generate a new one"
   _run_in_container_bash "openssl rsa -in '${KEY_FILE}' -noout -text"
   assert_line --index 0 'Private-Key: (2048 bit, 2 primes)'
@@ -234,7 +234,7 @@ function __assert_outputs_common_dkim_logs() {
 function __should_support_creating_key_of_size() {
   local EXPECTED_KEYSIZE=${1:-}
 
-  __should_generate_dkim_key 7 "${EXPECTED_KEYSIZE}"
+  __should_generate_dkim_key 8 "${EXPECTED_KEYSIZE}"
   __assert_outputs_common_dkim_logs
   __assert_logged_dkim_creation 'localdomain2.com'
   __assert_logged_dkim_creation 'localhost.localdomain'
@@ -258,6 +258,7 @@ function __should_generate_dkim_key() {
   _run_in_container_bash "${DKIM_CMD}"
 
   assert_success
+  assert_output --partial 'Restart DMS to sign with new DKIM keys'
   _should_output_number_of_lines "${EXPECTED_LINES}"
 }
 

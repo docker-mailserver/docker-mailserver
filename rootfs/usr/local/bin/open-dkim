@@ -23,6 +23,9 @@ function _main() {
   _parse_arguments "${@}"
 
   _generate_dkim_keys
+
+  # Unlike Rspamd, OpenDKIM only reads keys and tables during container startup:
+  _log 'info' 'Restart DMS to sign with new DKIM keys'
 }
 
 function __usage() {
