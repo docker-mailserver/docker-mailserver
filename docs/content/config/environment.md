@@ -211,6 +211,8 @@ Enables `policyd-spf` in Postfix's configuration. [Rspamd](#enable_rspamd) provi
 - **0** => POP3 service disabled
 - 1 => Enables POP3 service
 
+POP3 clients [do not receive mail that was moved to the Junk folder](./pop3.md#spam-and-pop3).
+
 ##### ENABLE_IMAP
 
 - 0 => Disabled
