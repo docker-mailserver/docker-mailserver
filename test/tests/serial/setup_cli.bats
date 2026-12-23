@@ -325,6 +325,21 @@ function teardown_file() { _default_teardown ; }
   assert_output 'spaced@example.com target3@forward.com'
 }
 
+@test "alias add + del (addresses in a different case)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" alias add case@example.com target1@forward.com
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add Case@Example.com target2@forward.com
+  assert_success
+  run grep '^case@' "${DATABASE_VIRTUAL}"
+  assert_output 'case@example.com target1@forward.com,target2@forward.com'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del CASE@example.com Target1@Forward.com
+  assert_success
+  run grep '^case@' "${DATABASE_VIRTUAL}"
+  assert_output 'case@example.com target2@forward.com'
+}
+
 # quota
 @test "setquota" {
   ./setup.sh -c "${CONTAINER_NAME}" email add quota_user@example.com test_password

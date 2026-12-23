@@ -70,7 +70,8 @@ function _db_operation() {
       ( 'append' )
         __db_list_already_contains_value && return 1
 
-        sedfile --strict -i "/^${KEY_LOOKUP}/s/$/${V_DELIMITER}$(sed 's/[\/&]/\\&/g' <<< "${VALUE}")/" "${DATABASE}"
+        # `I` as `_db_has_entry_with_key` ignores case:
+        sedfile --strict -i "/^${KEY_LOOKUP}/Is/$/${V_DELIMITER}$(sed 's/[\/&]/\\&/g' <<< "${VALUE}")/" "${DATABASE}"
         ;;
 
       ( 'replace' )
@@ -92,9 +93,9 @@ function _db_operation() {
           # - If VALUE is the last value => Remove VALUE
           # - Otherwise => Collapse value to LEFT_DELIMITER (\1)
           sedfile --strict -i \
-            -e "/^${KEY_LOOKUP}\+\s*${_VALUE_}\s*$/d" \
-            -e "/^${KEY_LOOKUP}/s/\s*${V_DELIMITER}\s*${_VALUE_}\s*$//" \
-            -e "/^${KEY_LOOKUP}/s/${LEFT_DELIMITER}${_VALUE_}\s*${V_DELIMITER}\s*/\1/g" \
+            -e "/^${KEY_LOOKUP}\+\s*${_VALUE_}\s*$/Id" \
+            -e "/^${KEY_LOOKUP}/Is/\s*${V_DELIMITER}\s*${_VALUE_}\s*$//I" \
+            -e "/^${KEY_LOOKUP}/Is/${LEFT_DELIMITER}${_VALUE_}\s*${V_DELIMITER}\s*/\1/Ig" \
             "${DATABASE}"
           fi
         ;;
@@ -150,7 +151,7 @@ function __db_list_already_contains_value() {
   # 1. Extract the current value of the entry (`\1`),
   # 2. Value list support: Split values into separate lines (`\n`+`g`) at V_DELIMITER or white-space,
   # 3. Check each line for an exact match of the target VALUE
-  sed -ne "s/^${KEY_LOOKUP}\+\(.*\)/\1/p" "${DATABASE}" \
+  sed -ne "s/^${KEY_LOOKUP}\+\(.*\)/\1/Ip" "${DATABASE}" \
     | sed -e "s/[[:space:]${V_DELIMITER}]\+/\n/g" \
     | grep -qi "^${_VALUE_}$"
 }
