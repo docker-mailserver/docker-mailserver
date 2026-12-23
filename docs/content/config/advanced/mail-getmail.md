@@ -73,7 +73,7 @@ password = notsecure
 type = MDA_external
 path = /usr/lib/dovecot/deliver
 allow_root_commands = true
-arguments =("-d","user1@example.com")
+arguments =("-d","user1@example.com","-e")
 ```
 ///
 
@@ -92,8 +92,14 @@ password = notsecure
 type = MDA_external
 path = /usr/lib/dovecot/deliver
 allow_root_commands = true
-arguments =("-d","user1@example.com")
+arguments =("-d","user1@example.com","-e")
 ```
+///
+
+/// info | The `-e` argument of `deliver`
+
+With `-e`, `deliver` reports a rejection (_e.g. because the mailbox is full_) to Getmail, which then tries again on the next poll. Without it, Getmail considers the message delivered although it was not stored: it is not fetched again, and with `delete = true` it is removed from the remote server.
+
 ///
 
 ### Polling Interval
