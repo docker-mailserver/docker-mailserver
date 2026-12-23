@@ -140,6 +140,8 @@ This [restriction was enforced][gh-issue::bugs::account-alias-overlap] due to [p
 
 For now you must manually edit the `postfix-virtual.cf` file as a workaround. There are no run-time checks outside of the `setup` CLI related to this restriction.
 
+If you only want to keep mail in the mailbox and forward a copy to another address, [a BCC map](../../../faq.md#how-can-i-send-a-copy-of-mail-to-another-address) does that without an alias.
+
 ---
 
 **Wildcard catch-all support (`@example.com`):**
@@ -148,7 +150,9 @@ While this type of alias without a local-part is supported, you must keep in min
 
 As a result, the wildcard would be matched first and direct mail for that entire domain to the alias target address, including the mail of your accounts. DMS prevents this: for each account in `postfix-accounts.cf` on a domain with a wildcard alias, it adds an alias to itself (`hello@example.com hello@example.com`) to the Postfix config it generates from `postfix-virtual.cf`. You do not need to add these aliases yourself, and `postfix-virtual.cf` is not modified. An alias for an account that you added manually is kept as it is.
 
-Additionally, Postfix will read the alias config and choose the alias value that matches the recipient address first. Ensure your more specific aliases for the domain are declared above the wildcard alias in the config file.
+Postfix looks up a recipient in the [search order of the virtual alias table](https://www.postfix.org/virtual.5.html), not in the order of the lines: an alias for `user@example.com` is preferred over the wildcard `@example.com`, wherever you declare it.
+
+A wildcard alias drops the [subaddress](../overview.md#sub-addressing) of the recipient: with `@example.com hello@example.com`, mail for `unknown+tag@example.com` is delivered to `hello@example.com` without `+tag`. Accounts and aliases with their own entry keep it.
 
 ---
 
