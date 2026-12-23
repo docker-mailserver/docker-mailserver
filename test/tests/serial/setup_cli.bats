@@ -298,6 +298,33 @@ function teardown_file() { _default_teardown ; }
   assert_output 'amp@example.com target1@forward.com,r&d@forward.com'
 }
 
+@test "alias add + del (recipient list with white-space)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" alias add list@example.com 'target1@forward.com, target2@forward.com'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add list@example.com target2@forward.com
+  assert_failure
+  assert_output --partial "'list@example.com' is already an alias for recipient: 'target2@forward.com'"
+
+  # Only the recipient that is missing is added:
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add list@example.com 'target1@forward.com,target3@forward.com'
+  assert_success
+  run grep '^list@' "${DATABASE_VIRTUAL}"
+  assert_output 'list@example.com target1@forward.com,target2@forward.com,target3@forward.com'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del list@example.com 'target1@forward.com, target3@forward.com'
+  assert_success
+  run grep '^list@' "${DATABASE_VIRTUAL}"
+  assert_output 'list@example.com target2@forward.com'
+
+  # A hand-written entry with white-space around the delimiter:
+  echo 'spaced@example.com target1@forward.com , target2@forward.com, target3@forward.com' >>"${DATABASE_VIRTUAL}"
+  ./setup.sh -c "${CONTAINER_NAME}" alias del spaced@example.com target2@forward.com
+  ./setup.sh -c "${CONTAINER_NAME}" alias del spaced@example.com target1@forward.com
+  run grep '^spaced@' "${DATABASE_VIRTUAL}"
+  assert_output 'spaced@example.com target3@forward.com'
+}
+
 # quota
 @test "setquota" {
   ./setup.sh -c "${CONTAINER_NAME}" email add quota_user@example.com test_password

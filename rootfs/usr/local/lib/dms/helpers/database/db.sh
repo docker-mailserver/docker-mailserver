@@ -86,15 +86,15 @@ function _db_operation() {
 
           # The delimiter between key and first value may differ from
           # the delimiter between multiple values (value list):
-          local LEFT_DELIMITER="\(${K_DELIMITER}\|${V_DELIMITER}\)"
+          local LEFT_DELIMITER="\(${K_DELIMITER}\|${V_DELIMITER}\)\s*"
           # If an entry for KEY contains an exact match for VALUE:
           # - If VALUE is the only value => Remove entry (line)
           # - If VALUE is the last value => Remove VALUE
           # - Otherwise => Collapse value to LEFT_DELIMITER (\1)
           sedfile --strict -i \
-            -e "/^${KEY_LOOKUP}\+${_VALUE_}$/d" \
-            -e "/^${KEY_LOOKUP}/s/${V_DELIMITER}${_VALUE_}$//g" \
-            -e "/^${KEY_LOOKUP}/s/${LEFT_DELIMITER}${_VALUE_}${V_DELIMITER}/\1/g" \
+            -e "/^${KEY_LOOKUP}\+\s*${_VALUE_}\s*$/d" \
+            -e "/^${KEY_LOOKUP}/s/\s*${V_DELIMITER}\s*${_VALUE_}\s*$//" \
+            -e "/^${KEY_LOOKUP}/s/${LEFT_DELIMITER}${_VALUE_}\s*${V_DELIMITER}\s*/\1/g" \
             "${DATABASE}"
           fi
         ;;
@@ -148,10 +148,10 @@ function __db_append_entry() {
 function __db_list_already_contains_value() {
   # Avoids accidentally matching a substring (case-insensitive acceptable):
   # 1. Extract the current value of the entry (`\1`),
-  # 2. Value list support: Split values into separate lines (`\n`+`g`) at V_DELIMITER,
+  # 2. Value list support: Split values into separate lines (`\n`+`g`) at V_DELIMITER or white-space,
   # 3. Check each line for an exact match of the target VALUE
   sed -ne "s/^${KEY_LOOKUP}\+\(.*\)/\1/p" "${DATABASE}" \
-    | sed -e "s/${V_DELIMITER}/\n/g" \
+    | sed -e "s/[[:space:]${V_DELIMITER}]\+/\n/g" \
     | grep -qi "^${_VALUE_}$"
 }
 
