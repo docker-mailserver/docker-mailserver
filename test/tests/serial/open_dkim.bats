@@ -153,6 +153,21 @@ function teardown() { _default_teardown ; }
   _should_output_number_of_lines 4
 }
 
+@test "should reject a domain with a wildcard or white-space" {
+  export CONTAINER_NAME=${CONTAINER6_NAME}
+
+  __init_container_without_waiting '/tmp/docker-mailserver'
+
+  for DOMAINS in '*' 'domain1.tld,*' 'domain1.tld, domain2.tld'; do
+    _run_in_container open-dkim domain "${DOMAINS}"
+    assert_failure
+    assert_output --partial "must not contain '*' or white-space"
+  done
+
+  _run_in_container test -e /tmp/docker-mailserver/opendkim/SigningTable
+  assert_failure
+}
+
 function __init_container_without_waiting {
   local CUSTOM_SETUP_ARGUMENTS=(
     --env ENABLE_OPENDKIM=1
