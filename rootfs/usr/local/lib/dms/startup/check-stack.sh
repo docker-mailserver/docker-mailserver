@@ -33,3 +33,12 @@ function _check_spam_prefix() {
     _log 'warn' "'MOVE_SPAM_TO_JUNK=0' and 'SPAM_SUBJECT' is empty - make sure this is intended: spam e-mails might not be immediately recognizable in this configuration"
   fi
 }
+
+function _check_pop3_spam_to_junk() {
+  # POP3 only retrieves the inbox, without IMAP nothing else can access the Junk folder
+  if [[ ${ENABLE_POP3} -eq 1 ]] \
+  && [[ ${ENABLE_IMAP} -eq 0 ]] \
+  && [[ ${MOVE_SPAM_TO_JUNK} -eq 1 ]]; then
+    _log 'warn' "'ENABLE_IMAP=0' and 'MOVE_SPAM_TO_JUNK=1' - POP3 clients cannot retrieve spam from the Junk folder, set 'MOVE_SPAM_TO_JUNK=0' to deliver it to the inbox"
+  fi
+}
