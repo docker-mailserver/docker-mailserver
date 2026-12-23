@@ -54,9 +54,25 @@ If this risk concerns you, it may be wiser to instead prefer only granting these
 
 DMS configures F2B to use [NFTables][network::nftables], not [IPTables (legacy)][network::iptables-legacy].
 
-We have observed that older systems (for example NAS systems), do not support the modern NFTables rules. You will need to configure F2B to use legacy IPTables again, for example by changing `banaction` in `fail2ban-jail.cf`, see the [section on configuration further down below](#custom-files).
+We have observed that older systems (for example NAS systems), do not support the modern NFTables rules. You will need to configure F2B to use legacy IPTables again. The image does not include `iptables`, so install it with [`user-patches.sh`][docs::user-patches] and change the `banaction`:
+
+```bash title="docker-data/dms/config/user-patches.sh"
+#!/bin/bash
+
+apt-get update && apt-get install -y iptables
+update-alternatives --set iptables /usr/sbin/iptables-legacy
+update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
+```
+
+```ini title="docker-data/dms/config/fail2ban-jail.cf"
+[DEFAULT]
+banaction = iptables-allports
+```
+
+Banned connections are then rejected, `FAIL2BAN_BLOCKTYPE` has no effect.
 ///
 
+[docs::user-patches]: ../advanced/override-defaults/user-patches.md
 [security::cap-net-admin]: https://0xn3va.gitbook.io/cheat-sheets/container/escaping/excessive-capabilities#cap_net_admin
 [security::cap-net-raw]: https://0xn3va.gitbook.io/cheat-sheets/container/escaping/excessive-capabilities#cap_net_raw
 [lsio:f2b-image]: https://docs.linuxserver.io/images/docker-fail2ban
@@ -158,6 +174,19 @@ ignoreip = 127.0.0.1/8 192.0.2.0/24
 ```bash
 docker exec <CONTAINER NAME> setup fail2ban log
 ```
+
+## Fail2Ban Fails To Start
+
+DMS shuts down when Fail2Ban cannot start (_`Failed to start fail2ban!` in the container log_), usually due to a mistake in your F2B config files. A common one is a setting in `fail2ban-jail.cf` without a section header such as `[DEFAULT]`.
+
+The container log does not show the cause. To see it, move `fail2ban-jail.cf` out of the config volume (_eg: rename it to `fail2ban-jail.cf.bad`_), start DMS and test the file:
+
+```bash
+docker exec <CONTAINER NAME> cp /tmp/docker-mailserver/fail2ban-jail.cf.bad /etc/fail2ban/jail.d/user-jail.local
+docker exec <CONTAINER NAME> fail2ban-client -t
+```
+
+Fix the reported lines, rename the file back and recreate the container. `fail2ban-client -t` can also be used on a running container to check the current config.
 
 ## Running Inside A Rootless Container { #rootless-container }
 

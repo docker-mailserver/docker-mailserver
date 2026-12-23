@@ -10,6 +10,7 @@ DMS has several locations in the container which may be worth persisting externa
 
 - Often you will want to prefer [bind mount volumes][docker-docs::volumes::bind-mount] for easy access to files at a local location on your filesystem.
 - As a convention for our docs and example configs, the local location has the common prefix `docker-data/dms/` for grouping these related volumes.
+- DMS changes file ownership and permissions in these volumes. Read about [volume permissions and network storage][docs-debugging-volumes] before using remote storage.
 
 /// info | Reference - Volmes for DMS
 
@@ -110,6 +111,7 @@ This is a list of all configuration files and directories which are optional, au
 [docs-override-dovecot]: ./override-defaults/dovecot.md
 [docs::relay-hosts::advanced]: ./mail-forwarding/relay-hosts.md#advanced-configuration
 [docs-sieve]: ./mail-sieve.md
+[docs-debugging-volumes]: ../debugging.md#volumes
 [docs-setupsh]: ../../config/setup.sh.md
 [docs-ssl]: ../../config/security/ssl.md
 [docs-rspamd-override-d]: ../security/rspamd.md#providing-custom-settings-overriding-settings

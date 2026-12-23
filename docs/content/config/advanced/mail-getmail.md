@@ -137,6 +137,12 @@ It is possible to utilize the `getmail-gmail-xoauth-tokens` helper to provide au
 
 ## Debugging
 
+/// details | `Warning: Failed to parse return-path header`
+    type: note
+
+`getmail` adds a `Return-Path` header to every message. When the retrieved message has none, or an empty one, it writes `Return-Path: <unknown>`, which Dovecot cannot parse. Dovecot logs this warning and still delivers the message.
+///
+
 To debug your `getmail` configurations, run this `setup debug` command:
 
 ```sh
