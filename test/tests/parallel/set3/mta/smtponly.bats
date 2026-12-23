@@ -2,23 +2,49 @@ load "${REPOSITORY_ROOT}/test/helper/common"
 load "${REPOSITORY_ROOT}/test/helper/setup"
 
 BATS_TEST_NAME_PREFIX='[SMTP-Only] '
-CONTAINER_NAME='dms-test_smtp-only-alias-domains'
+CONTAINER1_NAME='dms-test_smtp-only-alias-domains'
+# Receives the mail which the SMTP-only container sends out:
+CONTAINER2_NAME='dms-test_smtp-only-sink'
 
 function setup_file() {
+  export CONTAINER_NAME
+  export DMS_TEST_NETWORK='test-network-smtp-only'
+  # No DNS records or internet access are needed, the sink is reached by its network alias:
+  docker network create --internal "${DMS_TEST_NETWORK}"
+
+  CONTAINER_NAME=${CONTAINER2_NAME}
   _init_with_defaults
-
+  # Give the sink a mailbox for a domain that the SMTP-only container does not manage:
+  sed -n 's|^user1@localhost.localdomain|user1@destination.test|p' \
+    "${TEST_TMP_CONFIG}/postfix-accounts.cf" >"${TEST_TMP_CONFIG}/accounts.tmp"
+  mv "${TEST_TMP_CONFIG}/accounts.tmp" "${TEST_TMP_CONFIG}/postfix-accounts.cf"
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env SMTP_ONLY=1
-    --env DMS_TRUSTED_NETWORKS=none
-    --env ENABLE_QUOTAS=1
+    --network "${DMS_TEST_NETWORK}"
+    --network-alias sink.test
+    --env OVERRIDE_HOSTNAME=mail.sink.test
+    --env DMS_TRUSTED_NETWORKS=subnet
   )
-
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
+  _wait_for_smtp_port_in_container
 
+  CONTAINER_NAME=${CONTAINER1_NAME}
+  _init_with_defaults
+  CUSTOM_SETUP_ARGUMENTS=(
+    --network "${DMS_TEST_NETWORK}"
+    --env SMTP_ONLY=1
+    --env ENABLE_QUOTAS=1
+    # Without SASL only trusted clients may send outbound mail, here the container itself:
+    --env DMS_TRUSTED_NETWORKS=host
+    --env DEFAULT_RELAY_HOST='[sink.test]:25'
+  )
+  _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
 }
 
-function teardown_file() { _default_teardown ; }
+function teardown_file() {
+  docker rm -f "${CONTAINER1_NAME}" "${CONTAINER2_NAME}"
+  docker network rm "${DMS_TEST_NETWORK}"
+}
 
 @test "Dovecot quota absent in postconf" {
   _run_in_container postconf
@@ -54,27 +80,15 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial '250 2.1.5 Ok'
 }
 
-# TODO: needs complete rework when proper DNS container is running for tests
 @test "sending mail should work" {
-  skip 'TODO: This test is absolutely broken and needs reworking!'
-
-  assert_success
-
-  # it looks as if someone tries to send mail to another domain outside of DMS
-  _send_email \
-    --ehlo mail.origin.test \
-    --protocol SSMTPA \
-    --server mail.origin.test \
-    --from user@origin.test \
-    --to user@destination.test \
-    --auth PLAIN \
-    --auth-user user@origin.test \
-    --auth-password secret
+  _send_email --from 'user@origin.test' --to 'user1@destination.test'
   assert_success
   _wait_for_empty_mail_queue_in_container
 
-  # this seemingly succeeds, but looking at the logs, it doesn't
-  _run_in_container_bash 'grep -cE "to=<user2\@external.tld>.*status\=sent" /var/log/mail/mail.log'
-  # this is absolutely useless! `grep -c` count 0 but also returns 0; the mail was never properly sent!
-  [[ ${status} -ge 0 ]]
+  _run_in_container grep 'to=<user1@destination.test>, relay=sink.test' /var/log/mail/mail.log
+  assert_success
+  assert_output --partial 'status=sent'
+
+  _repeat_in_container_until_success_or_timeout 20 "${CONTAINER2_NAME}" \
+    bash -c 'grep -q "^To: .*user1@destination.test" /var/mail/destination.test/user1/new/*'
 }
