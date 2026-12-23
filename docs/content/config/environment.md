@@ -1002,6 +1002,7 @@ A config without a `query_filter` is not generated, and its lookup table is not 
 
 - **empty** => none
 - => Specify the password to bind against ldap
+- Provide the value as is, without extra quotes or escaping. Leading and trailing white-space is not supported.
 
 ##### POSTFIX_USERS_QUERY_FILTER
 
@@ -1060,7 +1061,7 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 ##### DOVECOT_DNPASS
 
 - **empty** => same as `LDAP_BIND_PW`
-- => Password for LDAP dn specified in `DOVECOT_DN`.
+- => Password for LDAP dn specified in `DOVECOT_DN`. Provide the value as is, without extra quotes or escaping.
 
 ##### DOVECOT_URIS
 

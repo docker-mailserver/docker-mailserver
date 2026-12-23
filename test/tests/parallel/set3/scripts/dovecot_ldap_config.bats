@@ -72,6 +72,21 @@ function teardown() {
   assert_failure
 }
 
+@test "quotes literal values" {
+  export DOVECOT_LDAP_AUTH_DN_PASSWORD
+  DOVECOT_LDAP_AUTH_DN_PASSWORD=$(_quote_for_dovecot ' a#b "c" \d %{e} %f & ')
+
+  run _replace_by_env_in_file 'DOVECOT_' "${TMP_CONFIG_FILE}"
+  assert_success
+
+  run grep '^ldap_auth_dn_password ' "${TMP_CONFIG_FILE}"
+  assert_output 'ldap_auth_dn_password = " a#b \"c\" \\d %%{e} %f & "'
+
+  run _quote_for_dovecot ''
+  assert_success
+  refute_output
+}
+
 @test "warns when the mailbox UID or GID differs from DMS_VMAIL_UID / DMS_VMAIL_GID" {
   DMS_VMAIL_UID=5000
   DMS_VMAIL_GID=5000
