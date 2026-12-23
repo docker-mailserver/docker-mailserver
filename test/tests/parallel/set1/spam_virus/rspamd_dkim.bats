@@ -76,13 +76,44 @@ function teardown_file() { _default_teardown ; }
 
   # the same as before, but with the '--force' option
   __create_key 'rsa' 'mail' "${DOMAIN_NAME}" '2048' '--force'
-  __log_is_free_of_warnings_and_errors
+  assert_success
   refute_output --partial "Supplying a default configuration ('${SIGNING_CONF_FILE}')"
   assert_output --partial "Overwriting existing files as the '--force' option was supplied"
   assert_output --partial "'${SIGNING_CONF_FILE}' exists, not supplying a default"
   assert_output --partial "Finished DKIM key creation"
   local SECOND_SHA512_SUM=$(_exec_in_container sha512sum "${SIGNING_CONF_FILE}")
   assert_equal "${INITIAL_SHA512_SUM}" "${SECOND_SHA512_SUM}"
+}
+
+@test 'existing signing config is not changed, a warning is logged when it does not use the new key' {
+  # The config that DMS v16 and earlier supplied, with a block for the first domain only:
+  _exec_in_container_bash "printf '%s\n' 'try_fallback = false;' 'domain {' '  ${DOMAIN_NAME} {' \
+    '    path = \"/tmp/docker-mailserver/rspamd/dkim/${DOMAIN_NAME}-mail.private\";' '    selector = \"mail\";' '  }' '}' \
+    | tee ${SIGNING_CONF_FILE} /etc/rspamd/override.d/dkim_signing.conf"
+  local INITIAL_SHA512_SUM=$(_exec_in_container sha512sum "${SIGNING_CONF_FILE}")
+
+  __create_key
+  __log_is_free_of_warnings_and_errors
+
+  __create_key 'rsa' 'mail' 'second.test'
+  assert_success
+  assert_output --partial "does not seem to use the new key, mail for 'second.test' may not be signed with it"
+  assert_output --partial 'path = "/tmp/docker-mailserver/rspamd/dkim/second.test-mail.private";'
+  assert_equal "${INITIAL_SHA512_SUM}" "$(_exec_in_container sha512sum "${SIGNING_CONF_FILE}")"
+
+  _exec_in_container rm /etc/rspamd/override.d/dkim_signing.conf
+}
+
+@test 'no warning for additional domains and selectors with the default signing config' {
+  __create_key
+  __log_is_free_of_warnings_and_errors
+
+  __create_key 'rsa' 'mail' 'second.test'
+  __log_is_free_of_warnings_and_errors
+
+  __create_key 'rsa' 'other' 'second.test'
+  assert_success
+  refute_output --partial 'does not seem to use the new key'
 }
 
 @test 'default directories and files are created' {
