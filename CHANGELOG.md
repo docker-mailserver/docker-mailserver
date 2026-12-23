@@ -170,7 +170,7 @@ All notable changes to this project will be documented in this file. The format 
   - The site is now built with [Zensical](https://zensical.org/docs/get-started/) and uses its modern theme. Mermaid diagrams load their script from the documentation site instead of unpkg.
   - Migrated admonitions, collapsible details, and tabs to [PyMdown Blocks](https://facelessuser.github.io/pymdown-extensions/extensions/blocks/). Removed the unused abbreviation extension and replaced emoji shortcodes with Unicode. <!-- Add PR link when opened. -->
 - **Amavis and SpamAssassin**
-  - Documented what Amavis does with detected mail for each combination of `ENABLE_SPAMASSASSIN` and `SPAMASSASSIN_SPAM_TO_INBOX`, how to stop bounces for invalid headers without SpamAssassin, and how to exempt a sender or recipient from the checks ([#PR_NUMBER](https://github.com/docker-mailserver/docker-mailserver/pull/PR_NUMBER))
+  - Documented what Amavis does with detected mail for each combination of `ENABLE_SPAMASSASSIN` and `SPAMASSASSIN_SPAM_TO_INBOX`, how to stop bounces for invalid headers without SpamAssassin, and how to exempt a sender or recipient from the checks ([#4956](https://github.com/docker-mailserver/docker-mailserver/pull/4956))
 - **Rspamd**
   - Documented how to limit outbound mail per authenticated user with the `ratelimit` module ([#4914](https://github.com/docker-mailserver/docker-mailserver/issues/4914), [#4917](https://github.com/docker-mailserver/docker-mailserver/pull/4917))
 - **Account Management**
