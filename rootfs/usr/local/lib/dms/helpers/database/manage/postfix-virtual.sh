@@ -43,7 +43,8 @@ function _manage_virtual_aliases() {
     # Removes RECIPIENT from MAIL_ALIAS - or all aliases when MAIL_ALIAS='_':
     # NOTE: If a matched alias has no additional recipients, it is also removed.
     ( 'delete' )
-      [[ ${MAIL_ALIAS} == '_' ]] && MAIL_ALIAS='\S\+'
+      # Any alias, but not comment lines:
+      [[ ${MAIL_ALIAS} == '_' ]] && MAIL_ALIAS='[^#[:space:]]\S*'
       for ADDRESS in "${RECIPIENTS[@]}"; do
         [[ -n ${ADDRESS} ]] || continue
         _db_entry_remove "${DATABASE_VIRTUAL}" "${MAIL_ALIAS}" "${ADDRESS}" || return 1

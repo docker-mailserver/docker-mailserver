@@ -340,6 +340,18 @@ function teardown_file() { _default_teardown ; }
   assert_output 'case@example.com target2@forward.com'
 }
 
+@test "email del (keeps comments in postfix-virtual.cf)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" email add comment_user@example.com test_password
+  echo '# comment_user@example.com' >>"${DATABASE_VIRTUAL}"
+  echo 'comment@example.com comment_user@example.com' >>"${DATABASE_VIRTUAL}"
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email del -n comment_user@example.com
+  assert_success
+  run grep -E 'comment(_user)?@' "${DATABASE_VIRTUAL}"
+  assert_output '# comment_user@example.com'
+}
+
 # quota
 @test "setquota" {
   ./setup.sh -c "${CONTAINER_NAME}" email add quota_user@example.com test_password
