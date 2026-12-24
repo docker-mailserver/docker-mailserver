@@ -69,7 +69,7 @@ function _setup_opendmarc() {
     # shellcheck disable=SC2016
     _add_to_or_update_postfix_main 'smtpd_milters' '$dmarc_milter'
 
-    sed -i \
+    sedfile -i \
       -e "s|^AuthservID.*$|AuthservID          ${HOSTNAME}|g" \
       -e "s|^TrustedAuthservIDs.*$|TrustedAuthservIDs  ${HOSTNAME}|g" \
       /etc/opendmarc.conf

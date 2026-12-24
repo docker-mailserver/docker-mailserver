@@ -111,14 +111,8 @@ As a side effect of the alias workaround for the `FILE` provisioner with this fe
 Cron jobs and other services in DMS send mail to local system accounts: cron mails any output of a job to the user that runs it (_e.g. `root`, `clamav` or `amavis`_), unless the crontab sets `MAILTO`. This mail is submitted with the `sendmail` command, not over port 25.
 
 - `root` is a [local alias](#aliases) for [`POSTMASTER_ADDRESS`][docs::env::postmaster-address]. An entry for `root` in `postfix-aliases.cf` has no effect.
-- Without an alias, mail for other system accounts is written to `/var/mail/<name>`, which you cannot read with a mail client. Once the container was restarted, delivery to that file fails and the mail bounces.
-
-To receive this mail, add to `docker-data/dms/config/postfix-aliases.cf`:
-
-```cf
-amavis: root
-clamav: root
-```
+- `postmaster`, `amavis` and `clamav` are local aliases for `root`. To send their mail elsewhere, add an entry like `clamav: admin@example.com` to `docker-data/dms/config/postfix-aliases.cf`.
+- Without an alias, mail for any other system account is written to `/var/mail/<name>`, which you cannot read with a mail client. Once the container was restarted, delivery to that file fails and the mail bounces.
 
 /// note | LDAP and custom `mydestination`
 
@@ -130,6 +124,8 @@ Local aliases only apply when the DMS FQDN is listed in the Postfix setting `myd
 Use an account or alias in DMS, or an address on another server. DMS does not create it: if it does not exist, mail for `root` bounces back to `root` and is discarded, with only the mail log telling you about it.
 
 The default is `postmaster@` followed by the domain name of DMS. If DMS does not manage that domain, the mail is sent to the MX server of that domain.
+
+If that domain is also the FQDN of DMS (_[bare domain][docs::faq::bare-domain]_) and still listed in `mydestination`, the address is a local recipient: mail for `root` is then discarded.
 ///
 
 /// tip | Test the delivery

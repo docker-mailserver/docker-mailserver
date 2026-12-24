@@ -69,6 +69,7 @@ function _handle_postfix_aliases_config() {
   echo "root: ${POSTMASTER_ADDRESS}" >/etc/aliases
 
   local DATABASE_ALIASES='/tmp/docker-mailserver/postfix-aliases.cf'
+
   [[ -f ${DATABASE_ALIASES} ]] && cat "${DATABASE_ALIASES}" >>/etc/aliases
 
   _adjust_mtime_for_postfix_maincf
@@ -76,10 +77,11 @@ function _handle_postfix_aliases_config() {
   __add_default_aliases_for_root
 }
 
-# Without an alias, `local` discards mail for these recipients. Added after the entries of the user, which win.
+# Without an alias, `local` discards mail for `postmaster`, and writes mail for the service accounts (e.g. cron output)
+# to an mbox in `/var/mail`, which nobody reads. Added after the entries of the user, which win.
 # NOTE: Expects `/etc/aliases.db` to be up-to-date.
 function __add_default_aliases_for_root() {
-  local ALIAS_NAMES=('postmaster')
+  local ALIAS_NAMES=('postmaster' 'amavis' 'clamav')
   local ALIAS_NAME
 
   # The address that the `root` alias points to, and its domain (none => local):

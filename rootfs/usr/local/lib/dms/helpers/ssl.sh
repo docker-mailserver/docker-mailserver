@@ -357,10 +357,10 @@ function _setup_ssl() {
       # https://doc.dovecot.org/2.4.1/core/config/ssl.html#secured-connections
 
       # Allow cleartext auth (mechanisms that don't protect secrets) without requiring an encrypted connection
-      sed -i -r "s|^(auth_allow_cleartext =).*|\1 yes|" "${DOVECOT_CONFIG}"
+      sedfile -i -r "s|^(auth_allow_cleartext =).*|\1 yes|" "${DOVECOT_CONFIG}"
 
       # Disable TLS listeners on ports (`ssl=no`), unencrypted traffic only
-      sed -i -r "s|^(ssl =).*|\1 no|" "${DOVECOT_CONFIG}"
+      sedfile -i -r "s|^(ssl =).*|\1 no|" "${DOVECOT_CONFIG}"
       ;;
 
     ( 'snakeoil' ) # This is a temporary workaround for testing only, using the insecure snakeoil cert.
