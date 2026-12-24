@@ -29,7 +29,7 @@ A [community fork (`nicholas-fedor/watchtower`)][watchtower::community-fork] has
 ///
 ////
 
-/// tip | The image tag used for a container is monitored for updates (eg: `:latest`, `:edge`, `:17`)
+/// tip | The image tag used for a container is monitored for updates (eg: `:latest`, `:edge`, `:18`)
 
 The automatic update support is **only for updates to that specific image tag**.
 
@@ -38,8 +38,8 @@ The automatic update support is **only for updates to that specific image tag**.
 The tag for an image is never modified by `watchtower`, instead `watchtower` monitors the image digest associated to that image tag (_which will change to a new image digest if a new image release reassigns the tag_), when the digest for the tag changes this triggers a pull of the new image.
 
 - Your container will not update to a new major release version (_unless using `:latest`_).
-- The newest release of each supported major (eg `:17.0.0`, `:17.0`, `:17`, and `:latest` for the newest overall) is checked daily for package updates. Updates from Debian's security repository bypass the 5-day rebuild cooldown for other updates. Use the immutable `:17.0.0-rN` tag if you need to pin an exact build.
-- Omit the minor or patch portion of a semver tag to receive updates for the omitted portion (_eg: `:17` will represent the latest minor + patch release, whereas `:17.0` would only receive patch updates instead of minor releases like `17.1`_).
+- The newest release of each supported major (eg `:18.0.0`, `:18.0`, `:18`, and `:latest` for the newest overall) is checked daily for package updates. Updates from Debian's security repository bypass the 5-day rebuild cooldown for other updates. Use the immutable `:18.0.0-rN` tag if you need to pin an exact build.
+- Omit the minor or patch portion of a semver tag to receive updates for the omitted portion (_eg: `:18` will represent the latest minor + patch release, whereas `:18.0` would only receive patch updates instead of minor releases like `18.1`_).
 ///
 
 /// tip | Updating only specific containers
