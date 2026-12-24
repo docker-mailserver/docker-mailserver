@@ -22,6 +22,11 @@ function _main() {
   _require_n_parameters_or_print_usage 0 "${@}"
   _parse_arguments "${@}"
 
+  # Replaced keys are not kept, hence the affected domains have to be named:
+  if [[ ${FORCE} -eq 1 ]] && [[ -z ${DMS_DOMAINS} ]]; then
+    _exit_with_error "'--force' requires the 'domain' option, to not replace the keys of all domains"
+  fi
+
   _generate_dkim_keys
 }
 
@@ -43,6 +48,7 @@ ${ORANGE}DESCRIPTION${RESET}
 ${ORANGE}OPTIONS${RESET}
     ${BLUE}Generic Program Information${RESET}
         -f | --force  Generate new keys even if they exist already (the DNS records must be updated afterwards).
+                      Requires the 'domain' option.
         help          Print the usage information.
 
     ${BLUE}Configuration adjustments${RESET}
@@ -217,7 +223,7 @@ function _create_dkim_key() {
 
   DKIM_KEY_FILE="${OPENDKIM_DOMAINKEY_DIR}/${SELECTOR}.private"
   if [[ -f "${DKIM_KEY_FILE}" ]] && [[ ${FORCE} -eq 0 ]]; then
-    _log 'warn' "Not overwriting the existing DKIM private key '${DKIM_KEY_FILE}' (use '--force' to generate a new one)"
+    _log 'warn' "Not overwriting the existing DKIM private key '${DKIM_KEY_FILE}' (use '--force' with 'domain ${DKIM_DOMAIN}' to generate a new one)"
   else
     _log 'info' "Creating DKIM private key '${DKIM_KEY_FILE}'"
 
