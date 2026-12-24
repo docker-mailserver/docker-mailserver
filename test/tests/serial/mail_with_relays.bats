@@ -124,9 +124,9 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test 'credentials are not used for direct delivery' {
-  # shellcheck disable=SC2016 # Expanded by Postfix
   _run_in_container postconf -P smtp-direct/unix/smtp_sasl_auth_enable
   assert_success
+  # shellcheck disable=SC2016 # Expanded by Postfix
   assert_output 'smtp-direct/unix/smtp_sasl_auth_enable = ${relayhost?yes}${relayhost:no}'
 
   _run_in_container postconf -h relayhost
