@@ -61,6 +61,8 @@ function _list_credentials() {
   # The key is a sender (domain), or a relay host:
   local KEY CREDENTIALS
   while read -r KEY CREDENTIALS; do
+    # Do not show the value of an invalid entry, it may contain the password:
+    [[ ${CREDENTIALS} == *:* ]] || CREDENTIALS='<invalid entry>'
     printf '* %s: credentials of %s\n\n' "${KEY}" "${CREDENTIALS%%:*}"
   # Postfix continues an entry on lines that start with white-space. Join them, to not show a password as the key:
   done < <(_get_valid_lines_from_file "${DATABASE_PASSWD}" | sed -z 's/\n\s\+/ /g')

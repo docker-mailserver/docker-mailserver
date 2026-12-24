@@ -6,7 +6,8 @@ source /usr/local/lib/dms/helpers/index.sh
 function _main() {
   _require_n_parameters_or_print_usage 1 "${@}"
 
-  local DOMAIN="${1}"
+  # `setup relay list` shows domains with a leading `@`:
+  local DOMAIN="${1#@}"
 
   [[ -z ${DOMAIN} ]] && { __usage ; _exit_with_error 'No domain specified' ; }
   _remove_relay_config_of_domain
@@ -46,6 +47,10 @@ function _remove_relay_config_of_domain() {
   local SENDER="@${DOMAIN}"
   local DATABASE IS_CONFIGURED=0
 
+  # `_db_entry_remove` only removes one line, the rest would become part of the previous entry:
+  _credentials_span_multiple_lines \
+    && _exit_with_error "The entry for '${SENDER}' in '${DATABASE_PASSWD}' spans multiple lines, remove it manually"
+
   for DATABASE in "${DATABASE_RELAY}" "${DATABASE_PASSWD}"; do
     _db_has_entry_with_key "${SENDER}" "${DATABASE}" || continue
 
@@ -55,6 +60,18 @@ function _remove_relay_config_of_domain() {
   done
 
   [[ ${IS_CONFIGURED} -eq 1 ]] || { __usage ; _exit_with_error "No relay configuration for '${DOMAIN}' exists" ; }
+}
+
+# Postfix continues an entry on lines that start with white-space (comments and empty lines are ignored).
+function _credentials_span_multiple_lines() {
+  [[ -s ${DATABASE_PASSWD} ]] || return 1
+
+  SENDER="${SENDER}" awk '
+    /^[[:space:]]*(#|$)/ { next }
+    /^[[:space:]]/ { if (is_sender) found = 1; next }
+    { is_sender = (tolower($1) == tolower(ENVIRON["SENDER"])) }
+    END { exit !found }
+  ' "${DATABASE_PASSWD}"
 }
 
 _main "${@}"

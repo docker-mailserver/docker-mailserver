@@ -502,7 +502,7 @@ function teardown_file() { _default_teardown ; }
   # Entries that were not added by `setup`. Postfix continues an entry on a line that starts with white-space:
   _run_in_container_bash "echo '@manual.example.org' >>${RELAY_CONFIG}"
   assert_success
-  _run_in_container_bash "printf '[smtp.relay1.com]:2525\n  host_user:host_pass:word\n' >>${SASL_CONFIG}"
+  _run_in_container_bash "printf '[smtp.relay1.com]:2525\n  host_user:host_pass:word\n@invalid.example.org user pass\n' >>${SASL_CONFIG}"
   assert_success
 
   _run_in_container setup relay list
@@ -513,6 +513,7 @@ function teardown_file() { _default_teardown ; }
   assert_line '* @manual.example.org: excluded'
   assert_line '* @example2.org: credentials of smtp_user2'
   assert_line '* [smtp.relay1.com]:2525: credentials of host_user'
+  assert_line '* @invalid.example.org: credentials of <invalid entry>'
   refute_output --partial 'pass'
 }
 
@@ -531,8 +532,15 @@ function teardown_file() { _default_teardown ; }
   run ./setup.sh -c "${CONTAINER_NAME}" relay del example.org
   assert_success
   # Exclusion without white-space after the domain:
-  run ./setup.sh -c "${CONTAINER_NAME}" relay del manual.example.org
+  run ./setup.sh -c "${CONTAINER_NAME}" relay del @manual.example.org
   assert_success
+
+  # Credentials that continue on the next line are not removed partially:
+  _run_in_container_bash "printf '@multiline.example.org \n  user:pass\n' >>/tmp/docker-mailserver/postfix-sasl-password.cf"
+  assert_success
+  run ./setup.sh -c "${CONTAINER_NAME}" relay del multiline.example.org
+  assert_failure
+  assert_output --partial 'spans multiple lines'
 
   _run_in_container setup relay list
   assert_success
@@ -554,7 +562,8 @@ function teardown_file() { _default_teardown ; }
   assert_success
 
   local DOMAIN
-  for DOMAIN in example1.org example3.org; do
+  # The credentials are removed last, the wait below then covers both changes:
+  for DOMAIN in example3.org example1.org; do
     run ./setup.sh -c "${CONTAINER_NAME}" relay del "${DOMAIN}"
     assert_success
   done
