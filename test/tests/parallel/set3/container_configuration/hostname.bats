@@ -36,7 +36,7 @@ function teardown() { _default_teardown ; }
   _should_be_configured_to_domainname 'example.test'
   _should_be_configured_to_fqdn 'mail.example.test'
 
-  _should_have_correct_mail_headers 'mail.example.test' 'example.test'
+  _should_have_correct_mail_headers 'mail.example.test'
 }
 
 @test "should update configuration correctly (Bare Domain)" {
@@ -89,7 +89,7 @@ function teardown() { _default_teardown ; }
   _should_be_configured_to_domainname 'override.test'
   _should_be_configured_to_fqdn 'mail.override.test'
 
-  _should_have_correct_mail_headers 'mail.override.test' 'override.test' 'original.example.test'
+  _should_have_correct_mail_headers 'mail.override.test' 'original.example.test'
   # Container hostname should not be found in received mail (due to `OVERRIDE_HOSTNAME`):
   _run_in_container grep -R 'original.example.test' /var/mail/localhost.localdomain/user1/new/
   assert_failure
@@ -119,8 +119,8 @@ function teardown() { _default_teardown ; }
   _should_be_configured_to_domainname 'example.test'
   _should_be_configured_to_fqdn 'mail.example.test'
 
-  # Likewise `--hostname` value will always match the third parameter:
-  _should_have_correct_mail_headers 'mail.example.test' 'example.test' 'mail'
+  # Likewise `--hostname` value will always match the second parameter:
+  _should_have_correct_mail_headers 'mail.example.test' 'mail'
 }
 
 # This test is purely for testing the ENV `SRS_DOMAINNAME` (not relevant to these tests?)
@@ -213,11 +213,9 @@ function _should_be_configured_to_fqdn() {
 
 function _should_have_correct_mail_headers() {
   local EXPECTED_FQDN=${1}
-  # NOTE: The next two params should not differ for bare domains:
-  local EXPECTED_DOMAINPART=${2:-${EXPECTED_FQDN}}
   # Required when EXPECTED_FQDN would not match the container hostname:
   # (eg: OVERRIDE_HOSTNAME or `--hostname mail --domainname example.test`)
-  local EXPECTED_HOSTNAME=${3:-${EXPECTED_FQDN}}
+  local EXPECTED_HOSTNAME=${2:-${EXPECTED_FQDN}}
 
   _send_email --from 'user@external.tld'
   _wait_for_empty_mail_queue_in_container
@@ -231,16 +229,14 @@ function _should_have_correct_mail_headers() {
   assert_output --partial ".${EXPECTED_HOSTNAME},"
 
   # Mail headers should contain EXPECTED_FQDN for lines Received + by + Message-Id
-  # For `ENABLE_SRS=1`, EXPECTED_DOMAINPART should match lines Return-Path + envelope-from
+  # `ENABLE_SRS=1` should not affect the lines Return-Path + envelope-from (local delivery)
   _run_in_container cat "${MAIL_FILEPATH}"
   assert_success
-  assert_line --index 0 --partial 'Return-Path: <SRS0='
-  assert_line --index 0 --partial "@${EXPECTED_DOMAINPART}>"
+  assert_line --index 0 --partial 'Return-Path: <user@external.tld>'
   # Passed on from Postfix to Dovecot via LMTP:
   assert_line --index 2 --partial "Received: from ${EXPECTED_FQDN}"
   assert_line --index 3 --partial "by ${EXPECTED_FQDN} with LMTP"
-  assert_line --index 5 --partial '(envelope-from <SRS0='
-  assert_line --index 5 --partial "@${EXPECTED_DOMAINPART}>"
+  assert_line --index 5 --partial '(envelope-from <user@external.tld>)'
   # Arrived via Postfix:
   # NOTE: This is the hop from Amavis back to Postfix.
   assert_line --index 7 --partial 'Received: from localhost (localhost [127.0.0.1])'
@@ -251,12 +247,12 @@ function _should_have_correct_mail_headers() {
 
   # Mail contents example:
   #
-  # Return-Path: <SRS0=Smtf=5T=external.tld=user@example.test>
+  # Return-Path: <user@external.tld>
   # Delivered-To: user1@localhost.localdomain
   # Received: from mail.example.test
   #   by mail.example.test with LMTP
   #   id jvJfJk23zGPeBgAAUi6ngw
-  #   (envelope-from <SRS0=Smtf=5T=external.tld=user@example.test>)
+  #   (envelope-from <user@external.tld>)
   #   for <user1@localhost.localdomain>; Sun, 22 Jan 2023 04:10:53 +0000
   # Received: from localhost (localhost [127.0.0.1])
   #   by mail.example.test (Postfix) with ESMTP id 8CFC4C30F9C4
