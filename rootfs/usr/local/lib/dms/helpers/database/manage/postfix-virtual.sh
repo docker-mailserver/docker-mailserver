@@ -21,20 +21,34 @@ function _manage_virtual_aliases() {
   [[ -z ${RECIPIENT}  ]] && { __usage ; _exit_with_error 'No recipient specified' ; }
 
   local DATABASE_VIRTUAL='/tmp/docker-mailserver/postfix-virtual.cf'
+  # RECIPIENT may be a list, handle each address on its own:
+  local RECIPIENTS ADDRESS
+  IFS=$', \t' read -r -a RECIPIENTS <<< "${RECIPIENT}"
+
   case "${ACTION}" in
     # Associate RECIPIENT to MAIL_ALIAS:
     ( 'update' )
       if _db_has_entry_with_key "${MAIL_ALIAS}" "${DATABASE_ACCOUNTS}"; then
         _exit_with_error "'${MAIL_ALIAS}' is already defined as an account"
       fi
-      _db_entry_add_or_append "${DATABASE_VIRTUAL}" "${MAIL_ALIAS}" "${RECIPIENT}"
+      # Fails only when no recipient was added:
+      local STATUS=1
+      for ADDRESS in "${RECIPIENTS[@]}"; do
+        [[ -n ${ADDRESS} ]] || continue
+        _db_entry_add_or_append "${DATABASE_VIRTUAL}" "${MAIL_ALIAS}" "${ADDRESS}" && STATUS=0
+      done
+      return "${STATUS}"
       ;;
 
     # Removes RECIPIENT from MAIL_ALIAS - or all aliases when MAIL_ALIAS='_':
     # NOTE: If a matched alias has no additional recipients, it is also removed.
     ( 'delete' )
-      [[ ${MAIL_ALIAS} == '_' ]] && MAIL_ALIAS='\S\+'
-      _db_entry_remove "${DATABASE_VIRTUAL}" "${MAIL_ALIAS}" "${RECIPIENT}"
+      # Any alias, but not comment lines:
+      [[ ${MAIL_ALIAS} == '_' ]] && MAIL_ALIAS='[^#[:space:]]\S*'
+      for ADDRESS in "${RECIPIENTS[@]}"; do
+        [[ -n ${ADDRESS} ]] || continue
+        _db_entry_remove "${DATABASE_VIRTUAL}" "${MAIL_ALIAS}" "${ADDRESS}" || return 1
+      done
       ;;
 
     ( * ) # This should not happen if using convenience wrapper methods:

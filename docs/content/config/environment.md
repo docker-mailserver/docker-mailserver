@@ -348,6 +348,8 @@ Set the mailbox size limit for all users. If set to zero, the size will be unlim
 
 - **empty** => 0 (no limit)
 
+The limit is enforced by Dovecot [quotas](#enable_quotas), with `ENABLE_QUOTAS=0` the mailboxes of DMS accounts are not limited. Dovecot gets the value as whole megabytes (_value / 1000000, rounded down, read as MiB_), so a value below `1000000` sets no limit.
+
 ##### ENABLE_QUOTAS
 
 - **1** => Dovecot quota is enabled
@@ -377,6 +379,11 @@ This feature is only compatible with `ACCOUNT_PROVISIONER=FILE` and `LDAP`. Befo
 Set the message size limit for all users. If set to zero, the size will be unlimited (not recommended!). Size is in bytes.
 
 - **empty** => 10240000 (~10 MB)
+
+Despite its name, the limit is not only relevant for mail received or sent by Postfix:
+
+- With [`ENABLE_QUOTAS=1`](#enable_quotas), Dovecot refuses to store a larger message too (_converted like [`POSTFIX_MAILBOX_SIZE_LIMIT`](#postfix_mailbox_size_limit), each line break counts as two bytes_). This applies to mail clients uploading a message over IMAP (_e.g. the copy in the `Sent` folder_) and to [Getmail][docs-getmail] with `/usr/lib/dovecot/deliver`, which keeps the message on the remote server and tries again on every poll.
+- [Fetchmail][docs-fetchmail] delivers through Postfix, which rejects the message. It stays on the remote server, and Fetchmail sends a bounce to the sender on every poll.
 
 ##### CLAMAV_MESSAGE_SIZE_LIMIT
 
@@ -1002,6 +1009,7 @@ A config without a `query_filter` is not generated, and its lookup table is not 
 
 - **empty** => none
 - => Specify the password to bind against ldap
+- Provide the value as is, without extra quotes or escaping. Leading and trailing white-space is not supported.
 
 ##### POSTFIX_USERS_QUERY_FILTER
 
@@ -1060,7 +1068,7 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 ##### DOVECOT_DNPASS
 
 - **empty** => same as `LDAP_BIND_PW`
-- => Password for LDAP dn specified in `DOVECOT_DN`.
+- => Password for LDAP dn specified in `DOVECOT_DN`. Provide the value as is, without extra quotes or escaping.
 
 ##### DOVECOT_URIS
 
@@ -1397,6 +1405,7 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates
 [docs-accounts-quota]: ./account-management/overview.md#quotas
+[docs-fetchmail]: ./advanced/mail-fetchmail.md
 [docs-ldap-quotas]: ./account-management/provisioner/ldap.md#quotas
 [docs-shared-mailboxes]: ./account-management/supplementary/shared-mailboxes.md
 [docs::account-management::overview]: ./account-management/overview.md
