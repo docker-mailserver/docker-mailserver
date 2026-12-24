@@ -392,8 +392,14 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.
 
 ##### POSTMASTER_ADDRESS
 
-- **empty** => postmaster@example.com
+- **empty** => `postmaster@` followed by the domain name of DMS (_`postmaster@example.com` for the hostname `mail.example.com`_)
 - => Specify the postmaster address
+
+DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (_e.g. `setup alias add postmaster@example.com user@example.com`_), or an address on another server.
+
+It receives update notifications, reports (_unless [`REPORT_RECIPIENT`](#report_recipient) is set_) and mail for the local aliases `root`, `postmaster`, `amavis` and `clamav` (_e.g. `postmaster@mail.example.com`_). It is also used by Dovecot as the sender of rejection notices and by Rspamd as the sender of DMARC reports. It does not add a `postmaster@` address for your other mail domains.
+
+If it is `postmaster@` on a domain that is local to DMS (_e.g. with a [bare domain](../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname) as hostname, before you changed `mydestination`_), DMS does not add the alias `postmaster`, as it would point back to itself: mail for `root` and `postmaster` is then discarded.
 
 ##### ENABLE_UPDATE_CHECK
 
@@ -640,7 +646,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 
 Recipient address for Postfix log summary reports.
 
-- **not set** => Use POSTMASTER_ADDRESS
+- **not set** => Use REPORT_RECIPIENT or POSTMASTER_ADDRESS
 - => Specify the recipient address(es)
 
 ##### PFLOGSUMM_SENDER
@@ -683,7 +689,7 @@ Defines who receives reports (if they are enabled).
 
 Defines who sends reports (if they are enabled).
 
-- **empty** => `mailserver-report@<YOUR DOMAIN>`
+- **empty** => `mailserver-report@<DMS FQDN>` (_e.g. `mailserver-report@mail.example.com`_)
 - => Specify the sender address
 
 ##### LOGROTATE_INTERVAL

@@ -8,6 +8,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Breaking
 
+- **Postfix**
+  - Mail for the local recipient `postmaster` (_e.g. `postmaster@mail.example.com`, or mail addressed to just `postmaster`_) was accepted and then silently discarded. It is now delivered like mail for `root`, to `POSTMASTER_ADDRESS`, and bounces if that address cannot receive mail. A `postmaster` entry in `postfix-aliases.cf` takes precedence ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769), [#4936](https://github.com/docker-mailserver/docker-mailserver/pull/4936))
+  - Mail for the local accounts `amavis` and `clamav` (_e.g. output of their cron jobs_) was written to `/var/mail/<name>`, where nobody reads it, and bounced after a restart of the container. Both are now aliases for `root`, so this mail goes to `POSTMASTER_ADDRESS`, and is no longer kept in `/var/mail` if that address cannot receive mail. An entry in `postfix-aliases.cf` takes precedence ([#4948](https://github.com/docker-mailserver/docker-mailserver/pull/4948))
 - **Environment Variables**
   - `PERMIT_DOCKER` has been replaced by `DMS_TRUSTED_NETWORKS`. The old name implied that it only concerns Docker, and it was limited to IPv4. A still-set `PERMIT_DOCKER` is ignored and logs an error, so **no client is trusted until you migrate** ([#4634](https://github.com/docker-mailserver/docker-mailserver/issues/4634)):
 
@@ -129,8 +132,6 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
-- **Postfix**
-  - Mail for the local accounts `amavis` and `clamav` (_e.g. output of their cron jobs_) was written to `/var/mail/<name>`, where nobody reads it, and bounced after a restart of the container. Both are now aliases for `root`, so this mail goes to `POSTMASTER_ADDRESS`. An entry in `postfix-aliases.cf` takes precedence ([#4948](https://github.com/docker-mailserver/docker-mailserver/pull/4948))
 - **Account provisioning**
   - `setup` now creates `postfix-accounts.cf`, `dovecot-masters.cf`, `postfix-sasl-password.cf` and `postfix-virtual.cf` with mode `640`, instead of world-readable. The mode of existing files is not changed ([#4436](https://github.com/docker-mailserver/docker-mailserver/issues/4436), [#4925](https://github.com/docker-mailserver/docker-mailserver/pull/4925)).
   - Mailbox ownership repair during startup and account changes now updates only entries with a mismatched UID or GID, instead of recursively rewriting ownership of every message. This avoids redundant metadata writes on NFS while still repairing nested files, directories and symlinks ([#4878](https://github.com/docker-mailserver/docker-mailserver/pull/4878)).
@@ -174,6 +175,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Rspamd**
   - Documented how to limit outbound mail per authenticated user with the `ratelimit` module ([#4914](https://github.com/docker-mailserver/docker-mailserver/issues/4914), [#4917](https://github.com/docker-mailserver/docker-mailserver/pull/4917))
 - **Account Management**
+  - Documented where mail from cron and other services in DMS goes ([#4148](https://github.com/docker-mailserver/docker-mailserver/issues/4148), [#4948](https://github.com/docker-mailserver/docker-mailserver/pull/4948))
   - The page about master accounts no longer states that `ACCOUNT_PROVISIONER=LDAP` is unsupported, and its login example now uses `doveadm auth test` and covers LDAP accounts. The change detection page lists `dovecot-masters.cf` as handled with `ACCOUNT_PROVISIONER=LDAP` ([#4892](https://github.com/docker-mailserver/docker-mailserver/pull/4892))
   - The LDAP page explains how to allow members of a mail group to send with the group address, for groups stored as an attribute of each member and as group entries with member DNs ([#2547](https://github.com/docker-mailserver/docker-mailserver/issues/2547), [#4918](https://github.com/docker-mailserver/docker-mailserver/pull/4918)).
   - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
