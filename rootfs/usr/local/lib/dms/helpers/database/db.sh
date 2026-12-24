@@ -63,25 +63,24 @@ function _db_operation() {
   # `postfix-virtual.cf` is using `,` for delimiting a list of recipients:
   [[ ${DATABASE} == "${DATABASE_VIRTUAL}" ]] && V_DELIMITER=','
 
-  # Perform requested operation:
+  # Perform requested operation (`I` in the `sed` expressions, as `_db_has_entry_with_key` ignores case):
   if _db_has_entry_with_key "${KEY}" "${DATABASE}"; then
     # Find entry for key and return status code:
     case "${DB_ACTION}" in
       ( 'append' )
         __db_list_already_contains_value && return 1
 
-        # `I` as `_db_has_entry_with_key` ignores case:
         sedfile --strict -i "/^${KEY_LOOKUP}/Is/$/${V_DELIMITER}$(sed 's/[\/&]/\\&/g' <<< "${VALUE}")/" "${DATABASE}"
         ;;
 
       ( 'replace' )
         ENTRY=$(__escape_sed_replacement "${ENTRY}")
-        sedfile --strict -i "s/^${KEY_LOOKUP}.*/${ENTRY}/" "${DATABASE}"
+        sedfile --strict -i "s/^${KEY_LOOKUP}.*/${ENTRY}/I" "${DATABASE}"
         ;;
 
       ( 'remove' )
         if [[ -z ${VALUE} ]]; then # Remove entry for KEY:
-          sedfile --strict -i "/^${KEY_LOOKUP}/d" "${DATABASE}"
+          sedfile --strict -i "/^${KEY_LOOKUP}/Id" "${DATABASE}"
         else # Remove target VALUE from entry:
           __db_list_already_contains_value || return 0
 

@@ -178,6 +178,22 @@ function teardown_file() { _default_teardown ; }
   assert_output 'user3@domain.tld'
 }
 
+# Accounts are looked up case-insensitively, an entry edited by hand may have uppercase letters:
+@test "'setup email update' and 'setup email del' should support an entry with uppercase letters in 'postfix-accounts.cf'" {
+  local DATABASE='/tmp/docker-mailserver/postfix-accounts.cf'
+  local ADD_ENTRIES="mkdir -p /tmp/docker-mailserver && printf '%s\n' 'User3@Domain.tld|old' 'auser3@domain.tld|other' >${DATABASE}"
+
+  run docker run --rm "${IMAGE_NAME:?}" \
+    /bin/bash -c "${ADD_ENTRIES} && setup email update user3@domain.tld mypassword && cut -d '|' -f 1 ${DATABASE} && ! grep 'old' ${DATABASE}"
+  assert_success
+  assert_output $'user3@domain.tld\nauser3@domain.tld'
+
+  run docker run --rm "${IMAGE_NAME:?}" \
+    /bin/bash -c "${ADD_ENTRIES} && setup email del -n user3@domain.tld 2>/dev/null && cat ${DATABASE}"
+  assert_success
+  assert_output 'auser3@domain.tld|other'
+}
+
 function __should_add_new_user() {
   local MAIL_ACCOUNT=${1}
   _exec_in_container setup email add "${MAIL_ACCOUNT}" mypassword
