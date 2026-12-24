@@ -264,7 +264,7 @@ function __should_generate_dkim_key() {
   _run_in_container_bash "${DKIM_CMD}"
 
   assert_success
-  assert_output --partial 'Restart DMS to sign with new DKIM keys'
+  assert_output --partial 'Recreate the DMS container to sign with new DKIM keys'
   _should_output_number_of_lines "${EXPECTED_LINES}"
 }
 

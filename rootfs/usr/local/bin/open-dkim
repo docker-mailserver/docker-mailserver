@@ -29,8 +29,8 @@ function _main() {
 
   _generate_dkim_keys
 
-  # Unlike Rspamd, OpenDKIM only reads keys and tables during container startup:
-  _log 'info' 'Restart DMS to sign with new DKIM keys'
+  # Unlike Rspamd, OpenDKIM keys and tables are only copied when a new container starts, not on a restart:
+  _log 'info' 'Recreate the DMS container to sign with new DKIM keys (a restart is not enough)'
 }
 
 function __usage() {

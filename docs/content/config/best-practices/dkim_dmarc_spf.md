@@ -194,9 +194,9 @@ After running `setup config dkim`, your new DKIM key files (_and OpenDKIM config
 
 Existing keys are kept. To replace them, run `setup config dkim --force domain <DOMAIN>` (_`--force` is rejected without the `domain` option_). Existing lines in `SigningTable` are not changed either: when you add a new selector, the old one stays in use until you remove its line.
 
-/// info | Restart required
+/// info | Recreating the container is required
 
-After restarting DMS (`docker compose up --force-recreate`), outgoing mail will now be signed with your new DKIM key(s) 🎉
+After recreating the DMS container (`docker compose up --force-recreate`), outgoing mail will now be signed with your new DKIM key(s) 🎉 A restart (_e.g. `docker compose restart`_) is not enough, as it does not copy the new keys.
 ///
 ////
 
