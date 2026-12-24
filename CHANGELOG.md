@@ -134,6 +134,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Relay Hosts**
+  - When `postfix-sasl-password.cf` has an entry for the same relay host as `DEFAULT_RELAY_HOST` / `RELAY_HOST`, the file entry is now used instead of adding a duplicate from `RELAY_USER` + `RELAY_PASSWORD`, which made Postfix fail the lookup and defer mail. DMS logs a warning that the ENV credentials are ignored ([#4940](https://github.com/docker-mailserver/docker-mailserver/pull/4940))
 - **DKIM**
   - `setup config dkim` (Rspamd) now warns and shows the entry to add when an existing `dkim_signing.conf`, which is never changed, does not use the new key for a domain or selector ([#4225](https://github.com/docker-mailserver/docker-mailserver/issues/4225), [#4934](https://github.com/docker-mailserver/docker-mailserver/pull/4934))
   - `setup config dkim` (OpenDKIM) no longer keeps an existing key silently: it warns, and the new `--force` option replaces it (_only together with the `domain` option_). It also warns when an older `SigningTable` line stays in effect, and no longer appends to a last line without a newline ([#3555](https://github.com/docker-mailserver/docker-mailserver/issues/3555), [#4934](https://github.com/docker-mailserver/docker-mailserver/pull/4934))
