@@ -103,7 +103,7 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'path = "/tmp/docker-mailserver/rspamd/dkim/second.test-mail.private";'
   assert_equal "${INITIAL_SHA512_SUM}" "$(_exec_in_container sha512sum "${SIGNING_CONF_FILE}")"
 
-  _exec_in_container rm /etc/rspamd/override.d/dkim_signing.conf
+  _exec_in_container rm -f /etc/rspamd/override.d/dkim_signing.conf
 }
 
 @test 'no warning for additional domains and selectors with the default signing config' {
@@ -377,7 +377,8 @@ function __prepare_local_mail_signing() {
   assert_success
 
   # The sandboxed test has no public key in DNS, so skip the check for it.
-  _exec_in_container sed -i 's/^check_pubkey = true/check_pubkey = false/' "${SIGNING_CONF_FILE}" /etc/rspamd/override.d/dkim_signing.conf
+  # Retry, as the change detection service may be rebuilding `/etc/rspamd/override.d/` (the file is missing for a moment).
+  _repeat_until_success_or_timeout 30 _exec_in_container sed -i 's/^check_pubkey = true/check_pubkey = false/' "${SIGNING_CONF_FILE}" /etc/rspamd/override.d/dkim_signing.conf
   _repeat_until_success_or_timeout 30 _exec_in_container supervisorctl restart rspamd
   _wait_for_service rspamd
   _wait_for_rspamd_port_in_container
