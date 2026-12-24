@@ -106,6 +106,41 @@ As a side effect of the alias workaround for the `FILE` provisioner with this fe
 ///
 ////
 
+### Mail from Services in DMS
+
+Cron jobs and other services in DMS send mail to local system accounts: cron mails any output of a job to the user that runs it (_e.g. `root`, `clamav` or `amavis`_), unless the crontab sets `MAILTO`. This mail is submitted with the `sendmail` command, not over port 25.
+
+- `root` is a [local alias](#aliases) for [`POSTMASTER_ADDRESS`][docs::env::postmaster-address]. An entry for `root` in `postfix-aliases.cf` has no effect.
+- Without an alias, mail for other system accounts is written to `/var/mail/<name>`, which you cannot read with a mail client. Once the container was restarted, delivery to that file fails and the mail bounces.
+
+To receive this mail, add to `docker-data/dms/config/postfix-aliases.cf`:
+
+```cf
+amavis: root
+clamav: root
+```
+
+/// note | LDAP and custom `mydestination`
+
+Local aliases only apply when the DMS FQDN is listed in the Postfix setting `mydestination`. It is not with `ACCOUNT_PROVISIONER=LDAP`, or when you removed `$myhostname` (_e.g. for a [bare domain][docs::faq::bare-domain]_). Mail for `root@<DMS FQDN>` and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.
+///
+
+/// warning | `POSTMASTER_ADDRESS` must be able to receive mail
+
+Use an account or alias in DMS, or an address on another server. DMS does not create it: if it does not exist, mail for `root` bounces back to `root` and is discarded, with only the mail log telling you about it.
+
+The default is `postmaster@` followed by the domain name of DMS. If DMS does not manage that domain, the mail is sent to the MX server of that domain.
+///
+
+/// tip | Test the delivery
+
+```bash
+docker exec <CONTAINER NAME> sh -c 'echo test | sendmail root'
+# The log line with `orig_to=<root>` shows where the mail went:
+docker exec <CONTAINER NAME> grep 'orig_to=<root>' /var/log/mail/mail.log
+```
+///
+
 ### Quotas
 
 /// info
@@ -270,6 +305,7 @@ Dovecot splits all authentication lookups into two categories:
 [postfix::config-table::virtual-alias]: https://www.postfix.org/virtual.5.html
 
 [docs::env::enable-quotas]: ../environment.md#enable_quotas
+[docs::env::postmaster-address]: ../environment.md#postmaster_address
 [docs::env::postfix-mailbox-size-limit]: ../environment.md#postfix_mailbox_size_limit
 [docs::ldap::quota]: ./provisioner/ldap.md#quotas
 [dovecot-docs::config::quota-backend-count]: https://doc.dovecot.org/configuration_manual/quota/quota_count/#quota-backend-count
@@ -281,6 +317,7 @@ Dovecot splits all authentication lookups into two categories:
 [dms::workaround::dovecot-quotas::summary]: https://github.com/docker-mailserver/docker-mailserver/pull/2248#issuecomment-955088677
 
 [docs::sieve::subaddressing]: ../advanced/mail-sieve.md#subaddress-mailbox-routing
+[docs::faq::bare-domain]: ../../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname
 [web::subaddress-use-cases]: https://www.codetwo.com/admins-blog/plus-addressing
 [wikipedia::subaddressing]: https://en.wikipedia.org/wiki/Email_address#Sub-addressing
 [ms-exchange-docs::limitations]: https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online#using-plus-addresses

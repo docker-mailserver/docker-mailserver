@@ -173,6 +173,11 @@ function _dovecot_ldap_check_userdb_ids() {
 
 function _setup_ldap() {
   _log 'debug' 'Setting up LDAP'
+
+  # Neither Postfix nor saslauthd offer quoting to keep it:
+  if [[ ${LDAP_BIND_PW} =~ ^[[:space:]]|[[:space:]]$ ]]; then
+    _log 'warn' "'LDAP_BIND_PW' starts or ends with white-space, which is not kept in the Postfix and saslauthd configs"
+  fi
   _log 'trace' 'Configuring Postfix LDAP'
 
   mkdir -p /etc/postfix/ldap
@@ -204,8 +209,8 @@ function _setup_ldap() {
 
   DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_URIS']="${DOVECOT_URIS:=${LDAP_SERVER_HOST}}"
   DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_BASE']="${DOVECOT_BASE:=${LDAP_SEARCH_BASE}}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_AUTH_DN']="${DOVECOT_DN:=${LDAP_BIND_DN}}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_AUTH_DN_PASSWORD']="${DOVECOT_DNPASS:=${LDAP_BIND_PW}}"
+  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_AUTH_DN']=$(_quote_for_dovecot "${DOVECOT_DN:=${LDAP_BIND_DN}}")
+  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_AUTH_DN_PASSWORD']=$(_quote_for_dovecot "${DOVECOT_DNPASS:=${LDAP_BIND_PW}}")
   # `DOVECOT_TLS` (Dovecot 2.3 `tls`) maps to Dovecot 2.4 `ldap_starttls`:
   DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_STARTTLS']="${DOVECOT_TLS:=no}"
   DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_VERSION']="${DOVECOT_LDAP_VERSION:=3}"

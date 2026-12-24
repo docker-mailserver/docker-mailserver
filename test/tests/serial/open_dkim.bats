@@ -8,6 +8,8 @@ CONTAINER3_NAME='dms-test_opendkim_without-config-volume'
 CONTAINER4_NAME='dms-test_opendkim_without-accounts'
 CONTAINER5_NAME='dms-test_opendkim_without-virtual'
 CONTAINER6_NAME='dms-test_opendkim_with-args'
+CONTAINER7_NAME='dms-test_opendkim_force'
+CONTAINER8_NAME='dms-test_opendkim_existing-tables'
 
 function teardown() { _default_teardown ; }
 
@@ -109,6 +111,21 @@ function teardown() { _default_teardown ; }
   __should_not_have_key_for_domain 'localdomain2.com'
 }
 
+@test "should reject a domain with a wildcard or white-space" {
+  export CONTAINER_NAME=${CONTAINER6_NAME}
+
+  __init_container_without_waiting '/tmp/docker-mailserver'
+
+  for DOMAINS in '*' 'domain1.tld,*' 'domain1.tld, domain2.tld'; do
+    _run_in_container open-dkim domain "${DOMAINS}"
+    assert_failure
+    assert_output --partial "must not contain '*' or white-space"
+  done
+
+  _run_in_container test -e /tmp/docker-mailserver/opendkim/SigningTable
+  assert_failure
+}
+
 @test "should create keys and config files (with custom domains and selector)" {
   export CONTAINER_NAME=${CONTAINER6_NAME}
 
@@ -123,7 +140,8 @@ function teardown() { _default_teardown ; }
   __assert_logged_dkim_creation 'domain2.tld'
   __assert_logged_dkim_creation 'domain3.tld'
   # generate an additional key whilst providing already existing domains
-  __should_generate_dkim_key 1 '1024' 'domain3.tld,domain4.tld'
+  __should_generate_dkim_key 2 '1024' 'domain3.tld,domain4.tld'
+  assert_output --partial "Not overwriting the existing DKIM private key '/tmp/docker-mailserver/opendkim/keys/domain3.tld/mail.private'"
   __assert_logged_dkim_creation 'domain4.tld'
 
   __should_have_tables_trustedhosts_for_domain
@@ -151,6 +169,46 @@ function teardown() { _default_teardown ; }
   __assert_has_entry_in_signingtable 'domain3.tld'
   __assert_has_entry_in_signingtable 'domain4.tld'
   _should_output_number_of_lines 4
+}
+
+@test "should only overwrite existing keys with '--force'" {
+  export CONTAINER_NAME=${CONTAINER7_NAME}
+  local KEY_FILE='/tmp/docker-mailserver/opendkim/keys/domain1.tld/mail.private'
+
+  __init_container_without_waiting '/tmp/docker-mailserver'
+  __should_generate_dkim_key 5 '2048' 'domain1.tld'
+
+  __should_generate_dkim_key 1 '1024' 'domain1.tld'
+  assert_output --partial "use '--force' with 'domain domain1.tld' to generate a new one"
+  _run_in_container_bash "openssl rsa -in '${KEY_FILE}' -noout -text"
+  assert_line --index 0 'Private-Key: (2048 bit, 2 primes)'
+
+  _run_in_container open-dkim --force keysize 1024
+  assert_failure
+  assert_output --partial "'--force' requires the 'domain' option"
+  _run_in_container_bash "openssl rsa -in '${KEY_FILE}' -noout -text"
+  assert_line --index 0 'Private-Key: (2048 bit, 2 primes)'
+
+  _run_in_container open-dkim --force keysize 1024 domain domain1.tld
+  assert_success
+  _run_in_container_bash "openssl rsa -in '${KEY_FILE}' -noout -text"
+  assert_line --index 0 'Private-Key: (1024 bit, 2 primes)'
+}
+
+@test "should keep existing table entries and report which key stays in use" {
+  export CONTAINER_NAME=${CONTAINER8_NAME}
+
+  __init_container_without_waiting '/tmp/docker-mailserver'
+  # A table edited by the user, without a newline at the end:
+  _run_in_container_bash "mkdir /tmp/docker-mailserver/opendkim && printf '*@domain1.tld mail._domainkey.domain1.tld' >/tmp/docker-mailserver/opendkim/SigningTable"
+
+  _run_in_container open-dkim domain domain1.tld selector next
+  assert_success
+  assert_output --partial "keeps signing 'domain1.tld' with 'mail._domainkey.domain1.tld'"
+
+  _run_in_container cat '/tmp/docker-mailserver/opendkim/SigningTable'
+  assert_line --index 0 '*@domain1.tld mail._domainkey.domain1.tld'
+  assert_line --index 1 '*@domain1.tld next._domainkey.domain1.tld'
 }
 
 function __init_container_without_waiting {

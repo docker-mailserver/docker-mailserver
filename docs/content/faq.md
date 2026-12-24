@@ -103,6 +103,8 @@ DMS supports multiple domains out of the box, so you can do this:
 ./setup.sh email add user1@server.example.org
 ```
 
+You do not need a certificate per mail domain, only one for [the FQDN of DMS][docs-ssl-fqdn].
+
 ### What about backups?
 
 #### Bind mounts (default)
@@ -308,6 +310,16 @@ For reverse proxy support you will want to view [our dedicated guide][docs::exam
 
 There are a few ways you could approach this, see [this discussion answer][gh-discussion::restrict-login-by-ip] for advice.
 
+### Why do logins through my webmail all show the same IP?
+
+Dovecot sees the address of the webmail, not of the user. It accepts the original address from the IMAP `ID` command (`x-originating-ip`), but only from [`login_trusted_networks`][dovecot-docs::login-trusted-networks]. Set it in `docker-data/dms/config/dovecot.cf` to the address of your webmail:
+
+```ini
+login_trusted_networks = 172.16.42.10
+```
+
+Your webmail must also send that command, check its documentation or plugins. List only hosts you control: they can claim any client address, and may log in without TLS unless `ssl = required` is set.
+
 ### How to adjust settings with the `user-patches.sh` script
 
 Suppose you want to change a number of settings that are not listed as variables or add things to the server that are not included?
@@ -495,6 +507,53 @@ This is related to Amavis processing the mail after SpamAssassin has analyzed it
 - DMS provides some [common SA tunables via ENV][docs::env::sa_env].
 - Additional configuration can be managed with the DMS config volume by providing `docker-data/dms/config/amavis.cf`.
 
+#### How can I exempt an address from Amavis checks?
+
+These options apply to Amavis (`ENABLE_AMAVIS=1`), not to Rspamd. Recreate the DMS container after changing the files.
+
+- **A sender, spam score only** (_requires `ENABLE_SPAMASSASSIN=1`_): add `welcomelist_from jane@example.org` to `docker-data/dms/config/spamassassin-rules.cf`.
+- **A recipient**: add the check to skip to `docker-data/dms/config/amavis.cf`:
+
+    ```perl
+    @bypass_header_checks_maps = ( { "john\@example.com" => 1 } );
+    # Likewise: @bypass_spam_checks_maps, @bypass_banned_checks_maps
+    ```
+
+- **A sender, spam, header and banned attachment checks**: let Postfix pass mail from this sender to a second Amavis port with its own [policy bank][amavis-docs::pbanks]:
+
+    ```perl
+    # docker-data/dms/config/amavis.cf
+    $inet_socket_port = [10024, 10026];
+    $interface_policy{'10026'} = 'ALLOWSENDER';
+    $policy_bank{'ALLOWSENDER'} = {
+      bypass_spam_checks_maps   => [1],
+      bypass_banned_checks_maps => [1],
+      bypass_header_checks_maps => [1],
+    };
+    ```
+
+    ```
+    # docker-data/dms/config/postfix-send-access.cf
+    jane@example.org FILTER smtp-amavis:[127.0.0.1]:10026
+    ```
+
+/// warning
+
+A sender address is easy to forge: whoever uses an exempted address skips these checks too.
+///
+
+To test the result, send mail from another host, for example with `swaks` from a second container. `/var/log/mail/mail.log` shows how Amavis handled it. `welcomelist_from` only lowers the spam score by 100 points, so a welcomelisted sender is still treated as spam with the GTUBE pattern (_1000 points_):
+
+```bash
+# Spam (GTUBE test pattern)
+swaks --server mail.example.com --from jane@example.org --to john@example.com \
+  --body 'XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X'
+
+# Invalid header (no `Date` header)
+swaks --server mail.example.com --from jane@example.org --to john@example.com \
+  --data $'From: %FROM_ADDRESS%\nTo: %TO_ADDRESS%\nSubject: test\n\ntest\n'
+```
+
 #### How can I send quarantined mail to a mailbox?
 
 SPAM and INFECTED emails that [reach the `SA_KILL` threshold are archived into quarantine][docs::env::sa_kill].
@@ -510,8 +569,10 @@ $spam_quarantine_to       = "quarantine\@example.com";
 ```
 
 [fail2ban-customize]: ./config/security/fail2ban.md
+[amavis-docs::pbanks]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#pbanks
 [docs::dms-volumes-state]: ./config/advanced/optional-config.md#volumes-state
 [docs::rspamd-rbl-dnsbl]: ./config/security/rspamd.md#rspamd-module-rbl
+[docs-ssl-fqdn]: ./config/security/ssl.md#the-fqdn
 [docs-maintenance]: ./config/advanced/maintenance/update-and-cleanup.md
 [docs-override-postfix]: ./config/advanced/override-defaults/postfix.md
 [docs-userpatches]: ./config/advanced/override-defaults/user-patches.md
@@ -532,6 +593,7 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [github-issue-1792]: https://github.com/docker-mailserver/docker-mailserver/pull/1792
 [github-issue-3477]: https://github.com/docker-mailserver/docker-mailserver/issues/3477
 [gh-discussion::dms-avoid-maintaining-internal-dns]: https://github.com/orgs/docker-mailserver/discussions/3959#discussioncomment-8956322
+[dovecot-docs::login-trusted-networks]: https://doc.dovecot.org/main/core/summaries/settings.html#login_trusted_networks
 [gh-discussion::restrict-login-by-ip]: https://github.com/orgs/docker-mailserver/discussions/3847
 [docker-compose::docs::config-dns]: https://docs.docker.com/compose/compose-file/compose-file-v3/#dns
 [hanscees-userpatches]: https://github.com/hanscees/dockerscripts/blob/master/scripts/tomav-user-patches.sh
