@@ -78,6 +78,6 @@ It presently lacks references to confirm the behavior. If any information is inc
 [docs-config-overrides-dovecot]: ../../config/advanced/override-defaults/dovecot.md#override-configuration
 [github-config-dockercompose]: https://github.com/docker-mailserver/docker-mailserver/blob/master/compose.yaml
 [github-config-dovecot-mailboxes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/dovecot.conf
-[dovecot-docs-namespaces]: https://doc.dovecot.org/configuration_manual/namespace/#namespace-inbox
-[dovecot-docs-mailboxes]: https://doc.dovecot.org/configuration_manual/namespace/#mailbox-settings
+[dovecot-docs-namespaces]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html
+[dovecot-docs-mailboxes]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html
 [rfc-6154]: https://datatracker.ietf.org/doc/html/rfc6154

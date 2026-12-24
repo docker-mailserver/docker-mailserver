@@ -360,11 +360,11 @@ An example is the `statistics` module, which has config to import a separate fil
 ```ini title="rspamd/custom-commands.conf"
 # If you're confident you've properly secured access to the rspamd web service/API (Default port: 11334)
 # with your own auth layer (eg: reverse-proxy) you can bypass rspamd requiring credentials:
-# https://rspamd.com/doc/workers/controller.html#controller-configuration
+# https://docs.rspamd.com/workers/controller/#controller-configuration
 set-option-for-controller secure_ip "0.0.0.0/0"
 
 # Some settings aren't documented well, you may find them in snippets or Rspamds default config files:
-# https://rspamd.com/doc/tutorials/quickstart.html#using-of-milter-protocol-for-rspamd--16
+# https://docs.rspamd.com/workers/rspamd_proxy/
 # /etc/rspamd/worker-proxy.inc
 set-option-for-proxy reject_message "Rejected - Detected as spam"
 
@@ -373,11 +373,11 @@ add-line worker-proxy.inc reject_message = "Rejected - Detected as spam"
 
 # Enable Bayes auto-learning feature to classify spam based on Rspamd action/score results:
 # NOTE: The statistics module imports a separate file for classifier-bayes config
-# https://rspamd.com/doc/configuration/statistic.html#autolearning
+# https://docs.rspamd.com/configuration/statistic/#autolearning
 set-option-for-module classifier-bayes autolearn true
 
 # Disable the `chartable` module:
-# https://rspamd.com/doc/modules/chartable.html
+# https://docs.rspamd.com/modules/chartable/
 disable-module chartable
 ```
 ///
@@ -582,28 +582,28 @@ We recommend mounting the files directly into the container, as they are rather 
 While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of other software, we recommend integrating _Abusix_ only into a single piece of software running in your mail server - everything else would be excessive and wasting queries. Moreover, we recommend the integration into suitable filtering software and not Postfix itself, as software like Postscreen or Rspamd can properly evaluate the return codes and other configuration.
 
 [rspamd-web]: https://rspamd.com/
-[rspamd-docs::bayes]: https://rspamd.com/doc/configuration/statistic.html
-[rspamd-docs::proxy-self-scan-mode]: https://rspamd.com/doc/workers/rspamd_proxy.html#self-scan-mode
+[rspamd-docs::bayes]: https://docs.rspamd.com/configuration/statistic/
+[rspamd-docs::proxy-self-scan-mode]: https://docs.rspamd.com/workers/rspamd_proxy/#self-scan-mode
 [rspamd-docs::web-ui]: https://rspamd.com/webui/
-[rspamd-docs::web-ui::password]: https://www.rspamd.com/doc/tutorials/quickstart.html#setting-the-controller-password
-[rspamd-docs::modules]: https://rspamd.com/doc/modules/
-[rspamd-docs::modules::rbl]: https://rspamd.com/doc/modules/rbl.html
-[rspamd-docs::config-directories]: https://rspamd.com/doc/faq.html#what-are-the-locald-and-overrided-directories
-[rspamd-docs::config::ucl-syntax]: https://rspamd.com/doc/configuration/ucl.html
+[rspamd-docs::web-ui::password]: https://docs.rspamd.com/tutorials/quickstart/#set-the-controller-password
+[rspamd-docs::modules]: https://docs.rspamd.com/modules/
+[rspamd-docs::modules::rbl]: https://docs.rspamd.com/modules/rbl/
+[rspamd-docs::config-directories]: https://docs.rspamd.com/faq/#what-is-the-difference-between-locald-and-overrided
+[rspamd-docs::config::ucl-syntax]: https://docs.rspamd.com/configuration/ucl/
 [rspamd-docs::config::overview]: https://docs.rspamd.com/configuration/
-[rspamd-docs::config::quickstart]: https://rspamd.com/doc/tutorials/quickstart.html#configuring-rspamd
-[rspamd-docs::config::global]: https://rspamd.com/doc/configuration/options.html
-[rspamd-docs::settings]: https://rspamd.com/doc/configuration/settings.html
+[rspamd-docs::config::quickstart]: https://docs.rspamd.com/tutorials/quickstart/#understanding-rspamd-configuration
+[rspamd-docs::config::global]: https://docs.rspamd.com/configuration/options/
+[rspamd-docs::settings]: https://docs.rspamd.com/configuration/settings/
 [docs::getmail]: ../advanced/mail-getmail.md
 [docs::user-patches]: ../advanced/override-defaults/user-patches.md
-[rspamd-docs::multimap]: https://rspamd.com/doc/modules/multimap.html
-[rspamd-docs::config::workers]: https://rspamd.com/doc/workers/
-[rspamd-docs::config::worker-controller]: https://rspamd.com/doc/workers/controller.html
-[rspamd-docs::config::worker-proxy]: https://rspamd.com/doc/workers/rspamd_proxy.html
+[rspamd-docs::multimap]: https://docs.rspamd.com/modules/multimap/
+[rspamd-docs::config::workers]: https://docs.rspamd.com/workers/
+[rspamd-docs::config::worker-controller]: https://docs.rspamd.com/workers/controller/
+[rspamd-docs::config::worker-proxy]: https://docs.rspamd.com/workers/rspamd_proxy/
 
 [wikipedia::arc]: https://en.wikipedia.org/wiki/Authenticated_Received_Chain
-[rspamd-docs::arc]: https://rspamd.com/doc/modules/arc.html
-[rspamd-docs::ratelimit]: https://rspamd.com/doc/modules/ratelimit.html
+[rspamd-docs::arc]: https://docs.rspamd.com/modules/arc/
+[rspamd-docs::ratelimit]: https://docs.rspamd.com/modules/ratelimit/
 
 [www::rbl-vs-dnsbl]: https://forum.eset.com/topic/25277-dnsbl-vs-rbl-mail-security/#comment-119818
 [abusix-web]: https://abusix.com/
@@ -612,7 +612,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [spamhaus::faq::what-is-a-dnsbl]: https://www.spamhaus.org/faqs/dnsbl-usage/#what-is-a-dnsbl
 [docker-docs::compose::default-network]: https://docs.docker.com/reference/compose-file/networks/#the-default-network
 
-[dms-repo::rspamd-actions-config]: https://github.com/docker-mailserver/docker-mailserver/tree/v18.0.0/rootfs/etc/rspamd/local.d/actions.conf
+[dms-repo::rspamd-actions-config]: https://github.com/docker-mailserver/docker-mailserver/blob/v18.0.0/rootfs/etc/rspamd/local.d/actions.conf
 [dms-repo::default-rspamd-configuration]: https://github.com/docker-mailserver/docker-mailserver/tree/v18.0.0/rootfs/etc/rspamd
 [gh-dms::guide::rspamd-web]: https://github.com/orgs/docker-mailserver/discussions/4269#discussioncomment-11329588
 
@@ -620,7 +620,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [docs::env::rspamd-check-authenticated]: ../environment.md#rspamd_check_authenticated
 [docs::env::rspamd-dmarc-reports]: ../environment.md#rspamd_dmarc_reports
 [docs::env::postmaster-address]: ../environment.md#postmaster_address
-[rspamd-docs::dmarc-reporting]: https://rspamd.com/doc/modules/dmarc.html#reporting
+[rspamd-docs::dmarc-reporting]: https://docs.rspamd.com/modules/dmarc/#reporting
 [docs::env::trusted-networks]: ../environment.md#dms_trusted_networks
 [docs::spam-to-junk]: ../environment.md#move_spam_to_junk
 [docs::dkim-dmarc-spf]: ../best-practices/dkim_dmarc_spf.md

@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Documentation
+
+- **Links**
+  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367))
+
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
 > [!warning]

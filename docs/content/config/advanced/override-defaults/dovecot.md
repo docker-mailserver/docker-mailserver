@@ -5,7 +5,7 @@ title: 'Override the Default Configs | Dovecot'
 ## Add Configuration
 
 The Dovecot configuration of DMS can easily be extended providing a `docker-data/dms/config/dovecot.cf` file.
-[Dovecot documentation](https://doc.dovecot.org/configuration_manual/) remains the best place to find configuration options.
+[Dovecot documentation](https://doc.dovecot.org/2.4.1/core/config/overview.html) remains the best place to find configuration options.
 
 Your DMS folder structure should look like this example:
 

@@ -119,7 +119,7 @@ DMS changes the owner of all files in `/var/mail` to [`DMS_VMAIL_UID`][docs::env
 
 For `DOVECOT_*_ATTRS`, you can replace `ldapAttr=dovecotAttr` with `=dovecotAttr=%{ldap:ldapAttr}` for more flexibility, like for example `=home=/var/mail/%{ldap:uid}`. DMS converts these legacy mappings to Dovecot 2.4 `fields { }` entries. The `mail` field is converted to `mail_path`, and a leading `maildir:` prefix is removed.
 
-A list of dovecot attributes can be found [in the dovecot documentation](https://doc.dovecot.org/configuration_manual/authentication/user_databases_userdb/#authentication-user-database).
+A list of dovecot attributes can be found [in the dovecot documentation](https://doc.dovecot.org/2.4.1/core/config/auth/userdb.html).
 ///
 
 /// details | Defaults

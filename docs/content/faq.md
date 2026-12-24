@@ -62,7 +62,7 @@ DMS aggregates multiple "sub-services", such as Postfix, Dovecot, Fail2ban, Spam
 
 In order to do so, you'll probably want to push your config updates to your server through a Docker volume (these docs use: `./docker-data/dms/config/:/tmp/docker-mailserver/`), then restart the sub-service to apply your changes, using `supervisorctl`. For instance, after editing fail2ban's config: `supervisorctl restart fail2ban`.
 
-See the [documentation for `supervisorctl`](http://supervisord.org/running.html#running-supervisorctl).
+See the [documentation for `supervisorctl`](https://supervisord.org/running.html#running-supervisorctl).
 
 /// tip
 To add, update or delete an email account; there is no need to restart postfix / dovecot service inside the container after using `setup.sh` script.
@@ -72,7 +72,7 @@ For more information, see [#1639][github-issue-1639].
 
 ### How can I sync the container and host date/time?
 
-Share the host's [`/etc/localtime`](https://www.freedesktop.org/software/systemd/man/localtime.html) with the container, e.g. by using a bind mount:
+Share the host's [`/etc/localtime`](https://www.freedesktop.org/software/systemd/man/latest/localtime.html) with the container, e.g. by using a bind mount:
 
 ```yaml
 volumes:
@@ -258,7 +258,7 @@ Few examples of symptoms can be found [here][github-issue-95] or [here][github-i
 
 This could be related to a modification of your `MX` record, or the IP mapped to `mail.example.com`. Additionally, [validate your DNS configuration](https://intodns.com/).
 
-If everything is OK regarding DNS, please provide [formatted logs](https://guides.github.com/features/mastering-markdown/) and config files. This will allow us to help you.
+If everything is OK regarding DNS, please provide [formatted logs](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax) and config files. This will allow us to help you.
 
 If we're blind, we won't be able to do anything.
 
@@ -476,7 +476,7 @@ The default bantime is 180 days. This value can be [customized][fail2ban-customi
 
 ### What to do in case of SPF/Forwarding problems
 
-If you got any problems with SPF and/or forwarding mails, give [SRS](https://github.com/roehling/postsrsd/blob/master/README.rst) a try. You enable SRS by setting `ENABLE_SRS=1`. See the variable description for further information.
+If you got any problems with SPF and/or forwarding mails, give [SRS](https://github.com/roehling/postsrsd/blob/main/README.rst) a try. You enable SRS by setting `ENABLE_SRS=1`. See the variable description for further information.
 
 ### Why are my emails not being delivered?
 
@@ -488,7 +488,7 @@ There are many reasons why email might be rejected, common causes are:
 
 DMS does not manage those concerns, verify they are not causing your delivery problems before reporting a bug on our issue tracker. Resources that can help you troubleshoot:
 
-- [mail-tester](https://www.mail-tester.com/) can test your deliverability.
+- [mail-tester](https://mail-tester.com/) can test your deliverability.
 - [helloinbox](https://www.helloinbox.email/) provides a checklist of things to improve your deliverability.
 
 ### SpamAssassin
@@ -591,7 +591,7 @@ configs:
 With the default settings, SpamAssassin will require 200 mails trained for spam (for example with the method explained above) and 200 mails trained for ham (using the same command as above but using `--ham` and providing it with some ham mails).
 
 - Until you provided these 200+200 mails, SpamAssassin will not take the learned mails into account.
-- For further reference, see the [SpamAssassin Wiki](https://wiki.apache.org/spamassassin/BayesNotWorking).
+- For further reference, see the [SpamAssassin Wiki](https://cwiki.apache.org/confluence/spaces/SPAMASSASSIN/pages/119541389/BayesNotWorking).
 
 #### How do I have more control about what SpamAssassin is filtering?
 
@@ -691,5 +691,5 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [dovecot-docs::login-trusted-networks]: https://doc.dovecot.org/main/core/summaries/settings.html#login_trusted_networks
 [gh-discussion::restrict-login-by-ip]: https://github.com/orgs/docker-mailserver/discussions/3847
 [postfix-docs::cidr-table]: https://www.postfix.org/cidr_table.5.html
-[docker-compose::docs::config-dns]: https://docs.docker.com/compose/compose-file/compose-file-v3/#dns
+[docker-compose::docs::config-dns]: https://docs.docker.com/reference/compose-file/container-spec/#dns
 [hanscees-userpatches]: https://github.com/hanscees/dockerscripts/blob/master/scripts/tomav-user-patches.sh

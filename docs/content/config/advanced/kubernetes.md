@@ -841,17 +841,17 @@ If you use other Dovecot ports (110, 995, 4190), you may want to configure those
 [docs-mailserver-behind-proxy]: ../../examples/tutorials/mailserver-behind-proxy.md
 
 [github-web::docker-mailserver-helm]: https://github.com/docker-mailserver/docker-mailserver-helm
-[docker-docs::compose::network_mode]: https://docs.docker.com/compose/compose-file/compose-file-v3/#network_mode
+[docker-docs::compose::network_mode]: https://docs.docker.com/reference/compose-file/container-spec/#network_mode
 [kustomize]: https://kustomize.io/
 [cert-manager]: https://cert-manager.io/docs/
-[metallb-web]: https://metallb.universe.tf/
+[metallb-web]: https://metallb.io/
 
-[k8s-docs::config::service]: https://kubernetes.io/docs/concepts/services-networking/service
+[k8s-docs::config::service]: https://kubernetes.io/docs/concepts/services-networking/service/
 [k8s-docs::config::deployment]: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#creating-a-deployment
-[k8s-docs::nodes]: https://kubernetes.io/docs/concepts/architecture/nodes
-[k8s-docs::nginx]: https://kubernetes.github.io/ingress-nginx
-[k8s-docs::nginx-expose]: https://kubernetes.github.io/ingress-nginx/user-guide/exposing-tcp-udp-services
-[k8s-docs::service-source-ip]: https://kubernetes.io/docs/tutorials/services/source-ip
+[k8s-docs::nodes]: https://kubernetes.io/docs/concepts/architecture/nodes/
+[k8s-docs::nginx]: https://kubernetes.github.io/ingress-nginx/
+[k8s-docs::nginx-expose]: https://kubernetes.github.io/ingress-nginx/user-guide/exposing-tcp-udp-services/
+[k8s-docs::service-source-ip]: https://kubernetes.io/docs/tutorials/services/source-ip/
 [k8s-docs::network-external-ip]: https://kubernetes.io/docs/concepts/services-networking/service/#external-ips
 
 [traefik-docs::k8s::ingress-route-tcp]: https://doc.traefik.io/traefik/routing/providers/kubernetes-crd/#kind-ingressroutetcp

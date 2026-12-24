@@ -189,13 +189,13 @@ The credentials must be in the URL as shown above. Percent-encode reserved chara
 [dms-feature-request::scim-api]: https://github.com/docker-mailserver/docker-mailserver/issues/4090
 
 [dovecot::docs::oauth2]: https://doc.dovecot.org/2.4.1/core/config/auth/databases/oauth2.html
-[google::xoauth2-docs]: https://developers.google.com/gmail/imap/xoauth2-protocol#the_sasl_xoauth2_mechanism
+[google::xoauth2-docs]: https://developers.google.com/workspace/gmail/imap/xoauth2-protocol#the_sasl_xoauth2_mechanism
 [rfc::6750]: https://datatracker.ietf.org/doc/html/rfc6750
 [rfc::7628]: https://datatracker.ietf.org/doc/html/rfc7628
 [rfc::7662]: https://datatracker.ietf.org/doc/html/rfc7662
 [gh-issue::curl::xoauth2-bug]: https://github.com/curl/curl/issues/10259#issuecomment-1907192556
 
-[authentik::docs::install]: https://goauthentik.io/docs/installation/
+[authentik::docs::install]: https://docs.goauthentik.io/install-config/
 [roundcube::dockerhub-image]: https://hub.docker.com/r/roundcube/roundcubemail
 [roundcube::docs::install]: https://github.com/roundcube/roundcubemail/wiki/Installation
 [roundcube::docs::config]: https://github.com/roundcube/roundcubemail/wiki/Configuration

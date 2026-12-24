@@ -376,7 +376,7 @@ You should adjust configuration of these monitoring services to monitor for auth
 [docs::env::proxy-protocol-trusted-networks]: ../../config/environment.md#proxy_protocol_trusted_networks
 [gh-dms::dns-rewrite-example]: https://github.com/docker-mailserver/docker-mailserver/issues/3866#issuecomment-1928877236
 
-[nginx-docs::proxyprotocol]: https://docs.nginx.com/nginx/admin-guide/load-balancer/using-proxy-protocol
+[nginx-docs::proxyprotocol]: https://docs.f5.com/nginx/admin-guide/load-balancer/using-proxy-protocol/
 [caddy::plugin::l4]: https://github.com/mholt/caddy-l4
 
 [traefik-web]: https://traefik.io
@@ -387,9 +387,8 @@ You should adjust configuration of these monitoring services to monitor for auth
 [traefik-docs::router-tcp::passthrough]: https://doc.traefik.io/traefik/routing/routers/#passthrough
 [traefik-docs::service-tcp::proxyprotocol]:https://doc.traefik.io/traefik/routing/services/#proxy-protocol
 
-[dovecot-docs::settings::haproxy-trusted-networks]: https://doc.dovecot.org/settings/core/#core_setting-haproxy_trusted_networks
-[dovecot-docs::service-config::haproxy]: https://doc.dovecot.org/configuration_manual/service_configuration/#haproxy-v2-2-19
-[dovecot-docs::service-config::ssl]: https://doc.dovecot.org/configuration_manual/service_configuration/#ssl
+[dovecot-docs::settings::haproxy-trusted-networks]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#haproxy_trusted_networks
+[dovecot-docs::service-config::haproxy]: https://doc.dovecot.org/2.4.1/core/config/service.html#inet_listener_haproxy
 
 [postfix-docs::config-table::cidr]: https://www.postfix.org/cidr_table.5.html
 [postfix-docs::settings::check_client_access]: https://www.postfix.org/postconf.5.html#check_client_access
@@ -401,6 +400,6 @@ You should adjust configuration of these monitoring services to monitor for auth
 
 [docker::networking::l2-switch-gotcha]: https://github.com/moby/moby/issues/45610
 [networking::spec:proxy-protocol]: https://github.com/haproxy/haproxy/blob/master/doc/proxy-protocol.txt
-[networking::http-header::x-forwarded-for]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-For
-[networking::http-header::forwarded]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded
+[networking::http-header::x-forwarded-for]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For
+[networking::http-header::forwarded]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Forwarded
 [networking::osi-model]: https://www.cloudflare.com/learning/ddos/glossary/open-systems-interconnection-model-osi/

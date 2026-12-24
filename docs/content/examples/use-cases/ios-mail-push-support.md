@@ -109,7 +109,7 @@ Both components will be built using Docker and included into a custom `docker-ma
     - Create a folder named `xaps` in `docker-data/dms/config`.
 
     - Create a file named `xapsd.yaml` in `docker-data/dms/config/xaps`. 
-        - Replace `appleId` and `appleIdHashedPassword` with your actual credentials. For reference see also [here](https://github.com/freswa/dovecot-xaps-daemon/blob/master/configs/xapsd/xapsd.yaml).
+        - Replace `appleId` and `appleIdHashedPassword` with your actual credentials. For reference see also [here](https://github.com/freswa/dovecot-xaps-daemon/blob/main/configs/xapsd/xapsd.yaml).
         - The service will use the provided username/hash combination to automatically request a new certificate from Apple as well as renewing an older certificate if needed.
 
         ```yaml title="xapsd.yaml"
@@ -238,4 +238,4 @@ The format of that username is specified by the `auth_username_format` Dovecot s
 echo 'auth_username_format = %{user | username | lower}' >/etc/dovecot/conf.d/90-xaps-username.conf
 ```
 
-You can also use notifications for Dovecot alias mailboxes. Depending on your server configuration, this might require to add the original Dovecot username as [Dovecot attribute](https://doc.dovecot.org/configuration_manual/authentication/user_database_extra_fields/) to the login user as well as changing the `user_lookup=theattribute` in `95-xaps.conf` to perform the lookup of that attribute.
+You can also use notifications for Dovecot alias mailboxes. Depending on your server configuration, this might require to add the original Dovecot username as [Dovecot attribute](https://doc.dovecot.org/2.4.1/core/config/auth/userdb.html) to the login user as well as changing the `user_lookup=theattribute` in `95-xaps.conf` to perform the lookup of that attribute.
