@@ -6609,15 +6609,16 @@ FAIL2BAN_BLOCKTYPE=drop</li>
 <h5 id="postfix_message_size_limit">POSTFIX_MESSAGE_SIZE_LIMIT</h5>
 <p>Set the message size limit for all users. If set to zero, the size will be unlimited (not recommended!). Size is in bytes.</p>
 <ul>
-<li><strong>empty</strong> =&gt; 10240000 (~10 MB)</li>
+<li><strong>empty</strong> =&gt; 25000000 (25 MB)</li>
 </ul>
+<p>If you set <a href="#postfix_mailbox_size_limit"><code>POSTFIX_MAILBOX_SIZE_LIMIT</code></a> to a non-zero value, the message size limit must not be larger or <code>0</code> (unlimited). Otherwise Postfix cannot deliver mail for local aliases such as <code>root</code> and <code>postmaster</code>, and it stays in the queue.</p>
 <p>Despite its name, the limit is not only relevant for mail received or sent by Postfix:</p>
 <ul>
 <li>With <a href="#enable_quotas"><code>ENABLE_QUOTAS=1</code></a>, Dovecot refuses to store a larger message too (<em>converted like <a href="#postfix_mailbox_size_limit"><code>POSTFIX_MAILBOX_SIZE_LIMIT</code></a>, each line break counts as two bytes</em>). This applies to mail clients uploading a message over IMAP (<em>e.g. the copy in the <code>Sent</code> folder</em>) and to <a href=".././advanced/mail-getmail/">Getmail</a> with <code>/usr/lib/dovecot/deliver</code>, which keeps the message on the remote server and tries again on every poll.</li>
 <li><a href=".././advanced/mail-fetchmail/">Fetchmail</a> delivers through Postfix, which rejects the message. It stays on the remote server, and Fetchmail sends a bounce to the sender on every poll.</li>
 </ul>
 <h5 id="clamav_message_size_limit">CLAMAV_MESSAGE_SIZE_LIMIT</h5>
-<p>Mails larger than this limit won't be scanned.
+<p>Mails larger than this limit won't be scanned, but are still delivered. Mail larger than <a href="#postfix_message_size_limit"><code>POSTFIX_MESSAGE_SIZE_LIMIT</code></a> is rejected before.
 ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <ul>
 <li><strong>empty</strong> =&gt; 25M (25 MB)</li>

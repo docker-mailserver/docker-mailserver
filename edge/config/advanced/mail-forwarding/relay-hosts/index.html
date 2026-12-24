@@ -3034,6 +3034,12 @@ setup<span class="w"> </span>relay<span class="w"> </span>add-auth<span class="w
 
 <span class="c1"># Do not relay mail from this sender domain (not with the `DEFAULT_RELAY_HOST` ENV):</span>
 setup<span class="w"> </span>relay<span class="w"> </span>exclude-domain<span class="w"> </span>&lt;domain&gt;
+
+<span class="c1"># Remove the relay host (or the opt-out) and the credentials of a sender domain:</span>
+setup<span class="w"> </span>relay<span class="w"> </span>del<span class="w"> </span>&lt;domain&gt;
+
+<span class="c1"># Show the relay hosts, opt-outs and credentials (without passwords):</span>
+setup<span class="w"> </span>relay<span class="w"> </span>list
 </code></pre></div>
 <p>They manage two files in your config volume, which you can also edit yourself:</p>
 <div class="highlight"><span class="filename">docker-data/dms/config/postfix-relaymap.cf</span><pre><span></span><code>@domain1.com        [smtp.mailgun.org]:587
