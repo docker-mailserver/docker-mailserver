@@ -3157,6 +3157,11 @@
 </li>
 </ul>
 <p>A lookup table without a filter is disabled, Postfix will then not query LDAP for it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Only return domains that DMS is responsible for</p>
+<p>Every domain that the <code>DOMAINS</code> filter returns is treated as local: Postfix does not send mail for it to other servers, and rejects its unknown recipients with <code>User unknown in virtual mailbox table</code>. With a filter like <code>(mail=*@%s)</code>, a single entry with an external address (<em>e.g. <code>jane@gmail.com</code></em>) is enough to stop your users from reaching anyone else at <code>gmail.com</code>.</p>
+<p>Restrict the filter (<em>or the search base</em>) to entries with addresses on your own domains. <code>postmap -q gmail.com ldap:/etc/postfix/ldap/domains.cf</code> run in the container prints a result if the domain is treated as local.</p>
+</div>
 <div class="admonition info">
 <p class="admonition-title">Other Postfix LDAP settings</p>
 <p>DMS generates the config <code>/etc/postfix/ldap/&lt;kind&gt;.cf</code> for each lookup table. Any <a href="https://www.postfix.org/ldap_table.5.html"><code>ldap_table(5)</code></a> setting can be configured, later sources take precedence:</p>

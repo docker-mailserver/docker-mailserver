@@ -3002,7 +3002,7 @@
 <span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">MDA_external</span>
 <span class="na">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">/usr/lib/dovecot/deliver</span>
 <span class="na">allow_root_commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
-<span class="na">arguments</span><span class="w"> </span><span class="o">=</span><span class="s">("-d","user1@example.com")</span>
+<span class="na">arguments</span><span class="w"> </span><span class="o">=</span><span class="s">("-d","user1@example.com","-e")</span>
 </code></pre></div>
 </details>
 <details class="example">
@@ -3017,9 +3017,13 @@
 <span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">MDA_external</span>
 <span class="na">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">/usr/lib/dovecot/deliver</span>
 <span class="na">allow_root_commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
-<span class="na">arguments</span><span class="w"> </span><span class="o">=</span><span class="s">("-d","user1@example.com")</span>
+<span class="na">arguments</span><span class="w"> </span><span class="o">=</span><span class="s">("-d","user1@example.com","-e")</span>
 </code></pre></div>
 </details>
+<div class="admonition info">
+<p class="admonition-title">The <code>-e</code> argument of <code>deliver</code></p>
+<p>With <code>-e</code>, <code>deliver</code> reports a rejection (<em>e.g. because the mailbox is full</em>) to Getmail, which then tries again on the next poll. Without it, Getmail considers the message delivered although it was not stored: it is not fetched again, and with <code>delete = true</code> it is removed from the remote server.</p>
+</div>
 <h3 id="polling-interval">Polling Interval</h3>
 <p>By default the <code>getmail</code> service checks external mail accounts for new mail every 5 minutes. That polling interval is configurable via the <code>GETMAIL_POLL</code> ENV variable, with a value in minutes (<em>default: 5, min: 1</em>):</p>
 <div class="highlight"><pre><span></span><code><span class="nt">environment</span><span class="p">:</span>
