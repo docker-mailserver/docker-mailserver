@@ -47,4 +47,4 @@ postfix/smtp[692]: 8C82A7E7: to=<someone@example.com>, relay=email-smtp.us-west-
 [aws-ses::credentials]: https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html
 [aws-ses::smtp-ports]: https://docs.aws.amazon.com/ses/latest/dg/smtp-connect.html
 [aws-ses::region]: https://docs.aws.amazon.com/general/latest/gr/ses.html
-[aws-ses::easy-dkim]: https://docs.aws.amazon.com/ses/latest/DeveloperGuide/send-email-authentication-dkim-easy.html
+[aws-ses::easy-dkim]: https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html

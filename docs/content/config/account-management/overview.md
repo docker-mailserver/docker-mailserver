@@ -294,7 +294,7 @@ Dovecot splits all authentication lookups into two categories:
 
 [postfix-docs::virtual-alias]: http://www.postfix.org/VIRTUAL_README.html#virtual_alias
 [postfix-docs::recipient-delimiter]: http://www.postfix.org/postconf.5.html#recipient_delimiter
-[dovecot-docs::config::recipient-delimiter]: https://doc.dovecot.org/settings/core/#core_setting-recipient_delimiter
+[dovecot-docs::config::recipient-delimiter]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#recipient_delimiter
 [postfix::delivery-agent::local]: https://www.postfix.org/local.8.html
 [postfix::delivery-agent::virtual]: https://www.postfix.org/virtual.8.html
 [postfix::config-table::local-alias]: https://www.postfix.org/aliases.5.html
@@ -304,8 +304,8 @@ Dovecot splits all authentication lookups into two categories:
 [docs::env::postmaster-address]: ../environment.md#postmaster_address
 [docs::env::postfix-mailbox-size-limit]: ../environment.md#postfix_mailbox_size_limit
 [docs::ldap::quota]: ./provisioner/ldap.md#quotas
-[dovecot-docs::config::quota-backend-count]: https://doc.dovecot.org/configuration_manual/quota/quota_count/#quota-backend-count
-[dovecot-docs::plugin::imap-quota]: https://doc.dovecot.org/settings/plugin/imap-quota-plugin/
+[dovecot-docs::config::quota-backend-count]: https://doc.dovecot.org/2.4.1/core/plugins/quota.html#driver-count
+[dovecot-docs::plugin::imap-quota]: https://doc.dovecot.org/2.4.1/core/plugins/imap_quota.html
 [gh-pr::dms-feature::dovecot-quotas]: https://github.com/docker-mailserver/docker-mailserver/pull/1469
 [wikipedia::backscatter]: https://en.wikipedia.org/wiki/Backscatter_%28email%29
 [dms::workaround::dovecot-quotas::notes-1]: https://github.com/docker-mailserver/docker-mailserver/issues/2091#issuecomment-954298788
@@ -314,9 +314,9 @@ Dovecot splits all authentication lookups into two categories:
 
 [docs::sieve::subaddressing]: ../advanced/mail-sieve.md#subaddress-mailbox-routing
 [docs::faq::bare-domain]: ../../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname
-[web::subaddress-use-cases]: https://www.codetwo.com/admins-blog/plus-addressing
+[web::subaddress-use-cases]: https://www.codetwo.com/admins-blog/plus-addressing/
 [wikipedia::subaddressing]: https://en.wikipedia.org/wiki/Email_address#Sub-addressing
 [ms-exchange-docs::limitations]: https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online#using-plus-addresses
 
-[dovecot::docs::passdb]: https://doc.dovecot.org/configuration_manual/authentication/password_databases_passdb
-[dovecot::docs::userdb]: https://doc.dovecot.org/configuration_manual/authentication/user_databases_userdb
+[dovecot::docs::passdb]: https://doc.dovecot.org/2.4.1/core/config/auth/passdb.html
+[dovecot::docs::userdb]: https://doc.dovecot.org/2.4.1/core/config/auth/userdb.html

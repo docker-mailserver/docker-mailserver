@@ -216,10 +216,10 @@ Eventually, it is up to _you_ deciding exactly what kind of transportation/encry
 [github-file-compose]: https://github.com/docker-mailserver/docker-mailserver/blob/master/compose.yaml
 [github-file-envmailserver]: https://github.com/docker-mailserver/docker-mailserver/blob/master/mailserver.env
 [github-file-dockerfile]: https://github.com/docker-mailserver/docker-mailserver/blob/master/Dockerfile
-[rfc-2487]: https://tools.ietf.org/html/rfc2487
-[rfc-5321]: https://tools.ietf.org/html/rfc5321
-[rfc-8314]: https://tools.ietf.org/html/rfc8314
-[rfc-8314-s33]: https://tools.ietf.org/html/rfc8314#section-3.3
+[rfc-2487]: https://datatracker.ietf.org/doc/html/rfc2487
+[rfc-5321]: https://datatracker.ietf.org/doc/html/rfc5321
+[rfc-8314]: https://datatracker.ietf.org/doc/html/rfc8314
+[rfc-8314-s33]: https://datatracker.ietf.org/doc/html/rfc8314#section-3.3
 [software-mutt]: https://en.wikipedia.org/wiki/Mutt_(email_client)
 [software-outlook]: https://en.wikipedia.org/wiki/Microsoft_Outlook
 [software-thunderbird]: https://en.wikipedia.org/wiki/Mozilla_Thunderbird

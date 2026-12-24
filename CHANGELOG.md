@@ -13,6 +13,11 @@ All notable changes to this project will be documented in this file. The format 
 - **Setup**
   - `setup email update`, `setup email del`, `setup quota set`, `setup quota del`, `setup dovecot-master update`, `setup dovecot-master del` and `setup relay add-auth` failed for an entry with uppercase letters in the config file (_e.g. `User@example.com`_). Such entries are now found, changed and removed regardless of case. `setup email del -y` still fails when the directory of the mailbox has uppercase letters (_e.g. `/var/mail/example.com/User`_): delete the mailbox data yourself and use `-n`
 
+### Documentation
+
+- **Links**
+  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367))
+
 ### CI
 
 - The process kill/restart test now also covers the change detector, cron, rsyslog, Rspamd, Valkey and the update check ([#3119](https://github.com/docker-mailserver/docker-mailserver/issues/3119), [#4973](https://github.com/docker-mailserver/docker-mailserver/pull/4973))

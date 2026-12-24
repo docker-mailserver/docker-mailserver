@@ -178,7 +178,7 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
 
     Copy the content of the file `docker-data/dms/config/rspamd/dkim/example.com-mail.public.dns.txt` and add it to your DNS records as a TXT like SPF was handled above.
 
-    I use [bind9](https://github.com/docker-scripts/bind9) for managing my domains, so I just paste it on `example.com.db`:
+    I use [bind9](https://github.com/docker-scripts-archived/bind9) for managing my domains, so I just paste it on `example.com.db`:
 
     ```txt
     mail._domainkey IN      TXT     ( "v=DKIM1; h=sha256; k=rsa; "
