@@ -115,7 +115,8 @@ function teardown_file() {
   _run_in_container setup config dkim domain example.test
   assert_success
   # The sandboxed test has no public key in DNS, so skip the check for it.
-  _exec_in_container_bash "sed -i 's/^check_pubkey = true/check_pubkey = false/' /tmp/docker-mailserver/rspamd/override.d/dkim_signing.conf /etc/rspamd/override.d/dkim_signing.conf"
+  # Retry, as the change detection service may be rebuilding `/etc/rspamd/override.d/` (the file is missing for a moment).
+  _repeat_until_success_or_timeout 30 _exec_in_container_bash "sed -i 's/^check_pubkey = true/check_pubkey = false/' /tmp/docker-mailserver/rspamd/override.d/dkim_signing.conf /etc/rspamd/override.d/dkim_signing.conf"
   _repeat_until_success_or_timeout 30 _exec_in_container supervisorctl restart rspamd
   _wait_for_service rspamd
   _wait_for_rspamd_port_in_container
