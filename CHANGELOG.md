@@ -36,6 +36,7 @@ All notable changes to this project will be documented in this file. The format 
 ### CI
 
 - The process kill/restart test now also covers the change detector, cron, rsyslog, Rspamd, Valkey and the update check ([#3119](https://github.com/docker-mailserver/docker-mailserver/issues/3119), [#4973](https://github.com/docker-mailserver/docker-mailserver/pull/4973))
+- Tests that add an account now wait until Dovecot has been reloaded, and failed assertions show their output again (_the submodule `bats-support` is back_) ([#4980](https://github.com/docker-mailserver/docker-mailserver/pull/4980))
 
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
