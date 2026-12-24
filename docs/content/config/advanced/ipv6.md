@@ -227,9 +227,9 @@ The preference can be controlled with [`/etc/gai.conf`][networking-gai], and app
 [docker-docs-ipv6-create-custom]: https://docs.docker.com/engine/daemon/ipv6/#create-an-ipv6-network
 [docker-docs-ipv6-create-default]: https://docs.docker.com/engine/daemon/ipv6/#use-ipv6-for-the-default-bridge-network
 [docker-docs-ipv6-supernets]: https://docs.docker.com/engine/daemon/ipv6/#dynamic-ipv6-subnet-allocation
-[docker-docs-network-external]: https://docs.docker.com/compose/compose-file/06-networks/#name
-[docker-docs-network-compose-default]: https://docs.docker.com/compose/networking/#configure-the-default-network
-[docker-docs-network-bridge-legacy]: https://docs.docker.com/network/drivers/bridge/#use-the-default-bridge-network
+[docker-docs-network-external]: https://docs.docker.com/reference/compose-file/networks/#name
+[docker-docs-network-compose-default]: https://docs.docker.com/compose/how-tos/networking/#configure-the-default-network
+[docker-docs-network-bridge-legacy]: https://docs.docker.com/engine/network/drivers/bridge/#use-the-default-bridge-network
 
 [wikipedia-ipv6-reserved]: https://en.wikipedia.org/wiki/IPv6_address#Documentation
 [wikipedia-ipv4-private]: https://en.wikipedia.org/wiki/Private_network#Private_IPv4_addresses

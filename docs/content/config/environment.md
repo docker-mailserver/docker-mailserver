@@ -43,7 +43,7 @@ Valid values (in order of increasing verbosity) are: `error`, `warn`, `info`, `d
 
 ##### SUPERVISOR_LOGLEVEL
 
-Here you can adjust the [log-level for Supervisor](http://supervisord.org/logging.html#activity-log-levels). Possible values are
+Here you can adjust the [log-level for Supervisor](https://supervisord.org/logging.html#activity-log-levels). Possible values are
 
 - critical => Only show critical messages
 - error    => Only show erroneous output
@@ -437,7 +437,7 @@ Customize the update check interval. Number + Suffix. Suffix must be 's' for sec
 - sdbox => (experimental) uses Dovecot high-performance mailbox format, one file contains one message
 - mdbox ==> (experimental) uses Dovecot high-performance mailbox format, multiple messages per file and multiple files per box
 
-This option has been added in November 2019. Using other format than Maildir is considered as experimental in docker-mailserver and should only be used for testing purpose. For more details, please refer to [Dovecot Documentation](https://doc.dovecot.org/admin_manual/mailbox_formats/#mailbox-formats).
+This option has been added in November 2019. Using other format than Maildir is considered as experimental in docker-mailserver and should only be used for testing purpose. For more details, please refer to [Dovecot Documentation](https://doc.dovecot.org/2.4.1/core/config/mailbox_formats/overview.html).
 
 ##### POSTFIX_REJECT_UNKNOWN_CLIENT_HOSTNAME
 
@@ -556,7 +556,7 @@ servers = "valkey.example.test:6379";
 ```
 ///
 
-[rspamd-valkey-config]: https://rspamd.com/doc/configuration/redis.html
+[rspamd-valkey-config]: https://docs.rspamd.com/configuration/redis/
 
 - 0 => Disabled
 - 1 => Enabled
@@ -573,7 +573,7 @@ DKIM signing of e-mails will still happen.
 - **0** => No checks will be performed for authenticated users
 - 1 => All default checks will be performed for authenticated users
 
-[rspamd-scanning-outbound]: https://rspamd.com/doc/tutorials/scanning_outbound.html
+[rspamd-scanning-outbound]: https://docs.rspamd.com/tutorials/scanning_outbound/
 [docs::rspamd::dmarc-reports]: security/rspamd.md#dmarc-aggregate-reports
 
 ##### RSPAMD_DMARC_REPORTS
@@ -590,7 +590,7 @@ Controls whether the [Rspamd Greylisting module][rspamd-greylisting-module] is e
 - **0** => Disabled
 - 1 => Enabled
 
-[rspamd-greylisting-module]: https://rspamd.com/doc/modules/greylisting.html
+[rspamd-greylisting-module]: https://docs.rspamd.com/modules/greylisting/
 [greylisting]: https://en.wikipedia.org/wiki/Greylisting_(email)
 
 ##### RSPAMD_LEARN
@@ -609,7 +609,7 @@ As of now, the spam learning database is global (i.e. available to all users). I
 This feature is suitably only for users who can tell ham from spam and users that can be trusted.
 ///
 
-[rspamd-autolearn]: https://rspamd.com/doc/configuration/statistic.html#autolearning
+[rspamd-autolearn]: https://docs.rspamd.com/configuration/statistic/#autolearning
 
 - **0** => Disabled
 - 1 => Enabled
@@ -621,7 +621,7 @@ Can be used to enable or disable the [Hfilter group module][rspamd-docs-hfilter-
 - 0 => Disabled
 - **1** => Enabled
 
-[rspamd-docs-hfilter-group-module]: https://www.rspamd.com/doc/modules/hfilter.html
+[rspamd-docs-hfilter-group-module]: https://docs.rspamd.com/modules/hfilter/
 
 ##### RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE
 
@@ -638,7 +638,7 @@ Since it is experimental, it is switched off by default.
 - **0** => Disabled
 - 1 => Enabled
 
-[rspamd-docs-neural-network]: https://www.rspamd.com/doc/modules/neural.html
+[rspamd-docs-neural-network]: https://docs.rspamd.com/modules/neural/
 
 #### Reports
 
@@ -715,7 +715,7 @@ Changes the interval in which log files are rotated.
 
 `LOGROTATE_INTERVAL` only manages `logrotate` within the container for services we manage internally.
 
-The entire log output for the container is still available via `docker logs mailserver` (or your respective container name). If you want to configure external log rotation for that container output as well, : [Docker Logging Drivers](https://docs.docker.com/config/containers/logging/configure/).
+The entire log output for the container is still available via `docker logs mailserver` (or your respective container name). If you want to configure external log rotation for that container output as well, : [Docker Logging Drivers](https://docs.docker.com/engine/logging/configure/).
 
 By default, the logs are lost when the container is destroyed (eg: re-creating via `docker compose down && docker compose up -d`). To keep the logs, mount a volume (to `/var/log/mail/`).
 ///
@@ -1095,7 +1095,7 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 
 - **empty** =>  `SSHA`
 - => Sets Dovecot's `passdb_default_password_scheme` for the LDAP passdb.
-- => Select one crypt scheme for password hashing from this list of [password schemes](https://doc.dovecot.org/configuration_manual/authentication/password_schemes/).
+- => Select one crypt scheme for password hashing from this list of [password schemes](https://doc.dovecot.org/2.4.1/core/config/auth/schemes.html).
 
 ##### DOVECOT_DN
 

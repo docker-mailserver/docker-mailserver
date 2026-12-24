@@ -131,8 +131,8 @@ Changes made to it inside the container, for example with `setup email add`, are
 - **rspamd/custom-commands.conf:** list of simple commands to adjust Rspamd modules in an easy way (Docs: [Rspamd][docs-rspamd-commands])
 
 [docker-docs::compose-configs]: https://docs.docker.com/reference/compose-file/configs/
-[docker-docs::volumes]: https://docs.docker.com/storage/volumes/
-[docker-docs::volumes::bind-mount]: https://docs.docker.com/storage/bind-mounts/
+[docker-docs::volumes]: https://docs.docker.com/engine/storage/volumes/
+[docker-docs::volumes::bind-mount]: https://docs.docker.com/engine/storage/bind-mounts/
 
 [docs-accounts-quota]: ../../config/account-management/provisioner/file.md#quotas
 [docs-additional-senders]: ../../config/account-management/provisioner/file.md#additional-sender-addresses
