@@ -1,5 +1,6 @@
 load "${REPOSITORY_ROOT}/test/helper/setup"
 load "${REPOSITORY_ROOT}/test/helper/common"
+load "${REPOSITORY_ROOT}/test/helper/change-detection"
 
 BATS_TEST_NAME_PREFIX='[LDAP] '
 CONTAINER1_NAME='dms-test_ldap'
@@ -713,18 +714,10 @@ function _should_have_matching_setting() {
   assert_output "${KEY_VALUE}"
 }
 
-# Waits until the change detection has applied the current config.
-# The reload of Dovecot at the end of it may still be in progress, retry queries that follow.
-function __wait_until_config_is_applied() {
-  # shellcheck disable=SC2016
-  _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" /bin/bash -c \
-    'source /usr/local/lib/dms/helpers/index.sh ; _monitored_files_checksums | cmp --silent -- - "${CHKSUM_FILE}"'
-}
-
 @test "dovecot: shared mailboxes with LDAP" {
   export CONTAINER_NAME=${CONTAINER1_NAME}
   # With LDAP, the `setup share` commands query Dovecot, which can fail while the change detection reloads it:
-  __wait_until_config_is_applied
+  _wait_until_change_detection_event_completes
   _run_in_container supervisorctl stop changedetector
   assert_success
 
@@ -767,7 +760,7 @@ function __wait_until_config_is_applied() {
 
   _run_in_container supervisorctl start changedetector
   assert_success
-  __wait_until_config_is_applied
+  _wait_until_change_detection_event_completes
   _repeat_until_success_or_timeout 20 _exec_in_container_bash \
     "doveadm acl get -u some.user INBOX | grep -F 'user=some.other.user'"
   _run_until_success_or_timeout 20 _exec_in_container doveadm mailbox list -u some.other.user
@@ -777,7 +770,7 @@ function __wait_until_config_is_applied() {
 
   _run_in_container setup share del some.user INBOX some.other.user
   assert_success
-  __wait_until_config_is_applied
+  _wait_until_change_detection_event_completes
   _run_until_success_or_timeout 20 _exec_in_container doveadm mailbox list -u some.other.user
   refute_output --partial 'shared/'
 
