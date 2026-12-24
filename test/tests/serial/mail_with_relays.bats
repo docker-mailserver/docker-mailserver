@@ -9,12 +9,34 @@ function setup_file() {
 
   mv "${TEST_TMP_CONFIG}/relay-hosts/"* "${TEST_TMP_CONFIG}/"
 
+  # Two MTAs that receive directly delivered mail, only one supports TLS (own hostnames avoid Postfix's loop detection):
+  cat >"${TEST_TMP_CONFIG}/user-patches.sh" <<'USER_PATCHES'
+#!/bin/bash
+for MTA in '127.0.0.2 plaintext-mta.test none' '127.0.0.3 tls-mta.test may'; do
+  read -r IP NAME LEVEL <<<"${MTA}"
+  SERVICE="${IP}:12525/inet"
+  postconf -M "${SERVICE}=${IP}:12525 inet n - n - - smtpd"
+  postconf -P \
+    "${SERVICE}/myhostname=${NAME}" \
+    "${SERVICE}/smtpd_tls_security_level=${LEVEL}" \
+    "${SERVICE}/smtpd_recipient_restrictions=permit_mynetworks,reject" \
+    "${SERVICE}/smtpd_milters=" \
+    "${SERVICE}/content_filter=discard:"
+done
+postconf -P \
+  'smtp-direct/unix/smtp_tcp_port=12525' \
+  'smtp-direct/unix/smtp_dns_support_level=disabled' \
+  'smtp-direct/unix/smtp_host_lookup=native'
+USER_PATCHES
+
   local CUSTOM_SETUP_ARGUMENTS=(
     --env RELAY_HOST=default.relay.com
     --env RELAY_PORT=2525
     --env RELAY_USER=smtp_user
     --env RELAY_PASSWORD=smtp_password
     --env DMS_TRUSTED_NETWORKS=subnet
+    --add-host plaintext-mta.test:127.0.0.2
+    --add-host tls-mta.test:127.0.0.3
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -66,6 +88,52 @@ function teardown_file() { _default_teardown ; }
   assert_failure
 }
 
+@test 'only the ignored domain uses the transport for direct delivery' {
+  _run_in_container postmap -q '@domainthree.tld' texthash:/etc/postfix/sender_transport_map
+  assert_success
+  assert_output 'smtp-direct:'
+
+  local SENDER
+  for SENDER in '@domainone.tld' '@domaintwo.tld'; do
+    _run_in_container postmap -q "${SENDER}" texthash:/etc/postfix/sender_transport_map
+    assert_success
+    assert_output 'DUNNO'
+  done
+}
+
+@test 'mail from the ignored domain is delivered with optional TLS, TLS remains mandatory for relay hosts' {
+  _run_in_container postconf -hx smtp_tls_security_level
+  assert_success
+  assert_output 'encrypt'
+
+  _run_in_container_bash 'printf "Subject: Direct\n\nTest mail.\n" | sendmail -f user3@domainthree.tld user@plaintext-mta.test user@tls-mta.test'
+  assert_success
+
+  local MTA
+  for MTA in 'plaintext-mta.test[127.0.0.2]' 'tls-mta.test[127.0.0.3]'; do
+    run _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \
+      grep "postfix/smtp-direct/smtp\[.*to=<user@${MTA%[*}>.*status=" /var/log/mail/mail.log
+    assert_success
+    assert_output --partial "relay=${MTA}:12525"
+    assert_output --partial 'status=sent'
+  done
+
+  _run_in_container grep 'postfix/smtp-direct/smtp\[.*TLS connection established' /var/log/mail/mail.log
+  assert_success
+  assert_output --partial 'to tls-mta.test[127.0.0.3]:12525'
+}
+
+@test 'credentials are not used for direct delivery' {
+  _run_in_container postconf -P smtp-direct/unix/smtp_sasl_auth_enable
+  assert_success
+  # shellcheck disable=SC2016 # Expanded by Postfix
+  assert_output 'smtp-direct/unix/smtp_sasl_auth_enable = ${relayhost?yes}${relayhost:no}'
+
+  _run_in_container postconf -h relayhost
+  assert_success
+  assert_output ''
+}
+
 @test '/etc/postfix/sasl_passwd exists' {
   _run_in_container_bash '[[ -f /etc/postfix/sasl_passwd ]]'
   assert_success
@@ -98,4 +166,14 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial "Ignoring 'RELAY_USER' and 'RELAY_PASSWORD'"
   refute_output --partial 'smtp_password'
   refute_output --partial 'file_password'
+}
+
+@test 'change detection keeps the TLS level from postfix-main.cf' {
+  _run_in_container_bash "echo 'smtp_tls_security_level = verify' >>/tmp/docker-mailserver/postfix-main.cf"
+  assert_success
+  _run_in_container_bash "echo '# trigger change detection' >>/tmp/docker-mailserver/postfix-sasl-password.cf"
+  assert_success
+
+  _run_until_success_or_timeout 20 _exec_in_container grep '^smtp_tls_security_level = verify$' /etc/postfix/main.cf
+  assert_success
 }

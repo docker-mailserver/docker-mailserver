@@ -320,7 +320,7 @@ function _setup_ssl() {
 
       # Postfix configuration:
       # smtp_tls_security_level (default: 'may', amavis 'none' x2) | http://www.postfix.org/postconf.5.html#smtp_tls_security_level
-      # '_setup_postfix_relay_hosts' also adds 'smtp_tls_security_level = encrypt'
+      # '_setup_postfix_relay_hosts' also changes 'smtp_tls_security_level' ('encrypt', or 'may' for 'smtp-direct')
       # smtpd_tls_security_level (default: 'may', port 587 'encrypt') | http://www.postfix.org/postconf.5.html#smtpd_tls_security_level
       #
       # smtpd_tls_auth_only (default not applied, 'no', implicitly 'yes' if security_level is 'encrypt')

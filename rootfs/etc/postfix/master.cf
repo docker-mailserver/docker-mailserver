@@ -73,6 +73,13 @@ proxymap       unix  -       -       n       -       -       proxymap
 proxywrite     unix  -       -       n       -       1       proxymap
 smtp           unix  -       -       n       -       -       smtp
 relay          unix  -       -       n       -       -       smtp
+
+# Direct delivery for senders that are excluded from relaying (`helpers/relay.sh`).
+# Never sends credentials, unless `relayhost` is set (this mail is then still relayed). `smtp_tls_security_level` depends on this too.
+smtp-direct    unix  -       -       n       -       -       smtp
+  -o syslog_name=postfix/smtp-direct
+  -o smtp_sasl_auth_enable=${relayhost?yes}${relayhost:no}
+
 showq          unix  n       -       n       -       -       showq
 error          unix  -       -       n       -       -       error
 retry          unix  -       -       n       -       -       error
