@@ -95,7 +95,7 @@ All workflows are using the tagging convention listed below. It is subsequently 
 
 /// info | Rebuilds of supported releases on package updates
 
-The newest release of every supported major version (_currently `v16` and `v17`_) is checked daily for pending Debian package updates. When a rebuild is due, the image is rebuilt without cached layers, tested, and published again:
+The newest release of every supported major version (_currently `v16`, `v17` and `v18`_) is checked daily for pending Debian package updates. When a rebuild is due, the image is rebuilt without cached layers, tested, and published again:
 
 - Non-security updates wait until the published image is at least 5 days old, even if it is the original `-r0` build. Updates from Debian's security repository bypass the cooldown.
 - The tags `X.Y.Z`, `X.Y` and `X` of the rebuilt release are moved to the rebuilt image. `latest` is only moved when the rebuilt release is the newest overall. Older minor and patch releases within a major are not rebuilt and keep their last image.

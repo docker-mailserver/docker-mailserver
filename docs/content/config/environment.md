@@ -523,8 +523,8 @@ When using `ACCOUNT_PROVISIONER=LDAP`, only changes to TLS certificates and the 
 ///
 
 [docs::change-detection]: ./advanced/change-detection.md
-[gh::check-for-changes]: https://github.com/docker-mailserver/docker-mailserver/blob/v17.0.0/target/scripts/check-for-changes.sh#L211
-[gh::monitored-configs]: https://github.com/docker-mailserver/docker-mailserver/blob/v17.0.0/target/scripts/helpers/change-detection.sh#L30-L42
+[gh::check-for-changes]: https://github.com/docker-mailserver/docker-mailserver/blob/v18.0.0/rootfs/usr/local/lib/dms/check-for-changes.sh#L239
+[gh::monitored-configs]: https://github.com/docker-mailserver/docker-mailserver/blob/v18.0.0/rootfs/usr/local/lib/dms/helpers/change-detection.sh#L30-L44
 
 #### Rspamd
 
