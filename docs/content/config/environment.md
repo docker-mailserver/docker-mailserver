@@ -773,7 +773,7 @@ The Amavis action configured by this setting:
 
 - Influences the behavior of the [`SA_KILL`](#sa_kill) setting.
 - Applies to the Amavis config parameters `$final_spam_destiny` and `$final_bad_header_destiny`.
-- Is only configured when [`ENABLE_SPAMASSASSIN=1`](#enable_spamassassin). Without SpamAssassin both parameters stay at `D_BOUNCE`, whatever value this ENV has.
+- Is only configured when [`ENABLE_SPAMASSASSIN=1`](#enable_spamassassin). Without SpamAssassin, mail is not checked for spam, and mail with an invalid header is delivered, whatever value this ENV has.
 ///
 
 //// details | What Amavis does with a detected mail
@@ -784,13 +784,13 @@ These actions apply when [`ENABLE_AMAVIS=1`](#enable_amavis):
 | Detected                                     | `ENABLE_SPAMASSASSIN=0` | SpamAssassin, `..._TO_INBOX=1` | SpamAssassin, `..._TO_INBOX=0` |
 | :------------------------------------------- | :---------------------- | :----------------------------- | :----------------------------- |
 | Spam (_score reaches `SA_KILL`_)             | not checked, delivered  | delivered                      | not delivered (_bounce if the score is below `10`_) |
-| Invalid header (_e.g. no `Date` header_)     | **bounced**             | delivered                      | **bounced**                    |
+| Invalid header (_e.g. no `Date` header_)     | delivered               | delivered                      | **bounced**                    |
 | Banned attachment (_e.g. `.exe`_)            | discarded               | discarded                      | discarded                      |
 | Virus (_[`ENABLE_CLAMAV=1`](#enable_clamav)_) | discarded               | discarded                      | discarded                      |
 
 Each of these detections also stores a copy in [quarantine](#sa_kill). A bounce is a new mail to the envelope sender, which is often forged: your server then sends [backscatter][postfix-docs::backscatter] to someone who never wrote to you.
 
-To deliver mail with an invalid header instead of bouncing it (_for example when using Amavis only for ClamAV_), add this to `docker-data/dms/config/amavis.cf`:
+To deliver mail with an invalid header while still bouncing spam (_`SPAMASSASSIN_SPAM_TO_INBOX=0`_), add this to `docker-data/dms/config/amavis.cf`:
 
 ```perl
 $final_bad_header_destiny = D_PASS;

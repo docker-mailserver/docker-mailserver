@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Amavis**
+  - `ENABLE_AMAVIS=1` with `ENABLE_SPAMASSASSIN=0` - Mail with an invalid header (_e.g. without a `Date` header, like the test message of Outlook 2016_) is now delivered instead of bounced. With SpamAssassin, `SPAMASSASSIN_SPAM_TO_INBOX` still decides this ([#4378](https://github.com/docker-mailserver/docker-mailserver/issues/4378), [#4967](https://github.com/docker-mailserver/docker-mailserver/pull/4967))
 - **Postfix**
   - `ENABLE_SRS=1` - Mail delivered to a local mailbox now keeps its original sender (_e.g. in the `Return-Path` header and for Sieve filters_). Only mail that leaves DMS has its sender rewritten. Adjust Sieve filters that match the rewritten sender (_`SRS0=...`_) ([#3349](https://github.com/docker-mailserver/docker-mailserver/issues/3349), [#4970](https://github.com/docker-mailserver/docker-mailserver/pull/4970))
 - **Setup**
