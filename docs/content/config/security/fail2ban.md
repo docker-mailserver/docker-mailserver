@@ -179,7 +179,7 @@ docker exec <CONTAINER NAME> setup fail2ban log
 
 DMS shuts down when Fail2Ban cannot start (_`Failed to start fail2ban!` in the container log_), usually due to a mistake in your F2B config files. A common one is a setting in `fail2ban-jail.cf` without a section header such as `[DEFAULT]`.
 
-The container log does not show the cause. To see it, move `fail2ban-jail.cf` out of the config volume (_eg: rename it to `fail2ban-jail.cf.bad`_), start DMS and test the file:
+The container log does not show the cause. To see it, rename the file in the config volume (_eg: to `fail2ban-jail.cf.bad`_), recreate the container with `docker compose up -d --force-recreate` and test the file. A restart is not enough, the broken copy stays in the existing container:
 
 ```bash
 docker exec <CONTAINER NAME> cp /tmp/docker-mailserver/fail2ban-jail.cf.bad /etc/fail2ban/jail.d/user-jail.local
