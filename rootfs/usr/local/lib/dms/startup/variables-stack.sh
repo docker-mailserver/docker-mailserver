@@ -269,8 +269,9 @@ function __environment_variables_export() {
 
   local VAR
   for VAR in "${!VARS[@]}"; do
-    echo "export ${VAR}='${VARS[${VAR}]}'" >>/root/.bashrc
-    echo "${VAR}='${VARS[${VAR}]}'"        >>/etc/dms-settings
+    # `@Q` quotes for the shell, a value may contain `'`:
+    echo "export ${VAR}=${VARS[${VAR}]@Q}" >>/root/.bashrc
+    echo "${VAR}=${VARS[${VAR}]@Q}"        >>/etc/dms-settings
   done
 
   sort -o /root/.bashrc     /root/.bashrc
