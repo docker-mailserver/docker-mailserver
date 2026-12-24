@@ -187,6 +187,8 @@ All notable changes to this project will be documented in this file. The format 
 - **Documentation Site**
   - The site is now built with [Zensical](https://zensical.org/docs/get-started/) and uses its modern theme. Mermaid diagrams load their script from the documentation site instead of unpkg.
   - Migrated admonitions, collapsible details, and tabs to [PyMdown Blocks](https://facelessuser.github.io/pymdown-extensions/extensions/blocks/). Removed the unused abbreviation extension and replaced emoji shortcodes with Unicode. <!-- Add PR link when opened. -->
+- **Amavis and SpamAssassin**
+  - Documented what Amavis does with detected mail for each combination of `ENABLE_SPAMASSASSIN` and `SPAMASSASSIN_SPAM_TO_INBOX`, how to stop bounces for invalid headers without SpamAssassin, and how to exempt a sender or recipient from the checks ([#4956](https://github.com/docker-mailserver/docker-mailserver/pull/4956))
 - **Troubleshooting**
   - Added notes on volume permissions and network storage, a Fail2Ban that fails to start, Fail2Ban with legacy `iptables`, `idle` and the required hostname with Fetchmail, the Getmail `Return-Path` warning, and a page about testing with `swaks` ([#4955](https://github.com/docker-mailserver/docker-mailserver/pull/4955))
 - **Rspamd**

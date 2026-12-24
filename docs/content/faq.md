@@ -505,6 +505,53 @@ This is related to Amavis processing the mail after SpamAssassin has analyzed it
 - DMS provides some [common SA tunables via ENV][docs::env::sa_env].
 - Additional configuration can be managed with the DMS config volume by providing `docker-data/dms/config/amavis.cf`.
 
+#### How can I exempt an address from Amavis checks?
+
+These options apply to Amavis (`ENABLE_AMAVIS=1`), not to Rspamd. Recreate the DMS container after changing the files.
+
+- **A sender, spam score only** (_requires `ENABLE_SPAMASSASSIN=1`_): add `welcomelist_from jane@example.org` to `docker-data/dms/config/spamassassin-rules.cf`.
+- **A recipient**: add the check to skip to `docker-data/dms/config/amavis.cf`:
+
+    ```perl
+    @bypass_header_checks_maps = ( { "john\@example.com" => 1 } );
+    # Likewise: @bypass_spam_checks_maps, @bypass_banned_checks_maps
+    ```
+
+- **A sender, spam, header and banned attachment checks**: let Postfix pass mail from this sender to a second Amavis port with its own [policy bank][amavis-docs::pbanks]:
+
+    ```perl
+    # docker-data/dms/config/amavis.cf
+    $inet_socket_port = [10024, 10026];
+    $interface_policy{'10026'} = 'ALLOWSENDER';
+    $policy_bank{'ALLOWSENDER'} = {
+      bypass_spam_checks_maps   => [1],
+      bypass_banned_checks_maps => [1],
+      bypass_header_checks_maps => [1],
+    };
+    ```
+
+    ```
+    # docker-data/dms/config/postfix-send-access.cf
+    jane@example.org FILTER smtp-amavis:[127.0.0.1]:10026
+    ```
+
+/// warning
+
+A sender address is easy to forge: whoever uses an exempted address skips these checks too.
+///
+
+To test the result, send mail from another host, for example with `swaks` from a second container. `/var/log/mail/mail.log` shows how Amavis handled it. `welcomelist_from` only lowers the spam score by 100 points, so a welcomelisted sender is still treated as spam with the GTUBE pattern (_1000 points_):
+
+```bash
+# Spam (GTUBE test pattern)
+swaks --server mail.example.com --from jane@example.org --to john@example.com \
+  --body 'XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X'
+
+# Invalid header (no `Date` header)
+swaks --server mail.example.com --from jane@example.org --to john@example.com \
+  --data $'From: %FROM_ADDRESS%\nTo: %TO_ADDRESS%\nSubject: test\n\ntest\n'
+```
+
 #### How can I send quarantined mail to a mailbox?
 
 SPAM and INFECTED emails that [reach the `SA_KILL` threshold are archived into quarantine][docs::env::sa_kill].
@@ -520,6 +567,7 @@ $spam_quarantine_to       = "quarantine\@example.com";
 ```
 
 [fail2ban-customize]: ./config/security/fail2ban.md
+[amavis-docs::pbanks]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#pbanks
 [docs::dms-volumes-state]: ./config/advanced/optional-config.md#volumes-state
 [docs::rspamd-rbl-dnsbl]: ./config/security/rspamd.md#rspamd-module-rbl
 [docs-maintenance]: ./config/advanced/maintenance/update-and-cleanup.md
