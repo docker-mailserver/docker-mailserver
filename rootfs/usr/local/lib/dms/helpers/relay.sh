@@ -30,6 +30,7 @@
 # postfix-relaymap.cf
 # /etc/postfix/relayhost_map
 # /etc/postfix/sasl_passwd
+# /etc/postfix/sender_transport_map
 #
 # The config syntax uses white-space (any length is valid) to separate values on the same line.
 # The table type `texthash` does not need to go through `postmap` after changes.
@@ -120,7 +121,8 @@ function _relayhost_sasl() {
 # - Opt-in to relaying - Selectively relay outbound mail by sender/domain to an external MTA (relayhost can vary):
 #   `sender_dependent_relayhost_maps = texthash:/etc/postfix/relayhost_map`
 # - Opt-out from relaying - Selectively prevent outbound mail from relaying via separate transport mappings (where relayhost is not configured):
-#   By sender: `sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map` (the current opt-out feature could utilize this instead)
+#   By sender: `sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map` (see `_populate_sender_transport_map()`)
+#   NOTE: This only selects the transport. Postfix still sends the mail to `relayhost`, so it cannot opt-out from `DEFAULT_RELAY_HOST`.
 #   By recipient (has precedence): `transport_maps = texthash:/etc/postfix/recipient_transport_map`
 #
 # Support for relaying via port 465 or equivalent requires additional config support (as needed for 465 vs 587 transports extending smtpd)
@@ -180,6 +182,26 @@ function _legacy_support() {
   done < <(_get_valid_lines_from_file "${DATABASE_VHOST}")
 }
 
+# `_relayhost_sasl()` makes TLS mandatory for the `smtp` transport. Mail from senders with an opt-out is delivered directly to
+# the MTA of the recipient, which may not support TLS. Use the `smtp-direct` transport for these (TLS is optional, never sends credentials).
+function _populate_sender_transport_map() {
+  : >/etc/postfix/sender_transport_map
+  chown root:root /etc/postfix/sender_transport_map
+  chmod 0600 /etc/postfix/sender_transport_map
+
+  if [[ -f ${DATABASE_RELAYHOSTS} ]]; then
+    # Senders with a relay-host keep the default transport (`DUNNO`), also when only the rest of their domain has an opt-out.
+    # Skips repeated keys, as Postfix fails lookups in a `texthash` table with duplicate keys.
+    awk '
+      seen[tolower($1)]++ { next }
+      FILENAME == ARGV[1] { print $1, "DUNNO"; next }
+      $1 ~ /^@/ && NF == 1 { print $1, "smtp-direct:" }
+    ' /etc/postfix/relayhost_map <(_get_valid_lines_from_file "${DATABASE_RELAYHOSTS}") >/etc/postfix/sender_transport_map
+  fi
+
+  _add_to_or_update_postfix_main sender_dependent_default_transport_maps 'texthash:/etc/postfix/sender_transport_map'
+}
+
 function _setup_relayhost() {
   _log 'debug' 'Setting up Postfix Relay Hosts'
 
@@ -202,8 +224,11 @@ function _process_relayhost_configs() {
     return 1
   fi
 
-  _relayhost_sasl
   _populate_relayhost_map
+  # With `DEFAULT_RELAY_HOST`, mail from senders with an opt-out is still relayed and needs mandatory TLS + credentials:
+  if _relayhost_sasl && [[ -z ${DEFAULT_RELAY_HOST} ]]; then
+    _populate_sender_transport_map
+  fi
 }
 
 #

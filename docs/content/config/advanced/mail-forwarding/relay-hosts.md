@@ -37,7 +37,7 @@ If your relay host requires implicit TLS, set its port in `DEFAULT_RELAY_HOST` (
 smtp/unix/smtp_tls_wrappermode=yes
 ```
 
-This applies to every delivery by the Postfix `smtp` service, so all outbound mail must then go to a relay host that accepts implicit TLS.
+This applies to every delivery by the Postfix `smtp` service, so all outbound mail must then go to a relay host that accepts implicit TLS. Mail from [excluded domains](#advanced-configuration) is not affected.
 
 ## Different Settings per Sender Domain { #advanced-configuration }
 
@@ -73,7 +73,17 @@ They manage two files in your config volume, which you can also edit yourself:
 [email-smtp.us-west-2.amazonaws.com]:2587 aws-user:secret
 ```
 
-With credentials configured, TLS is mandatory for all outbound mail, including mail that does not go through a relay host. Opting a domain out with `exclude-domain` is therefore rarely practical.
+With credentials configured, TLS is mandatory for outbound mail. The exception is mail from domains that you exclude with `exclude-domain`, which DMS delivers directly to the mail server of the recipient (_TLS is used when available, and credentials are never sent_).
+
+/// note | Other mail that does not go through a relay host
+
+Without `DEFAULT_RELAY_HOST`, mail from senders that have neither a relay host nor an opt-out is delivered directly too, such as bounces or mail that an alias forwards from an external sender. TLS stays mandatory for this mail, so it is not delivered to servers without TLS support.
+///
+
+/// note | Overrides for excluded domains
+
+Mail from excluded domains is sent by the Postfix service `smtp-direct` when credentials are configured. Overrides for `smtp/unix/` in `postfix-master.cf` do not apply to it, repeat them for `smtp-direct/unix/` if needed.
+///
 
 ## Combining ENV and Config Files
 

@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Fixed
+
+- **Postfix**
+  - Relay hosts - Mail from domains excluded with `setup relay exclude-domain` can be delivered to servers without TLS support when relay credentials are configured. TLS remains mandatory for relay hosts, and relay credentials are never sent for excluded domains. This mail is now sent by the new Postfix service `smtp-direct`. If you override settings of the `smtp` service in `postfix-master.cf` (_`smtp/unix/...`_), repeat them for `smtp-direct/unix/...` if they should apply to excluded domains ([#3607](https://github.com/docker-mailserver/docker-mailserver/issues/3607))
+
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
 > [!warning]

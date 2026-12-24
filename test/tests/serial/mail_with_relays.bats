@@ -9,12 +9,28 @@ function setup_file() {
 
   mv "${TEST_TMP_CONFIG}/relay-hosts/"* "${TEST_TMP_CONFIG}/"
 
+  # An MTA without TLS support that receives directly delivered mail (own hostname avoids Postfix's loop detection):
+  cat >"${TEST_TMP_CONFIG}/user-patches.sh" <<'USER_PATCHES'
+#!/bin/bash
+postconf -M '127.0.0.1:12525/inet=127.0.0.1:12525 inet n - n - - smtpd'
+postconf -P \
+  '127.0.0.1:12525/inet/myhostname=plaintext-mta.test' \
+  '127.0.0.1:12525/inet/smtpd_tls_security_level=none' \
+  '127.0.0.1:12525/inet/smtpd_recipient_restrictions=permit_mynetworks,reject' \
+  '127.0.0.1:12525/inet/smtpd_milters=' \
+  '127.0.0.1:12525/inet/content_filter=discard:' \
+  'smtp-direct/unix/smtp_tcp_port=12525' \
+  'smtp-direct/unix/smtp_dns_support_level=disabled' \
+  'smtp-direct/unix/smtp_host_lookup=native'
+USER_PATCHES
+
   local CUSTOM_SETUP_ARGUMENTS=(
     --env RELAY_HOST=default.relay.com
     --env RELAY_PORT=2525
     --env RELAY_USER=smtp_user
     --env RELAY_PASSWORD=smtp_password
     --env DMS_TRUSTED_NETWORKS=subnet
+    --add-host plaintext-mta.test:127.0.0.1
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -64,6 +80,34 @@ function teardown_file() { _default_teardown ; }
 @test 'ignored domain is not added' {
   _run_in_container grep domainthree.tld /etc/postfix/relayhost_map
   assert_failure
+}
+
+@test 'only the ignored domain uses the transport for direct delivery' {
+  _run_in_container postmap -q '@domainthree.tld' texthash:/etc/postfix/sender_transport_map
+  assert_success
+  assert_output 'smtp-direct:'
+
+  local SENDER
+  for SENDER in '@domainone.tld' '@domaintwo.tld'; do
+    _run_in_container postmap -q "${SENDER}" texthash:/etc/postfix/sender_transport_map
+    assert_success
+    assert_output 'DUNNO'
+  done
+}
+
+@test 'mail from the ignored domain is delivered to a server without TLS, TLS remains mandatory for relay hosts' {
+  _run_in_container postconf -h smtp_tls_security_level
+  assert_success
+  assert_output 'encrypt'
+
+  _run_in_container_bash 'printf "Subject: Direct\n\nTest mail.\n" | sendmail -f user3@domainthree.tld user@plaintext-mta.test'
+  assert_success
+
+  run _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \
+    grep 'postfix/smtp-direct/smtp\[.*to=<user@plaintext-mta.test>.*status=' /var/log/mail/mail.log
+  assert_success
+  assert_output --partial 'relay=plaintext-mta.test[127.0.0.1]:12525'
+  assert_output --partial 'status=sent'
 }
 
 @test '/etc/postfix/sasl_passwd exists' {
