@@ -37,7 +37,7 @@ EOF
       's|^smtpd_sasl_auth_enable =.*|smtpd_sasl_auth_enable = no|g' \
       /etc/postfix/main.cf
     # Submission services that are explicitly enabled by default:
-    sed -i -E \
+    sedfile -i -E \
       's|^  -o smtpd_sasl_auth_enable=.*|  -o smtpd_sasl_auth_enable=no|g' \
       /etc/postfix/master.cf
   fi
@@ -112,11 +112,11 @@ function _setup_postfix_late() {
   if [[ -f /tmp/docker-mailserver/postfix-send-access.cf ]]; then
     # Prefer to prepend to our specialized variant instead:
     # https://github.com/docker-mailserver/docker-mailserver/pull/4379
-    sed -i -E 's|^(dms_smtpd_sender_restrictions =)|\1 check_sender_access texthash:/tmp/docker-mailserver/postfix-send-access.cf,|' /etc/postfix/main.cf
+    sedfile -i -E 's|^(dms_smtpd_sender_restrictions =)|\1 check_sender_access texthash:/tmp/docker-mailserver/postfix-send-access.cf,|' /etc/postfix/main.cf
   fi
 
   if [[ -f /tmp/docker-mailserver/postfix-receive-access.cf ]]; then
-    sed -i -E 's|^(smtpd_recipient_restrictions =)|\1 check_recipient_access texthash:/tmp/docker-mailserver/postfix-receive-access.cf,|' /etc/postfix/main.cf
+    sedfile -i -E 's|^(smtpd_recipient_restrictions =)|\1 check_recipient_access texthash:/tmp/docker-mailserver/postfix-receive-access.cf,|' /etc/postfix/main.cf
   fi
 
   __postfix__log 'trace' 'Configuring relay host'
@@ -175,7 +175,7 @@ function _setup_SRS() {
 
   local POSTSRSD_SECRET_FILE
 
-  sed -i "s/localdomain/${SRS_DOMAINNAME}/g" /etc/default/postsrsd
+  sedfile -i "s/localdomain/${SRS_DOMAINNAME}/g" /etc/default/postsrsd
 
   POSTSRSD_SECRET_FILE='/etc/postsrsd.secret'
 

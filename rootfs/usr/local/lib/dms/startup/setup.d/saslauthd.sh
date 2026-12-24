@@ -29,12 +29,12 @@ log_level: 10
 EOF
   fi
 
-  sed -i \
+  sedfile -i \
     -e "/^[^#].*smtpd_sasl_type.*/s/^/#/g" \
     -e "/^[^#].*smtpd_sasl_path.*/s/^/#/g" \
     /etc/postfix/master.cf
 
-  sed -i \
+  sedfile -i \
     -e "/smtpd_sasl_path =.*/d" \
     -e "/smtpd_sasl_type =.*/d" \
     -e "/dovecot_destination_recipient_limit =.*/d" \
