@@ -289,6 +289,61 @@ Accounts created with `setup email add` (stored in `postfix-accounts.cf`) cannot
 
 If clients on a trusted network need to relay without authentication, use port 25 and restrict [`DMS_TRUSTED_NETWORKS`][docs::env::dms-trusted-networks] to those clients. This does not bypass authentication on ports 465 or 587.
 
+### How can my applications send mail through a relay host without authentication?
+
+DMS can accept mail from applications on port 25 without a login and forward it to an authenticated [relay host][docs::relay-hosts]. Give these applications a dedicated network and trust only that one:
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    hostname: mail.example.com
+    environment:
+      - SMTP_ONLY=1
+      - DEFAULT_RELAY_HOST=[smtp.relay-service.example]:587
+      - RELAY_USER=your-username
+      - RELAY_PASSWORD=your-password
+      # Clients in this network can send mail without authentication:
+      - DMS_TRUSTED_NETWORKS=10.123.45.0/24
+    networks:
+      - mail-clients
+    # Do not publish any `ports`.
+
+networks:
+  mail-clients:
+    ipam:
+      config:
+        - subnet: 10.123.45.0/24
+```
+
+Attach your applications to the `mail-clients` network and configure them to use `mailserver` on port 25, without TLS and authentication.
+
+/// warning | Beware of creating an open relay
+
+Every client in a trusted network can send mail to anyone, with any sender address. Never trust a network that receives connections from the internet. See [`DMS_TRUSTED_NETWORKS`][docs::env::dms-trusted-networks].
+///
+
+If forwarding mail to a relay host is all you need, a dedicated SMTP relay is a smaller alternative to DMS.
+
+### Can DMS be a backup MX?
+
+A backup MX accepts mail for a domain that is hosted on another mail server, and passes it on once that server is reachable. DMS has no ENV for this, configure Postfix instead. The domain must not have any accounts or aliases in DMS:
+
+```ini-extra title="docker-data/dms/config/postfix-main.cf"
+relay_domains = example.com
+relay_recipient_maps = texthash:/tmp/docker-mailserver/relay-recipients
+transport_maps = inline:{ example.com=relay:[mail.example.com]:25 }
+```
+
+```ini-extra title="docker-data/dms/config/relay-recipients"
+john.doe@example.com  OK
+jane.doe@example.com  OK
+```
+
+List every valid address. With a wildcard entry (`@example.com`), DMS accepts mail for addresses that do not exist, and later sends bounces to forged senders (_backscatter_). Run `docker compose restart` after changing the list.
+
+The other server receives this mail from the IP of DMS, so it should not reject it by SPF checks.
+
 ### Common Errors
 
 #### Creating an alias or account with an address for `hostname`
@@ -617,6 +672,7 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [docs::env::enable-srs]: ./config/environment.md#enable_srs
 [docs::env::dms-trusted-networks]: ./config/environment.md#dms_trusted_networks
 [docs::env::enable-saslauthd]: ./config/environment.md#enable_saslauthd
+[docs::relay-hosts]: ./config/advanced/mail-forwarding/relay-hosts.md
 [docs::env::sa_env]: ./config/environment.md#spamassassin
 [docs::env::sa_kill]: ./config/environment.md#sa_kill
 [docs::env::saslauthd-mech-options]: ./config/environment.md#saslauthd_mech_options

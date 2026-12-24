@@ -248,6 +248,8 @@ FAIL2BAN_BLOCKTYPE=drop
 - **empty** => Start Dovecot.
 - 1 => Disable Dovecot. Without `POSTFIX_DAGENT`, Postfix treats managed virtual domains as alias-only.
 
+To only send mail for your applications through a relay service, see [this FAQ entry][docs-faq-send-only].
+
 ##### SSL_TYPE
 
 In the majority of cases, you want `letsencrypt` or `manual`.
@@ -1440,6 +1442,7 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates
 [docs-accounts-quota]: ./account-management/overview.md#quotas
+[docs-faq-send-only]: ../faq.md#how-can-my-applications-send-mail-through-a-relay-host-without-authentication
 [docs-fetchmail]: ./advanced/mail-fetchmail.md
 [docs-ldap-quotas]: ./account-management/provisioner/ldap.md#quotas
 [docs-shared-mailboxes]: ./account-management/supplementary/shared-mailboxes.md
