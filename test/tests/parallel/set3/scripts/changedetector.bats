@@ -92,6 +92,7 @@ function teardown_file() {
 
 # Without a shared lock, a command can overwrite the change of another one:
 @test "concurrent 'setup' commands should not lose changes" {
+  # shellcheck disable=SC2016 # Expanded in the container
   _run_in_container_bash '
     DATABASE=/tmp/docker-mailserver/postfix-virtual.cf
     for I in {1..10}; do echo "old${I}@example.test user1@localhost.localdomain"; done >>"${DATABASE}"
