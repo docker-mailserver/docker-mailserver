@@ -151,7 +151,7 @@ dovecot_auth_failures_total 1
 dovecot_mail_delivered_total 1
 ```
 
-The default permissions of the `stats` sockets are sufficient, no further configuration is needed. See the [list of events](https://doc.dovecot.org/main/core/events.html) for other metrics.
+The default permissions of the `stats` sockets are sufficient, no further configuration is needed. See the [list of events](https://doc.dovecot.org/main/core/summaries/events.html) for other metrics.
 
 /// warning | The listener has no authentication
 

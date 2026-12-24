@@ -120,7 +120,7 @@ networks:
 
 [inbound-ip::docker-docs::daemon]: https://docs.docker.com/reference/cli/dockerd/#default-network-options
 [inbound-ip::docker-docs::network]: https://docs.docker.com/engine/network/drivers/bridge/#default-host-binding-address
-[inbound-ip::docker-docs::container]: https://docs.docker.com/reference/compose-file/services/#ports
+[inbound-ip::docker-docs::container]: https://docs.docker.com/reference/compose-file/workload-spec/#ports
 [outbound-ip::route-manually]: https://github.com/moby/moby/issues/30053#issuecomment-1077041045
 [outbind-ip::host-ipv4]: https://github.com/moby/libnetwork/pull/2454
 [outbind-ip::host-ipv6]: https://github.com/moby/moby/issues/46469

@@ -79,5 +79,5 @@ It presently lacks references to confirm the behavior. If any information is inc
 [github-config-dockercompose]: https://github.com/docker-mailserver/docker-mailserver/blob/master/compose.yaml
 [github-config-dovecot-mailboxes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/dovecot.conf
 [dovecot-docs-namespaces]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html
-[dovecot-docs-mailboxes]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html
+[dovecot-docs-mailboxes]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html#mailbox-settings
 [rfc-6154]: https://datatracker.ietf.org/doc/html/rfc6154

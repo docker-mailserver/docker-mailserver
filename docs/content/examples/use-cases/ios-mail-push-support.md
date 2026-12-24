@@ -238,4 +238,4 @@ The format of that username is specified by the `auth_username_format` Dovecot s
 echo 'auth_username_format = %{user | username | lower}' >/etc/dovecot/conf.d/90-xaps-username.conf
 ```
 
-You can also use notifications for Dovecot alias mailboxes. Depending on your server configuration, this might require to add the original Dovecot username as [Dovecot attribute](https://doc.dovecot.org/2.4.1/core/config/auth/userdb.html) to the login user as well as changing the `user_lookup=theattribute` in `95-xaps.conf` to perform the lookup of that attribute.
+You can also use notifications for Dovecot alias mailboxes. Depending on your server configuration, this might require to add the original Dovecot username as [Dovecot attribute](https://doc.dovecot.org/2.4.1/core/config/auth/userdb.html#extra-fields) to the login user as well as changing the `user_lookup=theattribute` in `95-xaps.conf` to perform the lookup of that attribute.

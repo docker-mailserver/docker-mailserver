@@ -254,7 +254,7 @@ The extension is known to work with the following ManageSieve clients:
 [docs::change-detection]: ./change-detection.md
 
 [dovecot-docs::namespace]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html
-[dovecot-docs::mailbox-names]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html
+[dovecot-docs::mailbox-names]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html#hierarchy-separators
 [dovecot-docs::mailbox-formats::maildir]: https://doc.dovecot.org/2.4.1/core/config/mailbox_formats/maildir.html
 [dovecot-docs::config::lmtp_save_to_detail_mailbox]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#lmtp_save_to_detail_mailbox
 [dovecot-docs::config::recipient_delimiter]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#recipient_delimiter

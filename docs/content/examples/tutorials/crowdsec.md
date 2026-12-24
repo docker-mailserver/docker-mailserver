@@ -76,4 +76,4 @@ This page does not explain how to install or configure a bouncer. It can be foun
 ///
 
 [crowdsec-installation-docs]: https://docs.crowdsec.net/docs/getting_started/install_crowdsec/
-[crowdsec-bouncer-docs]: https://docs.crowdsec.net/docs/bouncers/intro/
+[crowdsec-bouncer-docs]: https://docs.crowdsec.net/u/bouncers/intro/
