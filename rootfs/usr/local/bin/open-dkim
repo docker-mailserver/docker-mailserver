@@ -106,6 +106,8 @@ function _parse_arguments() {
 
       ( 'domain' )
         if [[ -n ${2:-} ]]; then
+          # `*` would create a SigningTable entry that signs all mail with this key:
+          [[ ${2} != *[*[:space:]]* ]] || _exit_with_error "Domain(s) must not contain '*' or white-space: '${2}'"
           DMS_DOMAINS="${2}"
           _log 'trace' "Domain(s) set to '${DMS_DOMAINS}'"
         else
