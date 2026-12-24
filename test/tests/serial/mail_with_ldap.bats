@@ -713,12 +713,12 @@ function _should_have_matching_setting() {
   assert_output "${KEY_VALUE}"
 }
 
-# Waits until the change detection has applied the current config, and Dovecot answers again after the reload.
+# Waits until the change detection has applied the current config.
+# The reload of Dovecot at the end of it may still be in progress, retry queries that follow.
 function __wait_until_config_is_applied() {
   # shellcheck disable=SC2016
   _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" /bin/bash -c \
     'source /usr/local/lib/dms/helpers/index.sh ; _monitored_files_checksums | cmp --silent -- - "${CHKSUM_FILE}"'
-  _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" doveadm user some.user
 }
 
 @test "dovecot: shared mailboxes with LDAP" {
@@ -768,20 +768,17 @@ function __wait_until_config_is_applied() {
   _run_in_container supervisorctl start changedetector
   assert_success
   __wait_until_config_is_applied
-  _run_in_container_bash "doveadm acl get -u some.user INBOX | grep -F 'user=some.other.user'"
-  assert_success
-  _run_in_container doveadm mailbox list -u some.other.user
-  assert_success
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "doveadm acl get -u some.user INBOX | grep -F 'user=some.other.user'"
+  _run_until_success_or_timeout 20 _exec_in_container doveadm mailbox list -u some.other.user
   assert_line 'shared/some.user'
-  _run_in_container doveadm -f flow mailbox status -u some.other.user messages shared/some.user/INBOX
-  assert_success
+  _run_until_success_or_timeout 20 _exec_in_container doveadm -f flow mailbox status -u some.other.user messages shared/some.user/INBOX
   assert_output --regexp '^shared/some.user/INBOX messages=[1-9][0-9]*$'
 
   _run_in_container setup share del some.user INBOX some.other.user
   assert_success
   __wait_until_config_is_applied
-  _run_in_container doveadm mailbox list -u some.other.user
-  assert_success
+  _run_until_success_or_timeout 20 _exec_in_container doveadm mailbox list -u some.other.user
   refute_output --partial 'shared/'
 
   _run_in_container supervisorctl stop changedetector
