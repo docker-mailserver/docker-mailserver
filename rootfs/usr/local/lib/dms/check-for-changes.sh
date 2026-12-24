@@ -95,6 +95,8 @@ function _handle_changes() {
     _compile_global_sieve_scripts
   fi
 
+  [[ ${SMTP_ONLY} -ne 1 ]] && _remove_deleted_sieve_scripts
+
   _rspamd_changes
 
   _log 'debug' 'Reloading services due to detected changes'

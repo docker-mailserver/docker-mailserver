@@ -48,8 +48,8 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 | `postfix-regexp.cf`                               | The regexp aliases                                                                                               |
 | `dovecot-quotas.cf`                               | The Dovecot and Postfix accounts                                                                                 |
 | `dovecot-masters.cf`                              | The Dovecot master accounts                                                                                      |
-| `before.dovecot.sieve`, `after.dovecot.sieve`     | The global Sieve scripts are copied into place and compiled (_unless `SMTP_ONLY=1`_)                             |
-| `<LOGIN>.dovecot.sieve`                           | The Dovecot and Postfix accounts, which copies the script into the home directory of the account                 |
+| `before.dovecot.sieve`, `after.dovecot.sieve`     | The global Sieve scripts are compiled and put into place (_unless `SMTP_ONLY=1`_). [A script with errors][docs::sieve] does not replace the previous one |
+| `<LOGIN>.dovecot.sieve`                           | The Dovecot and Postfix accounts, which copies the script into the home directory of the account. [A script with errors][docs::sieve] does not replace the previous one |
 | `dovecot-shares.cf`                               | The shared mailbox rights (_`ENABLE_SHARED_MAILBOXES=1`_)                                                        |
 | `postfix-relaymap.cf`, `postfix-sasl-password.cf` | The relay config                                                                                                 |
 | Files in `rspamd/`                                | A change in `override.d/` or to `custom-commands.conf` rebuilds `/etc/rspamd/override.d/`: its contents are replaced with `override.d/`, and `custom-commands.conf` is applied on top. Then Rspamd is reloaded |
@@ -81,7 +81,7 @@ docker exec <CONTAINER NAME> tail -f /var/log/supervisor/changedetector.log
 
 ## Limitations
 
-- Deleting a monitored file is detected, and the services are reloaded, but nothing that is derived from the file is regenerated. Empty the file instead of deleting it, or recreate the container.
+- Deleting a monitored file is detected, and the services are reloaded, but nothing that is derived from the file is regenerated. Empty the file instead of deleting it, or recreate the container. The exception are the Sieve scripts (_`*.dovecot.sieve`_): their installed copy is removed. The script of an account is kept when it no longer matches the deleted file (_for example after a change through ManageSieve_).
 - The files written by `setup email restrict` (_`postfix-send-access.cf` and `postfix-receive-access.cf`_) are not monitored.
 
 /// details | Technical Details
