@@ -3377,6 +3377,11 @@
 <li><a href="https://www.checktls.com/TestReceiver"><code>checktls.com</code></a></li>
 <li><a href="https://github.com/testssl/testssl.sh"><code>testssl.sh</code></a></li>
 </ul>
+<div class="admonition info">
+<p class="admonition-title">Scores are a guide, not a goal</p>
+<p>Scanners rate against generic criteria, so a better score may only mean that fewer clients and servers can connect securely. Use a finding to learn what might be insecure, then decide if it applies to your setup. By default DMS offers TLS 1.2 and 1.3, with <a href="#cipher-suite-support-by-dms_tls_level">only AEAD cipher suites with forward secrecy</a>.</p>
+<p>If you want to require TLS 1.3 nevertheless, set <a href="../../environment/#dms_tls_level"><code>DMS_TLS_LEVEL=hyper-modern</code></a>. This also applies to port 25 in both directions, where TLS is optional: mail exchanged with a server that does not support TLS 1.3 may then be transferred unencrypted, rather than with TLS 1.2.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Exposure of DNS labels through Certificate Transparency</p>
 <p>All public Certificate Authorities (CAs) are required to log certificates they issue publicly via <a href="https://certificate.transparency.dev/">Certificate Transparency</a>. This helps to better establish trust.</p>
@@ -3388,6 +3393,7 @@
 <ul>
 <li><code>mail.example.com</code> will still use <code>user@example.com</code> as the mail address. You do not need a bare domain for that.</li>
 <li>We usually discourage assigning a bare domain (<em>When your DNS MX record does not point to a subdomain</em>) to represent DMS. However, an FQDN of <a href="../../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">just <code>example.com</code> is also supported</a>.</li>
+<li>DMS only needs a certificate for its own FQDN, not for the domains of your mail addresses: point the MX record of each mail domain to that FQDN. A certificate that covers several domains is discouraged, as it has no benefit for mail delivery.</li>
 <li>Internally, <code>hostname -f</code> will be used to retrieve the FQDN as configured in the below examples.</li>
 <li>Wildcard certificates (eg: <code>*.example.com</code>) are supported for <code>SSL_TYPE=letsencrypt</code>. Your configured FQDN below may be <code>mail.example.com</code>, and your wildcard certificate provisioned to <code>/etc/letsencrypt/live/example.com</code> which will be checked as a fallback FQDN by DMS.</li>
 </ul>

@@ -3844,6 +3844,7 @@ docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> 
 ./setup.sh<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>user1@example.de
 ./setup.sh<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>user1@server.example.org
 </code></pre></div>
+<p>You do not need a certificate per mail domain, only one for <a href=".././config/security/ssl/#the-fqdn">the FQDN of DMS</a>.</p>
 <h3 id="what-about-backups">What about backups?</h3>
 <h4 id="bind-mounts-default">Bind mounts (default)</h4>
 <p>From the location of your <code>compose.yaml</code>, create a compressed archive of your <code>docker-data/dms/config/</code> and <code>docker-data/dms/mail-*</code> folders:</p>
