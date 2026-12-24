@@ -80,6 +80,8 @@ ENV_PROCESS_LIST=(
     --env ENABLE_SASLAUTHD=0
     --env ENABLE_SRS=0
     --env ENABLE_UPDATE_CHECK=0
+    # The update check never runs for `edge` images, regardless of `ENABLE_UPDATE_CHECK`:
+    --env DMS_RELEASE=v999.0.0
     # Disable Dovecot:
     --env SMTP_ONLY=1
   )
@@ -103,7 +105,7 @@ ENV_PROCESS_LIST=(
   done
 }
 
-# Average time: 23 seconds
+# Average time: 65 seconds
 @test "(enabled ENV) should restart processes when killed" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
   local CONTAINER_ARGS_ENV_CUSTOM=(
