@@ -186,7 +186,9 @@ function _add_attribute_dovecot_quota() {
 
   if [[ -f /tmp/docker-mailserver/dovecot-quotas.cf ]]; then
     declare -a USER_QUOTA
-    IFS=':' read -r -a USER_QUOTA < <(grep -i "${MAIL_ACCOUNT}:" /tmp/docker-mailserver/dovecot-quotas.cf)
+    # Compare the whole address, `jimbob@example.com` must not match `bob@example.com`:
+    IFS=':' read -r -a USER_QUOTA < <(awk -F ':' -v account="${MAIL_ACCOUNT}" \
+      'tolower($1) == tolower(account) { print; exit }' /tmp/docker-mailserver/dovecot-quotas.cf)
 
     if [[ ${#USER_QUOTA[@]} -eq 2 ]]; then
       USER_ATTRIBUTES="${USER_ATTRIBUTES:+${USER_ATTRIBUTES} }userdb_quota_storage_size=${USER_QUOTA[1]}"
