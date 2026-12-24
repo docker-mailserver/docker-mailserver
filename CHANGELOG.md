@@ -129,6 +129,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **DKIM**
+  - `setup config dkim` (Rspamd) now warns and shows the entry to add when an existing `dkim_signing.conf`, which is never changed, does not use the new key for a domain or selector ([#4225](https://github.com/docker-mailserver/docker-mailserver/issues/4225), [#4934](https://github.com/docker-mailserver/docker-mailserver/pull/4934))
+  - `setup config dkim` (OpenDKIM) no longer keeps an existing key silently: it warns, and the new `--force` option replaces it (_only together with the `domain` option_). It also warns when an older `SigningTable` line stays in effect, and no longer appends to a last line without a newline ([#3555](https://github.com/docker-mailserver/docker-mailserver/issues/3555), [#4934](https://github.com/docker-mailserver/docker-mailserver/pull/4934))
 - **Account provisioning**
   - `setup email list` no longer prints quota errors and an empty quota (`(  /  ) [%]`) with `SMTP_ONLY=1` when `ENABLE_QUOTAS=1` is set, as in the example `mailserver.env`. Dovecot quota is not set up in that case ([#4148](https://github.com/docker-mailserver/docker-mailserver/issues/4148), [#4945](https://github.com/docker-mailserver/docker-mailserver/pull/4945)).
   - `setup` now creates `postfix-accounts.cf`, `dovecot-masters.cf`, `postfix-sasl-password.cf` and `postfix-virtual.cf` with mode `640`, instead of world-readable. The mode of existing files is not changed ([#4436](https://github.com/docker-mailserver/docker-mailserver/issues/4436), [#4925](https://github.com/docker-mailserver/docker-mailserver/pull/4925)).
