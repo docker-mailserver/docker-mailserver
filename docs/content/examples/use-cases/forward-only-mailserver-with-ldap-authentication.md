@@ -80,7 +80,7 @@ postconf 'virtual_alias_maps = ldap:/etc/postfix/ldap/aliases.cf texthash:/etc/p
 
 /// note | See also
 
-For more details about using LDAP see: [LDAP managed mail server with Postfix and Dovecot for multiple domains](https://www.vennedey.net/resources/2-LDAP-managed-mail-server-with-Postfix-and-Dovecot-for-multiple-domains)
+For more details about using LDAP see: [LDAP managed mail server with Postfix and Dovecot for multiple domains](https://nrdmnn.net/resources/2-LDAP-managed-mail-server-with-Postfix-and-Dovecot-for-multiple-domains)
 ///
 
 /// note

@@ -50,8 +50,8 @@ For each expected recipient, look for a `postfix/smtp` entry with the resulting 
 
 Some service providers block outbound traffic on port 25. Common hosting providers known to have this issue:
 
-- [Azure](https://docs.microsoft.com/en-us/azure/virtual-network/troubleshoot-outbound-smtp-connectivity)
-- [AWS EC2](https://aws.amazon.com/premiumsupport/knowledge-center/ec2-port-25-throttle/)
+- [Azure](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-network/troubleshoot-outbound-smtp-connectivity)
+- [AWS EC2](https://repost.aws/knowledge-center/ec2-port-25-throttle)
 - [Vultr](https://www.vultr.com/docs/what-ports-are-blocked/)
 
 These links may advise how the provider can unblock the port through additional services offered, or via a support ticket request.
@@ -163,4 +163,4 @@ Network storage is not tested by the DMS project and has caused various problems
 
 [docker-rootless-interface]: https://github.com/moby/moby/issues/45742
 [docker-macos-virtiofs]: https://www.docker.com/blog/speed-boost-achievement-unlocked-on-docker-desktop-4-6-for-mac/
-[docker-docs::force-recreate]: https://docs.docker.com/compose/reference/up/
+[docker-docs::force-recreate]: https://docs.docker.com/reference/cli/docker/compose/up/

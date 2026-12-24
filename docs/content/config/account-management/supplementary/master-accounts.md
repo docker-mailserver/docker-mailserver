@@ -66,6 +66,6 @@ Alternatively, any mail client should be able to login the equivalent credential
 ///
 
 [dms::feature::dovecot-master-accounts]: https://github.com/docker-mailserver/docker-mailserver/pull/2535
-[dovecot-docs::auth::master-users]: https://doc.dovecot.org/configuration_manual/authentication/master_users/
-[dovecot-docs::config::auth-master-user-separator]: https://doc.dovecot.org/settings/core/#core_setting-auth_master_user_separator
+[dovecot-docs::auth::master-users]: https://doc.dovecot.org/2.4.1/core/config/auth/master_users.html
+[dovecot-docs::config::auth-master-user-separator]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#auth_master_user_separator
 [docs::account-management::file::accounts]: ../provisioner/file.md#accounts

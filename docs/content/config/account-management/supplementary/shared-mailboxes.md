@@ -141,7 +141,7 @@ Avoid reusing the username of a deleted account.
 [rfc::4314]: https://datatracker.ietf.org/doc/html/rfc4314
 [rfc::4314::rights]: https://datatracker.ietf.org/doc/html/rfc4314#section-2.1
 [dovecot-docs::acl]: https://doc.dovecot.org/main/core/plugins/acl.html
-[dovecot-docs::acl::rights]: https://doc.dovecot.org/main/core/plugins/acl.html#acl-rights
+[dovecot-docs::acl::rights]: https://doc.dovecot.org/main/core/plugins/acl.html#supported-acls
 [docs::change-detection]: ../../advanced/change-detection.md
 [docs::dovecot-override]: ../../advanced/override-defaults/dovecot.md
 [docs::volumes::state]: ../../advanced/optional-config.md#volumes-state
