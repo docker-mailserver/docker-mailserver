@@ -15,6 +15,13 @@ After installation, you can test your setup with:
 - [`checktls.com`](https://www.checktls.com/TestReceiver)
 - [`testssl.sh`](https://github.com/testssl/testssl.sh)
 
+/// info | Scores are a guide, not a goal
+
+Scanners rate against generic criteria, so a better score may only mean that fewer clients and servers can connect securely. Use a finding to learn what might be insecure, then decide if it applies to your setup. By default DMS offers TLS 1.2 and 1.3, with [only AEAD cipher suites with forward secrecy](#cipher-suite-support-by-dms_tls_level).
+
+If you want to require TLS 1.3 nevertheless, set [`DMS_TLS_LEVEL=hyper-modern`][docs-env::tls-level]. This also applies to port 25 in both directions, where TLS is optional: mail exchanged with a server that does not support TLS 1.3 may then be transferred unencrypted, rather than with TLS 1.2.
+///
+
 /// warning | Exposure of DNS labels through Certificate Transparency
 
 All public Certificate Authorities (CAs) are required to log certificates they issue publicly via [Certificate Transparency][certificate-transparency]. This helps to better establish trust.
@@ -30,6 +37,7 @@ An [FQDN](https://en.wikipedia.org/wiki/Fully_qualified_domain_name) (_Fully Qua
 
 - `mail.example.com` will still use `user@example.com` as the mail address. You do not need a bare domain for that.
 - We usually discourage assigning a bare domain (_When your DNS MX record does not point to a subdomain_) to represent DMS. However, an FQDN of [just `example.com` is also supported][docs-faq-baredomain].
+- DMS only needs a certificate for its own FQDN, not for the domains of your mail addresses: point the MX record of each mail domain to that FQDN. A certificate that covers several domains is discouraged, as it has no benefit for mail delivery.
 - Internally, `hostname -f` will be used to retrieve the FQDN as configured in the below examples.
 - Wildcard certificates (eg: `*.example.com`) are supported for `SSL_TYPE=letsencrypt`. Your configured FQDN below may be `mail.example.com`, and your wildcard certificate provisioned to `/etc/letsencrypt/live/example.com` which will be checked as a fallback FQDN by DMS.
 

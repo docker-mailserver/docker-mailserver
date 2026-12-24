@@ -103,6 +103,8 @@ DMS supports multiple domains out of the box, so you can do this:
 ./setup.sh email add user1@server.example.org
 ```
 
+You do not need a certificate per mail domain, only one for [the FQDN of DMS][docs-ssl-fqdn].
+
 ### What about backups?
 
 #### Bind mounts (default)
@@ -570,6 +572,7 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [amavis-docs::pbanks]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#pbanks
 [docs::dms-volumes-state]: ./config/advanced/optional-config.md#volumes-state
 [docs::rspamd-rbl-dnsbl]: ./config/security/rspamd.md#rspamd-module-rbl
+[docs-ssl-fqdn]: ./config/security/ssl.md#the-fqdn
 [docs-maintenance]: ./config/advanced/maintenance/update-and-cleanup.md
 [docs-override-postfix]: ./config/advanced/override-defaults/postfix.md
 [docs-userpatches]: ./config/advanced/override-defaults/user-patches.md
