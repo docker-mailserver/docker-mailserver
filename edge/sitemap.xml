@@ -112,6 +112,9 @@
         <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/setup.sh/</loc>
       </url>
       <url>
+        <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/testing-with-swaks/</loc>
+      </url>
+      <url>
         <loc>https://docker-mailserver.github.io/docker-mailserver/edge/examples/tutorials/basic-installation/</loc>
       </url>
       <url>
