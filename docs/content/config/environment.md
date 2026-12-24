@@ -313,6 +313,8 @@ Enables the Sender Rewriting Scheme. SRS is needed if DMS acts as forwarder. See
 - **0** => Disabled
 - 1 => Enabled
 
+Only mail that leaves DMS keeps the rewritten sender. For mail delivered to a local mailbox (via LMTP), the original sender is restored, so that the `Return-Path` header and Sieve filters are not affected by SRS.
+
 /// note | PostSRSd does not listen with a very high `nofile` limit (DMS v17 and earlier)
 
 PostSRSd closes every file descriptor up to the container's limit of open files (`nofile`) before it binds its ports. Recent Docker and containerd releases default to a limit of around 1 billion or more, so PostSRSd never finishes starting. Postfix then logs `connect to TCP map localhost:10001: Connection refused` and `sender_canonical_maps map lookup problem`, and defers all mail.
@@ -406,7 +408,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.
 - **empty** => `postmaster@` followed by the domain name of DMS (_`postmaster@example.com` for the hostname `mail.example.com`_)
 - => Specify the postmaster address
 
-DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (_e.g. `setup alias add postmaster@example.com user@example.com`_), or an address on another server.
+DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (_e.g. `setup alias add postmaster@example.com user@example.com`_), or an address on another server. With `ACCOUNT_PROVISIONER=FILE`, DMS logs a warning at startup if it manages the domain of this address, but has no account or alias for it.
 
 It receives update notifications, reports (_unless [`REPORT_RECIPIENT`](#report_recipient) is set_) and mail for the local aliases `root`, `postmaster`, `amavis` and `clamav` (_e.g. `postmaster@mail.example.com`_). It is also used by Dovecot as the sender of rejection notices and by Rspamd as the sender of DMARC reports. It does not add a `postmaster@` address for your other mail domains.
 

@@ -28,6 +28,7 @@ function _manage_virtual_aliases() {
   case "${ACTION}" in
     # Associate RECIPIENT to MAIL_ALIAS:
     ( 'update' )
+      _create_lock
       if _db_has_entry_with_key "${MAIL_ALIAS}" "${DATABASE_ACCOUNTS}"; then
         _exit_with_error "'${MAIL_ALIAS}' is already defined as an account"
       fi

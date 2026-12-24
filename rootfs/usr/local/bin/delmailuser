@@ -11,8 +11,8 @@ function _main() {
 
   _maildel_request_if_missing
 
-  # TODO: May want to lock all database files prior to loop? (DATABASE_ACCOUNTS DATABASE_QUOTA DATABASE_VIRTUAL)
-  # NOTE: Present lock method locks the original sourcing script itself.
+  # Hold the lock for all databases and the mailbox data. Otherwise a change that is applied
+  # in between creates the mailbox directory of a deleted account again.
   _create_lock
 
   # Actual command to perform:

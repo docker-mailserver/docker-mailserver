@@ -9,14 +9,18 @@ All notable changes to this project will be documented in this file. The format 
 ### Added
 
 - **Postfix**
+  - DMS now logs a warning at startup when it manages the domain of `POSTMASTER_ADDRESS`, but has no account or alias for that address (_only with `ACCOUNT_PROVISIONER=FILE`_). Mail to it, such as reports and update notifications, would bounce ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769), [#4972](https://github.com/docker-mailserver/docker-mailserver/pull/4972))
   - `SPOOF_PROTECTION=1` - The new config file `postfix-senders.cf` allows accounts to send from additional addresses, or from all addresses of a domain (_only with `ACCOUNT_PROVISIONER=FILE`_). See the [documentation](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/provisioner/file/#additional-sender-addresses) ([#2819](https://github.com/docker-mailserver/docker-mailserver/issues/2819), [#4969](https://github.com/docker-mailserver/docker-mailserver/pull/4969))
 
 ### Fixed
 
 - **Amavis**
   - `ENABLE_AMAVIS=1` with `ENABLE_SPAMASSASSIN=0` - Mail with an invalid header (_e.g. without a `Date` header, like the test message of Outlook 2016_) is now delivered instead of bounced. With SpamAssassin, `SPAMASSASSIN_SPAM_TO_INBOX` still decides this ([#4378](https://github.com/docker-mailserver/docker-mailserver/issues/4378), [#4967](https://github.com/docker-mailserver/docker-mailserver/pull/4967))
+- **Postfix**
+  - `ENABLE_SRS=1` - Mail delivered to a local mailbox now keeps its original sender (_e.g. in the `Return-Path` header and for Sieve filters_). Only mail that leaves DMS has its sender rewritten. Adjust Sieve filters that match the rewritten sender (_`SRS0=...`_) ([#3349](https://github.com/docker-mailserver/docker-mailserver/issues/3349), [#4970](https://github.com/docker-mailserver/docker-mailserver/pull/4970))
 - **Setup**
   - `setup email update`, `setup email del`, `setup quota set`, `setup quota del`, `setup dovecot-master update`, `setup dovecot-master del` and `setup relay add-auth` failed for an entry with uppercase letters in the config file (_e.g. `User@example.com`_). Such entries are now found, changed and removed regardless of case. `setup email del -y` still fails when the directory of the mailbox has uppercase letters (_e.g. `/var/mail/example.com/User`_): delete the mailbox data yourself and use `-n`
+  - The `setup` commands that change accounts, aliases, quotas, shares, relay hosts or access restrictions now use the same lock as the change detection. Previously, commands that ran at the same time could lose changes, and the mailbox directory of an account deleted with `setup email del -y` could be created again (empty). A command now waits while a change is applied. A leftover lock file is ignored after one minute ([#1721](https://github.com/docker-mailserver/docker-mailserver/issues/1721), [#4971](https://github.com/docker-mailserver/docker-mailserver/pull/4971))
 
 ### Documentation
 

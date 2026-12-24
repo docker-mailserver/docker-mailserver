@@ -158,6 +158,49 @@ function __postfix__setup_override_configuration() {
   fi
 }
 
+# DMS does not create `POSTMASTER_ADDRESS`. If DMS manages its domain, but the address does not exist, system mail bounces:
+# https://github.com/docker-mailserver/docker-mailserver/issues/3769
+#
+# Silent whenever DMS cannot tell: accounts are not managed by DMS (LDAP, `SMTP_ONLY=1`, `POSTFIX_DAGENT`), the domain
+# belongs to another server or to local delivery (`mydestination`), or a lookup table is not a local file or
+# reports an error.
+function _check_postmaster_address() {
+  [[ ${ACCOUNT_PROVISIONER} == 'FILE' && ${SMTP_ONLY} -ne 1 && -z ${POSTFIX_DAGENT} ]] || return 0
+  __postfix__log 'debug' 'Checking that POSTMASTER_ADDRESS can receive mail'
+
+  local ADDRESS=${POSTMASTER_ADDRESS,,}
+  local DOMAIN=${ADDRESS##*@}
+  grep -qixF -- "${DOMAIN}" /etc/postfix/vhost || return 0
+
+  _adjust_mtime_for_postfix_maincf
+  local LOCAL_DOMAINS
+  LOCAL_DOMAINS=$(postconf -xh mydestination | tr ',' ' ')
+  [[ " ${LOCAL_DOMAINS,,} " == *" ${DOMAIN} "* ]] && return 0
+
+  # Postfix also looks up the address without its extension (`user+tag@example.com`), and the catch-all of the domain:
+  local LOOKUP_KEYS=("${ADDRESS}" "@${DOMAIN}")
+  local DELIMITER
+  DELIMITER=$(postconf -xh recipient_delimiter)
+  [[ -n ${DELIMITER} ]] && LOOKUP_KEYS+=("${ADDRESS%%["${DELIMITER}"]*}@${DOMAIN}")
+  # An alias without a domain only applies to `myorigin` (and to local domains):
+  [[ $(postconf -xh myorigin) == "${DOMAIN}" ]] && LOOKUP_KEYS+=("${ADDRESS%@*}")
+
+  local MAPS MAP KEY
+  read -r -a MAPS < <(postconf -xh virtual_alias_maps virtual_mailbox_maps | tr ',\n' ' ')
+  for MAP in "${MAPS[@]}"; do
+    # Other tables need a service: `proxy:` blocks for minutes, as Postfix is not running yet, a database may be unreachable.
+    [[ ${MAP} =~ ^(texthash|hash|lmdb|pcre|regexp): ]] || return 0
+
+    for KEY in "${LOOKUP_KEYS[@]}"; do
+      # No output => no match. An error is output too, the address cannot be checked then.
+      # Warnings are no result (e.g. for each call when the container has no IPv6 support).
+      grep -qvF 'postmap: warning: ' < <(postmap -q "${KEY}" "${MAP}" 2>&1) && return 0
+    done
+  done
+
+  __postfix__log 'warn' "There is no account or alias for POSTMASTER_ADDRESS ('${POSTMASTER_ADDRESS}'), mail to it (e.g. reports and update notifications) will bounce - add one (e.g. 'setup alias add ${POSTMASTER_ADDRESS} <RECIPIENT>') or set POSTMASTER_ADDRESS to an address that exists"
+}
+
 function _setup_SRS() {
   _log 'debug' 'Setting up SRS'
 
@@ -165,6 +208,10 @@ function _setup_SRS() {
   postconf "sender_canonical_classes = ${SRS_SENDER_CLASSES}"
   postconf 'recipient_canonical_maps = tcp:localhost:10002'
   postconf 'recipient_canonical_classes = envelope_recipient,header_recipient'
+
+  # Postfix rewrites the sender before it knows the destination. SRS is only needed for mail that leaves DMS,
+  # thus the LMTP client (local delivery) restores the original sender. Maps configured by the user are kept.
+  postconf "lmtp_generic_maps = $(postconf -h lmtp_generic_maps) tcp:localhost:10002"
 
   function __generate_secret() {
     (
