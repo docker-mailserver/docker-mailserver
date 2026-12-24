@@ -15,7 +15,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Changed
 
 - **Environment Variables**
-  - `POSTFIX_MESSAGE_SIZE_LIMIT` now defaults to `25000000` (_25 MB_) instead of `10240000` (_~10 MB_), so DMS accepts larger mail by default. With `ENABLE_QUOTAS=1` this also applies to messages saved via IMAP. If you set `POSTFIX_MAILBOX_SIZE_LIMIT` to a non-zero value below 25 MB, also set `POSTFIX_MESSAGE_SIZE_LIMIT` to at most that value: otherwise mail for local aliases such as `root` and `postmaster` stays in the queue ([#4975](https://github.com/docker-mailserver/docker-mailserver/issues/4975), [#4982](https://github.com/docker-mailserver/docker-mailserver/pull/4982))
+  - `POSTFIX_MESSAGE_SIZE_LIMIT` now defaults to `25000000` (_25 MB_) instead of `10240000` (_~10 MB_), so DMS accepts larger mail by default. With `ENABLE_QUOTAS=1` this also applies to messages saved via IMAP. If you set `POSTFIX_MAILBOX_SIZE_LIMIT` to a non-zero value below 25 MB, also set `POSTFIX_MESSAGE_SIZE_LIMIT` to at most that value: otherwise mail for local aliases such as `root` and `postmaster` stays in the queue. If you set `CLAMAV_MESSAGE_SIZE_LIMIT` below `25M`, do the same with that value: otherwise larger mail is delivered without a virus scan ([#4975](https://github.com/docker-mailserver/docker-mailserver/issues/4975), [#4982](https://github.com/docker-mailserver/docker-mailserver/pull/4982))
 
 ### Fixed
 

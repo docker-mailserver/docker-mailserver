@@ -96,6 +96,7 @@ alias_database = hash:/etc/aliases
 alias_maps = hash:/etc/aliases
 maillog_file = /var/log/postfix.log
 mailbox_size_limit = 0
+message_size_limit = 25000000
 inet_interfaces = all
 inet_protocols = ipv4
 readme_directory = no
