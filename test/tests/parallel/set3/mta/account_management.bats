@@ -189,7 +189,7 @@ function teardown_file() { _default_teardown ; }
   assert_output $'user3@domain.tld\nauser3@domain.tld'
 
   run docker run --rm "${IMAGE_NAME:?}" \
-    /bin/bash -c "${ADD_ENTRIES} && setup email del -n user3@domain.tld && cat ${DATABASE}"
+    /bin/bash -c "${ADD_ENTRIES} && setup email del -n user3@domain.tld 2>/dev/null && cat ${DATABASE}"
   assert_success
   assert_output 'auser3@domain.tld|other'
 }

@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Fixed
 
 - **Setup**
-  - `setup email update`, `setup email del`, `setup quota set` and `setup quota del` failed for an entry with uppercase letters in the config file (_e.g. `User@example.com`_). Such entries are now found, changed and removed regardless of case
+  - `setup email update`, `setup email del`, `setup quota set`, `setup quota del`, `setup dovecot-master update`, `setup dovecot-master del` and `setup relay add-auth` failed for an entry with uppercase letters in the config file (_e.g. `User@example.com`_). Such entries are now found, changed and removed regardless of case. `setup email del -y` still fails when the directory of the mailbox has uppercase letters (_e.g. `/var/mail/example.com/User`_): delete the mailbox data yourself and use `-n`
 
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
