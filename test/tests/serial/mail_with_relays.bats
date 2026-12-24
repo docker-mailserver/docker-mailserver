@@ -167,3 +167,13 @@ function teardown_file() { _default_teardown ; }
   refute_output --partial 'smtp_password'
   refute_output --partial 'file_password'
 }
+
+@test 'change detection keeps the TLS level from postfix-main.cf' {
+  _run_in_container_bash "echo 'smtp_tls_security_level = verify' >>/tmp/docker-mailserver/postfix-main.cf"
+  assert_success
+  _run_in_container_bash "echo '# trigger change detection' >>/tmp/docker-mailserver/postfix-sasl-password.cf"
+  assert_success
+
+  _run_until_success_or_timeout 20 _exec_in_container grep '^smtp_tls_security_level = verify$' /etc/postfix/main.cf
+  assert_success
+}

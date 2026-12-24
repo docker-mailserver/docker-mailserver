@@ -103,11 +103,20 @@ function _relayhost_sasl() {
   # - `encrypt` enforces requirement for a secure connection (prevents sending credentials over cleartext, aka mandatory TLS).
   #   A transport that disables SASL authentication (`master.cf:smtp-direct`) uses `may` instead.
   # shellcheck disable=SC2016 # Expanded by Postfix
+  local TLS_LEVEL='${{$smtp_sasl_auth_enable} == {no} ? {may} : {encrypt}}'
+
+  # Change detection calls this function too, but does not apply `postfix-main.cf` again. Keep a level set by the user:
+  local OVERRIDE_CONFIG_POSTFIX_MAIN='/tmp/docker-mailserver/postfix-main.cf'
+  local USER_TLS_LEVEL
+  if [[ -f ${OVERRIDE_CONFIG_POSTFIX_MAIN} ]]; then
+    USER_TLS_LEVEL=$(sed -n -E 's/^smtp_tls_security_level\s*=\s*//p' "${OVERRIDE_CONFIG_POSTFIX_MAIN}" | tail -n 1)
+  fi
+
   postconf \
     'smtp_sasl_password_maps = texthash:/etc/postfix/sasl_passwd' \
     'smtp_sasl_auth_enable = yes' \
     'smtp_sasl_security_options = noanonymous' \
-    'smtp_tls_security_level = ${{$smtp_sasl_auth_enable} == {no} ? {may} : {encrypt}}'
+    "smtp_tls_security_level = ${USER_TLS_LEVEL:-${TLS_LEVEL}}"
 }
 
 # Responsible for `postfix-relaymap.cf` support:
