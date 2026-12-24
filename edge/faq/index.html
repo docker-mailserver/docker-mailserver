@@ -2898,6 +2898,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-can-i-send-a-copy-of-mail-to-another-address" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How can I send a copy of mail to another address?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-can-i-delete-all-the-emails-for-a-specific-user" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3495,6 +3506,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-can-i-send-a-copy-of-mail-to-another-address" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How can I send a copy of mail to another address?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-can-i-delete-all-the-emails-for-a-specific-user" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3908,6 +3930,20 @@ find<span class="w"> </span><span class="s2">"</span><span class="si">${</span><
 <div class="highlight"><pre><span></span><code><span class="na">@example.com user1@example.com</span>
 </code></pre></div>
 <p>Accounts of that domain (<code>setup email add</code>) keep receiving their own mail, only mail to the other addresses of the domain is redirected.</p>
+<h3 id="how-can-i-send-a-copy-of-mail-to-another-address">How can I send a copy of mail to another address?</h3>
+<p>Postfix can add a hidden recipient (<em>BCC</em>) to mail that passes through DMS. Use one or more of these settings in <code>docker-data/dms/config/postfix-main.cf</code>:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/postfix-main.cf</span><pre><span></span><code><span class="c1"># A copy of every mail:</span>
+<span class="na">always_bcc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">archive@example.com</span>
+<span class="c1"># A copy of mail for the listed recipients:</span>
+<span class="na">recipient_bcc_maps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">texthash:/tmp/docker-mailserver/recipient-bcc.cf</span>
+<span class="c1"># A copy of mail from the listed senders (the envelope sender):</span>
+<span class="na">sender_bcc_maps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">texthash:/tmp/docker-mailserver/sender-bcc.cf</span>
+</code></pre></div>
+<p>The two files have one address and the address that receives the copy per line:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/recipient-bcc.cf</span><pre><span></span><code><span class="na">user@example.com copy@example.org</span>
+</code></pre></div>
+<p>Recreate the container to apply the settings.</p>
+<p>With <code>recipient_bcc_maps</code>, mail is delivered to a mailbox and a copy is forwarded to another server, which <code>setup alias add</code> does not support for the address of an account. The copy is forwarded mail, so consider <a href=".././config/environment/#enable_srs"><code>ENABLE_SRS=1</code></a>.</p>
 <h3 id="how-can-i-delete-all-the-emails-for-a-specific-user">How can I delete all the emails for a specific user?</h3>
 <p>First of all, create a special alias named <code>devnull</code> by editing <code>docker-data/dms/config/postfix-aliases.cf</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="na">devnull</span><span class="o">:</span><span class="w"> </span><span class="s">/dev/null</span>
@@ -3973,6 +4009,15 @@ NOQUEUE: reject: RCPT from HOST[IP]: 550 5.1.1 &lt;RECIPIENT&gt;: Recipient addr
 <p>For reverse proxy support you will want to view <a href=".././examples/tutorials/mailserver-behind-proxy/">our dedicated guide</a>.</p>
 <h3 id="how-to-restrict-login-by-ip">How to restrict login by IP?</h3>
 <p>There are a few ways you could approach this, see <a href="https://github.com/orgs/docker-mailserver/discussions/3847">this discussion answer</a> for advice.</p>
+<p>To accept mail submission (<em>ports 465 and 587</em>) only from certain networks, list them in a <a href="https://www.postfix.org/cidr_table.5.html">CIDR table</a> and check it before the authentication:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/submission-clients.cidr</span><pre><span></span><code><span class="na">192.0.2.0/24  DUNNO</span>
+<span class="na">0.0.0.0/0     REJECT</span>
+<span class="o">:</span><span class="s">:/0          REJECT</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">docker-data/dms/config/postfix-master.cf</span><pre><span></span><code><span class="na">submission/inet/smtpd_client_restrictions</span><span class="o">=</span><span class="s">check_client_access,cidr:/tmp/docker-mailserver/submission-clients.cidr,permit_sasl_authenticated,reject</span>
+<span class="na">submissions/inet/smtpd_client_restrictions</span><span class="o">=</span><span class="s">check_client_access,cidr:/tmp/docker-mailserver/submission-clients.cidr,permit_sasl_authenticated,reject</span>
+</code></pre></div>
+<p>Recreate the container to apply it. Clients from the listed networks still have to authenticate, IMAP and POP3 are not affected. DMS has to see the real IP address of the client, which is not the case behind a proxy without <a href=".././examples/tutorials/mailserver-behind-proxy/">PROXY protocol</a>.</p>
 <h3 id="why-do-logins-through-my-webmail-all-show-the-same-ip">Why do logins through my webmail all show the same IP?</h3>
 <p>Dovecot sees the address of the webmail, not of the user. It accepts the original address from the IMAP <code>ID</code> command (<code>x-originating-ip</code>), but only from <a href="https://doc.dovecot.org/main/core/summaries/settings.html#login_trusted_networks"><code>login_trusted_networks</code></a>. Set it in <code>docker-data/dms/config/dovecot.cf</code> to the address of your webmail:</p>
 <div class="highlight"><pre><span></span><code><span class="na">login_trusted_networks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">172.16.42.10</span>
