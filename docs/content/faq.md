@@ -500,7 +500,7 @@ This is related to Amavis processing the mail after SpamAssassin has analyzed it
 These options apply to Amavis (`ENABLE_AMAVIS=1`), not to Rspamd. Recreate the DMS container after changing the files.
 
 - **A sender, spam score only** (_requires `ENABLE_SPAMASSASSIN=1`_): add `welcomelist_from jane@example.org` to `docker-data/dms/config/spamassassin-rules.cf`.
-- **A recipient**: add the check to skip to `docker-data/dms/config/amavis.cf`. Use the `{ ... }` form, a list in `[ ... ]` does not match a full address:
+- **A recipient**: add the check to skip to `docker-data/dms/config/amavis.cf`:
 
     ```perl
     @bypass_header_checks_maps = ( { "john\@example.com" => 1 } );
@@ -530,7 +530,7 @@ These options apply to Amavis (`ENABLE_AMAVIS=1`), not to Rspamd. Recreate the D
 A sender address is easy to forge: whoever uses an exempted address skips these checks too.
 ///
 
-To test the result, send mail from another host, for example with `swaks` from a second container. `/var/log/mail/mail.log` shows how Amavis handled it:
+To test the result, send mail from another host, for example with `swaks` from a second container. `/var/log/mail/mail.log` shows how Amavis handled it. `welcomelist_from` only lowers the spam score by 100 points, so a welcomelisted sender is still treated as spam with the GTUBE pattern (_1000 points_):
 
 ```bash
 # Spam (GTUBE test pattern)
