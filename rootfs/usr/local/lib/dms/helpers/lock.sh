@@ -20,7 +20,7 @@ function _create_lock() {
     # Handle stale lock files left behind on crashes
     # or premature/non-graceful exits of containers while they're making changes.
     # - Also stale: a modification time in the future (the clock was set back, or differs between hosts).
-    # - `find` checks and deletes at once, otherwise the new lock of another process could be deleted.
+    # - `find` checks the file right before it deletes it, to not delete the new lock of another process.
     STALE_LOCK=$(find "${LOCK_FILE}" \( -mmin +1 -o -newermt '1 minute' \) \
       \( -delete -printf 'removed' -o -printf 'not removable' \) 2>/dev/null)
 
@@ -41,7 +41,8 @@ function _create_lock() {
   trap _remove_lock EXIT
 
   _log 'trace' "Creating lock '${LOCK_FILE}'"
-  echo "${LOCK_ID}" >"${LOCK_FILE}"
+  # Without the ID (e.g. disk full), this script would wait for its own lock. Continue without a lock instead:
+  echo "${LOCK_ID}" >"${LOCK_FILE}" || rm -f "${LOCK_FILE}"
 }
 
 function _remove_lock() {

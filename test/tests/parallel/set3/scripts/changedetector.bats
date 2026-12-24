@@ -94,9 +94,9 @@ function teardown_file() {
   assert_success
   assert_output --partial 'removing stale lock file'
 
+  # The change detection may remove this lock first, as it handles the previous change:
   _run_in_container_bash "touch -d '2 minutes ago' ${LOCK_FILE} && setup alias add locked@example.test user1@localhost.localdomain"
   assert_success
-  assert_output --partial 'removing stale lock file'
   _run_in_container grep '^locked@example.test' /tmp/docker-mailserver/postfix-virtual.cf
   assert_success
 }
