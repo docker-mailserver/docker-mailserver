@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Added
+
+- **Postfix**
+  - `SPOOF_PROTECTION=1` - The new config file `postfix-senders.cf` allows accounts to send from additional addresses, or from all addresses of a domain (_only with `ACCOUNT_PROVISIONER=FILE`_). See the [documentation](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/provisioner/file/#additional-sender-addresses) ([#2819](https://github.com/docker-mailserver/docker-mailserver/issues/2819), [#4969](https://github.com/docker-mailserver/docker-mailserver/pull/4969))
+
 ### Fixed
 
 - **Amavis**
