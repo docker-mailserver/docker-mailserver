@@ -343,3 +343,17 @@ EOF
   _run_in_container grep "From: mailserver-report@mail.example.test" /var/mail/localhost.localdomain/user1/new/ -R
   assert_failure
 }
+
+#
+# Logwatch
+#
+
+@test "logwatch counts each mail once" {
+  # The log of this container has no other lines from yesterday
+  _run_in_container_bash "echo \"\$(date --date=yesterday +%FT%T.%6N%:z) mail postfix/qmgr[1]: 4ABCDEF123: removed\" >>/var/log/mail/mail.log"
+  assert_success
+
+  _run_in_container logwatch --range Yesterday --service postfix --output stdout
+  assert_success
+  assert_line --regexp '^ +1 +Removed from queue +1 *$'
+}
