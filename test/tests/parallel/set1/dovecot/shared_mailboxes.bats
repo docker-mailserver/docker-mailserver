@@ -39,6 +39,7 @@ function __run_and_wait_for_change_detection() {
 function __acl_get() { _run_in_container doveadm acl get -u "${1}" "${2}" ; }
 
 function __acl_has() { _exec_in_container_bash "doveadm acl get -u '${1}' '${2}' | grep -q '${3}'" ; }
+
 # Fails while the ACL still lists the ID, or while the ACL cannot be read (container or Dovecot not ready yet).
 function __acl_has_not() {
   _exec_in_container_bash "doveadm acl get -u '${1}' '${2}' >/tmp/acl.out && ! grep -q '${3}' /tmp/acl.out"

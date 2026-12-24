@@ -160,7 +160,7 @@ function teardown_file() { _default_teardown ; }
   assert_success
   # Retried, as `doveadm` can fail during the Dovecot reload caused by the password update above:
   _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \
-    /bin/bash -c 'setup email list | head -n 1 | grep -Fx "* user1@localhost.localdomain ( 0 / ~ ) [0%]"'
+    /bin/bash -c 'setup email list | head -n 1 | tee /dev/stderr | grep -Fx "* user1@localhost.localdomain ( 0 / ~ ) [0%]"'
 }
 
 @test "(missing postfix-accounts.cf) 'setup email del' should not fail with an error" {
