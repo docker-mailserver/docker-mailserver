@@ -44,6 +44,9 @@ function _db_operation() {
   # Optional arg:
   local VALUE=${4}
 
+  # Released when the script exits, a command may change several entries:
+  _create_lock
+
   # K_DELIMITER provides a match boundary to avoid accidentally matching substrings:
   local K_DELIMITER KEY_LOOKUP
   K_DELIMITER=$(__db_get_delimiter_for "${DATABASE}")

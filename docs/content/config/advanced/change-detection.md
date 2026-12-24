@@ -88,7 +88,7 @@ docker exec <CONTAINER NAME> tail -f /var/log/supervisor/changedetector.log
     type: abstract
 
 - The service is the script [`check-for-changes.sh`][gh::check-for-changes], which is started by `supervisord`. The monitored files are listed in [`change-detection.sh`][gh::monitored-configs].
-- While the service applies a change, it holds the lock file `check-for-changes.sh.lock` in the config volume. Containers that share a config volume therefore do not apply changes at the same time. A lock that is older than one minute is considered stale and removed.
+- While the service applies a change, it holds the lock file `check-for-changes.sh.lock` in the config volume. The `setup` commands that change accounts, aliases, quotas, shares, relay hosts or access restrictions hold the same lock. They wait for each other and for the service, also when several containers share a config volume. A lock that is older than one minute is considered stale and removed.
 ///
 
 [docs::sieve]: ./mail-sieve.md

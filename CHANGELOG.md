@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Fixed
+
+- **Setup**
+  - The `setup` commands that change accounts, aliases, quotas, shares, relay hosts or access restrictions now use the same lock as the change detection. Previously, commands that ran at the same time could lose changes, and the mailbox directory of an account deleted with `setup email del -y` could be created again (empty). A command now waits while a change is applied. A leftover lock file is ignored after one minute ([#1721](https://github.com/docker-mailserver/docker-mailserver/issues/1721))
+
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
 > [!warning]

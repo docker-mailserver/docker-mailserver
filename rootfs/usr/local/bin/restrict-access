@@ -25,6 +25,7 @@ fi
 case "${COMMAND}" in
 
   ( 'add' )
+    _create_lock
     if [[ -f ${DATABASE} ]] && grep -q -F "${USER}" "${DATABASE}"; then
       _exit_with_error "User '${USER}' already denied to ${DIRECTION} mails"
     fi
@@ -50,6 +51,7 @@ case "${COMMAND}" in
     ;;
 
   ( 'del' )
+    _create_lock
     if ! sed -i "/^$(_escape "${USER}").*/d" "${DATABASE}" 2>/dev/null; then
       _exit_with_error "User '${USER}' not found"
     fi
