@@ -93,7 +93,7 @@ function _register_functions() {
   _register_setup_function '_setup_postfix_early'
 
   # Dependent upon _setup_postfix_early first calling _create_aliases
-  # Due to conditional check for /etc/postfix/regexp
+  # which creates the lookup tables in /etc/postfix/
   _register_setup_function '_setup_spoof_protection'
 
   [[ -n ${PROXY_PROTOCOL_TRUSTED_NETWORKS} ]] && _register_setup_function '_setup_proxy_protocol' # must come before `_setup_postfix_late` (user overrides)

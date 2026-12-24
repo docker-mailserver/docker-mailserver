@@ -63,6 +63,16 @@ function _handle_postfix_regexp_config() {
   fi
 }
 
+# Additional sender addresses that accounts may use with `SPOOF_PROTECTION=1` (`setup.d/security/spoofing.sh`).
+function _handle_postfix_senders_config() {
+  : >/etc/postfix/senders
+
+  if [[ -f /tmp/docker-mailserver/postfix-senders.cf ]]; then
+    _log 'trace' "Adding additional sender addresses from postfix-senders.cf"
+    cp -f /tmp/docker-mailserver/postfix-senders.cf /etc/postfix/senders
+  fi
+}
+
 function _handle_postfix_aliases_config() {
   _log 'trace' 'Configuring root alias'
 
@@ -109,5 +119,6 @@ function __add_default_aliases_for_root() {
 function _create_aliases() {
   _handle_postfix_virtual_config
   _handle_postfix_regexp_config
+  _handle_postfix_senders_config
   _handle_postfix_aliases_config
 }
