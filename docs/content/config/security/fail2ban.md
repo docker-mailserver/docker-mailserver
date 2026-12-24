@@ -75,7 +75,7 @@ Banned connections are then rejected, `FAIL2BAN_BLOCKTYPE` has no effect.
 [docs::user-patches]: ../advanced/override-defaults/user-patches.md
 [security::cap-net-admin]: https://0xn3va.gitbook.io/cheat-sheets/container/escaping/excessive-capabilities#cap_net_admin
 [security::cap-net-raw]: https://0xn3va.gitbook.io/cheat-sheets/container/escaping/excessive-capabilities#cap_net_raw
-[lsio:f2b-image]: https://docs.linuxserver.io/images/docker-fail2ban
+[lsio:f2b-image]: https://docs.linuxserver.io/images/docker-fail2ban/
 [network::nftables]: https://en.wikipedia.org/wiki/Nftables
 [network::iptables-legacy]: https://developers.redhat.com/blog/2020/08/18/iptables-the-two-variants-and-their-relationship-with-nftables#two_variants_of_the_iptables_command
 
@@ -241,5 +241,5 @@ services:
 
 `slirp4netns` is not compatible with user-defined networks!
 
-[rootless::podman]: https://github.com/containers/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net
+[rootless::podman]: https://github.com/podman-container-tools/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net
 ////

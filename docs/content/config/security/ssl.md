@@ -528,7 +528,7 @@ services:
     environment:
       SSL_TYPE: letsencrypt
     # While you could use a named data volume instead of a bind mount volume, it would require the long-syntax to rename cert files:
-    # https://docs.docker.com/compose/compose-file/05-services/#volumes
+    # https://docs.docker.com/reference/compose-file/container-spec/#volumes
     volumes:
       - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.crt:/etc/letsencrypt/live/mail.example.com/fullchain.pem
       - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.key:/etc/letsencrypt/live/mail.example.com/privkey.pem
@@ -695,7 +695,7 @@ Add `SSL_TYPE=self-signed` to your DMS environment variables. Postfix and Doveco
 
 #### Generating a self-signed certificate
 
-One way to generate self-signed certificates is with [Smallstep's `step` CLI](https://smallstep.com/docs/step-cli). This is exactly what [DMS does for creating test certificates][github-file::tls-readme].
+One way to generate self-signed certificates is with [Smallstep's `step` CLI](https://smallstep.com/docs/step-cli/). This is exactly what [DMS does for creating test certificates][github-file::tls-readme].
 
 For example with the FQDN `mail.example.test`, you can generate the required files by running:
 
@@ -1155,7 +1155,7 @@ To avoid this mishap with Dovecot configuration, ensure that the `ssl_cipher_lis
 [github-file::tls-readme]: https://github.com/docker-mailserver/docker-mailserver/blob/3b8059f2daca80d967635e04d8d81e9abb755a4d/test/test-files/ssl/example.test/README.md
 [hanscees-renewcerts]: https://github.com/hanscees/dockerscripts/blob/master/scripts/tomav-renew-certs
 
-[traefik::github]: https://github.com/containous/traefik
+[traefik::github]: https://github.com/traefik/traefik
 [ietf::rfc::acme]: https://datatracker.ietf.org/doc/html/rfc8555
 [ietf::rfc::deprecated-tls]: https://datatracker.ietf.org/doc/html/rfc8996
 
@@ -1178,19 +1178,19 @@ To avoid this mishap with Dovecot configuration, ensure that the `ssl_cipher_lis
 [letsencrypt::limits]: https://letsencrypt.org/docs/rate-limits/
 
 [certbot::github]: https://github.com/certbot/certbot
-[certbot::certs-storage]: https://certbot.eff.org/docs/using.html#where-are-my-certificates
-[certbot::log-rotation]: https://certbot.eff.org/docs/using.html#log-rotation
-[certbot::docker]: https://certbot.eff.org/docs/install.html#running-with-docker
-[certbot::standalone]: https://certbot.eff.org/docs/using.html#standalone
-[certbot::renew]: https://certbot.eff.org/docs/using.html#renewing-certificates
-[certbot::automated-renewal]: https://certbot.eff.org/docs/using.html#automated-renewals
+[certbot::certs-storage]: https://eff-certbot.readthedocs.io/en/latest/using.html#where-are-my-certificates
+[certbot::log-rotation]: https://eff-certbot.readthedocs.io/en/latest/using.html#log-rotation
+[certbot::docker]: https://eff-certbot.readthedocs.io/en/latest/install.html#alternative-1-docker
+[certbot::standalone]: https://eff-certbot.readthedocs.io/en/latest/using.html#standalone
+[certbot::renew]: https://eff-certbot.readthedocs.io/en/latest/using.html#renewing-certificates
+[certbot::automated-renewal]: https://eff-certbot.readthedocs.io/en/latest/using.html#automated-renewals
 [certbot::automated-renewal::example-systemd-timer]: https://github.com/orgs/docker-mailserver/discussions/3917#discussioncomment-8661690
-[certbot::custom-ca]: https://certbot.eff.org/docs/using.html#changing-the-acme-server
-[certbot::webroot]: https://certbot.eff.org/docs/using.html#webroot
+[certbot::custom-ca]: https://eff-certbot.readthedocs.io/en/latest/using.html#changing-the-acme-server
+[certbot::webroot]: https://eff-certbot.readthedocs.io/en/latest/using.html#webroot
 
 [nginx-proxy::github]: https://github.com/nginx-proxy/nginx-proxy
 [acme-companion::github]: https://github.com/nginx-proxy/acme-companion
-[acme-companion::docs]: https://github.com/nginx-proxy/acme-companion/blob/main/docs
+[acme-companion::docs]: https://github.com/nginx-proxy/acme-companion/tree/main/docs
 [acme-companion::basic-setup]: https://github.com/nginx-proxy/acme-companion#basic-usage-with-the-nginx-proxy-container
 [acme-companion::env-container]: https://github.com/nginx-proxy/acme-companion/blob/main/docs/Let's-Encrypt-and-ACME.md
 [acme-companion::env-config]: https://github.com/nginx-proxy/acme-companion/blob/main/docs/Container-configuration.md
