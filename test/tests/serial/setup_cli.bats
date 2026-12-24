@@ -61,7 +61,8 @@ function teardown_file() { _default_teardown ; }
   _wait_until_account_maildir_exists "${MAIL_ACCOUNT}"
 
   # Verify account authentication is successful (account added to Dovecot UserDB+PassDB):
-  _wait_for_service dovecot
+  # Dovecot may still be reloading:
+  _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" doveadm user "${MAIL_ACCOUNT}"
   local RESPONSE
   RESPONSE=$(docker exec "${CONTAINER_NAME}" doveadm auth test "${MAIL_ACCOUNT}" "${MAIL_PASS}" | grep 'passdb')
   assert_equal "${RESPONSE}" "passdb: ${MAIL_ACCOUNT} auth succeeded"
@@ -492,4 +493,90 @@ function teardown_file() { _default_teardown ; }
 
   run /bin/sh -c "cat ${TEST_TMP_CONFIG}/postfix-relaymap.cf | grep -c -e '^@example.org\s*$' | grep 1"
   assert_success
+}
+
+# Uses the entries of the previous `relay` tests:
+@test "relay list" {
+  local RELAY_CONFIG=/tmp/docker-mailserver/postfix-relaymap.cf
+  local SASL_CONFIG=/tmp/docker-mailserver/postfix-sasl-password.cf
+
+  # Entries that were not added by `setup`. Postfix continues an entry on a line that starts with white-space:
+  _run_in_container_bash "echo '@manual.example.org' >>${RELAY_CONFIG}"
+  assert_success
+  _run_in_container_bash "printf '[smtp.relay1.com]:2525\n  host_user:host_pass:word\n@invalid.example.org user pass\n' >>${SASL_CONFIG}"
+  assert_success
+
+  _run_in_container setup relay list
+  assert_success
+  assert_line '* @example1.org: relay host [smtp.relay1.com]:2525'
+  assert_line '* @example3.org: relay host [smtp.relay.com]:587'
+  assert_line '* @example.org: excluded'
+  assert_line '* @manual.example.org: excluded'
+  assert_line '* @example2.org: credentials of smtp_user2'
+  assert_line '* [smtp.relay1.com]:2525: credentials of host_user'
+  assert_line '* @invalid.example.org: credentials of <invalid entry>'
+  refute_output --partial 'pass'
+}
+
+@test "relay del" {
+  # An unknown domain, also if it is part of a configured one:
+  run ./setup.sh -c "${CONTAINER_NAME}" relay del ample2.org
+  assert_failure
+  assert_output --partial "No relay configuration for 'ample2.org' exists"
+  run ./setup.sh -c "${CONTAINER_NAME}" relay del example
+  assert_failure
+
+  # Relay host and credentials, regardless of case:
+  run ./setup.sh -c "${CONTAINER_NAME}" relay del Example2.org
+  assert_success
+  # Exclusion with credentials:
+  run ./setup.sh -c "${CONTAINER_NAME}" relay del example.org
+  assert_success
+  # Exclusion without white-space after the domain:
+  run ./setup.sh -c "${CONTAINER_NAME}" relay del @manual.example.org
+  assert_success
+
+  # Credentials that continue on the next line are not removed partially:
+  _run_in_container_bash "printf '@multiline.example.org \n  user:pass\n' >>/tmp/docker-mailserver/postfix-sasl-password.cf"
+  assert_success
+  run ./setup.sh -c "${CONTAINER_NAME}" relay del multiline.example.org
+  assert_failure
+  assert_output --partial 'spans multiple lines'
+
+  _run_in_container setup relay list
+  assert_success
+  refute_output --partial '@example2.org'
+  refute_output --partial '@example.org'
+  refute_output --partial '@manual.example.org'
+  assert_line '* @example1.org: relay host [smtp.relay1.com]:2525'
+  assert_line '* @example3.org: relay host [smtp.relay.com]:587'
+}
+
+@test "relay del (last credentials)" {
+  # Only the credentials added below should exist:
+  _run_in_container_bash ': >/tmp/docker-mailserver/postfix-sasl-password.cf'
+  assert_success
+
+  run ./setup.sh -c "${CONTAINER_NAME}" relay add-auth example1.org smtp_user smtp_pass
+  assert_success
+  _run_until_success_or_timeout 20 _exec_in_container_bash 'postconf -hx smtp_tls_security_level | grep -x encrypt'
+  assert_success
+
+  local DOMAIN
+  # The credentials are removed last, the wait below then covers both changes:
+  for DOMAIN in example3.org example1.org; do
+    run ./setup.sh -c "${CONTAINER_NAME}" relay del "${DOMAIN}"
+    assert_success
+  done
+
+  # Mail can be delivered to servers without TLS support again:
+  _run_until_success_or_timeout 20 _exec_in_container_bash 'postconf -hx smtp_tls_security_level | grep -x may'
+  assert_success
+  _run_in_container_bash 'cat /etc/postfix/{sasl_passwd,relayhost_map}'
+  assert_success
+  assert_output ''
+
+  _run_in_container setup relay list
+  assert_failure
+  assert_output --partial 'nothing to list'
 }

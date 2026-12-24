@@ -24,6 +24,12 @@
 #
 # setup.sh relay exclude-domain <domain>
 # https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/usr/local/bin/excluderelaydomain
+#
+# setup.sh relay del <domain>
+# https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/usr/local/bin/delrelayhost
+#
+# setup.sh relay list
+# https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/usr/local/bin/listrelayhost
 
 # Responsible for these files:
 # postfix-sasl-password.cf
@@ -98,10 +104,14 @@ function _relayhost_sasl() {
     fi
   fi
 
+  # The config file may have no entries (e.g. after `setup relay del`), this must not make TLS mandatory:
+  local SASL_AUTH_ENABLE='yes'
+  [[ -s /etc/postfix/sasl_passwd ]] || SASL_AUTH_ENABLE='no'
+
   # Enable credential lookup + SASL authentication to relayhost:
   # - `noanonymous` enforces authentication requirement
   # - `encrypt` enforces requirement for a secure connection (prevents sending credentials over cleartext, aka mandatory TLS).
-  #   A transport that disables SASL authentication (`master.cf:smtp-direct`) uses `may` instead.
+  #   Without SASL authentication (no credentials, or `master.cf:smtp-direct`), it is `may` instead.
   # shellcheck disable=SC2016 # Expanded by Postfix
   local TLS_LEVEL='${{$smtp_sasl_auth_enable} == {no} ? {may} : {encrypt}}'
 
@@ -114,7 +124,7 @@ function _relayhost_sasl() {
 
   postconf \
     'smtp_sasl_password_maps = texthash:/etc/postfix/sasl_passwd' \
-    'smtp_sasl_auth_enable = yes' \
+    "smtp_sasl_auth_enable = ${SASL_AUTH_ENABLE}" \
     'smtp_sasl_security_options = noanonymous' \
     "smtp_tls_security_level = ${USER_TLS_LEVEL:-${TLS_LEVEL}}"
 }
