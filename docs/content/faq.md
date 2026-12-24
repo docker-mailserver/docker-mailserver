@@ -308,6 +308,16 @@ For reverse proxy support you will want to view [our dedicated guide][docs::exam
 
 There are a few ways you could approach this, see [this discussion answer][gh-discussion::restrict-login-by-ip] for advice.
 
+### Why do logins through my webmail all show the same IP?
+
+Dovecot sees the address of the webmail, not of the user. It accepts the original address from the IMAP `ID` command (`x-originating-ip`), but only from [`login_trusted_networks`][dovecot-docs::login-trusted-networks]. Set it in `docker-data/dms/config/dovecot.cf` to the address of your webmail:
+
+```ini
+login_trusted_networks = 172.16.42.10
+```
+
+Your webmail must also send that command, check its documentation or plugins. List only hosts you control: they can claim any client address, and may log in without TLS unless `ssl = required` is set.
+
 ### How to adjust settings with the `user-patches.sh` script
 
 Suppose you want to change a number of settings that are not listed as variables or add things to the server that are not included?
@@ -580,6 +590,7 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [github-issue-1792]: https://github.com/docker-mailserver/docker-mailserver/pull/1792
 [github-issue-3477]: https://github.com/docker-mailserver/docker-mailserver/issues/3477
 [gh-discussion::dms-avoid-maintaining-internal-dns]: https://github.com/orgs/docker-mailserver/discussions/3959#discussioncomment-8956322
+[dovecot-docs::login-trusted-networks]: https://doc.dovecot.org/main/core/summaries/settings.html#login_trusted_networks
 [gh-discussion::restrict-login-by-ip]: https://github.com/orgs/docker-mailserver/discussions/3847
 [docker-compose::docs::config-dns]: https://docs.docker.com/compose/compose-file/compose-file-v3/#dns
 [hanscees-userpatches]: https://github.com/hanscees/dockerscripts/blob/master/scripts/tomav-user-patches.sh
