@@ -107,17 +107,6 @@ function teardown_file() { _default_teardown ; }
 # logs
 #
 
-# Configs such as `master.cf` and Fail2Ban jails refer to ports by the names from `/etc/services`,
-# which can change with a new release of the base image (`submissions` is a recent addition).
-@test "system: service names used in configs are known in /etc/services" {
-  local SERVICE
-  for SERVICE in smtp:25 submission:587 submissions:465 imap:143 imaps:993 pop3:110 pop3s:995 sieve:4190; do
-    _run_in_container getent services "${SERVICE%:*}/tcp"
-    assert_success
-    assert_output --regexp " ${SERVICE#*:}/tcp"
-  done
-}
-
 @test "logs: mail related logs should be located in a subdirectory" {
   _run_in_container_bash "ls -1 /var/log/mail/ | grep -E 'mail.log'"
   assert_success
@@ -158,6 +147,17 @@ function teardown_file() { _default_teardown ; }
 #
 # system
 #
+
+# Configs such as `master.cf` and Fail2Ban jails refer to ports by the names from `/etc/services`,
+# which can change with a new release of the base image (`submissions` is a recent addition).
+@test "system: service names used in configs are known in /etc/services" {
+  local SERVICE
+  for SERVICE in smtp:25 submission:587 submissions:465 imap:143 imaps:993 pop3:110 pop3s:995 sieve:4190; do
+    _run_in_container getent services "${SERVICE%:*}/tcp"
+    assert_success
+    assert_output --regexp " ${SERVICE#*:}/tcp"
+  done
+}
 
 @test "system: freshclam cron is disabled" {
   _run_in_container_bash "grep '/usr/bin/freshclam' -r /etc/cron.d"
