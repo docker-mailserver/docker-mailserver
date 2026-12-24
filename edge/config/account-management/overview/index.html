@@ -3081,12 +3081,9 @@
 <p>Cron jobs and other services in DMS send mail to local system accounts: cron mails any output of a job to the user that runs it (<em>e.g. <code>root</code>, <code>clamav</code> or <code>amavis</code></em>), unless the crontab sets <code>MAILTO</code>. This mail is submitted with the <code>sendmail</code> command, not over port 25.</p>
 <ul>
 <li><code>root</code> is a <a href="#aliases">local alias</a> for <a href="../../environment/#postmaster_address"><code>POSTMASTER_ADDRESS</code></a>. An entry for <code>root</code> in <code>postfix-aliases.cf</code> has no effect.</li>
-<li>Without an alias, mail for other system accounts is written to <code>/var/mail/&lt;name&gt;</code>, which you cannot read with a mail client. Once the container was restarted, delivery to that file fails and the mail bounces.</li>
+<li><code>postmaster</code>, <code>amavis</code> and <code>clamav</code> are local aliases for <code>root</code>. To send their mail elsewhere, add an entry like <code>clamav: admin@example.com</code> to <code>docker-data/dms/config/postfix-aliases.cf</code>.</li>
+<li>Without an alias, mail for any other system account is written to <code>/var/mail/&lt;name&gt;</code>, which you cannot read with a mail client. Once the container was restarted, delivery to that file fails and the mail bounces.</li>
 </ul>
-<p>To receive this mail, add to <code>docker-data/dms/config/postfix-aliases.cf</code>:</p>
-<div class="highlight"><pre><span></span><code>amavis: root
-clamav: root
-</code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">LDAP and custom <code>mydestination</code></p>
 <p>Local aliases only apply when the DMS FQDN is listed in the Postfix setting <code>mydestination</code>. It is not with <code>ACCOUNT_PROVISIONER=LDAP</code>, or when you removed <code>$myhostname</code> (<em>e.g. for a <a href="../../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a></em>). Mail for <code>root@&lt;DMS FQDN&gt;</code> and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.</p>
@@ -3095,6 +3092,7 @@ clamav: root
 <p class="admonition-title"><code>POSTMASTER_ADDRESS</code> must be able to receive mail</p>
 <p>Use an account or alias in DMS, or an address on another server. DMS does not create it: if it does not exist, mail for <code>root</code> bounces back to <code>root</code> and is discarded, with only the mail log telling you about it.</p>
 <p>The default is <code>postmaster@</code> followed by the domain name of DMS. If DMS does not manage that domain, the mail is sent to the MX server of that domain.</p>
+<p>If that domain is also the FQDN of DMS (<em><a href="../../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a></em>) and still listed in <code>mydestination</code>, the address is a local recipient: mail for <code>root</code> is then discarded.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Test the delivery</p>
