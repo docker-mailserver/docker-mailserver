@@ -211,6 +211,8 @@ Enables `policyd-spf` in Postfix's configuration. [Rspamd](#enable_rspamd) provi
 - **0** => POP3 service disabled
 - 1 => Enables POP3 service
 
+POP3 clients [do not receive mail that was moved to the Junk folder][docs::pop3-spam].
+
 ##### ENABLE_IMAP
 
 - 0 => Disabled
@@ -1416,6 +1418,7 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs-shared-mailboxes]: ./account-management/supplementary/shared-mailboxes.md
 [docs::account-management::overview]: ./account-management/overview.md
 [docs::relay-host]: ./advanced/mail-forwarding/relay-hosts.md
+[docs::pop3-spam]: ./pop3.md#spam-and-pop3
 [docs::dms-volumes-state]: ./advanced/optional-config.md#volumes-state
 [postfix-docs::mynetworks]: https://www.postfix.org/postconf.5.html#mynetworks
 [postfix-docs::mynetworks_style]: https://www.postfix.org/postconf.5.html#mynetworks_style
