@@ -122,7 +122,7 @@ function __setup__security__spamassassin() {
       _log 'trace' 'Configuring Spamassassin/Amavis to bounce SPAM'
 
       sed -i "s|\$final_spam_destiny.*=.*$|\$final_spam_destiny = D_BOUNCE;|g" /etc/amavis/conf.d/49-docker-mailserver
-      sed -i "s|\$final_bad_header_destiny.*=.*$|\$final_bad_header_destiny = D_BOUNCE;|g" /etc/amavis/conf.d/49-docker-mailserver
+      sedfile -i "s|\$final_bad_header_destiny.*=.*$|\$final_bad_header_destiny = D_BOUNCE;|g" /etc/amavis/conf.d/49-docker-mailserver
     fi
 
     if [[ ${ENABLE_SPAMASSASSIN_KAM} -eq 1 ]]; then
