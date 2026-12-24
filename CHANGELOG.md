@@ -201,6 +201,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### CI
 
+- Publishing a patch release no longer fails the documentation deployment at the `latest` alias, and a backport release no longer moves the alias to older docs ([#4943](https://github.com/docker-mailserver/docker-mailserver/pull/4943)).
 - The scheduled `:edge` build now ignores cached layers, so Debian package updates are included instead of waiting for the next change to the `Dockerfile`. The image is tested before it is published ([#3740](https://github.com/docker-mailserver/docker-mailserver/issues/3740), [#4923](https://github.com/docker-mailserver/docker-mailserver/pull/4923))
 - Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`) ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
 - The LDAP tests use `ghcr.io/freifunkmuc/openldap-docker` instead of the discontinued `bitnamilegacy/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919))
