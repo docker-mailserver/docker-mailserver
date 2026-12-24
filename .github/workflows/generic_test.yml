@@ -56,7 +56,9 @@ jobs:
           # Disable provenance attestation: https://docs.docker.com/build/attestations/slsa-provenance/
           provenance: false
 
+      # `inputs.ref` can be an older release tag that does not have all sets:
       - name: Run tests
+        if: inputs.ref == '' || hashFiles(format('test/tests/{0}/**/*.bats', matrix.part)) != ''
         env:
           MATRIX_PART: ${{ matrix.part }}
         run: make generate-accounts "tests/${MATRIX_PART}"
