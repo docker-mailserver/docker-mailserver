@@ -83,13 +83,13 @@ function _vhost_ldap_support() {
 # Docs - Postfix lookup table files:
 # http://www.postfix.org/DATABASE_README.html
 #
-# Types used in scripts or config: ldap, texthash, hash, pcre, tcp, unionmap, unix
+# Types used in scripts or config: ldap, texthash, hash, pcre, tcp, unionmap, pipemap, unix
 # ldap type changes are network based, no `postfix reload` required.
 # texthash type is read into memory when Postfix process starts, requires `postfix reload` to apply changes.
 # texthash type does not require running `postmap` after changes are made, other types might.
 #
 # Examples of different types actively used:
-# setup-stack.sh:_setup_spoof_protection uses texthash + hash + pcre, and conditionally unionmap
+# setup-stack.sh:_setup_spoof_protection uses unionmap (texthash + hash + pcre + pipemap)
 # main.cf:
 # - alias_maps and alias_database both use hash:/etc/aliases
 # - virtual_mailbox_maps and virtual_alias_maps use texthash

@@ -116,6 +116,7 @@ Changes made to it inside the container, for example with `setup email add`, are
 - **postfix-sasl-password.cf:** listing of relayed domains with their respective `<username>:<password>`. Modify via `setup.sh relay add-auth <domain> <username> [<password>]`. (Docs: [Relay-Hosts Auth][docs::relay-hosts::advanced])
 - **postfix-relaymap.cf:** domain-specific relays and exclusions. Modify via `setup.sh relay add-domain` and `setup.sh relay exclude-domain`. (Docs: [Relay-Hosts Senders][docs::relay-hosts::advanced])
 - **postfix-regexp.cf:** Regular expression alias file. (Docs: [Aliases][docs-aliases-regex])
+- **postfix-senders.cf:** Additional sender addresses that accounts may use with `SPOOF_PROTECTION=1`. (Docs: [Additional Sender Addresses][docs-additional-senders])
 - **ldap-{users,groups,aliases,domains,senders}.cf:** Settings for the Postfix LDAP lookup tables, merged into the generated configs `/etc/postfix/ldap/*.cf`. (Docs: [LDAP][docs-ldap-postfix])
 - **whitelist_clients.local:** Whitelisted domains, not considered by postgrey. Enter one host or domain per line.
 - **whitelist_recipients:** Recipients which postgrey does not greylist, one per line. Replaces the default list (`postmaster@` and `abuse@`), so keep those two entries in your file.
@@ -134,6 +135,7 @@ Changes made to it inside the container, for example with `setup email add`, are
 [docker-docs::volumes::bind-mount]: https://docs.docker.com/engine/storage/bind-mounts/
 
 [docs-accounts-quota]: ../../config/account-management/provisioner/file.md#quotas
+[docs-additional-senders]: ../../config/account-management/provisioner/file.md#additional-sender-addresses
 [docs-aliases-regex]: ../../config/account-management/provisioner/file.md#configuring-regex-aliases
 [docs-dkim]: ../../config/best-practices/dkim_dmarc_spf.md#dkim
 [docs-fail2ban]: ../../config/security/fail2ban.md
