@@ -93,11 +93,14 @@ function _alias_list_for_account() {
   # all@example.com another@example.com,foo@example.com,yetanother@example.com
   # all@example.com another@example.com,foo@example.com
 
+  local ACCOUNT_PATTERN
+  ACCOUNT_PATTERN=$(_escape_for_sed "${MAIL_ACCOUNT}")
+
   GREP_OPTIONS=(
     --ignore-case
     --extended-regexp
-    -e "\s${MAIL_ACCOUNT}($|,)" # match first and second sample line
-    -e  ",${MAIL_ACCOUNT}($|,)" # match third and fourth sample line
+    -e "\s${ACCOUNT_PATTERN}($|,)" # match first and second sample line
+    -e  ",${ACCOUNT_PATTERN}($|,)" # match third and fourth sample line
     "${DATABASE_VIRTUAL}"
   )
 
