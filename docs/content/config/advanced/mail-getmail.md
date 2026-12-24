@@ -73,7 +73,7 @@ password = notsecure
 type = MDA_external
 path = /usr/lib/dovecot/deliver
 allow_root_commands = true
-arguments =("-d","user1@example.com")
+arguments =("-d","user1@example.com","-e")
 ```
 ///
 
@@ -92,8 +92,14 @@ password = notsecure
 type = MDA_external
 path = /usr/lib/dovecot/deliver
 allow_root_commands = true
-arguments =("-d","user1@example.com")
+arguments =("-d","user1@example.com","-e")
 ```
+///
+
+/// info | The `-e` argument of `deliver`
+
+With `-e`, `deliver` reports a rejection (_e.g. because the mailbox is full_) to Getmail, which then tries again on the next poll. Without it, Getmail considers the message delivered although it was not stored: it is not fetched again, and with `delete = true` it is removed from the remote server.
+
 ///
 
 ### Polling Interval
@@ -136,6 +142,12 @@ It is possible to utilize the `getmail-gmail-xoauth-tokens` helper to provide au
 [getmail-docs-xoauth-13]: https://github.com/getmail6/getmail6/blob/v6.19.10/docs/getmailrc-examples#L351
 
 ## Debugging
+
+/// details | `Warning: Failed to parse return-path header`
+    type: note
+
+`getmail` adds a `Return-Path` header to every message. When the retrieved message has none, or an empty one, it writes `Return-Path: <unknown>`, which Dovecot cannot parse. Dovecot logs this warning and still delivers the message.
+///
 
 To debug your `getmail` configurations, run this `setup debug` command:
 

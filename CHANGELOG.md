@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Breaking
 
+- **Postfix**
+  - Mail for the local recipient `postmaster` (_e.g. `postmaster@mail.example.com`, or mail addressed to just `postmaster`_) was accepted and then silently discarded. It is now delivered like mail for `root`, to `POSTMASTER_ADDRESS`, and bounces if that address cannot receive mail. A `postmaster` entry in `postfix-aliases.cf` takes precedence ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769), [#4936](https://github.com/docker-mailserver/docker-mailserver/pull/4936))
 - **Environment Variables**
   - `PERMIT_DOCKER` has been replaced by `DMS_TRUSTED_NETWORKS`. The old name implied that it only concerns Docker, and it was limited to IPv4. A still-set `PERMIT_DOCKER` is ignored and logs an error, so **no client is trusted until you migrate** ([#4634](https://github.com/docker-mailserver/docker-mailserver/issues/4634)):
 
@@ -107,6 +109,8 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Rspamd**
   - Opt-in `RSPAMD_DMARC_REPORTS=1` collects data for DMARC aggregate reports and sends them daily ([#4240](https://github.com/docker-mailserver/docker-mailserver/issues/4240), [#4926](https://github.com/docker-mailserver/docker-mailserver/pull/4926)).
+- **POP3**
+  - DMS now logs a warning at startup when `ENABLE_POP3=1`, `ENABLE_IMAP=0` and `MOVE_SPAM_TO_JUNK=1`, as spam moved to the Junk folder cannot be retrieved via POP3. The [POP3 page](https://docker-mailserver.github.io/docker-mailserver/edge/config/pop3/) explains how to receive such mail ([#4944](https://github.com/docker-mailserver/docker-mailserver/pull/4944)).
 
 ### Updated
 
@@ -129,7 +133,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **DKIM**
+  - `setup config dkim` (Rspamd) now warns and shows the entry to add when an existing `dkim_signing.conf`, which is never changed, does not use the new key for a domain or selector ([#4225](https://github.com/docker-mailserver/docker-mailserver/issues/4225), [#4934](https://github.com/docker-mailserver/docker-mailserver/pull/4934))
+  - `setup config dkim` (OpenDKIM) no longer keeps an existing key silently: it warns, and the new `--force` option replaces it (_only together with the `domain` option_). It also warns when an older `SigningTable` line stays in effect, and no longer appends to a last line without a newline ([#3555](https://github.com/docker-mailserver/docker-mailserver/issues/3555), [#4934](https://github.com/docker-mailserver/docker-mailserver/pull/4934))
 - **Account provisioning**
+  - `setup email list` no longer prints quota errors and an empty quota (`(  /  ) [%]`) with `SMTP_ONLY=1` when `ENABLE_QUOTAS=1` is set, as in the example `mailserver.env`. Dovecot quota is not set up in that case ([#4148](https://github.com/docker-mailserver/docker-mailserver/issues/4148), [#4945](https://github.com/docker-mailserver/docker-mailserver/pull/4945)).
   - `setup` now creates `postfix-accounts.cf`, `dovecot-masters.cf`, `postfix-sasl-password.cf` and `postfix-virtual.cf` with mode `640`, instead of world-readable. The mode of existing files is not changed ([#4436](https://github.com/docker-mailserver/docker-mailserver/issues/4436), [#4925](https://github.com/docker-mailserver/docker-mailserver/pull/4925)).
   - Mailbox ownership repair during startup and account changes now updates only entries with a mismatched UID or GID, instead of recursively rewriting ownership of every message. This avoids redundant metadata writes on NFS while still repairing nested files, directories and symlinks ([#4878](https://github.com/docker-mailserver/docker-mailserver/pull/4878)).
 - **Networking**
@@ -157,18 +165,26 @@ All notable changes to this project will be documented in this file. The format 
   - Changing `rspamd/custom-commands.conf` while the container is running now rebuilds `/etc/rspamd/override.d/` from `rspamd/override.d/` before the commands are applied. Before, the commands were applied on top of the existing files, so every `add-line` line was appended again and the files of removed commands stayed ([#4869](https://github.com/docker-mailserver/docker-mailserver/pull/4869))
   - The change detection service no longer fails the `enable-module` and `disable-module` commands of `custom-commands.conf` with `command not found` ([#4869](https://github.com/docker-mailserver/docker-mailserver/pull/4869))
   - The internal Valkey service (`ENABLE_RSPAMD_VALKEY=1`) now runs as the user `valkey` instead of `root`. It no longer writes the PID file `/run/valkey.pid` ([#4894](https://github.com/docker-mailserver/docker-mailserver/pull/4894))
+  - Rspamd no longer ends up in a crash loop (`Address already in use`) when Supervisor has to kill its main process, as it now kills the worker processes too ([#4579](https://github.com/docker-mailserver/docker-mailserver/issues/4579), [#4935](https://github.com/docker-mailserver/docker-mailserver/pull/4935)).
 - **Setup**
+  - `setup alias del` no longer fails with a `sed` error when the alias address or the recipient contains a `/`, such as a path to a command ([#4489](https://github.com/docker-mailserver/docker-mailserver/issues/4489), [#4941](https://github.com/docker-mailserver/docker-mailserver/pull/4941))
   - The check of `setup alias add` and `setup email add` for an address that already exists as an account or alias no longer treats an address as taken when it is only a prefix of another one (_e.g. the alias `user@example.com` was rejected when the account `user@example.com.au` existed_). The check now compares the whole address, case-insensitively ([#4856](https://github.com/docker-mailserver/docker-mailserver/issues/4856))
+  - `setup alias add`, `alias del` and `email del` now handle recipient lists with white-space after the comma and addresses written in a different case. Adding or removing several recipients at once works, and a `&` in a recipient is no longer lost. A new entry is no longer joined with a last line that lacks a newline, comment lines are left alone, and `email list` shows the aliases of addresses containing `+` ([#3622](https://github.com/docker-mailserver/docker-mailserver/issues/3622), [#4937](https://github.com/docker-mailserver/docker-mailserver/pull/4937))
 - **SRS**
   - PostSRSd (`ENABLE_SRS=1`) no longer fails to listen on ports `10001` and `10002` when the container has a very high limit of open files (`nofile`), as recent Docker and containerd releases set by default. PostSRSd closes every file descriptor up to this limit before it binds its ports, so it never finished and Postfix deferred all mail with `Connection refused` on `localhost:10001`. DMS now lowers the soft limit to `65536` for PostSRSd only, so the `ulimits` workaround is no longer needed ([#4864](https://github.com/docker-mailserver/docker-mailserver/issues/4864))
 - **TLS**
   - With Traefik's `acme.json` (`SSL_TYPE=letsencrypt`), the certificate that expires last is now used when multiple entries match the FQDN, instead of the first one, which could be an expired certificate. An entry that lacks `key`, `certificate` or `domain` is now skipped, instead of ending the search with an empty result ([#2804](https://github.com/docker-mailserver/docker-mailserver/issues/2804), [#4922](https://github.com/docker-mailserver/docker-mailserver/pull/4922))
+- **LDAP**
+  - A bind password with `#` (_or a leading `"`, `<`, a trailing `\`, `%{`, etc._) now works with Dovecot, which read it as (part of) its config syntax. `LDAP_BIND_DN` / `LDAP_BIND_PW` / `DOVECOT_DN` / `DOVECOT_DNPASS` are quoted for Dovecot now: **if you added quotes or escapes to these values as a workaround, remove them** ([#4674](https://github.com/docker-mailserver/docker-mailserver/issues/4674), [#4939](https://github.com/docker-mailserver/docker-mailserver/pull/4939))
+  - ENV values containing `'` no longer break `/etc/dms-settings`, which scripts in the container source ([#4939](https://github.com/docker-mailserver/docker-mailserver/pull/4939))
 
 ### Documentation
 
 - **Documentation Site**
   - The site is now built with [Zensical](https://zensical.org/docs/get-started/) and uses its modern theme. Mermaid diagrams load their script from the documentation site instead of unpkg.
   - Migrated admonitions, collapsible details, and tabs to [PyMdown Blocks](https://facelessuser.github.io/pymdown-extensions/extensions/blocks/). Removed the unused abbreviation extension and replaced emoji shortcodes with Unicode. <!-- Add PR link when opened. -->
+- **Troubleshooting**
+  - Added notes on volume permissions and network storage, a Fail2Ban that fails to start, Fail2Ban with legacy `iptables`, `idle` and the required hostname with Fetchmail, the Getmail `Return-Path` warning, and a page about testing with `swaks` ([#4955](https://github.com/docker-mailserver/docker-mailserver/pull/4955))
 - **Rspamd**
   - Documented how to limit outbound mail per authenticated user with the `ratelimit` module ([#4914](https://github.com/docker-mailserver/docker-mailserver/issues/4914), [#4917](https://github.com/docker-mailserver/docker-mailserver/pull/4917))
 - **Account Management**
@@ -185,11 +201,13 @@ All notable changes to this project will be documented in this file. The format 
   - Added a guide for shared mailboxes (_IMAP ACL_): sharing a mailbox with other users, with a team mailbox as a regular account ([#3091](https://github.com/docker-mailserver/docker-mailserver/issues/3091)).
   - The page about overriding the Dovecot defaults describes how the configuration is read (`dovecot.conf`, `features.d/`, `conf.d/`, `local.conf`) and how to add your own files. The pages about mailbox folders, Lua authentication, the iOS push support, and the LDAP ENV were adjusted to the new layout ([#4861](https://github.com/docker-mailserver/docker-mailserver/pull/4861))
   - The statistics section of the page about overriding the Dovecot defaults has an example for the OpenMetrics `http` listener with metrics for authentication and mail delivery, and a note that the listener has no authentication ([#4913](https://github.com/docker-mailserver/docker-mailserver/issues/4913), [#4916](https://github.com/docker-mailserver/docker-mailserver/pull/4916))
+  - Documented how to sort mail by the original recipient address with Sieve, how to troubleshoot Sieve scripts, how to store attachments in a separate directory, and more uses of `doveconf` ([#4957](https://github.com/docker-mailserver/docker-mailserver/pull/4957))
 - **OAuth2**
   - Documented how to authenticate against an RFC 7662 `/introspect` endpoint that requires client credentials (_via a `dovecot.cf` override with `introspection_mode = post`_). The page now also explains that `OAUTH2_INTROSPECTION_URL` is the Dovecot `introspection_url` setting, which by default queries a `/userinfo` endpoint ([#4081](https://github.com/docker-mailserver/docker-mailserver/issues/4081))
 - **Postfix**
   - Documented `setup email restrict`: the syntax, what the `send` and `receive` lists match, where they are stored, when a change takes effect, and the limitations of the command ([#3632](https://github.com/docker-mailserver/docker-mailserver/issues/3632))
   - Explain how to trace outbound Postfix delivery per recipient ([#4883](https://github.com/docker-mailserver/docker-mailserver/pull/4883)).
+  - Documented how `POSTFIX_MESSAGE_SIZE_LIMIT` and `POSTFIX_MAILBOX_SIZE_LIMIT` affect Dovecot, Getmail and Fetchmail, added `-e` to the `deliver` call of the Getmail examples so that rejected mail is fetched again, and warned about foreign domains returned by the LDAP `DOMAINS` filter ([#4148](https://github.com/docker-mailserver/docker-mailserver/issues/4148), [#4953](https://github.com/docker-mailserver/docker-mailserver/pull/4953)).
   - Added a guide for sending TLSRPT reports (_RFC 8460_) with `tlsrpt-reporter`, and a note about receiving them ([#4648](https://github.com/docker-mailserver/docker-mailserver/issues/4648)).
   - Updated the SMTP-only forwarding guide and FAQ to explain alias-only domains, trusted relay, and authenticated submission with `saslauthd` ([#4142](https://github.com/docker-mailserver/docker-mailserver/issues/4142), [#4897](https://github.com/docker-mailserver/docker-mailserver/pull/4897)).
 - **TLS**
@@ -198,9 +216,12 @@ All notable changes to this project will be documented in this file. The format 
   - The repository directories `config-examples/` and `demo-setups/` were removed. The `compose.yaml` demos for Fetchmail and Relay Hosts are now part of their documentation pages, together with the commands to verify them. The Fail2Ban page describes how to view the defaults inside the container instead of linking to outdated copies, and the page about user patches no longer references a non-existent `user-patches.sh.dist`. All other example files only repeated what the documentation already shows
 - **Change Detection**
   - Added a page about the change detection service: the monitored files, what is applied for each of them, how the logs and `DMS_CONFIG_POLL` fit in, and the limitations. The note at `DMS_CONFIG_POLL` that change detection is disabled with `ACCOUNT_PROVISIONER=LDAP` was outdated, it now describes what is handled ([#4869](https://github.com/docker-mailserver/docker-mailserver/pull/4869))
+- **Customizing DMS**
+  - Added examples for extending the image with `dockerfile_inline`, providing config files with Compose `configs`, adding `master.cf` services and headers with `user-patches.sh`, and logging the client IP of webmail logins. The `user-patches.sh` page explains when the script runs ([#4958](https://github.com/docker-mailserver/docker-mailserver/pull/4958)).
 
 ### CI
 
+- Publishing a patch release no longer fails the documentation deployment at the `latest` alias, and a backport release no longer moves the alias to older docs ([#4943](https://github.com/docker-mailserver/docker-mailserver/pull/4943)).
 - The scheduled `:edge` build now ignores cached layers, so Debian package updates are included instead of waiting for the next change to the `Dockerfile`. The image is tested before it is published ([#3740](https://github.com/docker-mailserver/docker-mailserver/issues/3740), [#4923](https://github.com/docker-mailserver/docker-mailserver/pull/4923))
 - Published images now have a signed build provenance attestation, stored with GitHub and verifiable with `gh attestation verify`. The image index is unchanged (`provenance: false`) ([#4903](https://github.com/docker-mailserver/docker-mailserver/pull/4903))
 - The LDAP tests use `ghcr.io/freifunkmuc/openldap-docker` instead of the discontinued `bitnamilegacy/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919))
