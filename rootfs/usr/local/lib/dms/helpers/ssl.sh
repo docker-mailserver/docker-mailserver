@@ -140,6 +140,9 @@ function _setup_ssl() {
         EXTRACTED_DOMAIN=('HOSTNAME' "${HOSTNAME}")
       elif _extract_certs_from_acme "${DOMAINNAME}"; then
         EXTRACTED_DOMAIN=('DOMAINNAME' "${DOMAINNAME}")
+      # A wildcard cert without the bare domain in its SANs only matches `*.example.com`:
+      elif [[ ${HOSTNAME#*.} == "${DOMAINNAME}" ]] && _extract_certs_from_acme "*.${DOMAINNAME}"; then
+        EXTRACTED_DOMAIN=('DOMAINNAME' "*.${DOMAINNAME}")
       else
         _log 'warn' "letsencrypt (acme.json) failed to identify a certificate to extract"
       fi
@@ -428,11 +431,8 @@ function _extract_certs_from_acme() {
     return 1
   fi
 
-  # Currently we advise SSL_DOMAIN for wildcard support using a `*.example.com` value,
-  # The filepath however should be `example.com`, avoiding the wildcard part:
-  if [[ ${SSL_DOMAIN} == "${CERT_DOMAIN}" ]]; then
-    CERT_DOMAIN=$(_strip_wildcard_prefix "${SSL_DOMAIN}")
-  fi
+  # The filepath for a wildcard `*.example.com` should be `example.com`, avoiding the wildcard part:
+  CERT_DOMAIN=$(_strip_wildcard_prefix "${CERT_DOMAIN}")
 
   mkdir -p "/etc/letsencrypt/live/${CERT_DOMAIN}/"
   echo "${KEY}" | base64 -d > "/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem" || exit 1

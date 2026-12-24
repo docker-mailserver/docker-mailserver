@@ -7,6 +7,7 @@ BATS_TEST_NAME_PREFIX='[Security] (TLS) (SSL_TYPE=letsencrypt) '
 CONTAINER1_NAME='dms-test_tls-letsencrypt_default-hostname'
 CONTAINER2_NAME='dms-test_tls-letsencrypt_fallback-domainname'
 CONTAINER3_NAME='dms-test_tls-letsencrypt_support-acme-json'
+CONTAINER4_NAME='dms-test_tls-letsencrypt_acme-json-wildcard'
 export TEST_FQDN='mail.example.test'
 
 function teardown() { _default_teardown ; }
@@ -164,6 +165,30 @@ EOF
   _acme_ecdsa
   _acme_rsa
   _acme_wildcard
+}
+
+@test "Traefik 'acme.json' (wildcard cert is found without SSL_DOMAIN)" {
+  export CONTAINER_NAME=${CONTAINER4_NAME}
+  _init_with_defaults
+
+  # shellcheck disable=SC2034
+  local TEST_CA_CERT="${TEST_FIXTURES_CONTAINER_PATH}/tls/example.test/with_ca/rsa/ca-cert.rsa.pem"
+  local LOCAL_BASE_PATH="${PWD}/test/fixtures/tls/example.test/with_ca/rsa/wildcard"
+
+  mkdir -p "${TEST_TMP_CONFIG}/letsencrypt"
+  # The only SAN of this cert is `*.example.test`, matching neither HOSTNAME nor DOMAINNAME exactly:
+  cp "${LOCAL_BASE_PATH}/rsa.acme.json" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
+
+  local CUSTOM_SETUP_ARGUMENTS=(
+    --volume "${TEST_TMP_CONFIG}/letsencrypt/acme.json:/etc/letsencrypt/acme.json:ro"
+    --env DMS_TRUSTED_NETWORKS='host'
+    --env SSL_TYPE='letsencrypt'
+  )
+  _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
+
+  _should_have_valid_config 'example.test' 'key.pem' 'fullchain.pem'
+  _should_have_expected_files 'example.test' "${LOCAL_BASE_PATH}/key.rsa.pem" "${LOCAL_BASE_PATH}/cert.rsa.pem"
+  _should_successfully_negotiate_tls 'mail.example.test'
 }
 
 #
