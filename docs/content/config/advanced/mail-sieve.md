@@ -28,7 +28,7 @@ Changes to these files and to the per-account files described below are applied 
 
 /// info | Scripts with errors
 
-A changed script which does not compile is not installed: the previous version stays active and DMS logs an error, followed by the output of `sievec`. The changes are logged to `/var/log/supervisor/changedetector.log`, so check it after editing a script.
+A changed script which does not compile is not installed: the previous version stays active and DMS logs an error, followed by the output of `sievec`. The change detection service logs to `/var/log/supervisor/changedetector.log`, so check it after editing a script.
 
 - When there is no previous version to keep (_like the global filters of a new container_), the script is installed anyway and the error is logged. Dovecot skips a script that it cannot compile, the other scripts still run.
 - A global script cannot be checked when it uses `include :personal` for a script that is not `:optional`, as it only exists for individual accounts. A change to such a script is applied by a new container.
