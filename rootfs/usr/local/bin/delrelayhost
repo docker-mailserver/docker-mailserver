@@ -1,0 +1,60 @@
+#!/bin/bash
+
+# shellcheck source=../lib/dms/helpers/index.sh
+source /usr/local/lib/dms/helpers/index.sh
+
+function _main() {
+  _require_n_parameters_or_print_usage 1 "${@}"
+
+  local DOMAIN="${1}"
+
+  [[ -z ${DOMAIN} ]] && { __usage ; _exit_with_error 'No domain specified' ; }
+  _remove_relay_config_of_domain
+}
+
+function __usage() {
+  printf '%s' "${PURPLE}delrelayhost${RED}(${YELLOW}8${RED})
+
+${ORANGE}USAGE${RESET}
+    ./setup.sh relay del <SENDER DOMAIN>
+
+${ORANGE}OPTIONS${RESET}
+    ${BLUE}Generic Program Information${RESET}
+        help       Print the usage information.
+
+${ORANGE}DESCRIPTION${RESET}
+    Remove everything that was configured for a sender domain with the commands
+    'setup relay add-domain', 'setup relay add-auth' and 'setup relay exclude-domain'.
+    This includes the credentials.
+
+    Mail from this domain is then sent through the default relay-host
+    (if one is configured via ENV), otherwise directly to its destination.
+
+${ORANGE}EXAMPLES${RESET}
+    ${LWHITE}./setup.sh relay del example.com${RESET}
+        Remove the relay-host (or the exclusion) and the credentials for mail
+        submitted from your '@example.com' accounts.
+
+${ORANGE}EXIT STATUS${RESET}
+    Exit status is 0 if command was successful. If wrong arguments are provided
+    or arguments contain errors, the script will exit early with exit status 1.
+
+"
+}
+
+function _remove_relay_config_of_domain() {
+  local SENDER="@${DOMAIN}"
+  local DATABASE IS_CONFIGURED=0
+
+  for DATABASE in "${DATABASE_RELAY}" "${DATABASE_PASSWD}"; do
+    _db_has_entry_with_key "${SENDER}" "${DATABASE}" || continue
+
+    IS_CONFIGURED=1
+    _db_entry_remove "${DATABASE}" "${SENDER}" \
+      || _exit_with_error "'${SENDER}' could not be deleted from '${DATABASE}'"
+  done
+
+  [[ ${IS_CONFIGURED} -eq 1 ]] || { __usage ; _exit_with_error "No relay configuration for '${DOMAIN}' exists" ; }
+}
+
+_main "${@}"

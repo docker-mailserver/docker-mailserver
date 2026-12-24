@@ -1,0 +1,69 @@
+#!/bin/bash
+
+# shellcheck source=../lib/dms/helpers/index.sh
+source /usr/local/lib/dms/helpers/index.sh
+
+function _main() {
+  _require_n_parameters_or_print_usage 0 "${@}"
+
+  local ENTRIES
+  ENTRIES=$(
+    [[ -s ${DATABASE_RELAY}  ]] && _list_relay_hosts
+    [[ -s ${DATABASE_PASSWD} ]] && _list_credentials
+  )
+
+  # The files can exist without entries (e.g. after `setup relay del`):
+  [[ -n ${ENTRIES} ]] || _exit_with_error 'No relay hosts, excluded domains or credentials are configured, nothing to list'
+  printf '%s\n\n' "${ENTRIES}"
+}
+
+function __usage() {
+  printf '%s' "${PURPLE}listrelayhost${RED}(${YELLOW}8${RED})
+
+${ORANGE}USAGE${RESET}
+    ./setup.sh relay list
+
+${ORANGE}OPTIONS${RESET}
+    ${BLUE}Generic Program Information${RESET}
+        help       Print the usage information.
+
+${ORANGE}DESCRIPTION${RESET}
+    List the relay-hosts, excluded domains and credentials from the config files
+    'postfix-relaymap.cf' and 'postfix-sasl-password.cf'. Passwords are not shown.
+
+    A default relay-host (configured via ENV) is not listed.
+
+${ORANGE}EXAMPLES${RESET}
+    ${LWHITE}./setup.sh relay list${RESET}
+        * @example.com: relay host [relay.service.test]:587
+        * @example.org: excluded
+        * @example.com: credentials of relay-account
+
+${ORANGE}EXIT STATUS${RESET}
+    Exit status is 0 if command was successful. If wrong arguments are provided
+    or arguments contain errors, the script will exit early with exit status 1.
+
+"
+}
+
+function _list_relay_hosts() {
+  local SENDER RELAY_HOST_ENTRY
+  while read -r SENDER RELAY_HOST_ENTRY; do
+    if [[ -n ${RELAY_HOST_ENTRY} ]]; then
+      printf '* %s: relay host %s\n\n' "${SENDER}" "${RELAY_HOST_ENTRY}"
+    else
+      printf '* %s: excluded\n\n' "${SENDER}"
+    fi
+  done < <(_get_valid_lines_from_file "${DATABASE_RELAY}")
+}
+
+function _list_credentials() {
+  # The key is a sender (domain), or a relay host:
+  local KEY CREDENTIALS
+  while read -r KEY CREDENTIALS; do
+    printf '* %s: credentials of %s\n\n' "${KEY}" "${CREDENTIALS%%:*}"
+  # Postfix continues an entry on lines that start with white-space. Join them, to not show a password as the key:
+  done < <(_get_valid_lines_from_file "${DATABASE_PASSWD}" | sed -z 's/\n\s\+/ /g')
+}
+
+_main "${@}"

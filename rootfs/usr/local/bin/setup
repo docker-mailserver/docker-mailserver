@@ -59,6 +59,8 @@ ${RED}[${ORANGE}SUB${RED}]${ORANGE}COMMANDS${RESET}
         setup relay ${CYAN}add-auth${RESET} <DOMAIN> <USERNAME> [<PASSWORD>]
         setup relay ${CYAN}add-domain${RESET} <DOMAIN> <HOST> [<PORT>]
         setup relay ${CYAN}exclude-domain${RESET} <DOMAIN>
+        setup relay ${CYAN}del${RESET} <DOMAIN>
+        setup relay ${CYAN}list${RESET}
 
     ${LBLUE}COMMAND${RESET} fail2ban ${RED}:=${RESET}
         setup fail2ban ${RESET}
@@ -158,6 +160,8 @@ function _main() {
         ( add-domain     ) shift 2 ; addrelayhost "${@}" ;;
         ( add-auth       ) shift 2 ; addsaslpassword "${@}" ;;
         ( exclude-domain ) shift 2 ; excluderelaydomain "${@}" ;;
+        ( del            ) shift 2 ; delrelayhost "${@}" ;;
+        ( list           ) shift 2 ; listrelayhost "${@}" ;;
         ( *              ) _invalid_command "${@}" ;;
       esac
       ;;
