@@ -39,6 +39,8 @@ function _monitored_files_checksums() {
       "${DMS_DIR}/dovecot-quotas.cf"
       "${DMS_DIR}/dovecot-masters.cf"
       "${DMS_DIR}/dovecot-shares.cf"
+      # Global (`before` / `after`) and per-account Sieve scripts
+      "${DMS_DIR}"/*.dovecot.sieve
     )
 
     # Check whether Rspamd is used and if so, monitor it's changes as well

@@ -75,6 +75,7 @@ It is also possible that [DMS services are temporarily unavailable][gh-issues::d
 4. **Understand the basics of mail servers**: Especially for beginners, make sure you read our [Introduction][docs-introduction] and [Usage][docs-usage] articles.
 5. **Search the whole FAQ**: Our [FAQ][docs-faq] contains answers for common problems. Make sure you go through the list.
 6. **Reduce the scope**: Ensure that you can run a basic setup of DMS first. Then incrementally restore parts of your original configuration until the problem is reproduced again. If you're new to DMS, it is common to find the cause is misunderstanding how to configure a minimal setup.
+7. **Send test mails**: The page [Testing with swaks][docs-swaks] shows how to test mail delivery and spam / virus filtering.
 
 ### Debug a running container
 
@@ -113,6 +114,21 @@ This could be from outdated software, or running a system that isn't able to pro
     - Use Docker Engine `v27.0` (2024Q2) or newer: `ip6tables` is enabled by default (no longer experimental) and IPv6-enabled networks get a ULA subnet automatically ([release notes][network::docker-v27-ipv6]). Older releases need `ip6tables` + `experimental` set in `daemon.json`.
     - Docker networks remain IPv4-only by default, a container needs to be connected to an IPv6-enabled network to see the real client IP of IPv6 connections.
 
+### Volumes
+
+DMS runs its setup as `root` and adjusts ownership and permissions in its volumes on every start. Files you have changed on the host may be changed back:
+
+- `/var/mail`: owned by `DMS_VMAIL_UID` and `DMS_VMAIL_GID` (_default: `5000`_).
+- `/var/mail-state`: each subdirectory is owned by the user of its service. The numeric IDs can differ between DMS releases.
+- `/var/log/mail`: directory mode `755`, file mode `640`.
+
+The filesystem therefore has to allow `root` in the container to change owner and mode. This is often not the case with remote storage.
+
+/// warning | Network storage (NFS, SMB / CIFS)
+
+Network storage is not tested by the DMS project and has caused various problems, such as denied `chown` calls or misbehaving services. Prefer local bind mounts or named volumes (_in particular for `/var/mail-state`_), and copy backups to the remote storage instead. If you need NFS for mail storage, read the [Dovecot documentation on NFS][dovecot-docs::nfs] first.
+///
+
 ### System
 
 - **macOS:** DMS has limited support for macOS. Often an issue encountered is due to permissions related to the `volumes` config in `compose.yaml`. You may have luck [trying `gRPC FUSE`][gh-macos-support] as the file sharing implementation; [`VirtioFS` is the successor][docker-macos-virtiofs] but presently appears incompatible with DMS.
@@ -129,6 +145,7 @@ This could be from outdated software, or running a system that isn't able to pro
 [network::kernels-modified]: https://github.com/docker-mailserver/docker-mailserver/pull/2662#issuecomment-1168435970
 [network::kernel-nftables]: https://unix.stackexchange.com/questions/596493/can-nftables-and-iptables-ip6tables-rules-be-applied-at-the-same-time-if-so-wh/596497#596497
 
+[dovecot-docs::nfs]: https://doc.dovecot.org/main/core/config/nfs.html
 [docs-environment-log-level]: ./environment.md#log_level
 [docs-faq]: ../faq.md
 [docs::faq-bare-domain]: ../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname
@@ -136,6 +153,7 @@ This could be from outdated software, or running a system that isn't able to pro
 [docs-introduction]: ../introduction.md
 [docs::fail2ban::rootless-portdriver]: ./security/fail2ban.md#rootless-container
 [docs-usage]: ../usage.md
+[docs-swaks]: ./testing-with-swaks.md
 
 [gh-issues]: https://github.com/docker-mailserver/docker-mailserver/issues
 [gh-issues::dms-fqdn-misconfigured]: https://github.com/docker-mailserver/docker-mailserver/issues/3679#issuecomment-1837609043

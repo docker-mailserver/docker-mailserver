@@ -1,7 +1,9 @@
 #!/bin/bash
 
+# Escapes a string for use in a `sed` or `grep` regex. `/` is the default delimiter of `sed`.
 function _escape() {
-  echo "${1//./\\.}"
+  local ESCAPED=${1//./\\.}
+  echo "${ESCAPED//\//\\/}"
 }
 
 # Replaces a string so that it can be used inside the `sed` regex segment safely.
@@ -28,6 +30,21 @@ function _escape_for_sed() {
 
   # Full sed expression: sed -E 's/[][/\$*.^|?)(}{+&]/\\&/g'
   sed -E "s/[${REGEX_SEGMENT}]/${PREPEND_ESCAPE}/g" <<< "${1:?String to escape for sed is required}"
+}
+
+# Quotes a value for a Dovecot config file: unquoted, `#` starts a comment and surrounding white-space is dropped.
+# `%{` starts a variable even within quotes (`%%{` is a literal `%{`), hence only for literal values like credentials.
+#
+# @param ${1} = value to quote
+# @output     = the quoted value, nothing for an empty value
+function _quote_for_dovecot() {
+  local VALUE=${1:-}
+  [[ -n ${VALUE} ]] || return 0
+
+  VALUE=${VALUE//\\/\\\\}
+  VALUE=${VALUE//\"/\\\"}
+  VALUE=${VALUE//\%\{/%%\{}
+  printf '"%s"\n' "${VALUE}"
 }
 
 # Returns input after filtering out lines that are:

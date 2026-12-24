@@ -33,6 +33,14 @@ Those variables contain the LDAP lookup filters for postfix, using `%s` as the p
 
 A lookup table without a filter is disabled, Postfix will then not query LDAP for it.
 
+/// warning | Only return domains that DMS is responsible for
+
+Every domain that the `DOMAINS` filter returns is treated as local: Postfix does not send mail for it to other servers, and rejects its unknown recipients with `User unknown in virtual mailbox table`. With a filter like `(mail=*@%s)`, a single entry with an external address (_e.g. `jane@gmail.com`_) is enough to stop your users from reaching anyone else at `gmail.com`.
+
+Restrict the filter (_or the search base_) to entries with addresses on your own domains. `postmap -q gmail.com ldap:/etc/postfix/ldap/domains.cf` run in the container prints a result if the domain is treated as local.
+
+///
+
 /// info | Other Postfix LDAP settings
 
 DMS generates the config `/etc/postfix/ldap/<kind>.cf` for each lookup table. Any [`ldap_table(5)`](https://www.postfix.org/ldap_table.5.html) setting can be configured, later sources take precedence:

@@ -100,6 +100,24 @@ environment:
 ```
 ///
 
+## IMAP IDLE And `FETCHMAIL_PARALLEL`
+
+With the [`idle`][fetchmail-docs-idle] option, `fetchmail` waits for the IMAP server to announce new mail instead of only checking every `FETCHMAIL_POLL` seconds. A single `fetchmail` instance can only do this for one account and folder, otherwise it fails with `idle mode does not work for multiple folders or accounts!` and DMS does not start.
+
+To use `idle` with more than one account, set [`FETCHMAIL_PARALLEL=1`][docs-environment-fetchmail-parallel]. DMS then runs a separate instance for each `poll` entry, so give every account its own `poll` line:
+
+```txt
+poll 'mail.somewhere.com' proto imap
+  user 'john.doe' pass 'secret' is 'johnny@example.com' idle
+
+poll 'mail.somewhere.com' proto imap
+  user 'jane.doe' pass 'secret' is 'jane@example.com' idle
+```
+
+## The Container Hostname
+
+`fetchmail` delivers mail to Postfix and introduces itself with the hostname of the container. Set a fully qualified `hostname` (_eg: `hostname: mail.example.com`_) in your `compose.yaml`. `OVERRIDE_HOSTNAME` is not enough, as `fetchmail` does not use it: Postfix then rejects the delivery with `Helo command rejected: need fully-qualified hostname`.
+
 ## Debugging
 
 To debug your `fetchmail.cf` configuration run this `setup debug` command:
@@ -233,6 +251,8 @@ docker compose exec dms-fetch find /var/mail/example.test/john.doe -type f -path
 Polls that happen before `dms-remote` is ready log connection errors, which is expected.
 ///
 
+[docs-environment-fetchmail-parallel]: ../environment.md#fetchmail_parallel
+[fetchmail-docs-idle]: https://www.fetchmail.info/fetchmail-man.html#keyword-option-summary
 [fetchmail-website]: https://www.fetchmail.info
 [fetchmail-docs-config]: https://www.fetchmail.info/fetchmail-man.html#the-run-control-file
 [fetchmail-config-examples]: https://www.fetchmail.info/fetchmail-man.html#configuration-examples
