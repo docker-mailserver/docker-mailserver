@@ -50,7 +50,7 @@ setup relay add-domain <domain> <host> [<port>]
 # Relay host credentials for a sender domain:
 setup relay add-auth <domain> <username> [<password>]
 
-# Do not relay mail from this sender domain (only with the `RELAY_HOST` ENV):
+# Do not relay mail from this sender domain (not with the `DEFAULT_RELAY_HOST` ENV):
 setup relay exclude-domain <domain>
 ```
 
@@ -60,7 +60,7 @@ They manage two files in your config volume, which you can also edit yourself:
 @domain1.com        [smtp.mailgun.org]:587
 @domain2.com        [smtp.sendgrid.net]:2525
 
-# Opt-out (only with the `RELAY_HOST` ENV):
+# Opt-out (not with the `DEFAULT_RELAY_HOST` ENV):
 @domain3.com
 ```
 
@@ -82,7 +82,7 @@ Without `DEFAULT_RELAY_HOST`, mail from senders that have neither a relay host n
 
 /// note | Overrides for excluded domains
 
-Mail from excluded domains is sent by the Postfix service `smtp-direct` when credentials are configured. Overrides for `smtp/unix/` in `postfix-master.cf` do not apply to it, repeat them for `smtp-direct/unix/` if needed.
+Mail from excluded domains is sent by the Postfix service `smtp-direct` when credentials are configured. Overrides for only the `smtp` service do not apply to it, repeat them if needed: `smtp-direct/unix/...` in `postfix-master.cf`, and `smtp-direct_destination_...` for `smtp_destination_...` in `postfix-main.cf`.
 ///
 
 ## Combining ENV and Config Files
@@ -94,7 +94,7 @@ Both are merged into the same Postfix tables, which can be surprising:
 | `setup relay add-auth` for a sender domain, plus `RELAY_USER` and `RELAY_PASSWORD` | Mail from that domain uses the credentials of `add-auth`. |
 | `setup relay add-domain` with a host other than `DEFAULT_RELAY_HOST` | Mail from that domain goes to the host of `add-domain`. `RELAY_USER` is not used for it, add credentials with `add-auth`. |
 | `RELAY_HOST` and `DEFAULT_RELAY_HOST` | Do not combine them. Mail from your domains goes to `RELAY_HOST`, but `RELAY_USER` is only used for `DEFAULT_RELAY_HOST`. |
-| `setup relay exclude-domain` without `RELAY_HOST` | No effect, the mail is still relayed through `DEFAULT_RELAY_HOST`. |
+| `setup relay exclude-domain` with `DEFAULT_RELAY_HOST` | No effect, the mail is still relayed through `DEFAULT_RELAY_HOST`. |
 
 If in doubt, use only the ENV: remove `postfix-relaymap.cf` and `postfix-sasl-password.cf` from your config volume and create a new container.
 
@@ -170,7 +170,10 @@ sender_dependent_relayhost_maps = texthash:/etc/postfix/relayhost_map
 smtp_sasl_password_maps = texthash:/etc/postfix/sasl_passwd
 smtp_sasl_auth_enable = yes
 smtp_sasl_security_options = noanonymous
-smtp_tls_security_level = encrypt
+# `encrypt`, or `may` for the service `smtp-direct`:
+smtp_tls_security_level = ${{$smtp_sasl_auth_enable} == {no} ? {may} : {encrypt}}
+# Excluded domains use the service `smtp-direct` (not with `DEFAULT_RELAY_HOST`):
+sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map
 # Only with `postfix-sasl-password.cf`:
 smtp_sender_dependent_authentication = yes
 ```

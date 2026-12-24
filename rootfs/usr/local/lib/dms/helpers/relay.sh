@@ -100,12 +100,14 @@ function _relayhost_sasl() {
 
   # Enable credential lookup + SASL authentication to relayhost:
   # - `noanonymous` enforces authentication requirement
-  # - `encrypt` enforces requirement for a secure connection (prevents sending credentials over cleartext, aka mandatory TLS)
+  # - `encrypt` enforces requirement for a secure connection (prevents sending credentials over cleartext, aka mandatory TLS).
+  #   A transport that disables SASL authentication (`master.cf:smtp-direct`) uses `may` instead.
+  # shellcheck disable=SC2016 # Expanded by Postfix
   postconf \
     'smtp_sasl_password_maps = texthash:/etc/postfix/sasl_passwd' \
     'smtp_sasl_auth_enable = yes' \
     'smtp_sasl_security_options = noanonymous' \
-    'smtp_tls_security_level = encrypt'
+    'smtp_tls_security_level = ${{$smtp_sasl_auth_enable} == {no} ? {may} : {encrypt}}'
 }
 
 # Responsible for `postfix-relaymap.cf` support:
@@ -183,7 +185,7 @@ function _legacy_support() {
 }
 
 # `_relayhost_sasl()` makes TLS mandatory for the `smtp` transport. Mail from senders with an opt-out is delivered directly to
-# the MTA of the recipient, which may not support TLS. Use the `smtp-direct` transport for these (TLS is optional, never sends credentials).
+# the MTA of the recipient, which may not support TLS. Use the `smtp-direct` transport for these (optional TLS, no credentials).
 function _populate_sender_transport_map() {
   : >/etc/postfix/sender_transport_map
   chown root:root /etc/postfix/sender_transport_map
@@ -225,7 +227,7 @@ function _process_relayhost_configs() {
   fi
 
   _populate_relayhost_map
-  # With `DEFAULT_RELAY_HOST`, mail from senders with an opt-out is still relayed and needs mandatory TLS + credentials:
+  # With `DEFAULT_RELAY_HOST`, mail from senders with an opt-out is still relayed, keep using the `smtp` transport:
   if _relayhost_sasl && [[ -z ${DEFAULT_RELAY_HOST} ]]; then
     _populate_sender_transport_map
   fi
