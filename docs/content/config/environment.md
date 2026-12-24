@@ -211,6 +211,8 @@ Enables `policyd-spf` in Postfix's configuration. [Rspamd](#enable_rspamd) provi
 - **0** => POP3 service disabled
 - 1 => Enables POP3 service
 
+POP3 clients [do not receive mail that was moved to the Junk folder][docs::pop3-spam].
+
 ##### ENABLE_IMAP
 
 - 0 => Disabled
@@ -245,6 +247,8 @@ FAIL2BAN_BLOCKTYPE=drop
 
 - **empty** => Start Dovecot.
 - 1 => Disable Dovecot. Without `POSTFIX_DAGENT`, Postfix treats managed virtual domains as alias-only.
+
+To only send mail for your applications through a relay service, see [this FAQ entry][docs-faq-send-only].
 
 ##### SSL_TYPE
 
@@ -348,6 +352,8 @@ Set the mailbox size limit for all users. If set to zero, the size will be unlim
 
 - **empty** => 0 (no limit)
 
+The limit is enforced by Dovecot [quotas](#enable_quotas), with `ENABLE_QUOTAS=0` the mailboxes of DMS accounts are not limited. Dovecot gets the value as whole megabytes (_value / 1000000, rounded down, read as MiB_), so a value below `1000000` sets no limit.
+
 ##### ENABLE_QUOTAS
 
 - **1** => Dovecot quota is enabled
@@ -377,6 +383,11 @@ This feature is only compatible with `ACCOUNT_PROVISIONER=FILE` and `LDAP`. Befo
 Set the message size limit for all users. If set to zero, the size will be unlimited (not recommended!). Size is in bytes.
 
 - **empty** => 10240000 (~10 MB)
+
+Despite its name, the limit is not only relevant for mail received or sent by Postfix:
+
+- With [`ENABLE_QUOTAS=1`](#enable_quotas), Dovecot refuses to store a larger message too (_converted like [`POSTFIX_MAILBOX_SIZE_LIMIT`](#postfix_mailbox_size_limit), each line break counts as two bytes_). This applies to mail clients uploading a message over IMAP (_e.g. the copy in the `Sent` folder_) and to [Getmail][docs-getmail] with `/usr/lib/dovecot/deliver`, which keeps the message on the remote server and tries again on every poll.
+- [Fetchmail][docs-fetchmail] delivers through Postfix, which rejects the message. It stays on the remote server, and Fetchmail sends a bounce to the sender on every poll.
 
 ##### CLAMAV_MESSAGE_SIZE_LIMIT
 
@@ -751,7 +762,7 @@ These settings have equivalent ENV supported by DMS for easy adjustments, as doc
 
 ##### SPAMASSASSIN_SPAM_TO_INBOX
 
-- 0 => (_Amavis action: `D_BOUNCE`_): Spam messages will be bounced (_rejected_) without any notification (_dangerous_).
+- 0 => (_Amavis action: `D_BOUNCE`_): Spam messages are not delivered, and the sender may receive a bounce notification (_dangerous_).
 - **1** => (_Amavis action: `D_PASS`_): Spam messages will be delivered to the inbox.
 
 /// note
@@ -760,7 +771,31 @@ The Amavis action configured by this setting:
 
 - Influences the behavior of the [`SA_KILL`](#sa_kill) setting.
 - Applies to the Amavis config parameters `$final_spam_destiny` and `$final_bad_header_destiny`.
+- Is only configured when [`ENABLE_SPAMASSASSIN=1`](#enable_spamassassin). Without SpamAssassin both parameters stay at `D_BOUNCE`, whatever value this ENV has.
 ///
+
+//// details | What Amavis does with a detected mail
+    type: info
+
+These actions apply when [`ENABLE_AMAVIS=1`](#enable_amavis):
+
+| Detected                                     | `ENABLE_SPAMASSASSIN=0` | SpamAssassin, `..._TO_INBOX=1` | SpamAssassin, `..._TO_INBOX=0` |
+| :------------------------------------------- | :---------------------- | :----------------------------- | :----------------------------- |
+| Spam (_score reaches `SA_KILL`_)             | not checked, delivered  | delivered                      | not delivered (_bounce if the score is below `10`_) |
+| Invalid header (_e.g. no `Date` header_)     | **bounced**             | delivered                      | **bounced**                    |
+| Banned attachment (_e.g. `.exe`_)            | discarded               | discarded                      | discarded                      |
+| Virus (_[`ENABLE_CLAMAV=1`](#enable_clamav)_) | discarded               | discarded                      | discarded                      |
+
+Each of these detections also stores a copy in [quarantine](#sa_kill). A bounce is a new mail to the envelope sender, which is often forged: your server then sends [backscatter][postfix-docs::backscatter] to someone who never wrote to you.
+
+To deliver mail with an invalid header instead of bouncing it (_for example when using Amavis only for ClamAV_), add this to `docker-data/dms/config/amavis.cf`:
+
+```perl
+$final_bad_header_destiny = D_PASS;
+```
+
+When testing this, send the mail from another host: Postfix adds a missing `Date` header to mail submitted from inside the DMS container.
+////
 
 /// note | This ENV setting is related to
 
@@ -774,6 +809,8 @@ The Amavis action configured by this setting:
 - **2.0** => add 'spam info' headers at, or above this spam score
 
 Mail is not yet considered spam at this spam score, but for purposes like diagnostics it can be useful to identify mail with a spam score at a lower bound than `SA_TAG2`.
+
+While troubleshooting, a very low value such as `SA_TAG=-100000` adds these headers to all incoming mail, including mail with a negative spam score.
 
 //// details | `X-Spam` headers appended to mail
     type: example
@@ -790,7 +827,7 @@ Inspecting the raw mail you will notice several `X-Spam` headers were added to t
 X-Spam-Flag: NO
 X-Spam-Score: 4.162
 X-Spam-Level: ****
-X-Spam-Status: No, score=4.162 tagged_above=2 required=4
+X-Spam-Status: No, score=4.162 tagged_above=2 required=6.31
         tests=[BODY_SINGLE_WORD=1, DKIM_ADSP_NXDOMAIN=0.8,
         NO_DNS_FOR_FROM=0.379, NO_RECEIVED=-0.001, NO_RELAYS=-0.001]
         autolearn=no autolearn_force=no
@@ -843,7 +880,7 @@ DMS will configure Amavis with either of these actions based on the DMS [`SPAMAS
     - Accept mail and deliver it to the recipient(s), despite the high spam score. A copy is still stored in quarantine.
     - This is a good default to start with until you are more confident in an `SA_KILL` threshold that won't accidentally discard / bounce legitimate mail users are expecting to arrive but is detected as spam.
 - `D_BOUNCE`:
-    - Additionally sends a bounce notification (DSN).
+    - Does not deliver the mail and sends a bounce notification (DSN) to the envelope sender instead.
     - The [DSN is suppressed][amavis-docs::actions] (_no bounce sent_) when the spam score exceeds the Amavis `$sa_dsn_cutoff_level` config setting (default: `10`). With the DMS `SA_KILL` default also being `10`, no DSN will ever be sent.
 - `D_REJECT` / `D_DISCARD`:
     - These two aren't configured by DMS, but are valid alternative action values if configuring Amavis directly.
@@ -874,6 +911,7 @@ find /var/lib/amavis/virusmails -type f
 
 [amavis-docs::actions]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#actions
 [amavis-docs::quarantine]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#quarantine
+[postfix-docs::backscatter]: https://www.postfix.org/BACKSCATTER_README.html
 
 ##### SA_SHORTCIRCUIT_BAYES_SPAM
 
@@ -1008,6 +1046,7 @@ A config without a `query_filter` is not generated, and its lookup table is not 
 
 - **empty** => none
 - => Specify the password to bind against ldap
+- Provide the value as is, without extra quotes or escaping. Leading and trailing white-space is not supported.
 
 ##### POSTFIX_USERS_QUERY_FILTER
 
@@ -1066,7 +1105,7 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 ##### DOVECOT_DNPASS
 
 - **empty** => same as `LDAP_BIND_PW`
-- => Password for LDAP dn specified in `DOVECOT_DN`.
+- => Password for LDAP dn specified in `DOVECOT_DN`. Provide the value as is, without extra quotes or escaping.
 
 ##### DOVECOT_URIS
 
@@ -1403,10 +1442,13 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates
 [docs-accounts-quota]: ./account-management/overview.md#quotas
+[docs-faq-send-only]: ../faq.md#how-can-my-applications-send-mail-through-a-relay-host-without-authentication
+[docs-fetchmail]: ./advanced/mail-fetchmail.md
 [docs-ldap-quotas]: ./account-management/provisioner/ldap.md#quotas
 [docs-shared-mailboxes]: ./account-management/supplementary/shared-mailboxes.md
 [docs::account-management::overview]: ./account-management/overview.md
 [docs::relay-host]: ./advanced/mail-forwarding/relay-hosts.md
+[docs::pop3-spam]: ./pop3.md#spam-and-pop3
 [docs::dms-volumes-state]: ./advanced/optional-config.md#volumes-state
 [postfix-docs::mynetworks]: https://www.postfix.org/postconf.5.html#mynetworks
 [postfix-docs::mynetworks_style]: https://www.postfix.org/postconf.5.html#mynetworks_style

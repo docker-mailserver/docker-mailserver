@@ -125,13 +125,16 @@ EOF
 }
 
 # Adjust Postfix's configuration files. We only need to append Rspamd at the end of
-# `smtpd_milters` in `/etc/postfix/main.cf`.
+# `smtpd_milters` and `non_smtpd_milters` in `/etc/postfix/main.cf`. The latter covers mail
+# that does not enter via `smtpd` (e.g. `sendmail`, or a Sieve vacation reply).
 function __rspamd__setup_postfix() {
   __rspamd__log 'debug' "Adjusting Postfix's configuration"
 
   postconf 'rspamd_milter = inet:localhost:11332'
   # shellcheck disable=SC2016
   _add_to_or_update_postfix_main 'smtpd_milters' '$rspamd_milter'
+  # shellcheck disable=SC2016
+  _add_to_or_update_postfix_main 'non_smtpd_milters' '$rspamd_milter'
 }
 
 # If ClamAV is enabled, we will integrate it into Rspamd.
@@ -291,9 +294,7 @@ function __rspamd__setup_check_authenticated() {
     __rspamd__log 'debug' 'Content checks for authenticated users are disabled'
   else
     __rspamd__log 'debug' 'Enabling content checks for authenticated users'
-    sed -i -E \
-      '/DMS::SED_TAG::1::START/{:a;N;/DMS::SED_TAG::1::END/!ba};/authenticated/d' \
-      "${MODULE_FILE}"
+    sed -i -E '/DMS::SED_TAG::1::START/,/DMS::SED_TAG::1::END/d' "${MODULE_FILE}"
   fi
 }
 
@@ -334,6 +335,7 @@ EOF
 
 127.0.0.1:10026 inet n       -       n       -       -       smtpd
   -o syslog_name=postfix/dmarc-reports
+  -o milter_macro_daemon_name=DMARC_REPORT
   -o mynetworks=127.0.0.0/8
   -o smtpd_client_restrictions=permit_mynetworks,reject
   -o smtpd_helo_restrictions=

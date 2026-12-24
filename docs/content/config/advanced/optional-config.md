@@ -10,6 +10,7 @@ DMS has several locations in the container which may be worth persisting externa
 
 - Often you will want to prefer [bind mount volumes][docker-docs::volumes::bind-mount] for easy access to files at a local location on your filesystem.
 - As a convention for our docs and example configs, the local location has the common prefix `docker-data/dms/` for grouping these related volumes.
+- DMS changes file ownership and permissions in these volumes. Read about [volume permissions and network storage][docs-debugging-volumes] before using remote storage.
 
 /// info | Reference - Volmes for DMS
 
@@ -62,6 +63,37 @@ Most configuration files for Postfix, Dovecot, etc. are persisted here.
 
 This is a list of all configuration files and directories which are optional, automatically generated / updated by our `setup` CLI, or other internal scripts.
 
+#### Providing files from `compose.yaml` { #configs-compose }
+
+Instead of creating a file in the config volume, you can embed it in `compose.yaml` with [Compose `configs`][docker-docs::compose-configs] (_`content` requires Docker Compose `v2.23.1` or newer_). For example, to provision accounts in advance for an automated deployment:
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    hostname: mail.example.com
+    configs:
+      - source: dms-accounts
+        target: /tmp/docker-mailserver/postfix-accounts.cf
+
+configs:
+  dms-accounts:
+    # Password of this example account: `secret`
+    content: |
+      user@example.com|{SHA512-CRYPT}$$6$$sbgFRCmQ.KWS5ryb$$EsWrlYosiadgdUOxCBHY0DQ3qFbeudDhNMqHs6jZt.8gmxUwiLVy738knqkHD4zj4amkb296HFqQ3yDq4UXt8.
+```
+
+Create the line for your own account with the command below, then replace every `$` with `$$` so that Compose does not treat it as a variable:
+
+```sh
+docker run --rm -it ghcr.io/docker-mailserver/docker-mailserver:latest bash -c 'setup email add admin@example.com && cat /tmp/docker-mailserver/postfix-accounts.cf'
+```
+
+/// warning | `compose.yaml` is the source of such a file
+
+Changes made to it inside the container, for example with `setup email add`, are lost when the container is recreated. Also do not use `configs` for a file that exists in your config volume: Compose writes into the volume and overwrites it.
+///
+
 #### Directories
 
 - **sieve-filter:** directory for sieve filter scripts. (Docs: [Sieve][docs-sieve])
@@ -96,6 +128,7 @@ This is a list of all configuration files and directories which are optional, au
 - **user-patches.sh:** this file will be run after all configuration files are set up, but before the postfix, amavis and other daemons are started. (Docs: [FAQ - How to adjust settings with the `user-patches.sh` script][docs-faq-userpatches])
 - **rspamd/custom-commands.conf:** list of simple commands to adjust Rspamd modules in an easy way (Docs: [Rspamd][docs-rspamd-commands])
 
+[docker-docs::compose-configs]: https://docs.docker.com/reference/compose-file/configs/
 [docker-docs::volumes]: https://docs.docker.com/storage/volumes/
 [docker-docs::volumes::bind-mount]: https://docs.docker.com/storage/bind-mounts/
 
@@ -110,6 +143,7 @@ This is a list of all configuration files and directories which are optional, au
 [docs-override-dovecot]: ./override-defaults/dovecot.md
 [docs::relay-hosts::advanced]: ./mail-forwarding/relay-hosts.md#advanced-configuration
 [docs-sieve]: ./mail-sieve.md
+[docs-debugging-volumes]: ../debugging.md#volumes
 [docs-setupsh]: ../../config/setup.sh.md
 [docs-ssl]: ../../config/security/ssl.md
 [docs-rspamd-override-d]: ../security/rspamd.md#providing-custom-settings-overriding-settings

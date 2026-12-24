@@ -39,6 +39,7 @@ function _register_functions() {
 
   _register_check_function '_check_hostname'
   _register_check_function '_check_spam_prefix'
+  _register_check_function '_check_pop3_spam_to_junk'
 
   # ? >> Setup
 

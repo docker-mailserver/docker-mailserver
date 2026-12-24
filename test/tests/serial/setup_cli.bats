@@ -247,6 +247,23 @@ function teardown_file() { _default_teardown ; }
   assert_failure
 }
 
+# https://github.com/docker-mailserver/docker-mailserver/issues/4489
+@test "alias del (address or recipient with a slash)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  echo 'slash@example.com |/usr/local/bin/script.sh,target1@forward.com' >>"${DATABASE_VIRTUAL}"
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del slash@example.com '|/usr/local/bin/script.sh'
+  assert_success
+  run grep '^slash@' "${DATABASE_VIRTUAL}"
+  assert_output 'slash@example.com target1@forward.com'
+
+  ./setup.sh -c "${CONTAINER_NAME}" alias add sla/sh@example.com target1@forward.com
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del sla/sh@example.com target1@forward.com
+  assert_success
+  run grep '^sla/sh@' "${DATABASE_VIRTUAL}"
+  assert_failure
+}
+
 # The `setup` CLI refuses to create an alias and an account with the same address.
 # DMS itself adds the alias to itself that accounts on a catch-all domain need (see `catch_all.bats`):
 @test "alias add (rejects an address that is already an account)" {
@@ -275,6 +292,92 @@ function teardown_file() { _default_teardown ; }
   # The maildir is created by the change detector, `email del -y` fails without it:
   _wait_until_account_maildir_exists 'alias1@localhost.localdomai'
   ./setup.sh -c "${CONTAINER_NAME}" email del -y alias1@localhost.localdomai
+}
+
+@test "alias add (file without a final newline)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  printf '%s' 'newline@example.com target1@forward.com' >>"${DATABASE_VIRTUAL}"
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add newline2@example.com target2@forward.com
+  assert_success
+
+  run grep '^newline' "${DATABASE_VIRTUAL}"
+  assert_line --index 0 'newline@example.com target1@forward.com'
+  assert_line --index 1 'newline2@example.com target2@forward.com'
+}
+
+@test "alias add (recipient with an ampersand)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" alias add amp@example.com target1@forward.com
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add amp@example.com 'r&d@forward.com'
+  assert_success
+
+  run grep '^amp@' "${DATABASE_VIRTUAL}"
+  assert_output 'amp@example.com target1@forward.com,r&d@forward.com'
+}
+
+@test "alias add + del (recipient list with white-space)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" alias add list@example.com 'target1@forward.com, target2@forward.com'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add list@example.com target2@forward.com
+  assert_failure
+  assert_output --partial "'list@example.com' is already an alias for recipient: 'target2@forward.com'"
+
+  # Only the recipient that is missing is added:
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add list@example.com 'target1@forward.com,target3@forward.com'
+  assert_success
+  run grep '^list@' "${DATABASE_VIRTUAL}"
+  assert_output 'list@example.com target1@forward.com,target2@forward.com,target3@forward.com'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del list@example.com 'target1@forward.com, target3@forward.com'
+  assert_success
+  run grep '^list@' "${DATABASE_VIRTUAL}"
+  assert_output 'list@example.com target2@forward.com'
+
+  # A hand-written entry with white-space around the delimiter:
+  echo 'spaced@example.com target1@forward.com , target2@forward.com, target3@forward.com' >>"${DATABASE_VIRTUAL}"
+  ./setup.sh -c "${CONTAINER_NAME}" alias del spaced@example.com target2@forward.com
+  ./setup.sh -c "${CONTAINER_NAME}" alias del spaced@example.com target1@forward.com
+  run grep '^spaced@' "${DATABASE_VIRTUAL}"
+  assert_output 'spaced@example.com target3@forward.com'
+}
+
+@test "alias add + del (addresses in a different case)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" alias add case@example.com target1@forward.com
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add Case@Example.com target2@forward.com
+  assert_success
+  run grep '^case@' "${DATABASE_VIRTUAL}"
+  assert_output 'case@example.com target1@forward.com,target2@forward.com'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del CASE@example.com Target1@Forward.com
+  assert_success
+  run grep '^case@' "${DATABASE_VIRTUAL}"
+  assert_output 'case@example.com target2@forward.com'
+}
+
+@test "email del (keeps comments in postfix-virtual.cf)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" email add comment_user@example.com test_password
+  echo '# comment_user@example.com' >>"${DATABASE_VIRTUAL}"
+  echo 'comment@example.com comment_user@example.com' >>"${DATABASE_VIRTUAL}"
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email del -n comment_user@example.com
+  assert_success
+  run grep -E 'comment(_user)?@' "${DATABASE_VIRTUAL}"
+  assert_output '# comment_user@example.com'
+}
+
+@test "email list (aliases of an address with a plus sign)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" email add plus+tag@example.com test_password
+  ./setup.sh -c "${CONTAINER_NAME}" alias add plus@example.com plus+tag@example.com
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email list
+  assert_success
+  assert_output --partial '[ aliases -> plus@example.com ]'
+  ./setup.sh -c "${CONTAINER_NAME}" email del -n plus+tag@example.com
 }
 
 # quota

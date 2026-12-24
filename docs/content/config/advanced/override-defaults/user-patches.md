@@ -35,6 +35,40 @@ END
 
 And you're done. The user patches script runs right before starting daemons. That means, all the other configuration is in place, so the script can make final adjustments.
 
+/// note | When does the script run?
+
+The script runs when a new container starts. It does not run again when an existing container is restarted (_eg: `docker compose restart`_), as the changes it made are still present in the container. After editing the script, recreate the container with `docker compose up -d --force-recreate`.
+///
+
+## Embedded in `compose.yaml`
+
+With [Compose `configs`][docs::compose-configs], the script can be part of your `compose.yaml` instead of a separate file. This example can be used as is:
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    hostname: mail.example.com
+    configs:
+      - source: dms-accounts
+        target: /tmp/docker-mailserver/postfix-accounts.cf
+      - source: user-patches
+        target: /tmp/docker-mailserver/user-patches.sh
+
+configs:
+  dms-accounts:
+    # DMS needs at least one account. The password of this example account is `secret`
+    content: |
+      user@example.com|{SHA512-CRYPT}$$6$$sbgFRCmQ.KWS5ryb$$EsWrlYosiadgdUOxCBHY0DQ3qFbeudDhNMqHs6jZt.8gmxUwiLVy738knqkHD4zj4amkb296HFqQ3yDq4UXt8.
+  user-patches:
+    content: |
+      #!/bin/bash
+      # `$$` is a literal `$` in `compose.yaml`
+      postconf 'smtpd_banner = $$myhostname ESMTP'
+```
+
+[docs::compose-configs]: ../optional-config.md#configs-compose
+
 /// note
 ///
 Many "patches" can already be done with the Docker Compose-/Stack-file. Adding hostnames to `/etc/hosts` is done with the `#!yaml extra_hosts:` section, `sysctl` commands can be managed with the `#!yaml sysctls:` section, etc.

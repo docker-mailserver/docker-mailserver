@@ -103,6 +103,8 @@ DMS supports multiple domains out of the box, so you can do this:
 ./setup.sh email add user1@server.example.org
 ```
 
+You do not need a certificate per mail domain, only one for [the FQDN of DMS][docs-ssl-fqdn].
+
 ### What about backups?
 
 #### Bind mounts (default)
@@ -197,6 +199,29 @@ Considering you want to redirect all incoming e-mails for the domain `example.co
 
 Accounts of that domain (`setup email add`) keep receiving their own mail, only mail to the other addresses of the domain is redirected.
 
+### How can I send a copy of mail to another address?
+
+Postfix can add a hidden recipient (_BCC_) to mail that passes through DMS. Use one or more of these settings in `docker-data/dms/config/postfix-main.cf`:
+
+```ini title="docker-data/dms/config/postfix-main.cf"
+# A copy of every mail:
+always_bcc = archive@example.com
+# A copy of mail for the listed recipients:
+recipient_bcc_maps = texthash:/tmp/docker-mailserver/recipient-bcc.cf
+# A copy of mail from the listed senders (the envelope sender):
+sender_bcc_maps = texthash:/tmp/docker-mailserver/sender-bcc.cf
+```
+
+The two files have one address and the address that receives the copy per line:
+
+```ini title="docker-data/dms/config/recipient-bcc.cf"
+user@example.com copy@example.org
+```
+
+Recreate the container to apply the settings.
+
+With `recipient_bcc_maps`, mail is delivered to a mailbox and a copy is forwarded to another server, which `setup alias add` does not support for the address of an account. The copy is forwarded mail, so consider [`ENABLE_SRS=1`][docs::env::enable-srs].
+
 ### How can I delete all the emails for a specific user?
 
 First of all, create a special alias named `devnull` by editing `docker-data/dms/config/postfix-aliases.cf`:
@@ -264,6 +289,61 @@ Accounts created with `setup email add` (stored in `postfix-accounts.cf`) cannot
 
 If clients on a trusted network need to relay without authentication, use port 25 and restrict [`DMS_TRUSTED_NETWORKS`][docs::env::dms-trusted-networks] to those clients. This does not bypass authentication on ports 465 or 587.
 
+### How can my applications send mail through a relay host without authentication?
+
+DMS can accept mail from applications on port 25 without a login and forward it to an authenticated [relay host][docs::relay-hosts]. Give these applications a dedicated network and trust only that one:
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    hostname: mail.example.com
+    environment:
+      - SMTP_ONLY=1
+      - DEFAULT_RELAY_HOST=[smtp.relay-service.example]:587
+      - RELAY_USER=your-username
+      - RELAY_PASSWORD=your-password
+      # Clients in this network can send mail without authentication:
+      - DMS_TRUSTED_NETWORKS=10.123.45.0/24
+    networks:
+      - mail-clients
+    # Do not publish any `ports`.
+
+networks:
+  mail-clients:
+    ipam:
+      config:
+        - subnet: 10.123.45.0/24
+```
+
+Attach your applications to the `mail-clients` network and configure them to use `mailserver` on port 25, without TLS and authentication.
+
+/// warning | Beware of creating an open relay
+
+Every client in a trusted network can send mail to anyone, with any sender address. Never trust a network that receives connections from the internet. See [`DMS_TRUSTED_NETWORKS`][docs::env::dms-trusted-networks].
+///
+
+If forwarding mail to a relay host is all you need, a dedicated SMTP relay is a smaller alternative to DMS.
+
+### Can DMS be a backup MX?
+
+A backup MX accepts mail for a domain that is hosted on another mail server, and passes it on once that server is reachable. DMS has no ENV for this, configure Postfix instead. The domain must not have any accounts or aliases in DMS:
+
+```ini-extra title="docker-data/dms/config/postfix-main.cf"
+relay_domains = example.com
+relay_recipient_maps = texthash:/tmp/docker-mailserver/relay-recipients
+transport_maps = inline:{ example.com=relay:[mail.example.com]:25 }
+```
+
+```ini-extra title="docker-data/dms/config/relay-recipients"
+john.doe@example.com  OK
+jane.doe@example.com  OK
+```
+
+List every valid address. With a wildcard entry (`@example.com`), DMS accepts mail for addresses that do not exist, and later sends bounces to forged senders (_backscatter_). Run `docker compose restart` after changing the list.
+
+The other server receives this mail from the IP of DMS, so it should not reject it by SPF checks.
+
 ### Common Errors
 
 #### Creating an alias or account with an address for `hostname`
@@ -307,6 +387,31 @@ For reverse proxy support you will want to view [our dedicated guide][docs::exam
 ### How to restrict login by IP?
 
 There are a few ways you could approach this, see [this discussion answer][gh-discussion::restrict-login-by-ip] for advice.
+
+To accept mail submission (_ports 465 and 587_) only from certain networks, list them in a [CIDR table][postfix-docs::cidr-table] and check it before the authentication:
+
+```ini title="docker-data/dms/config/submission-clients.cidr"
+192.0.2.0/24  DUNNO
+0.0.0.0/0     REJECT
+::/0          REJECT
+```
+
+```ini title="docker-data/dms/config/postfix-master.cf"
+submission/inet/smtpd_client_restrictions=check_client_access,cidr:/tmp/docker-mailserver/submission-clients.cidr,permit_sasl_authenticated,reject
+submissions/inet/smtpd_client_restrictions=check_client_access,cidr:/tmp/docker-mailserver/submission-clients.cidr,permit_sasl_authenticated,reject
+```
+
+Recreate the container to apply it. Clients from the listed networks still have to authenticate, IMAP and POP3 are not affected. DMS has to see the real IP address of the client, which is not the case behind a proxy without [PROXY protocol][docs::examples::reverse-proxy].
+
+### Why do logins through my webmail all show the same IP?
+
+Dovecot sees the address of the webmail, not of the user. It accepts the original address from the IMAP `ID` command (`x-originating-ip`), but only from [`login_trusted_networks`][dovecot-docs::login-trusted-networks]. Set it in `docker-data/dms/config/dovecot.cf` to the address of your webmail:
+
+```ini
+login_trusted_networks = 172.16.42.10
+```
+
+Your webmail must also send that command, check its documentation or plugins. List only hosts you control: they can claim any client address, and may log in without TLS unless `ssl = required` is set.
 
 ### How to adjust settings with the `user-patches.sh` script
 
@@ -495,6 +600,53 @@ This is related to Amavis processing the mail after SpamAssassin has analyzed it
 - DMS provides some [common SA tunables via ENV][docs::env::sa_env].
 - Additional configuration can be managed with the DMS config volume by providing `docker-data/dms/config/amavis.cf`.
 
+#### How can I exempt an address from Amavis checks?
+
+These options apply to Amavis (`ENABLE_AMAVIS=1`), not to Rspamd. Recreate the DMS container after changing the files.
+
+- **A sender, spam score only** (_requires `ENABLE_SPAMASSASSIN=1`_): add `welcomelist_from jane@example.org` to `docker-data/dms/config/spamassassin-rules.cf`.
+- **A recipient**: add the check to skip to `docker-data/dms/config/amavis.cf`:
+
+    ```perl
+    @bypass_header_checks_maps = ( { "john\@example.com" => 1 } );
+    # Likewise: @bypass_spam_checks_maps, @bypass_banned_checks_maps
+    ```
+
+- **A sender, spam, header and banned attachment checks**: let Postfix pass mail from this sender to a second Amavis port with its own [policy bank][amavis-docs::pbanks]:
+
+    ```perl
+    # docker-data/dms/config/amavis.cf
+    $inet_socket_port = [10024, 10026];
+    $interface_policy{'10026'} = 'ALLOWSENDER';
+    $policy_bank{'ALLOWSENDER'} = {
+      bypass_spam_checks_maps   => [1],
+      bypass_banned_checks_maps => [1],
+      bypass_header_checks_maps => [1],
+    };
+    ```
+
+    ```
+    # docker-data/dms/config/postfix-send-access.cf
+    jane@example.org FILTER smtp-amavis:[127.0.0.1]:10026
+    ```
+
+/// warning
+
+A sender address is easy to forge: whoever uses an exempted address skips these checks too.
+///
+
+To test the result, send mail from another host, for example with `swaks` from a second container. `/var/log/mail/mail.log` shows how Amavis handled it. `welcomelist_from` only lowers the spam score by 100 points, so a welcomelisted sender is still treated as spam with the GTUBE pattern (_1000 points_):
+
+```bash
+# Spam (GTUBE test pattern)
+swaks --server mail.example.com --from jane@example.org --to john@example.com \
+  --body 'XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X'
+
+# Invalid header (no `Date` header)
+swaks --server mail.example.com --from jane@example.org --to john@example.com \
+  --data $'From: %FROM_ADDRESS%\nTo: %TO_ADDRESS%\nSubject: test\n\ntest\n'
+```
+
 #### How can I send quarantined mail to a mailbox?
 
 SPAM and INFECTED emails that [reach the `SA_KILL` threshold are archived into quarantine][docs::env::sa_kill].
@@ -510,13 +662,17 @@ $spam_quarantine_to       = "quarantine\@example.com";
 ```
 
 [fail2ban-customize]: ./config/security/fail2ban.md
+[amavis-docs::pbanks]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#pbanks
 [docs::dms-volumes-state]: ./config/advanced/optional-config.md#volumes-state
 [docs::rspamd-rbl-dnsbl]: ./config/security/rspamd.md#rspamd-module-rbl
+[docs-ssl-fqdn]: ./config/security/ssl.md#the-fqdn
 [docs-maintenance]: ./config/advanced/maintenance/update-and-cleanup.md
 [docs-override-postfix]: ./config/advanced/override-defaults/postfix.md
 [docs-userpatches]: ./config/advanced/override-defaults/user-patches.md
+[docs::env::enable-srs]: ./config/environment.md#enable_srs
 [docs::env::dms-trusted-networks]: ./config/environment.md#dms_trusted_networks
 [docs::env::enable-saslauthd]: ./config/environment.md#enable_saslauthd
+[docs::relay-hosts]: ./config/advanced/mail-forwarding/relay-hosts.md
 [docs::env::sa_env]: ./config/environment.md#spamassassin
 [docs::env::sa_kill]: ./config/environment.md#sa_kill
 [docs::env::saslauthd-mech-options]: ./config/environment.md#saslauthd_mech_options
@@ -532,6 +688,8 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [github-issue-1792]: https://github.com/docker-mailserver/docker-mailserver/pull/1792
 [github-issue-3477]: https://github.com/docker-mailserver/docker-mailserver/issues/3477
 [gh-discussion::dms-avoid-maintaining-internal-dns]: https://github.com/orgs/docker-mailserver/discussions/3959#discussioncomment-8956322
+[dovecot-docs::login-trusted-networks]: https://doc.dovecot.org/main/core/summaries/settings.html#login_trusted_networks
 [gh-discussion::restrict-login-by-ip]: https://github.com/orgs/docker-mailserver/discussions/3847
+[postfix-docs::cidr-table]: https://www.postfix.org/cidr_table.5.html
 [docker-compose::docs::config-dns]: https://docs.docker.com/compose/compose-file/compose-file-v3/#dns
 [hanscees-userpatches]: https://github.com/hanscees/dockerscripts/blob/master/scripts/tomav-user-patches.sh

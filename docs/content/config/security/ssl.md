@@ -15,6 +15,13 @@ After installation, you can test your setup with:
 - [`checktls.com`](https://www.checktls.com/TestReceiver)
 - [`testssl.sh`](https://github.com/testssl/testssl.sh)
 
+/// info | Scores are a guide, not a goal
+
+Scanners rate against generic criteria, so a better score may only mean that fewer clients and servers can connect securely. Use a finding to learn what might be insecure, then decide if it applies to your setup. By default DMS offers TLS 1.2 and 1.3, with [only AEAD cipher suites with forward secrecy](#cipher-suite-support-by-dms_tls_level).
+
+If you want to require TLS 1.3 nevertheless, set [`DMS_TLS_LEVEL=hyper-modern`][docs-env::tls-level]. This also applies to port 25 in both directions, where TLS is optional: mail exchanged with a server that does not support TLS 1.3 may then be transferred unencrypted, rather than with TLS 1.2.
+///
+
 /// warning | Exposure of DNS labels through Certificate Transparency
 
 All public Certificate Authorities (CAs) are required to log certificates they issue publicly via [Certificate Transparency][certificate-transparency]. This helps to better establish trust.
@@ -30,6 +37,7 @@ An [FQDN](https://en.wikipedia.org/wiki/Fully_qualified_domain_name) (_Fully Qua
 
 - `mail.example.com` will still use `user@example.com` as the mail address. You do not need a bare domain for that.
 - We usually discourage assigning a bare domain (_When your DNS MX record does not point to a subdomain_) to represent DMS. However, an FQDN of [just `example.com` is also supported][docs-faq-baredomain].
+- DMS only needs a certificate for its own FQDN, not for the domains of your mail addresses: point the MX record of each mail domain to that FQDN. A certificate that covers several domains is discouraged, as it has no benefit for mail delivery.
 - Internally, `hostname -f` will be used to retrieve the FQDN as configured in the below examples.
 - Wildcard certificates (eg: `*.example.com`) are supported for `SSL_TYPE=letsencrypt`. Your configured FQDN below may be `mail.example.com`, and your wildcard certificate provisioned to `/etc/letsencrypt/live/example.com` which will be checked as a fallback FQDN by DMS.
 
@@ -620,7 +628,7 @@ services:
 
 Traefik's storage format is natively supported if the `acme.json` store is mounted into the container at `/etc/letsencrypt/acme.json`. The file is also monitored for changes and will trigger a reload of the mail services (Postfix and Dovecot).
 
-DMS will select it's certificate from `acme.json` prioritizing a match for the DMS FQDN (hostname), while also checking one DNS level up (_eg: `mail.example.com` => `example.com`_). Wildcard certificates are supported. If multiple entries match the same FQDN, the one that expires last is used. This includes entries of a Let's Encrypt staging resolver, whose certificates clients do not trust, so remove them from `acme.json` once you switch to the production resolver.
+DMS will select it's certificate from `acme.json` prioritizing a match for the DMS FQDN (hostname), while also checking one DNS level up (_eg: `mail.example.com` => `example.com`_). Wildcard certificates are supported, also when the certificate only lists `*.example.com`. If multiple entries match the same FQDN, the one that expires last is used. This includes entries of a Let's Encrypt staging resolver, whose certificates clients do not trust, so remove them from `acme.json` once you switch to the production resolver.
 
 This setup only comes with one caveat - The domain has to be configured on another service for Traefik to actually request it from _Let's Encrypt_ (_i.e. Traefik will not issue a certificate without a service / router demanding it_).
 
@@ -640,9 +648,6 @@ services:
       - ./docker-data/traefik/acme.json:/etc/letsencrypt/acme.json:ro
     environment:
       SSL_TYPE: letsencrypt
-      SSL_DOMAIN: mail.example.com
-      # for a wildcard certificate, use
-      # SSL_DOMAIN: example.com
 
   reverse-proxy:
     image: docker.io/traefik:latest #v2.5

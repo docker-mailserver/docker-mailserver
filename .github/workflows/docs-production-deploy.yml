@@ -132,18 +132,24 @@ jobs:
           ref: gh-pages
           persist-credentials: true # Required by the later git push.
 
-      - name: Ensure `latest` symlink refers to the substring from tag name
+      - name: Ensure `latest` symlink refers to the newest documented version
         id: update-latest
         run: |
-          DOCS_VERSION=$(grep -oE 'v[0-9]+\.[0-9]+' <<< "${GITHUB_REF}")
+          # Not the tag which was pushed, so that a backport release does not move `latest` to older docs:
+          DOCS_VERSION=$(printf '%s\n' v*/ | sort --version-sort | tail -n 1)
+          DOCS_VERSION=${DOCS_VERSION%/}
           echo "DOCS_VERSION=${DOCS_VERSION}" >>"${GITHUB_ENV}"
-          rm latest
-          ln -s "${DOCS_VERSION}" latest
+          ln --symbolic --force --no-dereference "${DOCS_VERSION}" latest
 
       - name: Push update for `latest` symlink
         run: |
+          git add latest
+          # A patch release updates the docs of its `v<major>.<minor>` version, `latest` stays as it is:
+          if git diff --cached --quiet; then
+            echo "\`latest\` already points to ${DOCS_VERSION}, nothing to push"
+            exit 0
+          fi
           git config user.name "${GIT_USER}"
           git config user.email "${GIT_EMAIL}"
-          git add latest
           git commit -m "chore: Update \`latest\` symlink to point to ${DOCS_VERSION}"
           git push
