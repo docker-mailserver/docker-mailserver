@@ -19,3 +19,23 @@ mailserver:
   environment:
     - ENABLE_POP3=1
 ```
+
+## Spam and POP3
+
+POP3 only gives access to the inbox. By default, DMS [moves mail detected as spam into the Junk folder][docs::env::move-spam-to-junk], so a POP3 client never receives it (_including mail that was wrongly flagged as spam_).
+
+Either read the Junk folder with IMAP (_enabled by default_), for example via a webmail client, or deliver spam to the inbox with a [subject prefix][docs::env::spam-subject] to recognize it:
+
+```yaml
+mailserver:
+  environment:
+    - ENABLE_POP3=1
+    - MOVE_SPAM_TO_JUNK=0
+    # Quote the whole entry to keep the trailing space:
+    - "SPAM_SUBJECT=[SPAM] "
+```
+
+Both settings apply to all accounts, including those using IMAP. Mail that is already in a Junk folder stays there.
+
+[docs::env::move-spam-to-junk]: ./environment.md#move_spam_to_junk
+[docs::env::spam-subject]: ./environment.md#spam_subject

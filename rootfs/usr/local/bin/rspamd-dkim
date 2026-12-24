@@ -70,6 +70,7 @@ ${ORANGE}EXIT STATUS${RESET}
 
 function _parse_arguments() {
   FORCE=0
+  CHECK_SIGNING_CONF=0
   KEYTYPE='rsa'
   KEYSIZE='2048'
   SELECTOR='mail'
@@ -227,6 +228,8 @@ function _setup_default_signing_conf() {
   local DEFAULT_CONFIG_FILE="${RSPAMD_DMS_OVERRIDE_D}/dkim_signing.conf"
   if [[ -f ${DEFAULT_CONFIG_FILE} ]]; then
     _log 'info' "'${DEFAULT_CONFIG_FILE}' exists, not supplying a default ('--force' does not overwrite this file, manual adjustment may be required)"
+    # Checked after `_update_selector_map` wrote the selector for this domain:
+    CHECK_SIGNING_CONF=1
   else
     _log 'info' "Supplying a default configuration (to '${DEFAULT_CONFIG_FILE}')"
     cat >"${DEFAULT_CONFIG_FILE}" << EOF
@@ -283,6 +286,34 @@ EOF
   chown _rspamd:_rspamd "${SELECTOR_MAP_FILE}"
 }
 
+# A user's signing config is never changed, so tell them when it does not pick up the new key.
+# Only a literal key path or the path template of our default config are recognized.
+function _check_signing_conf_uses_key() {
+  [[ ${CHECK_SIGNING_CONF} -eq 1 ]] || return 0
+
+  local CONFIG
+  # Effective config without comments:
+  CONFIG=$(rspamadm configdump dkim_signing 2>/dev/null) || CONFIG=''
+
+  # Key path set explicitly, e.g. in a 'domain' block:
+  grep -q -F "path = \"${PRIVATE_KEY_FILE}\";" <<<"${CONFIG}" && return 0
+
+  # Path template, which a 'domain' block for this domain would take precedence over:
+  if grep -q -x -F "path = \"${RSPAMD_DMS_DKIM_D}/\$domain-\$selector.private\";" <<<"${CONFIG}" \
+    && ! grep -q -x -F 'try_fallback = false;' <<<"${CONFIG}" \
+    && ! grep -q -E "^    \"?${DOMAIN//./\\.}\"? \{" <<<"${CONFIG}" \
+    && grep -q -x -F -e "selector_map = \"${SELECTOR_MAP_FILE}\";" -e "selector = \"${SELECTOR}\";" <<<"${CONFIG}"
+  then
+    return 0
+  fi
+
+  _log 'warn' "Your 'dkim_signing.conf' was not changed and does not seem to use the new key, mail for '${DOMAIN}' may not be signed with it. Add this to its 'domain { ... }' section (or adjust the existing entry for '${DOMAIN}'):
+${DOMAIN} {
+    path = \"${PRIVATE_KEY_FILE}\";
+    selector = \"${SELECTOR}\";
+}"
+}
+
 # Record DOMAIN -> SELECTOR so a custom selector is used with the path template.
 # One map entry per domain; dual signing needs a 'selectors' array in dkim_signing.conf.
 function _update_selector_map() {
@@ -332,4 +363,5 @@ _check_permissions
 _setup_default_signing_conf
 _update_selector_map
 _transform_public_key_file_to_dns_record_contents
+_check_signing_conf_uses_key
 _final_steps
