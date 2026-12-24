@@ -140,7 +140,7 @@ This [restriction was enforced][gh-issue::bugs::account-alias-overlap] due to [p
 
 For now you must manually edit the `postfix-virtual.cf` file as a workaround. There are no run-time checks outside of the `setup` CLI related to this restriction.
 
-If you only want to keep mail in the mailbox and forward a copy to another address, [a BCC map](../../../faq.md#how-can-i-send-a-copy-of-mail-to-another-address) does that without an alias.
+If you only want to keep mail in the mailbox and forward a copy to another address, [a BCC map][docs::faq::bcc-copy] does that without an alias.
 
 ---
 
@@ -150,9 +150,9 @@ While this type of alias without a local-part is supported, you must keep in min
 
 As a result, the wildcard would be matched first and direct mail for that entire domain to the alias target address, including the mail of your accounts. DMS prevents this: for each account in `postfix-accounts.cf` on a domain with a wildcard alias, it adds an alias to itself (`hello@example.com hello@example.com`) to the Postfix config it generates from `postfix-virtual.cf`. You do not need to add these aliases yourself, and `postfix-virtual.cf` is not modified. An alias for an account that you added manually is kept as it is.
 
-Postfix looks up a recipient in the [search order of the virtual alias table](https://www.postfix.org/virtual.5.html), not in the order of the lines: an alias for `user@example.com` is preferred over the wildcard `@example.com`, wherever you declare it.
+Postfix looks up a recipient in the [search order of the virtual alias table][postfix-docs::virtual-search-order], not in the order of the lines: an alias for `user@example.com` is preferred over the wildcard `@example.com`, wherever you declare it.
 
-A wildcard alias drops the [subaddress](../overview.md#sub-addressing) of the recipient: with `@example.com hello@example.com`, mail for `unknown+tag@example.com` is delivered to `hello@example.com` without `+tag`. Accounts and aliases with their own entry keep it.
+A wildcard alias drops the [subaddress][docs::accounts::subaddressing] of the recipient: with `@example.com hello@example.com`, mail for `unknown+tag@example.com` is delivered to `hello@example.com` without `+tag`. Accounts and aliases with their own entry keep it.
 
 ---
 
@@ -220,6 +220,9 @@ hello@example.com:5G
 ///
 
 [docs::volumes::config]: ../../advanced/optional-config.md#volumes-config
+[docs::faq::bcc-copy]: ../../../faq.md#how-can-i-send-a-copy-of-mail-to-another-address
+[docs::accounts::subaddressing]: ../overview.md#sub-addressing
+[postfix-docs::virtual-search-order]: https://www.postfix.org/virtual.5.html
 [gh-issue::provisioner-file::accounts-extra-fields]: https://github.com/docker-mailserver/docker-mailserver/issues/4117
 [gh-issue::feature-request::allow-account-alias-overlap]: https://github.com/docker-mailserver/docker-mailserver/issues/3528
 [gh-issue::bugs::account-alias-overlap-problem]: https://github.com/docker-mailserver/docker-mailserver/issues/3350#issuecomment-1550528898
