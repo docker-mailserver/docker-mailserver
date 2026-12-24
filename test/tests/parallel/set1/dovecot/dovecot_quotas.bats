@@ -310,10 +310,11 @@ function teardown_file() { _default_teardown ; }
   assert_success
   _repeat_until_success_or_timeout 30 _exec_in_container grep '^sales@otherdomain.tld:' /etc/dovecot/userdb
 
-  _run_in_container doveadm auth test sales@otherdomain.tld jimbob_password
-  assert_failure
-  _run_in_container doveadm auth test sales@otherdomain.tld bob_password
-  assert_success
+  # Retried, as `doveadm` can fail during the Dovecot reload:
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "doveadm auth test sales@otherdomain.tld jimbob_password | grep 'auth failed'"
+  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
+    "doveadm auth test sales@otherdomain.tld bob_password | grep 'auth succeeded'"
 
   _run_in_container setup email del -y jimbob@otherdomain.tld
   assert_success

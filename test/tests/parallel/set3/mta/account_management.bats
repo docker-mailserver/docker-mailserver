@@ -149,8 +149,6 @@ function teardown_file() { _default_teardown ; }
   assert_not_equal "${ORIGINAL_ENTRY}" "${UPDATED_ENTRY}"
 }
 
-# TODO: Prone to failure sometimes from the change event in previous test case,
-# as Dovecot service can be momentarily unavailable during reload?
 @test "(ENV ENABLE_QUOTAS=0) 'setup email list' should not display quota information" {
   _run_in_container_bash 'echo "ENABLE_QUOTAS=0" >> /etc/dms-settings && setup email list | head -n 1'
   assert_success
@@ -158,9 +156,11 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test "(ENV ENABLE_QUOTAS=1) 'setup email list' should display quota information" {
-  _run_in_container_bash 'sed -i "/ENABLE_QUOTAS=0/d" /etc/dms-settings; setup email list | head -n 1'
+  _run_in_container sed -i '/ENABLE_QUOTAS=0/d' /etc/dms-settings
   assert_success
-  assert_output '* user1@localhost.localdomain ( 0 / ~ ) [0%]'
+  # Retried, as `doveadm` can fail during the Dovecot reload caused by the password update above:
+  _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \
+    /bin/bash -c 'setup email list | head -n 1 | tee /dev/stderr | grep -Fx "* user1@localhost.localdomain ( 0 / ~ ) [0%]"'
 }
 
 @test "(missing postfix-accounts.cf) 'setup email del' should not fail with an error" {
