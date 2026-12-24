@@ -24,7 +24,12 @@ function _manage_accounts() {
 
       local PASSWD_HASH
       PASSWD_HASH=$(doveadm pw -s SHA512-CRYPT -u "${MAIL_ACCOUNT}" -p "${PASSWD}")
-      # Early failure above ensures correct operation => Add (create) or Replace (update):
+
+      # Check again with the lock held, the account may have been added or deleted since:
+      _create_lock
+      [[ ${ACTION} == 'create' ]] && _account_should_not_exist_yet
+      [[ ${ACTION} == 'update' ]] && _account_should_already_exist
+      # Failure above ensures correct operation => Add (create) or Replace (update):
       _db_entry_add_or_replace "${DATABASE}" "${MAIL_ACCOUNT}" "${PASSWD_HASH}"
       ;;
 
