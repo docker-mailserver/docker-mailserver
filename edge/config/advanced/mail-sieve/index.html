@@ -1814,6 +1814,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#original-recipient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sorting by the Original Recipient Address
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Troubleshooting
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#manage-sieve" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2819,6 +2841,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#original-recipient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sorting by the Original Recipient Address
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Troubleshooting
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#manage-sieve" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2993,6 +3037,36 @@
 </li>
 </ul>
 </details>
+<h2 id="original-recipient">Sorting by the Original Recipient Address</h2>
+<p>When mail for an <a href="../../account-management/overview/#aliases">alias</a> (<em>like a catch-all</em>) is delivered, Sieve only sees the address of the mailbox as envelope recipient. To sort by the address that the mail was actually sent to, let Postfix add it as the <code>X-Original-To</code> header:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/user-patches.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
+
+<span class="c1"># Deliver one recipient at a time, which the next setting requires:</span>
+postconf<span class="w"> </span><span class="s1">'lmtp_destination_recipient_limit=1'</span>
+<span class="c1"># `O` adds `X-Original-To`, `D` adds `Delivered-To`:</span>
+postconf<span class="w"> </span>-F<span class="w"> </span><span class="s1">'lmtp/unix/command=lmtp flags=DO'</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">docker-data/dms/config/user@example.com.dovecot.sieve</span><pre><span></span><code><span class="kn">require</span> <span class="p">[</span><span class="s">"fileinto"</span><span class="p">,</span> <span class="s">"index"</span><span class="p">,</span> <span class="s">"mailbox"</span><span class="p">,</span> <span class="s">"variables"</span><span class="p">];</span>
+
+<span class="c1"># Mail for `shop-&lt;name&gt;@example.com` goes into `INBOX/Shop/&lt;Name&gt;`.</span>
+<span class="c1"># `:index 1` only checks the header added by Postfix, not one that the sender added:</span>
+<span class="nb">if</span> <span class="nb">header</span> <span class="err">:index</span> <span class="m">1</span> <span class="nt">:matches</span> <span class="s">"X-Original-To"</span> <span class="s">"shop-*@example.com"</span> <span class="p">{</span>
+  <span class="kd">set</span> <span class="nt">:lower</span> <span class="nt">:upperfirst</span> <span class="s">"name"</span> <span class="s">"${1}"</span><span class="p">;</span>
+  <span class="nb">fileinto</span> <span class="nt">:create</span> <span class="s">"INBOX.Shop.${name}"</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Not with Amavis</p>
+<p>With <code>ENABLE_AMAVIS=1</code>, <code>X-Original-To</code> contains the address of the mailbox again, as Amavis hands the mail back to Postfix after the alias was resolved.</p>
+</div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>A script with an error is skipped and the mail is delivered to the inbox. The reason is logged next to a user script, in <code>.dovecot.sieve.log</code>:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>cat<span class="w"> </span>/var/mail/example.com/user/home/.dovecot.sieve.log
+</code></pre></div>
+<p>An error like <code>unknown command 'fileinto'</code> usually means that the <a href="https://doc.dovecot.org/main/core/config/sieve/overview.html#extensions">extension is missing from <code>require</code></a> at the top of the script.</p>
+<p>To check a script of your config volume before you use it, compile it to a temporary file:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>sievec<span class="w"> </span>/tmp/docker-mailserver/user@example.com.dovecot.sieve<span class="w"> </span>/tmp/check.svbin
+</code></pre></div>
 <h2 id="manage-sieve">Manage Sieve</h2>
 <p>The <a href="https://doc.dovecot.org/admin_manual/pigeonhole_managesieve_server/">Manage Sieve</a> extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port <code>4190</code> and needs to be enabled using the <code>ENABLE_MANAGESIEVE=1</code> environment variable.</p>
 <div class="admonition example">

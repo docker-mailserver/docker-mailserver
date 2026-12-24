@@ -1724,6 +1724,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#store-attachments-separately" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Store Attachments Separately
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#statistics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2847,6 +2858,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#store-attachments-separately" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Store Attachments Separately
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#statistics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2966,6 +2988,41 @@
 <p>You can obtain the configuration of DMS from the running container (<em>where <code>mailserver</code> is the container name</em>), to see which settings you can override:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>cat<span class="w"> </span>/etc/dovecot/dovecot.conf
 </code></pre></div>
+<h2 id="store-attachments-separately">Store Attachments Separately</h2>
+<p>With the <code>sdbox</code> or <code>mdbox</code> mailbox format, Dovecot can store large attachments in a directory of their own, for example on a different disk. With <code>maildir</code> (<em>the default</em>) the setting has no effect.</p>
+<div class="admonition example">
+<p class="admonition-title">Example</p>
+<div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DOVECOT_MAILBOX_FORMAT=sdbox</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./docker-data/dms/mail-attachments/:/var/mail-attachments/</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">docker-data/dms/config/dovecot.cf</span><pre><span></span><code><span class="na">mail_ext_attachment_path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">/var/mail-attachments</span>
+<span class="c1"># Smaller attachments stay in the mail:</span>
+<span class="na">mail_ext_attachment_min_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">128k</span>
+
+<span class="c1"># Required: the driver that writes the files</span>
+<span class="na">mail_ext_attachment {</span>
+<span class="w">  </span><span class="na">fs posix {</span>
+<span class="w">  </span><span class="na">}</span>
+<span class="na">}</span>
+</code></pre></div>
+<p>Dovecot must be able to write to the directory, so make it owned by the user of the mail files (<em><a href="../../../environment/#dms_vmail_uid"><code>DMS_VMAIL_UID</code> and <code>DMS_VMAIL_GID</code></a></em>):</p>
+<div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>docker-data/dms/mail-attachments
+sudo<span class="w"> </span>chown<span class="w"> </span><span class="m">5000</span>:5000<span class="w"> </span>docker-data/dms/mail-attachments
+</code></pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<ul>
+<li>Back up this directory together with the mail data, one is incomplete without the other.</li>
+<li>Do not change the path once attachments are stored there.</li>
+<li>Changing <code>DOVECOT_MAILBOX_FORMAT</code> does not convert existing mail.</li>
+<li>Dovecot 2.3 named these settings <code>mail_attachment_dir</code>, <code>mail_attachment_min_size</code> and <code>mail_attachment_fs</code>.</li>
+</ul>
+</div>
 <h2 id="statistics">Statistics</h2>
 <p>DMS keeps Dovecot's upstream defaults for the <code>stats</code> service. To verify it works, run:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>mailserver<span class="w"> </span>doveadm<span class="w"> </span>-f<span class="w"> </span>table<span class="w"> </span>stats<span class="w"> </span>dump
@@ -3017,6 +3074,14 @@
 <li>This command: <code>./setup.sh debug login doveconf | grep &lt;some-keyword&gt;</code></li>
 <li>Or: <code>docker exec -it mailserver doveconf | grep &lt;some-keyword&gt;</code></li>
 </ul>
+<p><code>doveconf</code> shows the configuration that Dovecot reads from the files, and it reports errors in them. It does not change anything, use <code>dovecot.cf</code> for that.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Only the settings that differ from the defaults of Dovecot:</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>doveconf<span class="w"> </span>-n
+<span class="c1"># One setting, its value and its default:</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>doveconf<span class="w"> </span>mail_max_userip_connections
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mailserver<span class="w"> </span>doveconf<span class="w"> </span>-d<span class="w"> </span>mail_max_userip_connections
+</code></pre></div>
+<p>Configuration examples written for Dovecot 2.3 often fail with Dovecot 2.4, see the <a href="https://doc.dovecot.org/main/installation/upgrade/2.3-to-2.4.html">upgrade notes of Dovecot</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/setup.sh"><code>setup.sh</code></a> is included in the DMS repository. Make sure to use the one matching your image version release.</p>
