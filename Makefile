@@ -55,7 +55,7 @@ generate-accounts: ALWAYS_RUN
 tests: ALWAYS_RUN
 # See https://github.com/docker-mailserver/docker-mailserver/pull/2857#issuecomment-1312724303
 # on why `generate-accounts` is run before each set (TODO/FIXME)
-	@ for DIR in tests/{serial,parallel/set{1,2,3}} ; do $(MAKE) generate-accounts "$${DIR}" ; done
+	@ for DIR in tests/{serial,parallel/set{1,2,3,4}} ; do $(MAKE) generate-accounts "$${DIR}" ; done
 
 tests/serial: ALWAYS_RUN
 	@ shopt -s globstar ; ./test/bats/bin/bats $(BATS_FLAGS) test/$@/*.bats
