@@ -73,13 +73,34 @@ function _handle_postfix_aliases_config() {
 
   _adjust_mtime_for_postfix_maincf
   postalias /etc/aliases
+  __add_default_aliases_for_root
+}
 
-  # Without an alias, `local` discards mail for `postmaster`. Added afterwards, so an entry of the user wins:
-  if ! postalias -q postmaster /etc/aliases >/dev/null; then
-    _append_final_newline_if_missing /etc/aliases
-    echo 'postmaster: root' >>/etc/aliases
-    postalias /etc/aliases
-  fi
+# Without an alias, `local` discards mail for these recipients. Added after the entries of the user, which win.
+# NOTE: Expects `/etc/aliases.db` to be up-to-date.
+function __add_default_aliases_for_root() {
+  local ALIAS_NAMES=('postmaster')
+  local ALIAS_NAME
+
+  # The address that the `root` alias points to, and its domain (none => local):
+  local TARGET=${POSTMASTER_ADDRESS,,}
+  local TARGET_DOMAIN=localhost
+  [[ ${TARGET} == *@* ]] && TARGET_DOMAIN=${TARGET##*@}
+
+  local LOCAL_DOMAINS
+  LOCAL_DOMAINS=$(postconf -xh mydestination | tr ',' ' ')
+  LOCAL_DOMAINS=" ${LOCAL_DOMAINS,,} "
+
+  _append_final_newline_if_missing /etc/aliases
+  for ALIAS_NAME in "${ALIAS_NAMES[@]}"; do
+    postalias -q "${ALIAS_NAME}" /etc/aliases >/dev/null && continue
+
+    # `root` points to this very recipient, an alias back to `root` would be a loop (the mail bounces):
+    [[ ${TARGET%@*} == "${ALIAS_NAME}" && ${LOCAL_DOMAINS} == *" ${TARGET_DOMAIN} "* ]] && continue
+
+    echo "${ALIAS_NAME}: root" >>/etc/aliases
+  done
+  postalias /etc/aliases
 }
 
 # Other scripts should call this method, rather than the ones above:
