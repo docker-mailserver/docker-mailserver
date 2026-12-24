@@ -111,7 +111,16 @@ function teardown_file() {
   assert_failure
 }
 
-@test 'the report is delivered and the job is silent without data' {
+@test 'the report is delivered and signed, and the job is silent without data' {
+  _run_in_container setup config dkim domain example.test
+  assert_success
+  # The sandboxed test has no public key in DNS, so skip the check for it.
+  _exec_in_container_bash "sed -i 's/^check_pubkey = true/check_pubkey = false/' /tmp/docker-mailserver/rspamd/override.d/dkim_signing.conf /etc/rspamd/override.d/dkim_signing.conf"
+  _repeat_until_success_or_timeout 30 _exec_in_container supervisorctl restart rspamd
+  _wait_for_service rspamd
+  _wait_for_rspamd_port_in_container
+
+
   # Rspamd's command resolves the DNS records through `/etc/resolv.conf`:
   _run_in_container bash -c 'echo "nameserver 127.0.0.1" >/etc/resolv.conf'
   assert_success
@@ -144,6 +153,17 @@ function teardown_file() {
   assert_output --partial 'From: "Rspamd" <postmaster@example.test>'
   assert_output --partial "Subject: Report Domain: ${REPORTED_DOMAIN}"
   assert_output --partial 'Content-Type: application/gzip'
+  assert_output --regexp 'DKIM-Signature: .*d=example\.test;'
+}
+
+@test 'the report service does not get other sender addresses signed' {
+  _run_in_container swaks --server 127.0.0.1:10026 --from postmaster@example.test --to "rua@${REPORTED_DOMAIN}" \
+    --h-From 'boss@example.test' --header 'Subject: not-a-report'
+  assert_success
+  _repeat_in_container_until_success_or_timeout 30 "${CONTAINER_NAME}" grep -rqF 'Subject: not-a-report' "${REPORT_MAILBOX}"
+  _run_in_container_bash "cat \$(grep -rlF 'Subject: not-a-report' ${REPORT_MAILBOX})"
+  assert_success
+  refute_output --partial 'DKIM-Signature:'
 }
 
 @test 'a reporting override in override.d is used to send to other domains' {

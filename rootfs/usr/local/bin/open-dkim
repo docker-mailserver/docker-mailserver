@@ -14,12 +14,18 @@ fi
 
 function _main() {
   # Default parameters (updated by `_parse_arguments()`):
+  local FORCE=0
   local KEYSIZE=2048
   local SELECTOR=mail
   local DMS_DOMAINS=
 
   _require_n_parameters_or_print_usage 0 "${@}"
   _parse_arguments "${@}"
+
+  # Replaced keys are not kept, hence the affected domains have to be named:
+  if [[ ${FORCE} -eq 1 ]] && [[ -z ${DMS_DOMAINS} ]]; then
+    _exit_with_error "'--force' requires the 'domain' option, to not replace the keys of all domains"
+  fi
 
   _generate_dkim_keys
 }
@@ -41,7 +47,9 @@ ${ORANGE}DESCRIPTION${RESET}
 
 ${ORANGE}OPTIONS${RESET}
     ${BLUE}Generic Program Information${RESET}
-        help      Print the usage information.
+        -f | --force  Generate new keys even if they exist already (the DNS records must be updated afterwards).
+                      Requires the 'domain' option.
+        help          Print the usage information.
 
     ${BLUE}Configuration adjustments${RESET}
         keysize   Set the size of the keys to be generated.
@@ -62,6 +70,9 @@ ${ORANGE}EXAMPLES${RESET}
 
     ${LWHITE}setup config dkim domain 'example.com,another-example.com'${RESET}
         Only generates DKIM keys for the specified domains: 'example.com' and 'another-example.com'.
+
+    ${LWHITE}setup config dkim --force domain example.com${RESET}
+        Replaces the existing DKIM key of 'example.com'.
 
 ${ORANGE}EXIT STATUS${RESET}
     Exit status is 0 if command was successful. If wrong arguments are provided or arguments contain
@@ -95,6 +106,8 @@ function _parse_arguments() {
 
       ( 'domain' )
         if [[ -n ${2:-} ]]; then
+          # `*` would create a SigningTable entry that signs all mail with this key:
+          [[ ${2} != *[*[:space:]]* ]] || _exit_with_error "Domain(s) must not contain '*' or white-space: '${2}'"
           DMS_DOMAINS="${2}"
           _log 'trace' "Domain(s) set to '${DMS_DOMAINS}'"
         else
@@ -106,6 +119,12 @@ function _parse_arguments() {
           __usage
           exit 0
           ;;
+
+      ( '-f' | '--force' )
+        FORCE=1
+        shift 1
+        continue
+        ;;
 
       ( * )
         __usage
@@ -140,11 +159,12 @@ function _generate_dkim_keys() {
 
     # If no existing entry, add one:
     if ! grep -q "${KEY_TABLE_ENTRY}" "${KEY_TABLE_FILE}"; then
-      echo "${KEY_TABLE_ENTRY}" >> "${KEY_TABLE_FILE}"
+      _append_line "${KEY_TABLE_ENTRY}" "${KEY_TABLE_FILE}"
     fi
     if ! grep -q "${SIGNING_TABLE_ENTRY}" "${SIGNING_TABLE_FILE}"; then
-      echo "${SIGNING_TABLE_ENTRY}" >> "${SIGNING_TABLE_FILE}"
+      _append_line "${SIGNING_TABLE_ENTRY}" "${SIGNING_TABLE_FILE}"
     fi
+    _check_signing_table "${DKIM_DOMAIN}" "${ENTRY_KEY}"
   done < <(_get_valid_lines_from_file "${DATABASE_VHOST}")
 
   # No longer needed, remove:
@@ -155,6 +175,23 @@ function _generate_dkim_keys() {
   # with ownership we expect, while this chown is for the benefit of the users' ownership.
   # use numerical uid and gid in case the owner of the directory does not exist inside container
   chown -R "$(stat -c '%u:%g' "${OPENDKIM_BASE_DIR}")" "${OPENDKIM_BASE_DIR}"
+}
+
+# The last line of a file edited by the user may lack a newline.
+function _append_line() {
+  local LINE=${1} FILE=${2}
+  [[ -z $(tail -c 1 "${FILE}") ]] || echo >>"${FILE}"
+  echo "${LINE}" >>"${FILE}"
+}
+
+# OpenDKIM uses the first matching line of the SigningTable, existing lines are not changed.
+function _check_signing_table() {
+  local DOMAIN=${1} ENTRY_KEY=${2} ACTIVE_KEY
+  ACTIVE_KEY=$(awk -v address="*@${DOMAIN}" '$1 == address { print $2; exit }' "${SIGNING_TABLE_FILE}")
+
+  if [[ -n ${ACTIVE_KEY} ]] && [[ ${ACTIVE_KEY} != "${ENTRY_KEY}" ]]; then
+    _log 'warn' "'${SIGNING_TABLE_FILE}' keeps signing '${DOMAIN}' with '${ACTIVE_KEY}' (the first entry wins). To use '${ENTRY_KEY}', remove the other line once its DNS record is published"
+  fi
 }
 
 # Prepare a file with one domain per line (iterated via while loop as DKIM_DOMAIN):
@@ -187,7 +224,9 @@ function _create_dkim_key() {
   mkdir -p "${OPENDKIM_DOMAINKEY_DIR}"
 
   DKIM_KEY_FILE="${OPENDKIM_DOMAINKEY_DIR}/${SELECTOR}.private"
-  if [[ ! -f "${DKIM_KEY_FILE}" ]]; then
+  if [[ -f "${DKIM_KEY_FILE}" ]] && [[ ${FORCE} -eq 0 ]]; then
+    _log 'warn' "Not overwriting the existing DKIM private key '${DKIM_KEY_FILE}' (use '--force' with 'domain ${DKIM_DOMAIN}' to generate a new one)"
+  else
     _log 'info' "Creating DKIM private key '${DKIM_KEY_FILE}'"
 
     # NOTE:
