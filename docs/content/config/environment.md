@@ -384,7 +384,9 @@ This feature is only compatible with `ACCOUNT_PROVISIONER=FILE` and `LDAP`. Befo
 
 Set the message size limit for all users. If set to zero, the size will be unlimited (not recommended!). Size is in bytes.
 
-- **empty** => 10240000 (~10 MB)
+- **empty** => 25000000 (25 MB)
+
+If you set [`POSTFIX_MAILBOX_SIZE_LIMIT`](#postfix_mailbox_size_limit) to a non-zero value, the message size limit must not be larger. Otherwise Postfix cannot deliver mail for local aliases such as `root` and `postmaster`, and it stays in the queue.
 
 Despite its name, the limit is not only relevant for mail received or sent by Postfix:
 

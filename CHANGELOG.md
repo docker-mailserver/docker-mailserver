@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file. The format 
   - DMS now logs a warning at startup when it manages the domain of `POSTMASTER_ADDRESS`, but has no account or alias for that address (_only with `ACCOUNT_PROVISIONER=FILE`_). Mail to it, such as reports and update notifications, would bounce ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769), [#4972](https://github.com/docker-mailserver/docker-mailserver/pull/4972))
   - `SPOOF_PROTECTION=1` - The new config file `postfix-senders.cf` allows accounts to send from additional addresses, or from all addresses of a domain (_only with `ACCOUNT_PROVISIONER=FILE`_). See the [documentation](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/provisioner/file/#additional-sender-addresses) ([#2819](https://github.com/docker-mailserver/docker-mailserver/issues/2819), [#4969](https://github.com/docker-mailserver/docker-mailserver/pull/4969))
 
+### Changed
+
+- **Environment Variables**
+  - `POSTFIX_MESSAGE_SIZE_LIMIT` now defaults to `25000000` (_25 MB_) instead of `10240000` (_~10 MB_), so DMS accepts larger mail by default. With `ENABLE_QUOTAS=1` this also applies to messages saved via IMAP. If you set `POSTFIX_MAILBOX_SIZE_LIMIT` to a non-zero value below 25 MB, also set `POSTFIX_MESSAGE_SIZE_LIMIT` to at most that value: otherwise mail for local aliases such as `root` and `postmaster` stays in the queue ([#4975](https://github.com/docker-mailserver/docker-mailserver/issues/4975), [#4982](https://github.com/docker-mailserver/docker-mailserver/pull/4982))
+
 ### Fixed
 
 - **Amavis**
