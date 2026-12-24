@@ -12,6 +12,9 @@ function teardown() { _default_teardown ; }
 # opendkim (/usr/sbin/opendkim) - x2 of the same process are found running (1 is the parent)
 # opendmarc (/usr/sbin/opendmarc)
 # postfix (/usr/lib/postfix/sbin/master) - Postfix main process (two ancestors, launched via pidproxy python3 script)
+# check-for-changes.sh (/bin/bash /usr/local/lib/dms/check-for-changes.sh) - The changedetector service
+# cron (/usr/sbin/cron)
+# rsyslogd (/usr/sbin/rsyslogd)
 #
 # amavisd (usr/sbin/amavisd)
 # clamd (/usr/sbin/clamd)
@@ -22,8 +25,11 @@ function teardown() { _default_teardown ; }
 # mta-sts-daemon (/usr/bin/bin/python3 /usr/bin/mta-sts-daemon)
 # postgrey (postgrey) - NOTE: This process command uses perl via shebang, but unlike python3 the context is missing
 # postsrsd (/usr/sbin/postsrsd)
+# rspamd (rspamd: main process) - NOTE: The workers (`rspamd: <type> process`) are killed too
 # saslauthd (/usr/sbin/saslauthd) - x5 of the same process are found running (1 is a parent of 4);
 # skip restart check because SIGTERM does not reliably reap the parent process
+# update-check.sh (/bin/bash /usr/local/lib/dms/update-check.sh)
+# valkey-server (valkey-server 127.0.0.1:6379)
 
 # Delays:
 # (An old process may still be running: `pkill -e opendkim && sleep 3 && pgrep -a --older 5 opendkim`)
@@ -33,7 +39,10 @@ function teardown() { _default_teardown ; }
 
 # These processes should always be running:
 CORE_PROCESS_LIST=(
+  check-for-changes.sh
+  cron
   postfix
+  rsyslogd
 )
 
 # These processes can be toggled via ENV:
@@ -49,7 +58,10 @@ ENV_PROCESS_LIST=(
   opendmarc
   postgrey
   postsrsd
+  rspamd
   saslauthd
+  update-check.sh
+  valkey-server
 )
 
 @test "(disabled ENV) should only run expected processes" {
@@ -64,8 +76,10 @@ ENV_PROCESS_LIST=(
     --env ENABLE_OPENDKIM=0
     --env ENABLE_OPENDMARC=0
     --env ENABLE_POSTGREY=0
+    --env ENABLE_RSPAMD=0
     --env ENABLE_SASLAUTHD=0
     --env ENABLE_SRS=0
+    --env ENABLE_UPDATE_CHECK=0
     # Disable Dovecot:
     --env SMTP_ONLY=1
   )
@@ -102,8 +116,13 @@ ENV_PROCESS_LIST=(
     --env ENABLE_OPENDMARC=1
     --env FETCHMAIL_PARALLEL=1
     --env ENABLE_POSTGREY=1
+    # Also enables Valkey:
+    --env ENABLE_RSPAMD=1
     --env ENABLE_SASLAUTHD=1
     --env ENABLE_SRS=1
+    --env ENABLE_UPDATE_CHECK=1
+    # The update check does not run for `edge` images, and exits once it found a newer release:
+    --env DMS_RELEASE=v999.0.0
     --env SMTP_ONLY=0
     # Required workaround for some environments when using ENABLE_SRS=1:
     # PR 2730: https://github.com/docker-mailserver/docker-mailserver/commit/672e9cf19a3bb1da309e8cea6ee728e58f905366
