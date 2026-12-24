@@ -340,7 +340,7 @@ example.com. IN TXT "v=spf1 mx ~all"
 
 This enables the _Softfail_ mode for SPF. You could first add this SPF record with a very low TTL. _SoftFail_ is a good setting for getting started and testing, as it lets all email through, with spams tagged as such in the mailbox.
 
-After verification, you _might_ want to change your SPF record to `v=spf1 mx -all` so as to enforce the _HardFail_ policy. See <http://www.open-spf.org/SPF_Record_Syntax> for more details about SPF policies.
+After verification, you _might_ want to change your SPF record to `v=spf1 mx -all` so as to enforce the _HardFail_ policy. See <http://www.open-spf.org/SPF_Record_Syntax/> for more details about SPF policies.
 
 In any case, increment the SPF record's TTL to its final value.
 
@@ -379,8 +379,8 @@ volumes:
 [rfc-8301]: https://datatracker.ietf.org/doc/html/rfc8301#section-3.2
 [gh-discussion::dkim-key-rotation-expiry]: https://github.com/orgs/docker-mailserver/discussions/4068#discussioncomment-9784263
 [gh-issue::dkim-length]: https://github.com/docker-mailserver/docker-mailserver/issues/1854#issuecomment-806280929
-[rspamd-docs-dkim-checks]: https://www.rspamd.com/doc/modules/dkim.html
-[rspamd-docs-dkim-signing]: https://www.rspamd.com/doc/modules/dkim_signing.html
+[rspamd-docs-dkim-checks]: https://docs.rspamd.com/modules/dkim/
+[rspamd-docs-dkim-signing]: https://docs.rspamd.com/modules/dkim_signing/
 [dns::example-webui]: https://www.vultr.com/docs/introduction-to-vultr-dns/
 [dns::digicert-ttl]: https://www.digicert.com/faq/dns/what-is-ttl
 [dns::wikipedia-zonefile]: https://en.wikipedia.org/wiki/Zone_file
@@ -391,7 +391,7 @@ volumes:
 [mxtoolbox-dkim-verifier]: https://mxtoolbox.com/dkim.aspx
 [uchecker-dkim]: https://uchecker.net/dkim-checker
 [dmarc-howto-configtags]: https://github.com/internetstandards/toolbox-wiki/blob/master/DMARC-how-to.md#overview-of-dmarc-configuration-tags
-[dmarc-tool-gca]: https://dmarcguide.globalcyberalliance.org
+[dmarc-tool-gca]: https://globalcyberalliance.org/domain-security-checker/
 [dmarcian-tools]: https://dmarcian.com/dmarc-tools/
 [wikipedia-dkim]: https://en.wikipedia.org/wiki/DomainKeys_Identified_Mail
 [wikipedia-spf]: https://en.wikipedia.org/wiki/Sender_Policy_Framework

@@ -98,7 +98,7 @@ If the LDAP server cannot be reached while checking the sender, Postfix does not
 
 These variables specify the LDAP filters that dovecot uses to determine if a user can log in to their IMAP account, and which mailbox is responsible to receive email for a specific postfix user.
 
-This is split into the following two lookups, both using `%{user}` as the placeholder for the full login name ([see Dovecot documentation for a full list of placeholders](https://doc.dovecot.org/2.4.4/core/config/settings.html)). Usually you only need to set `DOVECOT_USER_FILTER`, in which case it will be used for both filters.
+This is split into the following two lookups, both using `%{user}` as the placeholder for the full login name ([see Dovecot documentation for a full list of placeholders](https://doc.dovecot.org/2.4.1/core/settings/variables.html#user-variables)). Usually you only need to set `DOVECOT_USER_FILTER`, in which case it will be used for both filters.
 
 - `DOVECOT_USER_FILTER` is used to get the account details (home directory, quota, ...) of a user.
 - `DOVECOT_PASS_FILTER` is used to get the password information of the user, and is in pretty much all cases identical to `DOVECOT_USER_FILTER` (which is the default behavior if left away).
@@ -119,7 +119,7 @@ DMS changes the owner of all files in `/var/mail` to [`DMS_VMAIL_UID`][docs::env
 
 For `DOVECOT_*_ATTRS`, you can replace `ldapAttr=dovecotAttr` with `=dovecotAttr=%{ldap:ldapAttr}` for more flexibility, like for example `=home=/var/mail/%{ldap:uid}`. DMS converts these legacy mappings to Dovecot 2.4 `fields { }` entries. The `mail` field is converted to `mail_path`, and a leading `maildir:` prefix is removed.
 
-A list of dovecot attributes can be found [in the dovecot documentation](https://doc.dovecot.org/configuration_manual/authentication/user_databases_userdb/#authentication-user-database).
+A list of dovecot attributes can be found [in the dovecot documentation](https://doc.dovecot.org/2.4.1/core/config/auth/userdb.html).
 ///
 
 /// details | Defaults
@@ -175,7 +175,7 @@ Without the second line, the default mapping replaces the login name with the va
 `setup quota` is not supported with LDAP.
 
 [docs-environment-quotas]: ../../environment.md#enable_quotas
-[dovecot-docs-size]: https://doc.dovecot.org/2.4.4/core/config/settings.html
+[dovecot-docs-size]: https://doc.dovecot.org/2.4.1/core/settings/types.html#size
 
 ### `DOVECOT_AUTH_BIND`
 

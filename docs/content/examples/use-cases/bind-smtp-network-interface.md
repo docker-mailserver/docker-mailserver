@@ -104,8 +104,8 @@ networks:
 
 [docker-docs::network-driver::host]: https://docs.docker.com/engine/network/drivers/host
 [docker-docs::network-driver::macvlan]: https://docs.docker.com/engine/network/drivers/macvlan
-[docker-docs::compose-config::network-mode]: https://docs.docker.com/reference/compose-file/services/#network_mode
-[docker-docs::compose-config::networks]: https://docs.docker.com/reference/compose-file/services/#networks
+[docker-docs::compose-config::network-mode]: https://docs.docker.com/reference/compose-file/container-spec/#network_mode
+[docker-docs::compose-config::networks]: https://docs.docker.com/reference/compose-file/container-spec/#networks
 
 [docs::overrides-postfix]: ../../config/advanced/override-defaults/postfix.md
 [postfix-docs::smtp-bind-address-ipv4]: https://www.postfix.org/postconf.5.html#smtp_bind_address
@@ -120,7 +120,7 @@ networks:
 
 [inbound-ip::docker-docs::daemon]: https://docs.docker.com/reference/cli/dockerd/#default-network-options
 [inbound-ip::docker-docs::network]: https://docs.docker.com/engine/network/drivers/bridge/#default-host-binding-address
-[inbound-ip::docker-docs::container]: https://docs.docker.com/reference/compose-file/services/#ports
+[inbound-ip::docker-docs::container]: https://docs.docker.com/reference/compose-file/workload-spec/#ports
 [outbound-ip::route-manually]: https://github.com/moby/moby/issues/30053#issuecomment-1077041045
 [outbind-ip::host-ipv4]: https://github.com/moby/libnetwork/pull/2454
 [outbind-ip::host-ipv6]: https://github.com/moby/moby/issues/46469

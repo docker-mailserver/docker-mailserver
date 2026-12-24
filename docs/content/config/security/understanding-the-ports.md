@@ -156,13 +156,13 @@ Other machines that facilitate a connection that generally aren't taken into acc
 
 [docs-accounts]: ../account-management/overview.md#accounts
 [docs-relays]: ../advanced/mail-forwarding/relay-hosts.md
-[iana-services-465]: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=465
+[iana-services-465]: https://www.iana.org/assignments/service-names-port-numbers?search=465
 [starttls-policy-list]: https://github.com/EFForg/starttls-everywhere#email-security-database-starttls-policy-list
 [starttls-vulnerabilities]: https://blog.apnic.net/2021/11/18/vulnerabilities-show-why-starttls-should-be-avoided-if-possible/
 [ref-clear-vs-plain]: https://www.denimgroup.com/resources/blog/2007/10/cleartext-vs-pl
 [ref-port25-mandatory]: https://serverfault.com/questions/623692/is-it-still-wrong-to-require-starttls-on-incoming-smtp-messages
-[rfc-8314]: https://tools.ietf.org/html/rfc8314
-[rfc-8314-s41]: https://tools.ietf.org/html/rfc8314#section-4.1
+[rfc-8314]: https://datatracker.ietf.org/doc/html/rfc8314
+[rfc-8314-s41]: https://datatracker.ietf.org/doc/html/rfc8314#section-4.1
 [history-465-revoked]: https://web.archive.org/web/20150603202057/http://www.imc.org/ietf-apps-tls/mail-archive/msg00204.html
 [history-465-politics]: https://mailing.postfix.users.narkive.com/F3ACwg2F/which-port-to-use-for-ssl-tls#post21
 [postfix-upstream-config-mastercf]: https://github.com/vdukhovni/postfix/blob/62931e5b1f9f1e80d02a496c7fd0062a5aae1d25/postfix/conf/master.cf#L38-L41

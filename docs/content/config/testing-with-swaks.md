@@ -46,6 +46,6 @@ Add `--dump-mail` to print the mail instead of sending it. See `swaks --help` fo
 ///
 
 [swaks-docs]: https://github.com/jetmore/swaks/blob/develop/doc/base.pod
-[gtube]: https://rspamd.com/doc/other/gtube_patterns.html
+[gtube]: https://docs.rspamd.com/other/gtube_patterns/
 [eicar]: https://www.eicar.org/download-anti-malware-testfile/
 [docs-debugging-logs]: ./debugging.md#logs
