@@ -17,6 +17,8 @@ function _main() {
   local RIGHTS="${*}"
   [[ -z ${RIGHTS} ]] && RIGHTS='lookup read write-seen'
 
+  # Before the validation, so that the accounts still exist when the share is added:
+  _create_lock
   _validate_parameters
 
   _manage_dovecot_shares_update "${OWNER}" "${MAILBOX}" "${SHARE_USER}" "${RIGHTS}" \

@@ -38,9 +38,9 @@ function teardown_file() {
 
 # NOTE: Non-deterministic behaviour - One container will perform change detection before the other.
 # Depending on the timing of the other container checking for a lock file, the lock may no longer be
-# present, avoiding the 5 second delay. The first container to create a lock is not deterministic either.
+# present, avoiding the delay. The first container to create a lock is not deterministic either.
 # NOTE: Change detection at this point typically occurs at 2 or 4 seconds since the service was up,
-# thus expect 2-8 seconds to complete.
+# thus expect 2-5 seconds to complete.
 @test "should detect and process changes (in both containers with shared config)" {
   _create_change_event
 
@@ -74,6 +74,52 @@ function teardown_file() {
   _assert_has_standard_change_event_logs
 }
 
+@test "'setup' should wait for an existing lock file, but not when it is stale" {
+  local LOCK_FILE='/tmp/docker-mailserver/check-for-changes.sh.lock'
+
+  _run_in_container_bash "touch ${LOCK_FILE} && timeout 3 setup alias add locked@example.test user1@localhost.localdomain"
+  assert_failure 124
+  assert_output --partial "Lock file '${LOCK_FILE}' exists"
+  _run_in_container grep '^locked@example.test' /tmp/docker-mailserver/postfix-virtual.cf
+  assert_failure
+
+  # Otherwise the change detection could create the mailbox directory of the deleted account again:
+  _run_in_container_bash "touch ${LOCK_FILE} && timeout 3 setup email del -y user1@localhost.localdomain"
+  assert_failure 124
+  _run_in_container_bash '[[ -d /var/mail/localhost.localdomain/user1 ]]'
+  assert_success
+
+  # A modification time in the future must not block either:
+  _run_in_container_bash "touch -d '1 hour' ${LOCK_FILE} && setup alias add future@example.test user1@localhost.localdomain"
+  assert_success
+  assert_output --partial 'removing stale lock file'
+
+  # The change detection may remove this lock first, as it handles the previous change:
+  _run_in_container_bash "touch -d '2 minutes ago' ${LOCK_FILE} && setup alias add locked@example.test user1@localhost.localdomain"
+  assert_success
+  _run_in_container grep '^locked@example.test' /tmp/docker-mailserver/postfix-virtual.cf
+  assert_success
+}
+
+# Without a shared lock, a command can overwrite the change of another one.
+# Starts with a stale lock, which only one of the commands may replace:
+@test "concurrent 'setup' commands should not lose changes" {
+  # shellcheck disable=SC2016 # Expanded in the container
+  _run_in_container_bash '
+    DATABASE=/tmp/docker-mailserver/postfix-virtual.cf
+    for I in {1..10}; do echo "old${I}@example.test user1@localhost.localdomain"; done >>"${DATABASE}"
+    touch -d "2 minutes ago" /tmp/docker-mailserver/check-for-changes.sh.lock
+    for I in {1..10}; do
+      setup alias add "new${I}@example.test" user1@localhost.localdomain 2>/dev/null &
+      setup alias del "old${I}@example.test" user1@localhost.localdomain 2>/dev/null &
+    done
+    wait
+    echo "new: $(grep -c "^new" "${DATABASE}"), old: $(grep -c "^old" "${DATABASE}")"
+  '
+  assert_success
+  assert_output 'new: 10, old: 0'
+}
+
 function _should_perform_standard_change_event() {
   local CONTAINER_NAME=${1}
 
@@ -91,7 +137,7 @@ function _should_block_change_event_from_processing() {
   local EXPECTED_COUNT=${1}
   local CONTAINER_NAME=${2}
 
-  # Once the next change event has started, the processing blocked log ('another execution') should be present:
+  # Once the next change event has started, the processing blocked log ('another process') should be present:
   _wait_until_change_detection_event_begins "${EXPECTED_COUNT}"
 
   run _get_logs_since_last_change_detection "${CONTAINER_NAME}"
@@ -109,7 +155,7 @@ function _assert_has_standard_change_event_logs() {
 
 function _assert_foreign_lock_exists() {
   assert_output --partial "Lock file '/tmp/docker-mailserver/check-for-changes.sh.lock' exists"
-  assert_output --partial "- another execution of 'check-for-changes.sh' is happening - trying again shortly"
+  assert_output --partial "- another process changes or applies the configuration - trying again shortly"
 }
 
 function _assert_no_lock_actions_performed() {
