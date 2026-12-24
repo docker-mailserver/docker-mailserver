@@ -7089,6 +7089,7 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 <ul>
 <li><strong>empty</strong> =&gt; none</li>
 <li>=&gt; Specify the password to bind against ldap</li>
+<li>Provide the value as is, without extra quotes or escaping. Leading and trailing white-space is not supported.</li>
 </ul>
 <h5 id="postfix_users_query_filter">POSTFIX_USERS_QUERY_FILTER</h5>
 <ul>
@@ -7145,7 +7146,7 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 <h5 id="dovecot_dnpass">DOVECOT_DNPASS</h5>
 <ul>
 <li><strong>empty</strong> =&gt; same as <code>LDAP_BIND_PW</code></li>
-<li>=&gt; Password for LDAP dn specified in <code>DOVECOT_DN</code>.</li>
+<li>=&gt; Password for LDAP dn specified in <code>DOVECOT_DN</code>. Provide the value as is, without extra quotes or escaping.</li>
 </ul>
 <h5 id="dovecot_uris">DOVECOT_URIS</h5>
 <ul>
