@@ -10,6 +10,8 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Postfix**
   - `ENABLE_SRS=1` - Mail delivered to a local mailbox now keeps its original sender (_e.g. in the `Return-Path` header and for Sieve filters_). Only mail that leaves DMS has its sender rewritten ([#3349](https://github.com/docker-mailserver/docker-mailserver/issues/3349), [#4970](https://github.com/docker-mailserver/docker-mailserver/pull/4970))
+- **Setup**
+  - `setup email update`, `setup email del`, `setup quota set`, `setup quota del`, `setup dovecot-master update`, `setup dovecot-master del` and `setup relay add-auth` failed for an entry with uppercase letters in the config file (_e.g. `User@example.com`_). Such entries are now found, changed and removed regardless of case. `setup email del -y` still fails when the directory of the mailbox has uppercase letters (_e.g. `/var/mail/example.com/User`_): delete the mailbox data yourself and use `-n`
 
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
