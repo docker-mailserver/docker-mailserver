@@ -164,6 +164,7 @@ function _postfix_dovecot_changes() {
   # - postfix-accounts.cf is used to add identity aliases for accounts on a catch-all domain
   [[ ${CHANGED} =~ ${DMS_DIR}/postfix-(accounts|virtual).cf ]] && _handle_postfix_virtual_config
   [[ ${CHANGED} =~ ${DMS_DIR}/postfix-regexp.cf  ]] && _handle_postfix_regexp_config
+  [[ ${CHANGED} =~ ${DMS_DIR}/postfix-senders.cf ]] && _handle_postfix_senders_config
   [[ ${CHANGED} =~ ${DMS_DIR}/postfix-aliases.cf ]] && _handle_postfix_aliases_config
 }
 

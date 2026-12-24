@@ -40,7 +40,7 @@ The email address associated to an account creates a mailbox. This address is re
 
 - When DMS **receives mail** for that address as the recipient (_or an alias that resolves to it_), to identify which mailbox to deliver into.
 - With **mail submission**:
-    - `SPOOF_PROTECTION=1` **restricts the sender address** to the DMS account email address (_unless additional sender addresses have been permitted via supported config_).
+    - `SPOOF_PROTECTION=1` **restricts the sender address** to the DMS account email address (_unless additional sender addresses have been permitted via [supported config][docs::account-provisioner::file::senders]_).
     - `SPOOF_PROTECTION=0` allows DMS accounts to **use any sender address** (_only a single DMS account is necessary to send mail with different sender addresses_).
 
 ---
@@ -286,6 +286,7 @@ Dovecot splits all authentication lookups into two categories:
 
 [docs::env::account-provisioner]: ../environment.md#account_provisioner
 [docs::account-provisioner::file]: ./provisioner/file.md
+[docs::account-provisioner::file::senders]: ./provisioner/file.md#additional-sender-addresses
 [docs::account-provisioner::ldap]: ./provisioner/ldap.md
 [docs::account-auth::oauth2]: ./supplementary/oauth2.md
 [docs::account-auth::master-accounts]: ./supplementary/master-accounts.md

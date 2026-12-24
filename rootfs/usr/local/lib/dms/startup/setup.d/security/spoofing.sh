@@ -16,14 +16,18 @@ function _setup_spoof_protection() {
       fi
       postconf "smtpd_sender_login_maps = ${SENDER_LOGIN_MAPS[*]}"
     else
-      # NOTE: This file is always created at startup, it potentially has content added.
-      # TODO: From section: "SPOOF_PROTECTION=1 handling for smtpd_sender_login_maps"
-      # https://github.com/docker-mailserver/docker-mailserver/issues/2819#issue-1402114383
-      if [[ -f /etc/postfix/regexp ]]; then
-        postconf 'smtpd_sender_login_maps = unionmap:{ texthash:/etc/postfix/virtual, hash:/etc/aliases, pcre:/etc/postfix/maps/sender_login_maps.pcre, pcre:/etc/postfix/regexp }'
-      else
-        postconf 'smtpd_sender_login_maps = texthash:/etc/postfix/virtual, hash:/etc/aliases, pcre:/etc/postfix/maps/sender_login_maps.pcre'
-      fi
+      # The files in `/etc/postfix/` are always created at startup (`helpers/aliases.sh:_create_aliases()`).
+      # `unionmap` merges the owners from all tables. `sender_login_maps.pcre` matches every address, thus Postfix never
+      # gets to its own fallback lookup of `@example.com`. The `pipemap` does that lookup for `/etc/postfix/senders`.
+      local SENDER_LOGIN_MAPS=(
+        'texthash:/etc/postfix/virtual'
+        'hash:/etc/aliases'
+        'pcre:/etc/postfix/maps/sender_login_maps.pcre'
+        'pcre:/etc/postfix/regexp'
+        'texthash:/etc/postfix/senders'
+        'pipemap:{ pcre:/etc/postfix/maps/sender_domain.pcre, texthash:/etc/postfix/senders }'
+      )
+      postconf "smtpd_sender_login_maps = unionmap:{ ${SENDER_LOGIN_MAPS[*]} }"
     fi
   else
     _log 'debug' 'Spoof protection is disabled'
