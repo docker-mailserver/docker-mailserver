@@ -6904,7 +6904,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 <p><a href="https://mcgrail.com/template/projects#KAM1">KAM</a> is a 3rd party SpamAssassin ruleset, provided by the McGrail Foundation. If SpamAssassin is enabled, KAM can be used in addition to the default ruleset.</p>
 <h5 id="spamassassin_spam_to_inbox">SPAMASSASSIN_SPAM_TO_INBOX</h5>
 <ul>
-<li>0 =&gt; (<em>Amavis action: <code>D_BOUNCE</code></em>): Spam messages will be bounced (<em>rejected</em>) without any notification (<em>dangerous</em>).</li>
+<li>0 =&gt; (<em>Amavis action: <code>D_BOUNCE</code></em>): Spam messages are not delivered, and the sender may receive a bounce notification (<em>dangerous</em>).</li>
 <li><strong>1</strong> =&gt; (<em>Amavis action: <code>D_PASS</code></em>): Spam messages will be delivered to the inbox.</li>
 </ul>
 <div class="admonition note">
@@ -6913,8 +6913,54 @@ If this is not set and reports are enabled with the old options, logrotate will 
 <ul>
 <li>Influences the behavior of the <a href="#sa_kill"><code>SA_KILL</code></a> setting.</li>
 <li>Applies to the Amavis config parameters <code>$final_spam_destiny</code> and <code>$final_bad_header_destiny</code>.</li>
+<li>Is only configured when <a href="#enable_spamassassin"><code>ENABLE_SPAMASSASSIN=1</code></a>. Without SpamAssassin both parameters stay at <code>D_BOUNCE</code>, whatever value this ENV has.</li>
 </ul>
 </div>
+<details class="info">
+<summary>What Amavis does with a detected mail</summary>
+<p>These actions apply when <a href="#enable_amavis"><code>ENABLE_AMAVIS=1</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Detected</th>
+<th style="text-align: left;"><code>ENABLE_SPAMASSASSIN=0</code></th>
+<th style="text-align: left;">SpamAssassin, <code>..._TO_INBOX=1</code></th>
+<th style="text-align: left;">SpamAssassin, <code>..._TO_INBOX=0</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Spam (<em>score reaches <code>SA_KILL</code></em>)</td>
+<td style="text-align: left;">not checked, delivered</td>
+<td style="text-align: left;">delivered</td>
+<td style="text-align: left;">not delivered (<em>bounce if the score is below <code>10</code></em>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Invalid header (<em>e.g. no <code>Date</code> header</em>)</td>
+<td style="text-align: left;"><strong>bounced</strong></td>
+<td style="text-align: left;">delivered</td>
+<td style="text-align: left;"><strong>bounced</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Banned attachment (<em>e.g. <code>.exe</code></em>)</td>
+<td style="text-align: left;">discarded</td>
+<td style="text-align: left;">discarded</td>
+<td style="text-align: left;">discarded</td>
+</tr>
+<tr>
+<td style="text-align: left;">Virus (<em><a href="#enable_clamav"><code>ENABLE_CLAMAV=1</code></a></em>)</td>
+<td style="text-align: left;">discarded</td>
+<td style="text-align: left;">discarded</td>
+<td style="text-align: left;">discarded</td>
+</tr>
+</tbody>
+</table>
+<p>Each of these detections also stores a copy in <a href="#sa_kill">quarantine</a>. A bounce is a new mail to the envelope sender, which is often forged: your server then sends <a href="https://www.postfix.org/BACKSCATTER_README.html">backscatter</a> to someone who never wrote to you.</p>
+<p>To deliver mail with an invalid header instead of bouncing it (<em>for example when using Amavis only for ClamAV</em>), add this to <code>docker-data/dms/config/amavis.cf</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">$final_bad_header_destiny</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">D_PASS</span><span class="p">;</span>
+</code></pre></div>
+<p>When testing this, send the mail from another host: Postfix adds a missing <code>Date</code> header to mail submitted from inside the DMS container.</p>
+</details>
 <div class="admonition note">
 <p class="admonition-title">This ENV setting is related to</p>
 <ul>
@@ -6928,6 +6974,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 <li><strong>2.0</strong> =&gt; add 'spam info' headers at, or above this spam score</li>
 </ul>
 <p>Mail is not yet considered spam at this spam score, but for purposes like diagnostics it can be useful to identify mail with a spam score at a lower bound than <code>SA_TAG2</code>.</p>
+<p>While troubleshooting, a very low value such as <code>SA_TAG=-100000</code> adds these headers to all incoming mail, including mail with a negative spam score.</p>
 <details class="example">
 <summary><code>X-Spam</code> headers appended to mail</summary>
 <p>Send a simple mail to a local DMS account <code>hello@example.com</code>:</p>
@@ -6937,7 +6984,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 <div class="highlight"><pre><span></span><code>X-Spam-Flag: NO
 X-Spam-Score: 4.162
 X-Spam-Level: ****
-X-Spam-Status: No, score=4.162 tagged_above=2 required=4
+X-Spam-Status: No, score=4.162 tagged_above=2 required=6.31
         tests=[BODY_SINGLE_WORD=1, DKIM_ADSP_NXDOMAIN=0.8,
         NO_DNS_FOR_FROM=0.379, NO_RECEIVED=-0.001, NO_RELAYS=-0.001]
         autolearn=no autolearn_force=no
@@ -6983,7 +7030,7 @@ X-Spam-Status: No, score=4.162 tagged_above=2 required=4
 </ul>
 </li>
 <li><code>D_BOUNCE</code>:<ul>
-<li>Additionally sends a bounce notification (DSN).</li>
+<li>Does not deliver the mail and sends a bounce notification (DSN) to the envelope sender instead.</li>
 <li>The <a href="https://www.ijs.si/software/amavisd/amavisd-new-docs.html#actions">DSN is suppressed</a> (<em>no bounce sent</em>) when the spam score exceeds the Amavis <code>$sa_dsn_cutoff_level</code> config setting (default: <code>10</code>). With the DMS <code>SA_KILL</code> default also being <code>10</code>, no DSN will ever be sent.</li>
 </ul>
 </li>

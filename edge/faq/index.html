@@ -3114,6 +3114,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#how-can-i-exempt-an-address-from-amavis-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How can I exempt an address from Amavis checks?
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#how-can-i-send-quarantined-mail-to-a-mailbox" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3700,6 +3711,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#how-can-i-exempt-an-address-from-amavis-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How can I exempt an address from Amavis checks?
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#how-can-i-send-quarantined-mail-to-a-mailbox" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4089,6 +4111,45 @@ chmod<span class="w"> </span><span class="m">0644</span><span class="w"> </span>
 <li>DMS provides some <a href=".././config/environment/#spamassassin">common SA tunables via ENV</a>.</li>
 <li>Additional configuration can be managed with the DMS config volume by providing <code>docker-data/dms/config/amavis.cf</code>.</li>
 </ul>
+<h4 id="how-can-i-exempt-an-address-from-amavis-checks">How can I exempt an address from Amavis checks?</h4>
+<p>These options apply to Amavis (<code>ENABLE_AMAVIS=1</code>), not to Rspamd. Recreate the DMS container after changing the files.</p>
+<ul>
+<li><strong>A sender, spam score only</strong> (<em>requires <code>ENABLE_SPAMASSASSIN=1</code></em>): add <code>welcomelist_from jane@example.org</code> to <code>docker-data/dms/config/spamassassin-rules.cf</code>.</li>
+<li>
+<p><strong>A recipient</strong>: add the check to skip to <code>docker-data/dms/config/amavis.cf</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">@bypass_header_checks_maps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"john\@example.com"</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">);</span>
+<span class="c1"># Likewise: @bypass_spam_checks_maps, @bypass_banned_checks_maps</span>
+</code></pre></div>
+</li>
+<li>
+<p><strong>A sender, spam, header and banned attachment checks</strong>: let Postfix pass mail from this sender to a second Amavis port with its own <a href="https://www.ijs.si/software/amavisd/amavisd-new-docs.html#pbanks">policy bank</a>:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># docker-data/dms/config/amavis.cf</span>
+<span class="nv">$inet_socket_port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">10024</span><span class="p">,</span><span class="w"> </span><span class="mi">10026</span><span class="p">];</span>
+<span class="nv">$interface_policy</span><span class="p">{</span><span class="s">'10026'</span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'ALLOWSENDER'</span><span class="p">;</span>
+<span class="nv">$policy_bank</span><span class="p">{</span><span class="s">'ALLOWSENDER'</span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">bypass_spam_checks_maps</span><span class="w">   </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+<span class="w">  </span><span class="n">bypass_banned_checks_maps</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+<span class="w">  </span><span class="n">bypass_header_checks_maps</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+<span class="p">};</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code># docker-data/dms/config/postfix-send-access.cf
+jane@example.org FILTER smtp-amavis:[127.0.0.1]:10026
+</code></pre></div>
+</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>A sender address is easy to forge: whoever uses an exempted address skips these checks too.</p>
+</div>
+<p>To test the result, send mail from another host, for example with <code>swaks</code> from a second container. <code>/var/log/mail/mail.log</code> shows how Amavis handled it. <code>welcomelist_from</code> only lowers the spam score by 100 points, so a welcomelisted sender is still treated as spam with the GTUBE pattern (<em>1000 points</em>):</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Spam (GTUBE test pattern)</span>
+swaks<span class="w"> </span>--server<span class="w"> </span>mail.example.com<span class="w"> </span>--from<span class="w"> </span>jane@example.org<span class="w"> </span>--to<span class="w"> </span>john@example.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--body<span class="w"> </span><span class="s1">'XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X'</span>
+
+<span class="c1"># Invalid header (no `Date` header)</span>
+swaks<span class="w"> </span>--server<span class="w"> </span>mail.example.com<span class="w"> </span>--from<span class="w"> </span>jane@example.org<span class="w"> </span>--to<span class="w"> </span>john@example.com<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">$'From: %FROM_ADDRESS%\nTo: %TO_ADDRESS%\nSubject: test\n\ntest\n'</span>
+</code></pre></div>
 <h4 id="how-can-i-send-quarantined-mail-to-a-mailbox">How can I send quarantined mail to a mailbox?</h4>
 <p>SPAM and INFECTED emails that <a href=".././config/environment/#sa_kill">reach the <code>SA_KILL</code> threshold are archived into quarantine</a>.</p>
 <p>Instead of a quarantine folder, you can use a dedicated mailbox instead. Create an account like <code>quarantine@example.com</code> and create <code>docker-data/dms/config/amavis.cf</code>:</p>
