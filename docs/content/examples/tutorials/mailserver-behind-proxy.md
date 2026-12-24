@@ -380,12 +380,12 @@ You should adjust configuration of these monitoring services to monitor for auth
 [caddy::plugin::l4]: https://github.com/mholt/caddy-l4
 
 [traefik-web]: https://traefik.io
-[traefik-docs::entrypoint::proxyprotocol]: https://doc.traefik.io/traefik/routing/entrypoints/#proxyprotocol
-[traefik-docs::provider-docker::network]: https://doc.traefik.io/traefik/providers/docker/#network
-[traefik-docs::router-tcp::server-first-protocols]: https://doc.traefik.io/traefik/routing/routers/#entrypoints_1
-[traefik-docs::router-tcp::host-sni]: https://doc.traefik.io/traefik/routing/routers/#rule_1
-[traefik-docs::router-tcp::passthrough]: https://doc.traefik.io/traefik/routing/routers/#passthrough
-[traefik-docs::service-tcp::proxyprotocol]:https://doc.traefik.io/traefik/routing/services/#proxy-protocol
+[traefik-docs::entrypoint::proxyprotocol]: https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/#proxyprotocol-and-load-balancers
+[traefik-docs::provider-docker::network]: https://doc.traefik.io/traefik/providers/docker/#opt-providers-docker-network
+[traefik-docs::router-tcp::server-first-protocols]: https://doc.traefik.io/traefik/v3.4/routing/routers/#entrypoints_1
+[traefik-docs::router-tcp::host-sni]: https://doc.traefik.io/traefik/v3.4/routing/routers/#rule_1
+[traefik-docs::router-tcp::passthrough]: https://doc.traefik.io/traefik/v3.4/routing/routers/#passthrough
+[traefik-docs::service-tcp::proxyprotocol]: https://doc.traefik.io/traefik/v3.4/routing/services/#proxy-protocol
 
 [dovecot-docs::settings::haproxy-trusted-networks]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#haproxy_trusted_networks
 [dovecot-docs::service-config::haproxy]: https://doc.dovecot.org/2.4.1/core/config/service.html#inet_listener_haproxy

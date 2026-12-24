@@ -854,5 +854,5 @@ If you use other Dovecot ports (110, 995, 4190), you may want to configure those
 [k8s-docs::service-source-ip]: https://kubernetes.io/docs/tutorials/services/source-ip/
 [k8s-docs::network-external-ip]: https://kubernetes.io/docs/concepts/services-networking/service/#external-ips
 
-[traefik-docs::k8s::ingress-route-tcp]: https://doc.traefik.io/traefik/routing/providers/kubernetes-crd/#kind-ingressroutetcp
+[traefik-docs::k8s::ingress-route-tcp]: https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/tcp/ingressroutetcp/
 [github-web::docker-mailserver::proxy-protocol-fail2ban]: https://github.com/docker-mailserver/docker-mailserver/issues/1761#issuecomment-2016879319

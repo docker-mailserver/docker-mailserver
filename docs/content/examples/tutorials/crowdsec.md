@@ -75,5 +75,5 @@ Crowdsec on its own is just a detection software, the remediation is done by com
 This page does not explain how to install or configure a bouncer. It can be found in [crowdsec documentation][crowdsec-bouncer-docs].
 ///
 
-[crowdsec-installation-docs]: https://docs.crowdsec.net/docs/getting_started/install_crowdsec/
+[crowdsec-installation-docs]: https://docs.crowdsec.net/u/getting_started/intro/
 [crowdsec-bouncer-docs]: https://docs.crowdsec.net/u/bouncers/intro/
