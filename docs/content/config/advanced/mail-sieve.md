@@ -164,6 +164,51 @@ if envelope :detail :regex "to" "^cloud-(azure|aws)$" {
     - However, if the sieve script is also present, the script has precedence and will handle this task instead when the condition is successful, otherwise falling back to the global feature.
 ///
 
+## Sorting by the Original Recipient Address { #original-recipient }
+
+When mail for an [alias][docs::aliases] (_like a catch-all_) is delivered, Sieve only sees the address of the mailbox as envelope recipient. To sort by the address that the mail was actually sent to, let Postfix add it as the `X-Original-To` header:
+
+```bash title="docker-data/dms/config/user-patches.sh"
+#!/bin/bash
+
+# Deliver one recipient at a time, which the next setting requires:
+postconf 'lmtp_destination_recipient_limit=1'
+# `O` adds `X-Original-To`, `D` adds `Delivered-To`:
+postconf -F 'lmtp/unix/command=lmtp flags=DO'
+```
+
+```sieve title="docker-data/dms/config/user@example.com.dovecot.sieve"
+require ["fileinto", "index", "mailbox", "variables"];
+
+# Mail for `shop-<name>@example.com` goes into `INBOX/Shop/<Name>`.
+# `:index 1` only checks the header added by Postfix, not one that the sender added:
+if header :index 1 :matches "X-Original-To" "shop-*@example.com" {
+  set :lower :upperfirst "name" "${1}";
+  fileinto :create "INBOX.Shop.${name}";
+}
+```
+
+/// warning | Not with Amavis
+
+With `ENABLE_AMAVIS=1`, `X-Original-To` contains the address of the mailbox again, as Amavis hands the mail back to Postfix after the alias was resolved.
+///
+
+## Troubleshooting
+
+A script with an error is skipped and the mail is delivered to the inbox. The reason is logged next to a user script, in `.dovecot.sieve.log`:
+
+```sh
+docker exec <CONTAINER NAME> cat /var/mail/example.com/user/home/.dovecot.sieve.log
+```
+
+An error like `unknown command 'fileinto'` usually means that the [extension is missing from `require`][dovecot-docs::sieve-extensions] at the top of the script.
+
+To check a script of your config volume before you use it, compile it to a temporary file:
+
+```sh
+docker exec <CONTAINER NAME> sievec /tmp/docker-mailserver/user@example.com.dovecot.sieve /tmp/check.svbin
+```
+
 ## Manage Sieve
 
 The [Manage Sieve](https://doc.dovecot.org/admin_manual/pigeonhole_managesieve_server/) extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port `4190` and needs to be enabled using the `ENABLE_MANAGESIEVE=1` environment variable.
@@ -190,6 +235,7 @@ The extension is known to work with the following ManageSieve clients:
 - **[Sieve Editor](https://github.com/thsmi/sieve)**  a portable standalone application based on the former Thunderbird plugin.
 - **[Kmail](https://kontact.kde.org/components/kmail/)**  the mail client of [KDE](https://kde.org/)'s Kontact Suite.
 
+[docs::aliases]: ../account-management/overview.md#aliases
 [docs::accounts-subaddressing]: ../account-management/overview.md#sub-addressing
 [docs::user-patches]: ./override-defaults/user-patches.md
 [docs::override-dovecot]: ./override-defaults/dovecot.md#add-configuration
@@ -200,5 +246,6 @@ The extension is known to work with the following ManageSieve clients:
 [dovecot-docs::config::lmtp_save_to_detail_mailbox]: https://doc.dovecot.org/settings/core/#core_setting-lmtp_save_to_detail_mailbox
 [dovecot-docs::config::recipient_delimiter]: https://doc.dovecot.org/settings/core/#core_setting-recipient_delimiter
 
+[dovecot-docs::sieve-extensions]: https://doc.dovecot.org/main/core/config/sieve/overview.html#extensions
 [rfc::5233::sieve-subaddress]: https://datatracker.ietf.org/doc/html/rfc5233
 [sieve-docs::envelope]: https://thsmi.github.io/sieve-reference/en/test/core/envelope.html

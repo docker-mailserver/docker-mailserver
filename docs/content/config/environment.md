@@ -350,6 +350,8 @@ Set the mailbox size limit for all users. If set to zero, the size will be unlim
 
 - **empty** => 0 (no limit)
 
+The limit is enforced by Dovecot [quotas](#enable_quotas), with `ENABLE_QUOTAS=0` the mailboxes of DMS accounts are not limited. Dovecot gets the value as whole megabytes (_value / 1000000, rounded down, read as MiB_), so a value below `1000000` sets no limit.
+
 ##### ENABLE_QUOTAS
 
 - **1** => Dovecot quota is enabled
@@ -380,6 +382,11 @@ Set the message size limit for all users. If set to zero, the size will be unlim
 
 - **empty** => 10240000 (~10 MB)
 
+Despite its name, the limit is not only relevant for mail received or sent by Postfix:
+
+- With [`ENABLE_QUOTAS=1`](#enable_quotas), Dovecot refuses to store a larger message too (_converted like [`POSTFIX_MAILBOX_SIZE_LIMIT`](#postfix_mailbox_size_limit), each line break counts as two bytes_). This applies to mail clients uploading a message over IMAP (_e.g. the copy in the `Sent` folder_) and to [Getmail][docs-getmail] with `/usr/lib/dovecot/deliver`, which keeps the message on the remote server and tries again on every poll.
+- [Fetchmail][docs-fetchmail] delivers through Postfix, which rejects the message. It stays on the remote server, and Fetchmail sends a bounce to the sender on every poll.
+
 ##### CLAMAV_MESSAGE_SIZE_LIMIT
 
 Mails larger than this limit won't be scanned.
@@ -394,8 +401,14 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.
 
 ##### POSTMASTER_ADDRESS
 
-- **empty** => postmaster@example.com
+- **empty** => `postmaster@` followed by the domain name of DMS (_`postmaster@example.com` for the hostname `mail.example.com`_)
 - => Specify the postmaster address
+
+DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (_e.g. `setup alias add postmaster@example.com user@example.com`_), or an address on another server.
+
+It receives update notifications, reports (_unless [`REPORT_RECIPIENT`](#report_recipient) is set_) and mail for the local aliases `root` and `postmaster` (_e.g. `postmaster@mail.example.com`_). It is also used by Dovecot as the sender of rejection notices and by Rspamd as the sender of DMARC reports. It does not add a `postmaster@` address for your other mail domains.
+
+If it is `postmaster@` on a domain that is local to DMS (_e.g. with a [bare domain](../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname) as hostname, before you changed `mydestination`_), DMS does not add the alias `postmaster`, as it would point back to itself: mail for `root` and `postmaster` is then discarded.
 
 ##### ENABLE_UPDATE_CHECK
 
@@ -642,7 +655,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 
 Recipient address for Postfix log summary reports.
 
-- **not set** => Use POSTMASTER_ADDRESS
+- **not set** => Use REPORT_RECIPIENT or POSTMASTER_ADDRESS
 - => Specify the recipient address(es)
 
 ##### PFLOGSUMM_SENDER
@@ -685,7 +698,7 @@ Defines who receives reports (if they are enabled).
 
 Defines who sends reports (if they are enabled).
 
-- **empty** => `mailserver-report@<YOUR DOMAIN>`
+- **empty** => `mailserver-report@<DMS FQDN>` (_e.g. `mailserver-report@mail.example.com`_)
 - => Specify the sender address
 
 ##### LOGROTATE_INTERVAL
@@ -1004,6 +1017,7 @@ A config without a `query_filter` is not generated, and its lookup table is not 
 
 - **empty** => none
 - => Specify the password to bind against ldap
+- Provide the value as is, without extra quotes or escaping. Leading and trailing white-space is not supported.
 
 ##### POSTFIX_USERS_QUERY_FILTER
 
@@ -1062,7 +1076,7 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 ##### DOVECOT_DNPASS
 
 - **empty** => same as `LDAP_BIND_PW`
-- => Password for LDAP dn specified in `DOVECOT_DN`.
+- => Password for LDAP dn specified in `DOVECOT_DN`. Provide the value as is, without extra quotes or escaping.
 
 ##### DOVECOT_URIS
 
@@ -1399,6 +1413,7 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs-tls-manual]: ./security/ssl.md#bring-your-own-certificates
 [docs-tls-selfsigned]: ./security/ssl.md#self-signed-certificates
 [docs-accounts-quota]: ./account-management/overview.md#quotas
+[docs-fetchmail]: ./advanced/mail-fetchmail.md
 [docs-ldap-quotas]: ./account-management/provisioner/ldap.md#quotas
 [docs-shared-mailboxes]: ./account-management/supplementary/shared-mailboxes.md
 [docs::account-management::overview]: ./account-management/overview.md
