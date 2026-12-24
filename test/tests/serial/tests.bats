@@ -137,6 +137,8 @@ function teardown_file() { _default_teardown ; }
   assert_success
   _run_in_container grep "recipient_canonical_classes = envelope_recipient,header_recipient" /etc/postfix/main.cf
   assert_success
+  _run_in_container postconf -h lmtp_generic_maps
+  assert_output 'tcp:localhost:10002'
 }
 
 @test "SRS: fallback to hostname is handled correctly" {

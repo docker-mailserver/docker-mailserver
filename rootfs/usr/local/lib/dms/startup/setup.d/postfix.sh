@@ -209,6 +209,10 @@ function _setup_SRS() {
   postconf 'recipient_canonical_maps = tcp:localhost:10002'
   postconf 'recipient_canonical_classes = envelope_recipient,header_recipient'
 
+  # Postfix rewrites the sender before it knows the destination. SRS is only needed for mail that leaves DMS,
+  # thus the LMTP client (local delivery) restores the original sender. Maps configured by the user are kept.
+  postconf "lmtp_generic_maps = $(postconf -h lmtp_generic_maps) tcp:localhost:10002"
+
   function __generate_secret() {
     (
       umask 0077
