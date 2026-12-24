@@ -405,6 +405,24 @@ Only add networks whose mail sources you trust. If forwarded mail arrives with t
 
 There is a dedicated [section for setting up DKIM with Rspamd in our documentation][docs::dkim-with-rspamd].
 
+Mail from authenticated users is signed (`sign_authenticated`). So is mail that is sent from inside the container with `sendmail` (_e.g. cron jobs and scripts_), Sieve vacation replies and [DMARC aggregate reports](#dmarc-aggregate-reports). Bounces and other notices that Postfix creates itself do not pass any milter, so they are not signed. DMS passes mail that Postfix does not receive via `smtpd` to Rspamd (`non_smtpd_milters`) and adds loopback (`127.0.0.1` and `::1`) to `sign_networks` in `dkim_signing.conf`. Mail from other trusted networks (`DMS_TRUSTED_NETWORKS`) is not signed, unless you set `sign_local = true;`.
+
+An SMTP client on loopback is not trusted for that, as every client appears as loopback in some setups (_e.g. rootless Podman_), and Fetchmail delivers to loopback as well. Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore passes `sendmail` mail through its own Postfix `cleanup` service (`pickup-cleanup` in `master.cf`) with the milter macro `daemon_name=PICKUP`, which no client can set. For mail from loopback, `/etc/rspamd/lua.local.d/dms_dkim_signing.lua` disables signing, except for:
+
+- Mail from `sendmail`, unless it was redirected by a Sieve `redirect` (it carries the header `X-Sieve-Redirected-From` and keeps the signature it had).
+- DMARC reports: their Postfix service on loopback sets `daemon_name=DMARC_REPORT`. It accepts only `POSTMASTER_ADDRESS` as envelope sender, and mail is only signed if `From` has the same address.
+- Mail from authenticated users.
+
+Mail from `sendmail` is only signed, not checked for spam: a [settings][rspamd-docs::settings] rule named `sendmail` with low priority limits it to the `dkim` group, so that a cron report which quotes spam is not rejected.
+
+Mail that a client delivers by SMTP to loopback is therefore not signed, whatever its EHLO name is, e.g. from Fetchmail. Getmail with the Dovecot delivery agent from [the documentation][docs::getmail] does not use Postfix at all.
+
+/// note | Your own Rspamd config
+
+This applies to `sign_local = true;` as well, and regardless of your [settings][rspamd-docs::settings] rules. If your `dkim_signing.conf` sets `sign_networks`, it replaces the DMS default, so add `"127.0.0.1", "::1"` to it to keep signing local mail. If you really need signatures for SMTP clients on loopback, remove the Lua file with [`user-patches.sh`][docs::user-patches].
+
+///
+
 ### ARC (Authenticated Received Chain)
 
 [ARC][wikipedia::arc] support in DMS is opt-in via config file. [Enable the ARC Rspamd module][rspamd-docs::arc] by creating a config file at `docker-data/dms/config/rspamd/override.d/arc.conf`.
@@ -473,7 +491,7 @@ Domains that publish a DMARC record with an `rua` address can receive [aggregate
 
 - Rspamd stores the data in Valkey. With [`ENABLE_RSPAMD_VALKEY=0`][docs::env::enable-valkey] you need to configure an external instance, otherwise a warning is logged at startup and no reports are sent.
 - A cron job runs `rspamadm dmarc_report` daily at 00:30 and sends the reports of the previous day. Data that has not been sent yet is lost when the Valkey data is lost (_see [Persistence with Valkey](#persistence-with-valkey)_). The output of the job is written to the mail log, errors with the priority `mail.err`. If Valkey is unreachable, the job only logs `No reports for <date>`; send the reports of that day with `rspamadm dmarc_report <YYYYMMDD>` within about one day, as Rspamd deletes the data after 48 hours by default.
-- Reports are submitted to a Postfix service that only listens on `127.0.0.1:10026` (port 25 does not relay for local clients by default) and are delivered like other outgoing mail. This service relays without authentication for everything that can reach it on loopback, but only for mail with the sender address below. With `network_mode: host` that includes all processes on the host, and containers that share the network namespace (e.g. other containers in a Kubernetes pod) can use it too. As this mail is local, it is only signed with DKIM when `sign_local = true` is set in `dkim_signing.conf`. The sender address is [`POSTMASTER_ADDRESS`][docs::env::postmaster-address] (the domain of this address should authorize this server via SPF, as the reports are unsigned by default), and the organization name is the domain name of the DMS hostname. Mail from [local networks](#local-networks) is not evaluated and hence not reported.
+- Reports are submitted to a Postfix service that only listens on `127.0.0.1:10026` (port 25 does not relay for local clients by default) and are delivered like other outgoing mail. This service relays without authentication for everything that can reach it on loopback, but only for mail with the sender address below. With `network_mode: host` that includes all processes on the host, and containers that share the network namespace (e.g. other containers in a Kubernetes pod) can use it too. Reports are signed like other [mail created inside the container](#dkim-signing), if there is a DKIM key for the domain of the sender address. This also applies to other mail submitted to the service, if `From` has that address. The sender address is [`POSTMASTER_ADDRESS`][docs::env::postmaster-address] (the domain of this address should have a DKIM key on this server or authorize it via SPF), and the organization name is the domain name of the DMS hostname. Mail from [local networks](#local-networks) is not evaluated and hence not reported.
 
 A `local.d/dmarc.conf` that DMS did not write (e.g. a bind mount) is kept as is, then set `reporting` there yourself (with `smtp_port = 10026`). `POSTMASTER_ADDRESS` must be a plain address (letters, digits and `._+-`), otherwise a warning is logged and the reports are not set up.
 
@@ -523,6 +541,9 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [rspamd-docs::config::overview]: https://docs.rspamd.com/configuration/
 [rspamd-docs::config::quickstart]: https://rspamd.com/doc/tutorials/quickstart.html#configuring-rspamd
 [rspamd-docs::config::global]: https://rspamd.com/doc/configuration/options.html
+[rspamd-docs::settings]: https://rspamd.com/doc/configuration/settings.html
+[docs::getmail]: ../advanced/mail-getmail.md
+[docs::user-patches]: ../advanced/override-defaults/user-patches.md
 [rspamd-docs::config::workers]: https://rspamd.com/doc/workers/
 [rspamd-docs::config::worker-controller]: https://rspamd.com/doc/workers/controller.html
 [rspamd-docs::config::worker-proxy]: https://rspamd.com/doc/workers/rspamd_proxy.html
