@@ -2964,6 +2964,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-can-my-applications-send-mail-through-a-relay-host-without-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How can my applications send mail through a relay host without authentication?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#can-dms-be-a-backup-mx" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Can DMS be a backup MX?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#common-errors" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3572,6 +3594,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-can-my-applications-send-mail-through-a-relay-host-without-authentication" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How can my applications send mail through a relay host without authentication?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#can-dms-be-a-backup-mx" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Can DMS be a backup MX?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#common-errors" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3983,6 +4027,46 @@ Few examples of symptoms can be found <a href="https://github.com/docker-mailser
 </ul>
 <p>Accounts created with <code>setup email add</code> (stored in <code>postfix-accounts.cf</code>) cannot authenticate in this mode. See <a href="https://github.com/docker-mailserver/docker-mailserver/issues/1247">#1247</a> for background and <a href="https://github.com/docker-mailserver/docker-mailserver/issues/3477">#3477</a> for work on send-only setups.</p>
 <p>If clients on a trusted network need to relay without authentication, use port 25 and restrict <a href=".././config/environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a> to those clients. This does not bypass authentication on ports 465 or 587.</p>
+<h3 id="how-can-my-applications-send-mail-through-a-relay-host-without-authentication">How can my applications send mail through a relay host without authentication?</h3>
+<p>DMS can accept mail from applications on port 25 without a login and forward it to an authenticated <a href=".././config/advanced/mail-forwarding/relay-hosts/">relay host</a>. Give these applications a dedicated network and trust only that one:</p>
+<div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/docker-mailserver/docker-mailserver:latest</span>
+<span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.com</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SMTP_ONLY=1</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DEFAULT_RELAY_HOST=[smtp.relay-service.example]:587</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RELAY_USER=your-username</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RELAY_PASSWORD=your-password</span>
+<span class="w">      </span><span class="c1"># Clients in this network can send mail without authentication:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_TRUSTED_NETWORKS=10.123.45.0/24</span>
+<span class="w">    </span><span class="nt">networks</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail-clients</span>
+<span class="w">    </span><span class="c1"># Do not publish any `ports`.</span>
+
+<span class="nt">networks</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mail-clients</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ipam</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">config</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">subnet</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.123.45.0/24</span>
+</code></pre></div>
+<p>Attach your applications to the <code>mail-clients</code> network and configure them to use <code>mailserver</code> on port 25, without TLS and authentication.</p>
+<div class="admonition warning">
+<p class="admonition-title">Beware of creating an open relay</p>
+<p>Every client in a trusted network can send mail to anyone, with any sender address. Never trust a network that receives connections from the internet. See <a href=".././config/environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a>.</p>
+</div>
+<p>If forwarding mail to a relay host is all you need, a dedicated SMTP relay is a smaller alternative to DMS.</p>
+<h3 id="can-dms-be-a-backup-mx">Can DMS be a backup MX?</h3>
+<p>A backup MX accepts mail for a domain that is hosted on another mail server, and passes it on once that server is reachable. DMS has no ENV for this, configure Postfix instead. The domain must not have any accounts or aliases in DMS:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/postfix-main.cf</span><pre><span></span><code>relay_domains = example.com
+relay_recipient_maps = texthash:/tmp/docker-mailserver/relay-recipients
+transport_maps = inline:{ example.com=relay:[mail.example.com]:25 }
+</code></pre></div>
+<div class="highlight"><span class="filename">docker-data/dms/config/relay-recipients</span><pre><span></span><code>john.doe@example.com  OK
+jane.doe@example.com  OK
+</code></pre></div>
+<p>List every valid address. With a wildcard entry (<code>@example.com</code>), DMS accepts mail for addresses that do not exist, and later sends bounces to forged senders (<em>backscatter</em>). Run <code>docker compose restart</code> after changing the list.</p>
+<p>The other server receives this mail from the IP of DMS, so it should not reject it by SPF checks.</p>
 <h3 id="common-errors">Common Errors</h3>
 <h4 id="creating-an-alias-or-account-with-an-address-for-hostname">Creating an alias or account with an address for <code>hostname</code></h4>
 <p>Normally you will assign DMS a <code>hostname</code> such as <code>mail.example.com</code>. If you instead use a bare domain (<em>such as <code>example.com</code></em>) or add an alias / account with the same value as your <code>hostname</code>, this can cause a conflict for mail addressed to <code>@hostname</code> as Postfix gets confused where to deliver the mail (<em><code>hostname</code> is configured for only system accounts via the Postfix <code>main.cf</code> setting <code>mydestination</code></em>).</p>

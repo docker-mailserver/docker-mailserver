@@ -6499,6 +6499,7 @@ FAIL2BAN_BLOCKTYPE=drop</li>
 <li><strong>empty</strong> =&gt; Start Dovecot.</li>
 <li>1 =&gt; Disable Dovecot. Without <code>POSTFIX_DAGENT</code>, Postfix treats managed virtual domains as alias-only.</li>
 </ul>
+<p>To only send mail for your applications through a relay service, see <a href="../../faq/#how-can-my-applications-send-mail-through-a-relay-host-without-authentication">this FAQ entry</a>.</p>
 <h5 id="ssl_type">SSL_TYPE</h5>
 <p>In the majority of cases, you want <code>letsencrypt</code> or <code>manual</code>.</p>
 <p><code>self-signed</code> can be used for testing SSL until you provide a valid certificate, note that third-parties cannot trust <code>self-signed</code> certificates, do not use this type in production. <code>custom</code> is a temporary workaround that is not officially supported.</p>
