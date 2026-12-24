@@ -164,7 +164,13 @@ function teardown() { _default_teardown ; }
   __should_generate_dkim_key 6 '2048' 'domain1.tld'
 
   __should_generate_dkim_key 2 '1024' 'domain1.tld'
-  assert_output --partial "use '--force' to generate a new one"
+  assert_output --partial "use '--force' with 'domain domain1.tld' to generate a new one"
+  _run_in_container_bash "openssl rsa -in '${KEY_FILE}' -noout -text"
+  assert_line --index 0 'Private-Key: (2048 bit, 2 primes)'
+
+  _run_in_container open-dkim --force keysize 1024
+  assert_failure
+  assert_output --partial "'--force' requires the 'domain' option"
   _run_in_container_bash "openssl rsa -in '${KEY_FILE}' -noout -text"
   assert_line --index 0 'Private-Key: (2048 bit, 2 primes)'
 

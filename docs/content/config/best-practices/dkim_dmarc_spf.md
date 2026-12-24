@@ -192,7 +192,7 @@ OpenDKIM is disabled by default. It requires [`ENABLE_OPENDKIM=1`][docs-env-open
 
 After running `setup config dkim`, your new DKIM key files (_and OpenDKIM config_) have been added to `/tmp/docker-mailserver/opendkim/`.
 
-Existing keys are kept unless you add `--force` (_without the `domain` option, that replaces the keys of all detected domains_). Existing lines in `SigningTable` are not changed either: when you add a new selector, the old one stays in use until you remove its line.
+Existing keys are kept. To replace them, run `setup config dkim --force domain <DOMAIN>` (_`--force` is rejected without the `domain` option_). Existing lines in `SigningTable` are not changed either: when you add a new selector, the old one stays in use until you remove its line.
 
 /// info | Restart required
 
