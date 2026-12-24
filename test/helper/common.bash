@@ -16,6 +16,8 @@
 #
 # This function is internal and should not be used in tests.
 function __load_bats_helper() {
+  # `bats-assert` requires `bats-support`, without it failed assertions do not show their output:
+  load "${REPOSITORY_ROOT}/test/helper/bats-support/load"
   load "${REPOSITORY_ROOT}/test/helper/bats-assert/load"
   load "${REPOSITORY_ROOT}/test/helper/sending"
   load "${REPOSITORY_ROOT}/test/helper/log_and_filtering"
@@ -340,7 +342,7 @@ function _wait_for_empty_mail_queue_in_container() {
 # ! -------------------------------------------------------------------
 # ? >> Miscellaneous helper functions
 
-# Adds a mail account and waits for the associated files to be created.
+# Adds a mail account and waits until the change event is handled and Dovecot knows the account.
 #
 # @param ${1} = mail account name
 # @param ${2} = password [OPTIONAL]
@@ -357,6 +359,11 @@ function _add_mail_account_then_wait_until_ready() {
   assert_success
 
   _wait_until_account_maildir_exists "${MAIL_ACCOUNT}"
+
+  # The maildir is created before the change event ends with `dovecot reload`, during which `doveadm` can fail:
+  _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" \
+    /bin/bash -c '[[ ! -e /tmp/docker-mailserver/check-for-changes.sh.lock ]]'
+  _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" doveadm user "${MAIL_ACCOUNT}"
 }
 
 # Reloads the postfix service.
