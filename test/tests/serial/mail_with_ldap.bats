@@ -162,8 +162,13 @@ function setup_file() {
   # are available once switching to `compose.yaml` in tests.
 
   export CONTAINER_NAME=${CONTAINER3_NAME}
+  # shellcheck disable=SC2016
   local CUSTOM_SETUP_ARGUMENTS=(
     "${ENV_LDAP_CONFIG[@]}"
+
+    # Overrides the credentials above, the password is defined in `05_service-account.ldif`:
+    --env LDAP_BIND_DN='cn=mail-service,dc=example,dc=test'
+    --env LDAP_BIND_PW='p#ss "w'\''r\d %{x} $y'
 
     --env DOVECOT_AUTH_BIND=yes
     --env DOVECOT_PASS_ATTRS='userID=user,userPassword=password'
@@ -293,6 +298,27 @@ EOF
   assert_success
 }
 
+@test "ldap: bind password with special characters works" {
+  export CONTAINER_NAME=${CONTAINER3_NAME}
+
+  # Dovecot looks up the account with the bind credentials:
+  _run_in_container doveadm user "some.user@${FQDN_LOCALHOST_A}"
+  assert_success
+
+  # `senders.cf` has no custom config in this container, hence it uses `LDAP_BIND_PW`:
+  _run_in_container postmap -q "some.user@${FQDN_LOCALHOST_A}" ldap:/etc/postfix/ldap/senders.cf
+  assert_success
+  assert_output --partial 'some.user'
+
+  _run_in_container testsaslauthd -u some.user -p secret
+  assert_success
+
+  # Scripts source this file:
+  # shellcheck disable=SC2016
+  _run_in_container_bash 'source /etc/dms-settings && [[ ${LDAP_BIND_PW} == "$(printenv LDAP_BIND_PW)" ]]'
+  assert_success
+}
+
 @test "dovecot: ldap authentication with master account works" {
   export CONTAINER_NAME=${CONTAINER3_NAME}
 
@@ -378,7 +404,7 @@ EOF
   local LDAP_SETTINGS_DOVECOT=(
     "ldap_uris = ldap://${FQDN_LDAP}" # ldap://ldap.example.test
     'ldap_base = ou=users,dc=example,dc=test'
-    'ldap_auth_dn = cn=admin,dc=example,dc=test'
+    'ldap_auth_dn = "cn=admin,dc=example,dc=test"'
     'ldap_starttls = no'
     'ldap_version = 3'
     'passdb_ldap_bind = no'
