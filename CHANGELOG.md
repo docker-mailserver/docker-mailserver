@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Added
 
 - **Postfix**
-  - DMS now logs a warning at startup when it manages the domain of `POSTMASTER_ADDRESS`, but has no account or alias for that address (_only with `ACCOUNT_PROVISIONER=FILE`_). Mail to it, such as reports and update notifications, would bounce ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769))
+  - DMS now logs a warning at startup when it manages the domain of `POSTMASTER_ADDRESS`, but has no account or alias for that address (_only with `ACCOUNT_PROVISIONER=FILE`_). Mail to it, such as reports and update notifications, would bounce ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769), [#4972](https://github.com/docker-mailserver/docker-mailserver/pull/4972))
 
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
