@@ -14,24 +14,27 @@ function _create_lock() {
   # E.g. `delmailuser` holds the lock while it changes several databases:
   __lock_is_ours && return 0
 
-  local FAILED_ATTEMPTS=0 IS_WAITING=0
+  local FAILED_ATTEMPTS=0 IS_WAITING=0 STALE_LOCK
   # `noclobber` creates the file only if it does not exist, as one atomic operation:
   until ( set -o noclobber ; : >"${LOCK_FILE}" ) 2>/dev/null; do
-    if [[ ! -e ${LOCK_FILE} ]]; then
-      # Either the lock was released just now, or it cannot be created (e.g. read-only config volume):
-      (( ++FAILED_ATTEMPTS < 3 )) && continue
-      _log 'debug' "Lock file '${LOCK_FILE}' cannot be created - continuing without a lock"
-      return 0
     # Handle stale lock files left behind on crashes
-    # or premature/non-graceful exits of containers while they're making changes
-    elif [[ -n "$(find "${LOCK_FILE}" -mmin +1 2>/dev/null)" ]]; then
+    # or premature/non-graceful exits of containers while they're making changes.
+    # - Also stale: a modification time in the future (the clock was set back, or differs between hosts).
+    # - `find` checks and deletes at once, otherwise the new lock of another process could be deleted.
+    STALE_LOCK=$(find "${LOCK_FILE}" \( -mmin +1 -o -newermt '1 minute' \) \
+      \( -delete -printf 'removed' -o -printf 'not removable' \) 2>/dev/null)
+
+    if [[ ${STALE_LOCK} == 'removed' ]]; then
       _log 'warn' 'Lock file older than 1 minute - removing stale lock file'
-      # Continue without a lock instead of waiting forever if the file cannot be removed:
-      rm -f "${LOCK_FILE}" || return 0
+    elif [[ -n ${STALE_LOCK} ]] || [[ ! -e ${LOCK_FILE} ]]; then
+      # Either the lock was released just now, or it cannot be created or removed (e.g. read-only config volume):
+      (( ++FAILED_ATTEMPTS < 3 )) && continue
+      _log 'debug' "Lock file '${LOCK_FILE}' cannot be created or removed - continuing without a lock"
+      return 0
     else
       [[ ${IS_WAITING} -eq 1 ]] \
         || _log 'warn' "Lock file '${LOCK_FILE}' exists - another process changes or applies the configuration - trying again shortly"
-      IS_WAITING=1
+      FAILED_ATTEMPTS=0 IS_WAITING=1
       sleep 1
     fi
   done

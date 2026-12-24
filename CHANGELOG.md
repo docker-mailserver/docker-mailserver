@@ -10,7 +10,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Setup**
   - `setup email update`, `setup email del`, `setup quota set`, `setup quota del`, `setup dovecot-master update`, `setup dovecot-master del` and `setup relay add-auth` failed for an entry with uppercase letters in the config file (_e.g. `User@example.com`_). Such entries are now found, changed and removed regardless of case. `setup email del -y` still fails when the directory of the mailbox has uppercase letters (_e.g. `/var/mail/example.com/User`_): delete the mailbox data yourself and use `-n`
-  - The `setup` commands that change accounts, aliases, quotas, shares, relay hosts or access restrictions now use the same lock as the change detection. Previously, commands that ran at the same time could lose changes, and the mailbox directory of an account deleted with `setup email del -y` could be created again (empty). A command now waits while a change is applied. A leftover lock file is ignored after one minute ([#1721](https://github.com/docker-mailserver/docker-mailserver/issues/1721))
+  - The `setup` commands that change accounts, aliases, quotas, shares, relay hosts or access restrictions now use the same lock as the change detection. Previously, commands that ran at the same time could lose changes, and the mailbox directory of an account deleted with `setup email del -y` could be created again (empty). A command now waits while a change is applied. A leftover lock file is ignored after one minute ([#1721](https://github.com/docker-mailserver/docker-mailserver/issues/1721), [#4971](https://github.com/docker-mailserver/docker-mailserver/pull/4971))
 
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 

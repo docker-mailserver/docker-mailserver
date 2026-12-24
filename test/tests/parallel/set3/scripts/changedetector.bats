@@ -83,6 +83,17 @@ function teardown_file() {
   _run_in_container grep '^locked@example.test' /tmp/docker-mailserver/postfix-virtual.cf
   assert_failure
 
+  # Otherwise the change detection could create the mailbox directory of the deleted account again:
+  _run_in_container_bash "touch ${LOCK_FILE} && timeout 3 setup email del -y user1@localhost.localdomain"
+  assert_failure 124
+  _run_in_container_bash '[[ -d /var/mail/localhost.localdomain/user1 ]]'
+  assert_success
+
+  # A modification time in the future must not block either:
+  _run_in_container_bash "touch -d '1 hour' ${LOCK_FILE} && setup alias add future@example.test user1@localhost.localdomain"
+  assert_success
+  assert_output --partial 'removing stale lock file'
+
   _run_in_container_bash "touch -d '2 minutes ago' ${LOCK_FILE} && setup alias add locked@example.test user1@localhost.localdomain"
   assert_success
   assert_output --partial 'removing stale lock file'
@@ -90,12 +101,14 @@ function teardown_file() {
   assert_success
 }
 
-# Without a shared lock, a command can overwrite the change of another one:
+# Without a shared lock, a command can overwrite the change of another one.
+# Starts with a stale lock, which only one of the commands may replace:
 @test "concurrent 'setup' commands should not lose changes" {
   # shellcheck disable=SC2016 # Expanded in the container
   _run_in_container_bash '
     DATABASE=/tmp/docker-mailserver/postfix-virtual.cf
     for I in {1..10}; do echo "old${I}@example.test user1@localhost.localdomain"; done >>"${DATABASE}"
+    touch -d "2 minutes ago" /tmp/docker-mailserver/check-for-changes.sh.lock
     for I in {1..10}; do
       setup alias add "new${I}@example.test" user1@localhost.localdomain 2>/dev/null &
       setup alias del "old${I}@example.test" user1@localhost.localdomain 2>/dev/null &
