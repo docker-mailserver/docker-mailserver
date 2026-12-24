@@ -1,4 +1,5 @@
 load "${REPOSITORY_ROOT}/test/helper/common"
+load "${REPOSITORY_ROOT}/test/helper/change-detection"
 load "${REPOSITORY_ROOT}/test/helper/setup"
 
 # Docs:
@@ -14,6 +15,8 @@ function setup_file() {
   mv "${TEST_TMP_CONFIG}/dovecot-sieve/"* "${TEST_TMP_CONFIG}/"
 
   local CONTAINER_ARGS_ENV_CUSTOM=(
+    # Required by the change detection test helpers:
+    --env LOG_LEVEL=debug
     --env ENABLE_MANAGESIEVE=1
     # Required for mail delivery via nc:
     --env DMS_TRUSTED_NETWORKS=host
@@ -81,4 +84,78 @@ function teardown_file() { _default_teardown ; }
   assert_line --partial 'imap = yes'
   assert_line --partial 'pop3 = no'
   assert_line --partial 'sieve = yes'
+}
+
+# The next tests change the Sieve scripts in the config volume, so they must run after the ones above.
+@test "Change Detection - should apply a changed global Sieve script" {
+  printf 'require ["copy", "fileinto", "mailbox"];\n# :copy keeps the mail for the scripts that run after this one\nfileinto :copy :create "INBOX.changed-global";\n' >"${TEST_TMP_CONFIG}/before.dovecot.sieve"
+  _wait_until_change_detection_event_completes
+
+  _send_email --to 'user1@localhost.localdomain'
+  _wait_for_empty_mail_queue_in_container
+  _count_files_in_directory_in_container /var/mail/localhost.localdomain/user1/.INBOX.changed-global/new 1
+}
+
+@test "Change Detection - should apply a changed user Sieve script" {
+  printf 'require ["fileinto", "mailbox"];\nfileinto :create "INBOX.changed-user";\n' >"${TEST_TMP_CONFIG}/user2@otherdomain.tld.dovecot.sieve"
+  _wait_until_change_detection_event_completes
+
+  _send_email --to 'user2@otherdomain.tld'
+  _wait_for_empty_mail_queue_in_container
+  _count_files_in_directory_in_container /var/mail/otherdomain.tld/user2/.INBOX.changed-user/new 1
+}
+
+@test "Change Detection - should keep the previous global Sieve script when the changed one does not compile" {
+  printf 'broken {\n' >"${TEST_TMP_CONFIG}/before.dovecot.sieve"
+  _wait_until_change_detection_event_completes
+
+  _run_in_container grep -F "before.dovecot.sieve' does not compile" /var/log/supervisor/changedetector.log
+  assert_success
+
+  _send_email --to 'user1@localhost.localdomain'
+  _wait_for_empty_mail_queue_in_container
+  _count_files_in_directory_in_container /var/mail/localhost.localdomain/user1/.INBOX.changed-global/new 2
+}
+
+@test "Change Detection - should apply a corrected global Sieve script" {
+  printf 'require ["copy", "fileinto", "mailbox"];\nfileinto :copy :create "INBOX.fixed-global";\n' >"${TEST_TMP_CONFIG}/before.dovecot.sieve"
+  _wait_until_change_detection_event_completes
+
+  _send_email --to 'user1@localhost.localdomain'
+  _wait_for_empty_mail_queue_in_container
+  _count_files_in_directory_in_container /var/mail/localhost.localdomain/user1/.INBOX.fixed-global/new 1
+}
+
+@test "Change Detection - should keep the previous user Sieve script when the changed one does not compile" {
+  printf 'broken {\n' >"${TEST_TMP_CONFIG}/user2@otherdomain.tld.dovecot.sieve"
+  _wait_until_change_detection_event_completes
+
+  _send_email --to 'user2@otherdomain.tld'
+  _wait_for_empty_mail_queue_in_container
+  _count_files_in_directory_in_container /var/mail/otherdomain.tld/user2/.INBOX.changed-user/new 2
+}
+
+# `include :personal` only compiles with the environment of the account:
+@test "Change Detection - should apply a user Sieve script which includes another script of the account" {
+  _run_in_container_bash "mkdir -p /var/mail/otherdomain.tld/user2/home/sieve && printf 'require [\"fileinto\", \"mailbox\"];\nfileinto :create \"INBOX.included\";\n' >/var/mail/otherdomain.tld/user2/home/sieve/other.sieve && chown -R 5000:5000 /var/mail/otherdomain.tld/user2/home/sieve"
+  assert_success
+  printf 'require ["include"];\ninclude :personal "other";\n' >"${TEST_TMP_CONFIG}/user2@otherdomain.tld.dovecot.sieve"
+  _wait_until_change_detection_event_completes
+
+  _send_email --to 'user2@otherdomain.tld'
+  _wait_for_empty_mail_queue_in_container
+  _count_files_in_directory_in_container /var/mail/otherdomain.tld/user2/.INBOX.included/new 1
+}
+
+@test "Change Detection - should remove the filter of a deleted Sieve script" {
+  rm "${TEST_TMP_CONFIG}/before.dovecot.sieve" "${TEST_TMP_CONFIG}/user2@otherdomain.tld.dovecot.sieve"
+  _wait_until_change_detection_event_completes
+
+  _run_in_container_bash '! compgen -G "/usr/lib/dovecot/sieve-global/before/50-before.*" && [[ ! -e /var/mail/otherdomain.tld/user2/home/.dovecot.sieve ]]'
+  assert_success
+
+  # Stored in the inbox, next to the mail from `setup_file()`:
+  _send_email --to 'user2@otherdomain.tld'
+  _wait_for_empty_mail_queue_in_container
+  _count_files_in_directory_in_container /var/mail/otherdomain.tld/user2/new 2
 }

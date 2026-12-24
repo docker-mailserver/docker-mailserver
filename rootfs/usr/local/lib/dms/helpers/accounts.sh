@@ -64,7 +64,7 @@ function _create_accounts() {
 
       # copy user provided sieve file, if present
       if [[ -e "/tmp/docker-mailserver/${LOGIN}.dovecot.sieve" ]]; then
-        cp "/tmp/docker-mailserver/${LOGIN}.dovecot.sieve" "${MAILBOX_HOME}/.dovecot.sieve"
+        _install_account_sieve_script "${LOGIN}" "${MAILBOX_HOME}"
       fi
 
       # Avoid redundant ownership writes for existing mail, especially on NFS.
