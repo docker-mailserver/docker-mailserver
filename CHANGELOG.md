@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Postfix**
   - Mail for the local recipient `postmaster` (_e.g. `postmaster@mail.example.com`, or mail addressed to just `postmaster`_) was accepted and then silently discarded. It is now delivered like mail for `root`, to `POSTMASTER_ADDRESS`, and bounces if that address cannot receive mail. A `postmaster` entry in `postfix-aliases.cf` takes precedence ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769), [#4936](https://github.com/docker-mailserver/docker-mailserver/pull/4936))
+  - Mail for the local accounts `amavis` and `clamav` (_e.g. output of their cron jobs_) was written to `/var/mail/<name>`, where nobody reads it, and bounced after a restart of the container. Both are now aliases for `root`, so this mail goes to `POSTMASTER_ADDRESS`, and is no longer kept in `/var/mail` if that address cannot receive mail. An entry in `postfix-aliases.cf` takes precedence ([#4948](https://github.com/docker-mailserver/docker-mailserver/pull/4948))
 - **Environment Variables**
   - `PERMIT_DOCKER` has been replaced by `DMS_TRUSTED_NETWORKS`. The old name implied that it only concerns Docker, and it was limited to IPv4. A still-set `PERMIT_DOCKER` is ignored and logs an error, so **no client is trusted until you migrate** ([#4634](https://github.com/docker-mailserver/docker-mailserver/issues/4634)):
 
@@ -203,7 +204,7 @@ All notable changes to this project will be documented in this file. The format 
   - The LDAP page explains how to allow members of a mail group to send with the group address, for groups stored as an attribute of each member and as group entries with member DNs ([#2547](https://github.com/docker-mailserver/docker-mailserver/issues/2547), [#4918](https://github.com/docker-mailserver/docker-mailserver/pull/4918)).
   - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
   - Removed the links to the discontinued image `bitnami/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919)).
-  - The account management page explains where mail from cron and other services in DMS goes, and how to receive it ([#4947](https://github.com/docker-mailserver/docker-mailserver/pull/4947)).
+  - The account management page explains where mail from cron and other services in DMS goes, and how to receive it ([#4148](https://github.com/docker-mailserver/docker-mailserver/issues/4148), [#4947](https://github.com/docker-mailserver/docker-mailserver/pull/4947), [#4948](https://github.com/docker-mailserver/docker-mailserver/pull/4948)).
 - **IPv6**
   - The IPv6 page and debugging section now reflect current Docker defaults (`ip6tables` enabled, automatic ULA subnets, gateway modes); legacy daemon settings are kept as a note for Docker `v26` and older ([#4906](https://github.com/docker-mailserver/docker-mailserver/pull/4906))
 - **Auto-discovery**

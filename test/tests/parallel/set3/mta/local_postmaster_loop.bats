@@ -21,11 +21,15 @@ function teardown_file() { _default_teardown ; }
   _run_in_container postalias -q postmaster /etc/aliases
   assert_failure
 
-  _run_in_container_bash 'printf "Subject: test\n\nx\n" | sendmail -f user1@localhost.localdomain root'
-  assert_success
-  _wait_for_empty_mail_queue_in_container
+  local RECIPIENT
+  for RECIPIENT in root amavis clamav; do
+    _run_in_container_bash "printf 'Subject: test\n\nx\n' | sendmail -f user1@localhost.localdomain ${RECIPIENT}"
+    assert_success
+    _wait_for_empty_mail_queue_in_container
 
-  _service_log_should_contain_string 'mail' 'orig_to=<root>'
-  assert_output --partial 'status=sent'
+    _service_log_should_contain_string 'mail' "orig_to=<${RECIPIENT}>"
+    assert_output --partial 'status=sent'
+  done
+
   _service_log_should_not_contain_string 'mail' 'recipient nesting limit exceeded'
 }
