@@ -1,7 +1,9 @@
 #!/bin/bash
 
+# Escapes a string for use in a `sed` or `grep` regex. `/` is the default delimiter of `sed`.
 function _escape() {
-  echo "${1//./\\.}"
+  local ESCAPED=${1//./\\.}
+  echo "${ESCAPED//\//\\/}"
 }
 
 # Replaces a string so that it can be used inside the `sed` regex segment safely.

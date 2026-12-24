@@ -247,6 +247,23 @@ function teardown_file() { _default_teardown ; }
   assert_failure
 }
 
+# https://github.com/docker-mailserver/docker-mailserver/issues/4489
+@test "alias del (address or recipient with a slash)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  echo 'slash@example.com |/usr/local/bin/script.sh,target1@forward.com' >>"${DATABASE_VIRTUAL}"
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del slash@example.com '|/usr/local/bin/script.sh'
+  assert_success
+  run grep '^slash@' "${DATABASE_VIRTUAL}"
+  assert_output 'slash@example.com target1@forward.com'
+
+  ./setup.sh -c "${CONTAINER_NAME}" alias add sla/sh@example.com target1@forward.com
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del sla/sh@example.com target1@forward.com
+  assert_success
+  run grep '^sla/sh@' "${DATABASE_VIRTUAL}"
+  assert_failure
+}
+
 # The `setup` CLI refuses to create an alias and an account with the same address.
 # DMS itself adds the alias to itself that accounts on a catch-all domain need (see `catch_all.bats`):
 @test "alias add (rejects an address that is already an account)" {
