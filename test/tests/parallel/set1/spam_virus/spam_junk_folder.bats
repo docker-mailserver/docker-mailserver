@@ -29,7 +29,7 @@ function teardown() { _default_teardown ; }
 
   # Send directly to Amavis, because Postfix adds a missing `Date` header to mail from local clients:
   _send_email --port 10024 --data 'From: %FROM_ADDRESS%\nTo: %TO_ADDRESS%\nSubject: no date\n\ntest\n'
-  run _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" grep 'Blocked BAD-HEADER' /var/log/mail/mail.log
+  run _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" grep 'Blocked BAD-HEADER.*{BouncedInbound,Quarantined}' /var/log/mail/mail.log
   assert_success
 }
 
