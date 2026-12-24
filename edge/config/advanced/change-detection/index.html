@@ -3021,6 +3021,7 @@
 <li><code>dovecot-quotas.cf</code></li>
 <li><code>dovecot-masters.cf</code></li>
 <li><code>dovecot-shares.cf</code></li>
+<li><code>*.dovecot.sieve</code> (<em>the global <code>before.dovecot.sieve</code> / <code>after.dovecot.sieve</code> and the per-account <code>&lt;LOGIN&gt;.dovecot.sieve</code> <a href=".././mail-sieve/">Sieve scripts</a></em>)</li>
 <li>Every file in the <code>rspamd/</code> directory (<em>only with <code>ENABLE_RSPAMD=1</code></em>)</li>
 </ul>
 <p>A file that does not exist is skipped. When it is created later, that counts as a change.</p>
@@ -3060,6 +3061,14 @@
 <td style="text-align: left;">The Dovecot master accounts</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>before.dovecot.sieve</code>, <code>after.dovecot.sieve</code></td>
+<td style="text-align: left;">The global Sieve scripts are compiled and put into place (<em>unless <code>SMTP_ONLY=1</code></em>). <a href=".././mail-sieve/">A script with errors</a> does not replace the previous one</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>&lt;LOGIN&gt;.dovecot.sieve</code></td>
+<td style="text-align: left;">The Dovecot and Postfix accounts, which copies the script into the home directory of the account. <a href=".././mail-sieve/">A script with errors</a> does not replace the previous one</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>dovecot-shares.cf</code></td>
 <td style="text-align: left;">The shared mailbox rights (<em><code>ENABLE_SHARED_MAILBOXES=1</code></em>)</td>
 </tr>
@@ -3084,7 +3093,7 @@
 <p>Every detected change ends with a reload of Postfix and (<em>unless <code>SMTP_ONLY=1</code></em>) Dovecot. With <code>ENABLE_AMAVIS=1</code>, Amavis is reloaded too when the managed domains changed. Changed <code>.pem</code> files in <code>/etc/letsencrypt/live/</code> (<em>without <code>acme.json</code></em>) only trigger these reloads.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>ACCOUNT_PROVISIONER=LDAP</code></p>
-<p>With the LDAP provisioner only the TLS certificates, <code>dovecot-masters.cf</code> and the <code>rspamd/</code> files are handled (<em>plus the reloads</em>). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.</p>
+<p>With the LDAP provisioner only the TLS certificates, <code>dovecot-masters.cf</code>, the global Sieve scripts and the <code>rspamd/</code> files are handled (<em>plus the reloads</em>). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.</p>
 </div>
 <h2 id="other-files">Other Files</h2>
 <p>Changes to files that are not monitored, like <code>postfix-main.cf</code>, <code>postfix-master.cf</code>, <code>dovecot.cf</code> or <code>user-patches.sh</code>, are only applied when a new container starts. Restarting an existing container skips most of the setup, so recreate it (<em>for example with <code>docker compose up -d --force-recreate</code></em>).</p>
@@ -3099,7 +3108,7 @@
 </ul>
 <h2 id="limitations">Limitations</h2>
 <ul>
-<li>Deleting a monitored file is detected, and the services are reloaded, but nothing that is derived from the file is regenerated. Empty the file instead of deleting it, or recreate the container.</li>
+<li>Deleting a monitored file is detected, and the services are reloaded, but nothing that is derived from the file is regenerated. Empty the file instead of deleting it, or recreate the container. The exception are the Sieve scripts (<em><code>*.dovecot.sieve</code></em>): their installed copy is removed. The script of an account is kept when it no longer matches the deleted file (<em>for example after a change through ManageSieve</em>).</li>
 <li>The files written by <code>setup email restrict</code> (<em><code>postfix-send-access.cf</code> and <code>postfix-receive-access.cf</code></em>) are not monitored.</li>
 </ul>
 <details class="abstract">

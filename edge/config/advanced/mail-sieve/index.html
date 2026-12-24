@@ -2959,6 +2959,15 @@
 <li>To add more global filters, place compiled Sieve scripts (<code>sievec &lt;script&gt;.sieve</code>) into <code>/usr/lib/dovecot/sieve-global/before/</code> or <code>/usr/lib/dovecot/sieve-global/after/</code> in the container, for example from <a href=".././override-defaults/user-patches/"><code>user-patches.sh</code></a>. Every <code>*.sieve</code> file in these directories runs in file name order, together with the scripts DMS creates itself (<code>50-before.dovecot.sieve</code>, <code>50-after.dovecot.sieve</code>, <code>60-spam_mark_as_read.sieve</code>, <code>70-spam_to_junk.sieve</code>, <code>spam_subject.sieve</code>). Choose a file name prefix that sorts your script to the position you want.</li>
 <li>If any filter in this filtering chain discards an incoming mail, the delivery process will stop as well and the mail will not reach any following filters (e.g. global-before stops an incoming spam mail: The mail will get discarded and a user-specific filter won't get applied.)</li>
 </ul>
+<p>Changes to these files and to the per-account files described below are applied by the <a href=".././change-detection/">change detection service</a>, a restart is not needed. Deleting one of them removes its filter.</p>
+<div class="admonition info">
+<p class="admonition-title">Scripts with errors</p>
+<p>A changed script which does not compile is not installed: the previous version stays active and DMS logs an error, followed by the output of <code>sievec</code>. The change detection service logs to <code>/var/log/supervisor/changedetector.log</code>, so check it after editing a script.</p>
+<ul>
+<li>When there is no previous version to keep (<em>like the global filters of a new container</em>), the script is installed anyway and the error is logged. Dovecot skips a script that it cannot compile, the other scripts still run.</li>
+<li>A global script cannot be checked when it uses <code>include :personal</code> for a script that is not <code>:optional</code>, as it only exists for individual accounts. A change to such a script is applied by a new container.</li>
+</ul>
+</div>
 <p>To specify a user-defined Sieve filter place a <code>.dovecot.sieve</code> file into a virtual user's mail folder (e.g. <code>/var/mail/example.com/user1/home/.dovecot.sieve</code>). If this file exists dovecot will apply the filtering rules.</p>
 <p>It's even possible to install a user provided Sieve filter at startup during users setup: simply include a Sieve file in the <code>docker-data/dms/config/</code> path for each user login that needs a filter. The file name provided should be in the form <code>&lt;user_login&gt;.dovecot.sieve</code>, so for example for <code>user1@example.com</code> you should provide a Sieve file named <code>docker-data/dms/config/user1@example.com.dovecot.sieve</code>.</p>
 <p>An example of a sieve filter that moves mails to a folder <code>INBOX/spam</code> depending on the sender address:</p>
@@ -2992,6 +3001,7 @@
 </code></pre></div>
 </div>
 <p>You can also use external programs to filter or pipe (process) messages by adding executable scripts in <code>docker-data/dms/config/sieve-pipe</code> or <code>docker-data/dms/config/sieve-filter</code>.</p>
+<p>These two directories are not monitored, a new or changed program is only applied to a new container.</p>
 <p>This can be used in lieu of a local alias file, for instance to forward an email to a webservice.</p>
 <ul>
 <li>These programs can then be referenced by filename, by all users.</li>
