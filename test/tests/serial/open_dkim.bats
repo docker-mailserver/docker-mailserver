@@ -109,6 +109,21 @@ function teardown() { _default_teardown ; }
   __should_not_have_key_for_domain 'localdomain2.com'
 }
 
+@test "should reject a domain with a wildcard or white-space" {
+  export CONTAINER_NAME=${CONTAINER6_NAME}
+
+  __init_container_without_waiting '/tmp/docker-mailserver'
+
+  for DOMAINS in '*' 'domain1.tld,*' 'domain1.tld, domain2.tld'; do
+    _run_in_container open-dkim domain "${DOMAINS}"
+    assert_failure
+    assert_output --partial "must not contain '*' or white-space"
+  done
+
+  _run_in_container test -e /tmp/docker-mailserver/opendkim/SigningTable
+  assert_failure
+}
+
 @test "should create keys and config files (with custom domains and selector)" {
   export CONTAINER_NAME=${CONTAINER6_NAME}
 
@@ -151,21 +166,6 @@ function teardown() { _default_teardown ; }
   __assert_has_entry_in_signingtable 'domain3.tld'
   __assert_has_entry_in_signingtable 'domain4.tld'
   _should_output_number_of_lines 4
-}
-
-@test "should reject a domain with a wildcard or white-space" {
-  export CONTAINER_NAME=${CONTAINER6_NAME}
-
-  __init_container_without_waiting '/tmp/docker-mailserver'
-
-  for DOMAINS in '*' 'domain1.tld,*' 'domain1.tld, domain2.tld'; do
-    _run_in_container open-dkim domain "${DOMAINS}"
-    assert_failure
-    assert_output --partial "must not contain '*' or white-space"
-  done
-
-  _run_in_container test -e /tmp/docker-mailserver/opendkim/SigningTable
-  assert_failure
 }
 
 function __init_container_without_waiting {
