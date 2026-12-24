@@ -382,6 +382,56 @@ disable-module chartable
 ```
 ///
 
+### Adjusting Symbol Scores { #adjusting-symbol-scores }
+
+The `X-Spamd-Result` header of a mail lists the symbols that matched and their scores. To change a score, add the symbol to `rspamd/override.d/groups.conf` in your DMS config volume. Its group and description are kept:
+
+```cpp title="rspamd/override.d/groups.conf"
+symbols {
+  "FROM_NEQ_ENVFROM" { weight = 2.5; }
+}
+```
+
+Recreate the container, then check the result:
+
+```bash
+# Show the settings of a symbol:
+docker exec <CONTAINER NAME> sh -c "rspamadm configdump --symbol-details --json | jaq '.symbols.FROM_NEQ_ENVFROM'"
+
+# Scan a saved mail as if it came from a public IP (local clients skip some checks):
+docker exec -i <CONTAINER NAME> rspamc --ip 1.2.3.4 --from sender@example.com < mail.eml
+```
+
+### Allow and Block Senders { #allow-and-block-senders }
+
+The [multimap module][rspamd-docs::multimap] can match senders against lists. The example below rejects the envelope senders of one list with your own message. Senders of the other list get a bonus of 10 points, but only when the mail passes DMARC (_so their domain needs a DMARC record_), as anyone can write any address into the `From` header.
+
+```cpp title="rspamd/override.d/multimap.conf"
+SENDER_ALLOWLIST {
+  type = "header";
+  header = "From";
+  filter = "email:addr";
+  map = "/tmp/docker-mailserver/rspamd/sender-allowlist.map";
+}
+
+SENDER_BLOCKLIST {
+  type = "from";
+  map = "/tmp/docker-mailserver/rspamd/sender-blocklist.map";
+  prefilter = true;
+  action = "reject";
+  message = "Sender is blocked, contact postmaster@example.com";
+}
+```
+
+```cpp title="rspamd/override.d/composites.conf"
+ALLOWLISTED_SENDER {
+  expression = "SENDER_ALLOWLIST & DMARC_POLICY_ALLOW";
+  score = -10.0;
+}
+```
+
+Create both map files in the DMS config volume (`rspamd/sender-allowlist.map` and `rspamd/sender-blocklist.map`), with one address per line, then recreate the container.
+
 ## Advanced Configuration
 
 ### Local Networks
@@ -450,6 +500,8 @@ As with DKIM, the keypair can be shared across your configured domains.
 
 Your ARC config can share the same DKIM private key + selector (_with associated DNS record for the public key_).
 ///
+
+If you forward mail, also see [signatures broken by long lines][docs::dkim-long-lines].
 
 ### Limiting Outbound Mail per User { #rate-limiting }
 
@@ -544,6 +596,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [rspamd-docs::settings]: https://rspamd.com/doc/configuration/settings.html
 [docs::getmail]: ../advanced/mail-getmail.md
 [docs::user-patches]: ../advanced/override-defaults/user-patches.md
+[rspamd-docs::multimap]: https://rspamd.com/doc/modules/multimap.html
 [rspamd-docs::config::workers]: https://rspamd.com/doc/workers/
 [rspamd-docs::config::worker-controller]: https://rspamd.com/doc/workers/controller.html
 [rspamd-docs::config::worker-proxy]: https://rspamd.com/doc/workers/rspamd_proxy.html
@@ -572,6 +625,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [docs::spam-to-junk]: ../environment.md#move_spam_to_junk
 [docs::dkim-dmarc-spf]: ../best-practices/dkim_dmarc_spf.md
 [docs::dkim-with-rspamd]: ../best-practices/dkim_dmarc_spf.md#dkim
+[docs::dkim-long-lines]: ../best-practices/dkim_dmarc_spf.md#dkim-long-lines
 [docs::ipv6::security-risks]: ../advanced/ipv6.md#what-can-go-wrong
 [docs::proxy-protocol]: ../../examples/tutorials/mailserver-behind-proxy.md
 [docs::dms-volumes-config]: ../advanced/optional-config.md#volumes-config
