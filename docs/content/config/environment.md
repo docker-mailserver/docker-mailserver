@@ -313,6 +313,8 @@ Enables the Sender Rewriting Scheme. SRS is needed if DMS acts as forwarder. See
 - **0** => Disabled
 - 1 => Enabled
 
+Only mail that leaves DMS keeps the rewritten sender. For mail delivered to a local mailbox, the original sender is restored, so that the `Return-Path` header and Sieve filters are not affected by SRS.
+
 /// note | PostSRSd does not listen with a very high `nofile` limit (DMS v17 and earlier)
 
 PostSRSd closes every file descriptor up to the container's limit of open files (`nofile`) before it binds its ports. Recent Docker and containerd releases default to a limit of around 1 billion or more, so PostSRSd never finishes starting. Postfix then logs `connect to TCP map localhost:10001: Connection refused` and `sender_canonical_maps map lookup problem`, and defers all mail.

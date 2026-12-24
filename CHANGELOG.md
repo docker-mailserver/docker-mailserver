@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Fixed
+
+- **Postfix**
+  - `ENABLE_SRS=1` - Mail delivered to a local mailbox now keeps its original sender (_e.g. in the `Return-Path` header and for Sieve filters_). Only mail that leaves DMS has its sender rewritten ([#3349](https://github.com/docker-mailserver/docker-mailserver/issues/3349), [#PRNUM](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUM))
+
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
 > [!warning]
