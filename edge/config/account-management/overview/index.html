@@ -724,6 +724,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mail-from-services-in-dms" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Mail from Services in DMS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#quotas" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2883,6 +2894,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#mail-from-services-in-dms" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Mail from Services in DMS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#quotas" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3055,6 +3077,32 @@
 <p>As a side effect of the alias workaround for the <code>FILE</code> provisioner with this feature, aliases can be used for account login. This is not intentional.</p>
 </div>
 </details>
+<h3 id="mail-from-services-in-dms">Mail from Services in DMS</h3>
+<p>Cron jobs and other services in DMS send mail to local system accounts: cron mails any output of a job to the user that runs it (<em>e.g. <code>root</code>, <code>clamav</code> or <code>amavis</code></em>), unless the crontab sets <code>MAILTO</code>. This mail is submitted with the <code>sendmail</code> command, not over port 25.</p>
+<ul>
+<li><code>root</code> is a <a href="#aliases">local alias</a> for <a href="../../environment/#postmaster_address"><code>POSTMASTER_ADDRESS</code></a>. An entry for <code>root</code> in <code>postfix-aliases.cf</code> has no effect.</li>
+<li>Without an alias, mail for other system accounts is written to <code>/var/mail/&lt;name&gt;</code>, which you cannot read with a mail client. Once the container was restarted, delivery to that file fails and the mail bounces.</li>
+</ul>
+<p>To receive this mail, add to <code>docker-data/dms/config/postfix-aliases.cf</code>:</p>
+<div class="highlight"><pre><span></span><code>amavis: root
+clamav: root
+</code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">LDAP and custom <code>mydestination</code></p>
+<p>Local aliases only apply when the DMS FQDN is listed in the Postfix setting <code>mydestination</code>. It is not with <code>ACCOUNT_PROVISIONER=LDAP</code>, or when you removed <code>$myhostname</code> (<em>e.g. for a <a href="../../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a></em>). Mail for <code>root@&lt;DMS FQDN&gt;</code> and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title"><code>POSTMASTER_ADDRESS</code> must be able to receive mail</p>
+<p>Use an account or alias in DMS, or an address on another server. DMS does not create it: if it does not exist, mail for <code>root</code> bounces back to <code>root</code> and is discarded, with only the mail log telling you about it.</p>
+<p>The default is <code>postmaster@</code> followed by the domain name of DMS. If DMS does not manage that domain, the mail is sent to the MX server of that domain.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Test the delivery</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'echo test | sendmail root'</span>
+<span class="c1"># The log line with `orig_to=&lt;root&gt;` shows where the mail went:</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>grep<span class="w"> </span><span class="s1">'orig_to=&lt;root&gt;'</span><span class="w"> </span>/var/log/mail/mail.log
+</code></pre></div>
+</div>
 <h3 id="quotas">Quotas</h3>
 <div class="admonition info">
 <p class="admonition-title">Info</p>
