@@ -63,6 +63,10 @@ function teardown_file() { _default_teardown ; }
 @test 'antivirus maximum size was not adjusted unnecessarily' {
   _run_in_container grep 'max_size = 25000000' /etc/rspamd/local.d/antivirus.conf
   assert_success
+
+  # By default, every mail that Postfix accepts must be small enough to be scanned:
+  _run_in_container postconf -h message_size_limit
+  assert_output 25000000
 }
 
 @test 'learning is properly disabled' {

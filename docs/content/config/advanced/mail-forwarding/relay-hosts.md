@@ -52,6 +52,12 @@ setup relay add-auth <domain> <username> [<password>]
 
 # Do not relay mail from this sender domain (not with the `DEFAULT_RELAY_HOST` ENV):
 setup relay exclude-domain <domain>
+
+# Remove the relay host (or the opt-out) and the credentials of a sender domain:
+setup relay del <domain>
+
+# Show the relay hosts, opt-outs and credentials (without passwords):
+setup relay list
 ```
 
 They manage two files in your config volume, which you can also edit yourself:

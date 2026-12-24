@@ -384,7 +384,9 @@ This feature is only compatible with `ACCOUNT_PROVISIONER=FILE` and `LDAP`. Befo
 
 Set the message size limit for all users. If set to zero, the size will be unlimited (not recommended!). Size is in bytes.
 
-- **empty** => 10240000 (~10 MB)
+- **empty** => 25000000 (25 MB)
+
+If you set [`POSTFIX_MAILBOX_SIZE_LIMIT`](#postfix_mailbox_size_limit) to a non-zero value, the message size limit must not be larger or `0` (unlimited). Otherwise Postfix cannot deliver mail for local aliases such as `root` and `postmaster`, and it stays in the queue.
 
 Despite its name, the limit is not only relevant for mail received or sent by Postfix:
 
@@ -393,7 +395,7 @@ Despite its name, the limit is not only relevant for mail received or sent by Po
 
 ##### CLAMAV_MESSAGE_SIZE_LIMIT
 
-Mails larger than this limit won't be scanned.
+Mails larger than this limit won't be scanned, but are still delivered. Mail larger than [`POSTFIX_MESSAGE_SIZE_LIMIT`](#postfix_message_size_limit) is rejected before.
 ClamAV must be enabled (ENABLE_CLAMAV=1) for this.
 
 - **empty** => 25M (25 MB)
