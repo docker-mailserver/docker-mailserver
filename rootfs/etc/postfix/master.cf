@@ -45,6 +45,12 @@ submissions    inet  n       -       n       -       -       smtpd
 pickup         fifo  n       -       n       60      1       pickup
   -o content_filter=
   -o receive_override_options=no_header_body_checks
+  -o cleanup_service_name=pickup-cleanup
+
+# Mail from `sendmail` gets its own milter macro, which no SMTP client can set (used by Rspamd to sign it):
+pickup-cleanup unix  n       -       n       -       0       cleanup
+  -o syslog_name=postfix/pickup-cleanup
+  -o milter_macro_daemon_name=PICKUP
 
 # This relates to submission(s) services defined above:
 # https://www.postfix.org/BUILTIN_FILTER_README.html#mx_submission

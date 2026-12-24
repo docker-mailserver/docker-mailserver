@@ -2,6 +2,25 @@
 title: 'Tutorials | Docker Build'
 ---
 
+## Extending the official image
+
+To add a package or a file to DMS you do not need to build from source. Compose can build an image on top of an official release with [`dockerfile_inline`][docker-docs::dockerfile-inline] (_Docker Compose `v2.17` or newer_). This adds PostgreSQL lookup tables to Postfix:
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    hostname: mail.example.com
+    # The name for the image that is built locally
+    image: local/docker-mailserver:latest
+    pull_policy: build
+    build:
+      dockerfile_inline: |
+        FROM ghcr.io/docker-mailserver/docker-mailserver:latest
+        RUN apt-get update && apt-get install -y --no-install-recommends postfix-pgsql && rm -rf /var/lib/apt/lists/*
+```
+
+Then add your volumes and settings to the service as usual. To update to a newer release, rebuild with `docker compose build --pull --no-cache` and run `docker compose up -d`.
+
 ## Building your own Docker image
 
 ### Submodules
@@ -43,5 +62,6 @@ The `Dockerfile` includes several build [`ARG`][docker-docs::builder-arg] instru
 ///
 
 [docs::env-update-check]: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#enable_update_check
+[docker-docs::dockerfile-inline]: https://docs.docker.com/reference/compose-file/build/#dockerfile_inline
 [docker-docs::builder-arg]: https://docs.docker.com/engine/reference/builder/#using-arg-variables
 [docker-docs::builder-label]: https://docs.docker.com/engine/reference/builder/#label
