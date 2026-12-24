@@ -199,6 +199,29 @@ Considering you want to redirect all incoming e-mails for the domain `example.co
 
 Accounts of that domain (`setup email add`) keep receiving their own mail, only mail to the other addresses of the domain is redirected.
 
+### How can I send a copy of mail to another address?
+
+Postfix can add a hidden recipient (_BCC_) to mail that passes through DMS. Use one or more of these settings in `docker-data/dms/config/postfix-main.cf`:
+
+```ini title="docker-data/dms/config/postfix-main.cf"
+# A copy of every mail:
+always_bcc = archive@example.com
+# A copy of mail for the listed recipients:
+recipient_bcc_maps = texthash:/tmp/docker-mailserver/recipient-bcc.cf
+# A copy of mail from the listed senders (the envelope sender):
+sender_bcc_maps = texthash:/tmp/docker-mailserver/sender-bcc.cf
+```
+
+The two files have one address and the address that receives the copy per line:
+
+```ini title="docker-data/dms/config/recipient-bcc.cf"
+user@example.com copy@example.org
+```
+
+Recreate the container to apply the settings.
+
+With `recipient_bcc_maps`, mail is delivered to a mailbox and a copy is forwarded to another server, which `setup alias add` does not support for the address of an account. The copy is forwarded mail, so consider [`ENABLE_SRS=1`][docs::env::enable-srs].
+
 ### How can I delete all the emails for a specific user?
 
 First of all, create a special alias named `devnull` by editing `docker-data/dms/config/postfix-aliases.cf`:
@@ -309,6 +332,21 @@ For reverse proxy support you will want to view [our dedicated guide][docs::exam
 ### How to restrict login by IP?
 
 There are a few ways you could approach this, see [this discussion answer][gh-discussion::restrict-login-by-ip] for advice.
+
+To accept mail submission (_ports 465 and 587_) only from certain networks, list them in a [CIDR table][postfix-docs::cidr-table] and check it before the authentication:
+
+```ini title="docker-data/dms/config/submission-clients.cidr"
+192.0.2.0/24  DUNNO
+0.0.0.0/0     REJECT
+::/0          REJECT
+```
+
+```ini title="docker-data/dms/config/postfix-master.cf"
+submission/inet/smtpd_client_restrictions=check_client_access,cidr:/tmp/docker-mailserver/submission-clients.cidr,permit_sasl_authenticated,reject
+submissions/inet/smtpd_client_restrictions=check_client_access,cidr:/tmp/docker-mailserver/submission-clients.cidr,permit_sasl_authenticated,reject
+```
+
+Recreate the container to apply it. Clients from the listed networks still have to authenticate, IMAP and POP3 are not affected. DMS has to see the real IP address of the client, which is not the case behind a proxy without [PROXY protocol][docs::examples::reverse-proxy].
 
 ### Why do logins through my webmail all show the same IP?
 
@@ -576,6 +614,7 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [docs-maintenance]: ./config/advanced/maintenance/update-and-cleanup.md
 [docs-override-postfix]: ./config/advanced/override-defaults/postfix.md
 [docs-userpatches]: ./config/advanced/override-defaults/user-patches.md
+[docs::env::enable-srs]: ./config/environment.md#enable_srs
 [docs::env::dms-trusted-networks]: ./config/environment.md#dms_trusted_networks
 [docs::env::enable-saslauthd]: ./config/environment.md#enable_saslauthd
 [docs::env::sa_env]: ./config/environment.md#spamassassin
@@ -595,5 +634,6 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [gh-discussion::dms-avoid-maintaining-internal-dns]: https://github.com/orgs/docker-mailserver/discussions/3959#discussioncomment-8956322
 [dovecot-docs::login-trusted-networks]: https://doc.dovecot.org/main/core/summaries/settings.html#login_trusted_networks
 [gh-discussion::restrict-login-by-ip]: https://github.com/orgs/docker-mailserver/discussions/3847
+[postfix-docs::cidr-table]: https://www.postfix.org/cidr_table.5.html
 [docker-compose::docs::config-dns]: https://docs.docker.com/compose/compose-file/compose-file-v3/#dns
 [hanscees-userpatches]: https://github.com/hanscees/dockerscripts/blob/master/scripts/tomav-user-patches.sh
