@@ -382,11 +382,11 @@ Just map all the privilege port with non-privilege port you set in compose.yaml 
 
 [docs::fail2ban::rootless]: ../security/fail2ban.md#rootless-container
 
-[rootless::podman]: https://github.com/containers/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net
+[rootless::podman]: https://github.com/podman-container-tools/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net
 [network-driver::pasta]: https://passt.top/passt/about/#pasta
-[gh::podman::release-4.4]: https://github.com/containers/podman/releases/tag/v4.4.0
-[gh::podman::release-4.7]: https://github.com/containers/podman/releases/tag/v4.7.0
-[gh::podman::release-5.0]: https://github.com/containers/podman/releases/tag/v5.0.0
+[gh::podman::release-4.4]: https://github.com/podman-container-tools/podman/releases/tag/v4.4.0
+[gh::podman::release-4.7]: https://github.com/podman-container-tools/podman/releases/tag/v4.7.0
+[gh::podman::release-5.0]: https://github.com/podman-container-tools/podman/releases/tag/v5.0.0
 [rhel-docs::podman::slirp4netns-vs-pasta]: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/building_running_and_managing_containers/assembly_communicating-among-containers_building-running-and-managing-containers#differences-between-slirp4netns-and-pasta_assembly_communicating-among-containers
 [firewalld-port-forwarding]: https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/8/html/securing_networks/using-and-configuring-firewalld_securing-networks#port-forwarding_using-and-configuring-firewalld
 
@@ -405,4 +405,4 @@ Just map all the privilege port with non-privilege port you set in compose.yaml 
 [systemd-docs::loginctl::linger]: https://www.freedesktop.org/software/systemd/man/latest/loginctl.html#enable-linger%20USER%E2%80%A6
 [systemd-docs::systemctl::daemon-reload]: https://www.freedesktop.org/software/systemd/man/latest/systemctl.html#daemon-reload
 
-[caveat::podman::rootless::image-chown]: https://github.com/containers/podman/issues/16541#issuecomment-1352790422
+[caveat::podman::rootless::image-chown]: https://github.com/podman-container-tools/podman/issues/16541#issuecomment-1352790422

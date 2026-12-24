@@ -47,7 +47,7 @@ postfix/smtp[910]: 4BCB547D9D: to=<username@gmail.com>, relay=smtp.gmail.com[64.
 ///
 
 [docs::relay]: ./relay-hosts.md
-[gmail-smtp]: https://support.google.com/a/answer/2956491
-[gmail-smtp::relay-host]: https://support.google.com/a/answer/176600
-[gmail-smtp::relay-port]: https://support.google.com/a/answer/2956491
+[gmail-smtp]: https://knowledge.workspace.google.com/admin/gmail/advanced/route-outgoing-smtp-relay-messages-through-google
+[gmail-smtp::relay-host]: https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app
+[gmail-smtp::relay-port]: https://knowledge.workspace.google.com/admin/gmail/advanced/route-outgoing-smtp-relay-messages-through-google
 [gmail-smtp::app-password]: https://support.google.com/accounts/answer/185833

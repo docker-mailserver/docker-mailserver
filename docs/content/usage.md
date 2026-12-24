@@ -31,7 +31,7 @@ If you're using podman, make sure to read the related [documentation][docs-podma
 [docs-ports-overview]: ./config/security/understanding-the-ports.md#overview-of-email-ports
 [docker-compose]: https://docs.docker.com/compose/
 [docker-compose-installation]: https://docs.docker.com/compose/install/
-[docker-compose-specification]: https://docs.docker.com/compose/compose-file/
+[docker-compose-specification]: https://docs.docker.com/reference/compose-file/
 [docs-podman]: ./config/advanced/podman.md
 
 ### Minimal DNS Setup
@@ -140,7 +140,7 @@ wget "${DMS_GITHUB_URL}/mailserver.env"
     - variable substitution is not supported, e.g. `OVERRIDE_HOSTNAME=$HOSTNAME.$DOMAINNAME` does not work
 
 [docs-environment]: ./config/environment.md
-[docker-compose-env-file]: https://docs.docker.com/compose/env-file/
+[docker-compose-env-file]: https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/
 
 ### Get Up and Running
 
@@ -217,8 +217,8 @@ If you'd like to change, patch or alter files or behavior of DMS, you can use a 
 Here are some tools you can use to verify your configuration:
 
 1. [MX Toolbox](https://mxtoolbox.com/SuperTool.aspx)
-2. [DMARC Analyzer](https://www.mimecast.com/products/dmarc-analyzer/spf-record-check/)
-3. [mail-tester.com](https://www.mail-tester.com/)
+2. [DMARC Analyzer](https://www.mimecast.com/resources/tools/spf-record-checker/)
+3. [mail-tester.com](https://mail-tester.com/)
 4. [multiRBL.valli.org](https://multirbl.valli.org/)
 5. [internet.nl](https://internet.nl/test-mail/)
 6. [Email Spam Tester](https://email-spam-tester.com/)

@@ -63,5 +63,5 @@ The `Dockerfile` includes several build [`ARG`][docker-docs::builder-arg] instru
 
 [docs::env-update-check]: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#enable_update_check
 [docker-docs::dockerfile-inline]: https://docs.docker.com/reference/compose-file/build/#dockerfile_inline
-[docker-docs::builder-arg]: https://docs.docker.com/engine/reference/builder/#using-arg-variables
-[docker-docs::builder-label]: https://docs.docker.com/engine/reference/builder/#label
+[docker-docs::builder-arg]: https://docs.docker.com/reference/dockerfile/#using-arg-variables
+[docker-docs::builder-label]: https://docs.docker.com/reference/dockerfile/#label

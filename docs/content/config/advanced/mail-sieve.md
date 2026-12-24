@@ -95,7 +95,7 @@ pipe "external-program";
 
 For more examples or a detailed description of the Sieve language have a look at [the official site][sieve-info::examples]. Other resources are available on the internet where you can find several [examples][third-party::sieve-examples].
 
-[dovecot-docs::sieve-pipe]: https://doc.dovecot.org/configuration_manual/sieve/plugins/extprograms/#pigeonhole-plugin-extprograms
+[dovecot-docs::sieve-pipe]: https://doc.dovecot.org/2.4.1/core/plugins/sieve_extprograms.html
 [sieve-info]: https://web.archive.org/web/20260928001918/http://sieve.info/
 [sieve-info::examples]: https://web.archive.org/web/20260713153448/http://sieve.info/examplescripts
 [third-party::sieve-examples]: https://support.tigertech.net/sieve#sieve-example-rules-jmp
@@ -223,7 +223,7 @@ docker exec <CONTAINER NAME> sievec /tmp/docker-mailserver/user@example.com.dove
 
 ## Manage Sieve
 
-The [Manage Sieve](https://doc.dovecot.org/admin_manual/pigeonhole_managesieve_server/) extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port `4190` and needs to be enabled using the `ENABLE_MANAGESIEVE=1` environment variable.
+The [Manage Sieve](https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.html) extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port `4190` and needs to be enabled using the `ENABLE_MANAGESIEVE=1` environment variable.
 
 /// example
 
@@ -253,11 +253,11 @@ The extension is known to work with the following ManageSieve clients:
 [docs::override-dovecot]: ./override-defaults/dovecot.md#add-configuration
 [docs::change-detection]: ./change-detection.md
 
-[dovecot-docs::namespace]: https://doc.dovecot.org/configuration_manual/namespace/
-[dovecot-docs::mailbox-names]: https://doc.dovecot.org/configuration_manual/sieve/usage/#mailbox-names
-[dovecot-docs::mailbox-formats::maildir]: https://doc.dovecot.org/admin_manual/mailbox_formats/maildir/#maildir-mbox-format
-[dovecot-docs::config::lmtp_save_to_detail_mailbox]: https://doc.dovecot.org/settings/core/#core_setting-lmtp_save_to_detail_mailbox
-[dovecot-docs::config::recipient_delimiter]: https://doc.dovecot.org/settings/core/#core_setting-recipient_delimiter
+[dovecot-docs::namespace]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html
+[dovecot-docs::mailbox-names]: https://doc.dovecot.org/2.4.1/core/config/namespaces.html#hierarchy-separators
+[dovecot-docs::mailbox-formats::maildir]: https://doc.dovecot.org/2.4.1/core/config/mailbox_formats/maildir.html
+[dovecot-docs::config::lmtp_save_to_detail_mailbox]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#lmtp_save_to_detail_mailbox
+[dovecot-docs::config::recipient_delimiter]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#recipient_delimiter
 
 [dovecot-docs::sieve-extensions]: https://doc.dovecot.org/main/core/config/sieve/overview.html#extensions
 [rfc::5233::sieve-subaddress]: https://datatracker.ietf.org/doc/html/rfc5233
