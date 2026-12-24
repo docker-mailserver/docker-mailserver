@@ -3130,7 +3130,7 @@ docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"
 <h2 id="technical-details">Technical Details</h2>
 <div class="admonition abstract">
 <p class="admonition-title">Postfix Settings</p>
-<p>This feature is implemented by <a href="https://github.com/docker-mailserver/docker-mailserver/blob/v17.0.0/target/scripts/helpers/relay.sh"><code>relay.sh</code></a>, which configures these Postfix settings:</p>
+<p>This feature is implemented by <a href="https://github.com/docker-mailserver/docker-mailserver/blob/v18.0.0/rootfs/usr/local/lib/dms/helpers/relay.sh"><code>relay.sh</code></a>, which configures these Postfix settings:</p>
 <div class="highlight"><pre><span></span><code># `DEFAULT_RELAY_HOST`:
 relayhost = [smtp.relay-service.example]:587
 # Sender dependent relay hosts (`postfix-relaymap.cf` and `RELAY_HOST`):

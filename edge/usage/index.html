@@ -3258,7 +3258,7 @@
 </table>
 <div class="admonition info">
 <p class="admonition-title">Rebuilds of supported releases on package updates</p>
-<p>The newest release of every supported major version (<em>currently <code>v16</code> and <code>v17</code></em>) is checked daily for pending Debian package updates. When a rebuild is due, the image is rebuilt without cached layers, tested, and published again:</p>
+<p>The newest release of every supported major version (<em>currently <code>v16</code>, <code>v17</code> and <code>v18</code></em>) is checked daily for pending Debian package updates. When a rebuild is due, the image is rebuilt without cached layers, tested, and published again:</p>
 <ul>
 <li>Non-security updates wait until the published image is at least 5 days old, even if it is the original <code>-r0</code> build. Updates from Debian's security repository bypass the cooldown.</li>
 <li>The tags <code>X.Y.Z</code>, <code>X.Y</code> and <code>X</code> of the rebuilt release are moved to the rebuilt image. <code>latest</code> is only moved when the rebuilt release is the newest overall. Older minor and patch releases within a major are not rebuilt and keep their last image.</li>
