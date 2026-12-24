@@ -713,8 +713,21 @@ function _should_have_matching_setting() {
   assert_output "${KEY_VALUE}"
 }
 
+# Waits until the change detection has applied the current config, and Dovecot answers again after the reload.
+function __wait_until_config_is_applied() {
+  # shellcheck disable=SC2016
+  _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" /bin/bash -c \
+    'source /usr/local/lib/dms/helpers/index.sh ; _monitored_files_checksums | cmp --silent -- - "${CHKSUM_FILE}"'
+  _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" doveadm user some.user
+}
+
 @test "dovecot: shared mailboxes with LDAP" {
   export CONTAINER_NAME=${CONTAINER1_NAME}
+  # With LDAP, the `setup share` commands query Dovecot, which can fail while the change detection reloads it:
+  __wait_until_config_is_applied
+  _run_in_container supervisorctl stop changedetector
+  assert_success
+
   # LDAP logins need not contain the domain, the owner's home is its mail location:
   _run_in_container grep -E '^\s*mail_path\s*=\s*%\{owner_home\}$' /etc/dovecot/features.d/shared-mailboxes.conf
   assert_success
@@ -752,8 +765,11 @@ function _should_have_matching_setting() {
   _run_in_container_bash "doveadm save -u some.user -m INBOX < /tmp/docker-mailserver-test/emails/test-email.txt"
   assert_success
 
-  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
-    "doveadm acl get -u some.user INBOX | grep -F 'user=some.other.user'"
+  _run_in_container supervisorctl start changedetector
+  assert_success
+  __wait_until_config_is_applied
+  _run_in_container_bash "doveadm acl get -u some.user INBOX | grep -F 'user=some.other.user'"
+  assert_success
   _run_in_container doveadm mailbox list -u some.other.user
   assert_success
   assert_line 'shared/some.user'
@@ -763,8 +779,13 @@ function _should_have_matching_setting() {
 
   _run_in_container setup share del some.user INBOX some.other.user
   assert_success
-  _repeat_until_success_or_timeout 20 _exec_in_container_bash \
-    "LIST=\$(doveadm mailbox list -u some.other.user) && ! grep -F 'shared/' <<< \"\${LIST}\""
+  __wait_until_config_is_applied
+  _run_in_container doveadm mailbox list -u some.other.user
+  assert_success
+  refute_output --partial 'shared/'
+
+  _run_in_container supervisorctl stop changedetector
+  assert_success
 
   # The username can also be the address (the passdb field `user`), then the local part is stored as the address:
   _run_in_container_bash "sed -i 's|user = %{ldap:uid}|user = %{ldap:mail}|' /etc/dovecot/features.d/auth-ldap.conf && doveadm reload"
@@ -776,5 +797,7 @@ function _should_have_matching_setting() {
   assert_success
   assert_output --partial "* some.user@${FQDN_LOCALHOST_A} INBOX -> some.other.user@${FQDN_LOCALHOST_B}: lookup read write-seen"
   _run_in_container setup share del some.user INBOX some.other.user
+  assert_success
+  _run_in_container supervisorctl start changedetector
   assert_success
 }
