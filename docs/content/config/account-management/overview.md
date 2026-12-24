@@ -122,7 +122,7 @@ clamav: root
 
 /// note | LDAP and custom `mydestination`
 
-Local aliases only apply when the DMS FQDN is listed in the Postfix setting `mydestination`. It is not with `ACCOUNT_PROVISIONER=LDAP`, or when you removed `$myhostname` (_e.g. for a [bare domain](../../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname)_). Mail for `root@<DMS FQDN>` and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.
+Local aliases only apply when the DMS FQDN is listed in the Postfix setting `mydestination`. It is not with `ACCOUNT_PROVISIONER=LDAP`, or when you removed `$myhostname` (_e.g. for a [bare domain][docs::faq::bare-domain]_). Mail for `root@<DMS FQDN>` and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.
 ///
 
 /// warning | `POSTMASTER_ADDRESS` must be able to receive mail
@@ -317,6 +317,7 @@ Dovecot splits all authentication lookups into two categories:
 [dms::workaround::dovecot-quotas::summary]: https://github.com/docker-mailserver/docker-mailserver/pull/2248#issuecomment-955088677
 
 [docs::sieve::subaddressing]: ../advanced/mail-sieve.md#subaddress-mailbox-routing
+[docs::faq::bare-domain]: ../../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname
 [web::subaddress-use-cases]: https://www.codetwo.com/admins-blog/plus-addressing
 [wikipedia::subaddressing]: https://en.wikipedia.org/wiki/Email_address#Sub-addressing
 [ms-exchange-docs::limitations]: https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online#using-plus-addresses

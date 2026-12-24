@@ -176,6 +176,7 @@ All notable changes to this project will be documented in this file. The format 
   - The LDAP page explains how to allow members of a mail group to send with the group address, for groups stored as an attribute of each member and as group entries with member DNs ([#2547](https://github.com/docker-mailserver/docker-mailserver/issues/2547), [#4918](https://github.com/docker-mailserver/docker-mailserver/pull/4918)).
   - The LDAP page explains how to trust a private CA for LDAPS / StartTLS, and recommends `LDAP_TLS_REQUIRE_CERT=yes` and `SASLAUTHD_LDAP_TLS_CHECK_PEER=yes` because Postfix and `saslauthd` otherwise accept any LDAP server certificate ([#4905](https://github.com/docker-mailserver/docker-mailserver/pull/4905))
   - Removed the links to the discontinued image `bitnami/openldap` ([#4582](https://github.com/docker-mailserver/docker-mailserver/issues/4582), [#4919](https://github.com/docker-mailserver/docker-mailserver/pull/4919)).
+  - The account management page explains where mail from cron and other services in DMS goes, and how to receive it ([#4947](https://github.com/docker-mailserver/docker-mailserver/pull/4947)).
 - **IPv6**
   - The IPv6 page and debugging section now reflect current Docker defaults (`ip6tables` enabled, automatic ULA subnets, gateway modes); legacy daemon settings are kept as a note for Docker `v26` and older ([#4906](https://github.com/docker-mailserver/docker-mailserver/pull/4906))
 - **Auto-discovery**
