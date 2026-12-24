@@ -313,7 +313,7 @@ Enables the Sender Rewriting Scheme. SRS is needed if DMS acts as forwarder. See
 - **0** => Disabled
 - 1 => Enabled
 
-Only mail that leaves DMS keeps the rewritten sender. For mail delivered to a local mailbox, the original sender is restored, so that the `Return-Path` header and Sieve filters are not affected by SRS.
+Only mail that leaves DMS keeps the rewritten sender. For mail delivered to a local mailbox (via LMTP), the original sender is restored, so that the `Return-Path` header and Sieve filters are not affected by SRS.
 
 /// note | PostSRSd does not listen with a very high `nofile` limit (DMS v17 and earlier)
 
