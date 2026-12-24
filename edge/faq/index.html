@@ -2976,6 +2976,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#why-do-logins-through-my-webmail-all-show-the-same-ip" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why do logins through my webmail all show the same IP?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-to-adjust-settings-with-the-user-patchessh-script" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3551,6 +3562,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#why-do-logins-through-my-webmail-all-show-the-same-ip" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why do logins through my webmail all show the same IP?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-to-adjust-settings-with-the-user-patchessh-script" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3901,6 +3923,11 @@ NOQUEUE: reject: RCPT from HOST[IP]: 550 5.1.1 &lt;RECIPIENT&gt;: Recipient addr
 <p>For reverse proxy support you will want to view <a href=".././examples/tutorials/mailserver-behind-proxy/">our dedicated guide</a>.</p>
 <h3 id="how-to-restrict-login-by-ip">How to restrict login by IP?</h3>
 <p>There are a few ways you could approach this, see <a href="https://github.com/orgs/docker-mailserver/discussions/3847">this discussion answer</a> for advice.</p>
+<h3 id="why-do-logins-through-my-webmail-all-show-the-same-ip">Why do logins through my webmail all show the same IP?</h3>
+<p>Dovecot sees the address of the webmail, not of the user. It accepts the original address from the IMAP <code>ID</code> command (<code>x-originating-ip</code>), but only from <a href="https://doc.dovecot.org/main/core/summaries/settings.html#login_trusted_networks"><code>login_trusted_networks</code></a>. Set it in <code>docker-data/dms/config/dovecot.cf</code> to the address of your webmail:</p>
+<div class="highlight"><pre><span></span><code><span class="na">login_trusted_networks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">172.16.42.10</span>
+</code></pre></div>
+<p>Your webmail must also send that command, check its documentation or plugins. List only hosts you control: they can claim any client address, and may log in without TLS unless <code>ssl = required</code> is set.</p>
 <h3 id="how-to-adjust-settings-with-the-user-patchessh-script">How to adjust settings with the <code>user-patches.sh</code> script</h3>
 <p>Suppose you want to change a number of settings that are not listed as variables or add things to the server that are not included?</p>
 <p>DMS has a built-in way to do post-install processes. If you place a script called <strong><code>user-patches.sh</code></strong> in the config directory it will be run after all configuration files are set up, but before the postfix, amavis and other daemons are started.</p>

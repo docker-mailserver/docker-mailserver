@@ -1681,6 +1681,23 @@
       
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Postfix
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="././" class="md-nav__link md-nav__link--active">
         
   
@@ -1696,6 +1713,63 @@
   
 
       </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#adding-services-to-mastercf" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Adding Services to <code>master.cf</code>
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Adding Services to master.cf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-pass-mail-to-a-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Example: Pass Mail to a Script
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-header-to-outgoing-mail" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Adding a Header to Outgoing Mail
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2707,6 +2781,11 @@
                     
                     
                     
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
                   
                   <div class="md-sidebar__inner">
                     
@@ -2716,6 +2795,53 @@
   
   
   
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#adding-services-to-mastercf" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Adding Services to <code>master.cf</code>
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Adding Services to master.cf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-pass-mail-to-a-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Example: Pass Mail to a Script
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-header-to-outgoing-mail" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Adding a Header to Outgoing Mail
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
   
 </nav>
                   </div>
@@ -2781,6 +2907,44 @@
 <p>There should be no space between the parameter and the value.</p>
 </div>
 <p>Run <code>postconf -Mf</code> in the container without arguments to see the active master options.</p>
+<h2 id="adding-services-to-mastercf">Adding Services to <code>master.cf</code></h2>
+<p><code>postfix-master.cf</code> can only set parameters of a service (<code>postconf -P</code>). To add a service, or to replace a whole line of <code>master.cf</code>, use <code>postconf -M</code> in a <a href=".././user-patches/"><code>user-patches.sh</code></a> script. <code>postconf -P</code> works there as well.</p>
+<h3 id="example-pass-mail-to-a-script">Example: Pass Mail to a Script</h3>
+<p>If the mail should still reach the mailbox, consider <a href="../../mail-sieve/">Sieve</a> first. The script below instead receives the mail for one existing account <em>instead of</em> its mailbox, using the <a href="https://www.postfix.org/pipe.8.html"><code>pipe</code></a> delivery agent:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/user-patches.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
+
+postconf<span class="w"> </span>-M<span class="w"> </span><span class="s1">'mailscript/unix=mailscript unix - n n - 10 pipe flags=Rq user=nobody argv=/bin/bash /tmp/docker-mailserver/process-mail.sh ${sender} ${recipient}'</span>
+<span class="c1"># One recipient per call of the script</span>
+postconf<span class="w"> </span><span class="s1">'mailscript_destination_recipient_limit = 1'</span>
+postconf<span class="w"> </span><span class="s1">'transport_maps = inline:{ { script@example.com = mailscript: } }'</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">docker-data/dms/config/process-mail.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
+<span class="c1"># $1: envelope sender, $2: recipient, the mail arrives on stdin</span>
+<span class="nb">set</span><span class="w"> </span>-eu
+<span class="c1"># Exit code 75 is a temporary failure: Postfix keeps the mail and retries later</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'exit 75'</span><span class="w"> </span>ERR
+
+<span class="nv">subject</span><span class="o">=</span><span class="k">$(</span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'1,/^$/s/^Subject: //p'</span><span class="k">)</span>
+<span class="nb">printf</span><span class="w"> </span><span class="s1">'from=%q to=%q subject=%q\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$2</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$subject</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;/tmp/process-mail.log
+</code></pre></div>
+<div class="admonition danger">
+<p class="admonition-title">Anyone can send you a mail</p>
+<p>The sender, recipient, headers and body are input of an attacker.</p>
+<ul>
+<li>Keep <code>argv=</code> calling the script directly. <code>pipe</code> does not use a shell, each macro stays one argument. Never wrap the command in <code>sh -c '... ${sender}'</code>, which would let a sender run commands.</li>
+<li>In the script, always quote these values, never pass them to <code>eval</code>, and put <code>--</code> in front of them when you give them to other commands, so that a value starting with <code>-</code> is not read as an option.</li>
+<li>Run the script as an unprivileged <code>user=</code>. Postfix refuses <code>root</code> and <code>postfix</code>.</li>
+</ul>
+</div>
+<h2 id="adding-a-header-to-outgoing-mail">Adding a Header to Outgoing Mail</h2>
+<p>Mail submitted on ports 587 and 465 is checked against <code>/etc/postfix/maps/sender_header_filter.pcre</code>, not against the <code>header_checks</code> setting of <code>main.cf</code>. To add a header, append a rule to that file with <code>user-patches.sh</code>, for example <code>List-Unsubscribe</code> for the mail of one sender address:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/user-patches.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
+
+cat<span class="w"> </span>&gt;&gt;/etc/postfix/maps/sender_header_filter.pcre<span class="w"> </span><span class="s">&lt;&lt;'END'</span>
+<span class="s">/^From:.*[&lt; ]news@example\.com&gt;?$/ PREPEND</span><span class="w"> </span>List-Unsubscribe:<span class="w"> </span>&lt;mailto:unsubscribe@example.com&gt;
+END
+</code></pre></div>
+<p>Match a header like <code>From</code>. Rules for MIME headers such as <code>Content-Type</code> have no effect there.</p>
 
 
 

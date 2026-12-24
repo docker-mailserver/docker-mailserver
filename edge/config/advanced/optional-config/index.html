@@ -1569,6 +1569,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#configs-compose" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Providing files from <code>compose.yaml</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#directories" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2914,6 +2925,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#configs-compose" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Providing files from <code>compose.yaml</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#directories" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3033,6 +3055,29 @@
 <h3 id="volumes-config">Config Volume</h3>
 <p>Most configuration files for Postfix, Dovecot, etc. are persisted here.</p>
 <p>This is a list of all configuration files and directories which are optional, automatically generated / updated by our <code>setup</code> CLI, or other internal scripts.</p>
+<h4 id="configs-compose">Providing files from <code>compose.yaml</code></h4>
+<p>Instead of creating a file in the config volume, you can embed it in <code>compose.yaml</code> with <a href="https://docs.docker.com/reference/compose-file/configs/">Compose <code>configs</code></a> (<em><code>content</code> requires Docker Compose <code>v2.23.1</code> or newer</em>). For example, to provision accounts in advance for an automated deployment:</p>
+<div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/docker-mailserver/docker-mailserver:latest</span>
+<span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.com</span>
+<span class="w">    </span><span class="nt">configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dms-accounts</span>
+<span class="w">        </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/tmp/docker-mailserver/postfix-accounts.cf</span>
+
+<span class="nt">configs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">dms-accounts</span><span class="p">:</span>
+<span class="w">    </span><span class="c1"># Password of this example account: `secret`</span>
+<span class="w">    </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">      </span><span class="no">user@example.com|{SHA512-CRYPT}$$6$$sbgFRCmQ.KWS5ryb$$EsWrlYosiadgdUOxCBHY0DQ3qFbeudDhNMqHs6jZt.8gmxUwiLVy738knqkHD4zj4amkb296HFqQ3yDq4UXt8.</span>
+</code></pre></div>
+<p>Create the line for your own account with the command below, then replace every <code>$</code> with <code>$$</code> so that Compose does not treat it as a variable:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>ghcr.io/docker-mailserver/docker-mailserver:latest<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'setup email add admin@example.com &amp;&amp; cat /tmp/docker-mailserver/postfix-accounts.cf'</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title"><code>compose.yaml</code> is the source of such a file</p>
+<p>Changes made to it inside the container, for example with <code>setup email add</code>, are lost when the container is recreated. Also do not use <code>configs</code> for a file that exists in your config volume: Compose writes into the volume and overwrites it.</p>
+</div>
 <h4 id="directories">Directories</h4>
 <ul>
 <li><strong>sieve-filter:</strong> directory for sieve filter scripts. (Docs: <a href=".././mail-sieve/">Sieve</a>)</li>
