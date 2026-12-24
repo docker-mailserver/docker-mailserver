@@ -54,6 +54,17 @@ function _run_check() {
   done
 }
 
+@test "only accepts an alias without a domain for 'myorigin'" {
+  _run_check 'postmaster@example.test' "echo 'postmaster user1@localhost.localdomain' >>/etc/postfix/virtual"
+  assert_output --partial 'There is no account or alias'
+
+  _run_check 'postmaster@example.test' "postconf 'myorigin = example.test'"
+  refute_output --partial 'There is no account or alias'
+
+  _run_in_container_bash "postconf -X myorigin && sed -i '/^postmaster /d' /etc/postfix/virtual"
+  assert_success
+}
+
 @test "does not warn when the address cannot be checked" {
   # Domain of another server, domain for local delivery:
   local ADDRESS
@@ -68,7 +79,10 @@ function _run_check() {
     refute_output --partial 'There is no account or alias'
   done
 
-  # Lookup table with an error:
-  _run_check 'postmaster@example.test' "postconf 'virtual_alias_maps = texthash:/missing'"
-  refute_output --partial 'There is no account or alias'
+  # Lookup table with an error, lookup table that needs a service:
+  local TABLE
+  for TABLE in 'texthash:/missing' 'proxy:texthash:/etc/postfix/virtual'; do
+    _run_check 'postmaster@example.test' "postconf 'virtual_alias_maps = ${TABLE}'"
+    refute_output --partial 'There is no account or alias'
+  done
 }
