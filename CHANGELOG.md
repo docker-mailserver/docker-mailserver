@@ -2,9 +2,15 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.0.0...HEAD)
+## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.0.1...HEAD)
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
+
+## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
+
+> [!warning]
+>
+> This release fixes a security vulnerability that affects all releases since v10.3.0. Updating is recommended if you use `ACCOUNT_PROVISIONER=FILE` with `ENABLE_QUOTAS=1` (_both are the default_) and aliases ([GHSA-76rr-9x6c-23x6](https://github.com/docker-mailserver/docker-mailserver/security/advisories/GHSA-76rr-9x6c-23x6)).
 
 ### Fixed
 
