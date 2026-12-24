@@ -769,7 +769,7 @@ These actions apply when [`ENABLE_AMAVIS=1`](#enable_amavis):
 | Banned attachment (_e.g. `.exe`_)            | discarded               | discarded                      | discarded                      |
 | Virus (_[`ENABLE_CLAMAV=1`](#enable_clamav)_) | discarded               | discarded                      | discarded                      |
 
-Each of these detections also stores a copy in [quarantine](#sa_kill). A bounce is a new mail to the envelope sender, which is often forged: your server then sends [backscatter](https://www.postfix.org/BACKSCATTER_README.html) to someone who never wrote to you.
+Each of these detections also stores a copy in [quarantine](#sa_kill). A bounce is a new mail to the envelope sender, which is often forged: your server then sends [backscatter][postfix-docs::backscatter] to someone who never wrote to you.
 
 To deliver mail with an invalid header instead of bouncing it (_for example when using Amavis only for ClamAV_), add this to `docker-data/dms/config/amavis.cf`:
 
@@ -894,6 +894,7 @@ find /var/lib/amavis/virusmails -type f
 
 [amavis-docs::actions]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#actions
 [amavis-docs::quarantine]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#quarantine
+[postfix-docs::backscatter]: https://www.postfix.org/BACKSCATTER_README.html
 
 ##### SA_SHORTCIRCUIT_BAYES_SPAM
 

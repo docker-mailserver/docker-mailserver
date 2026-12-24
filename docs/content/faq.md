@@ -507,7 +507,7 @@ These options apply to Amavis (`ENABLE_AMAVIS=1`), not to Rspamd. Recreate the D
     # Likewise: @bypass_spam_checks_maps, @bypass_banned_checks_maps
     ```
 
-- **A sender, spam, header and banned attachment checks**: let Postfix pass mail from this sender to a second Amavis port with its own [policy bank](https://www.ijs.si/software/amavisd/amavisd-new-docs.html#pbanks):
+- **A sender, spam, header and banned attachment checks**: let Postfix pass mail from this sender to a second Amavis port with its own [policy bank][amavis-docs::pbanks]:
 
     ```perl
     # docker-data/dms/config/amavis.cf
@@ -557,6 +557,7 @@ $spam_quarantine_to       = "quarantine\@example.com";
 ```
 
 [fail2ban-customize]: ./config/security/fail2ban.md
+[amavis-docs::pbanks]: https://www.ijs.si/software/amavisd/amavisd-new-docs.html#pbanks
 [docs::dms-volumes-state]: ./config/advanced/optional-config.md#volumes-state
 [docs::rspamd-rbl-dnsbl]: ./config/security/rspamd.md#rspamd-module-rbl
 [docs-maintenance]: ./config/advanced/maintenance/update-and-cleanup.md
