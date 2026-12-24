@@ -1386,6 +1386,23 @@
       
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Mail Delivery with POP3
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="././" class="md-nav__link md-nav__link--active">
         
   
@@ -1401,6 +1418,35 @@
   
 
       </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#spam-and-pop3" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Spam and POP3
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2738,6 +2784,11 @@
                     
                     
                     
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
                   
                   <div class="md-sidebar__inner">
                     
@@ -2747,6 +2798,25 @@
   
   
   
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#spam-and-pop3" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Spam and POP3
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
   
 </nav>
                   </div>
@@ -2801,6 +2871,17 @@
 <span class="w">  </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ENABLE_POP3=1</span>
 </code></pre></div>
+<h2 id="spam-and-pop3">Spam and POP3</h2>
+<p>POP3 only gives access to the inbox. By default, DMS <a href=".././environment/#move_spam_to_junk">moves mail detected as spam into the Junk folder</a>, so a POP3 client never receives it (<em>including mail that was wrongly flagged as spam</em>).</p>
+<p>Either read the Junk folder with IMAP (<em>enabled by default</em>), for example via a webmail client, or deliver spam to the inbox with a <a href=".././environment/#spam_subject">subject prefix</a> to recognize it:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">mailserver</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ENABLE_POP3=1</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MOVE_SPAM_TO_JUNK=0</span>
+<span class="w">    </span><span class="c1"># Quote the whole entry to keep the trailing space:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"SPAM_SUBJECT=[SPAM]</span><span class="nv"> </span><span class="s">"</span>
+</code></pre></div>
+<p>Both settings apply to all accounts, including those using IMAP. Mail that is already in a Junk folder stays there.</p>
 
   
 
