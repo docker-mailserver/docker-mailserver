@@ -6626,9 +6626,12 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 </ul>
 <h5 id="postmaster_address">POSTMASTER_ADDRESS</h5>
 <ul>
-<li><strong>empty</strong> =&gt; postmaster@example.com</li>
+<li><strong>empty</strong> =&gt; <code>postmaster@</code> followed by the domain name of DMS (<em><code>postmaster@example.com</code> for the hostname <code>mail.example.com</code></em>)</li>
 <li>=&gt; Specify the postmaster address</li>
 </ul>
+<p>DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (<em>e.g. <code>setup alias add postmaster@example.com user@example.com</code></em>), or an address on another server.</p>
+<p>It receives update notifications, reports (<em>unless <a href="#report_recipient"><code>REPORT_RECIPIENT</code></a> is set</em>) and mail for the local aliases <code>root</code> and <code>postmaster</code> (<em>e.g. <code>postmaster@mail.example.com</code></em>). It is also used by Dovecot as the sender of rejection notices and by Rspamd as the sender of DMARC reports. It does not add a <code>postmaster@</code> address for your other mail domains.</p>
+<p>If it is <code>postmaster@</code> on a domain that is local to DMS (<em>e.g. with a <a href="../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a> as hostname, before you changed <code>mydestination</code></em>), DMS does not add the alias <code>postmaster</code>, as it would point back to itself: mail for <code>root</code> and <code>postmaster</code> is then discarded.</p>
 <h5 id="enable_update_check">ENABLE_UPDATE_CHECK</h5>
 <p>Check for updates on container start and then once a day. If an update is available, a mail is send to POSTMASTER_ADDRESS.</p>
 <ul>
@@ -6815,7 +6818,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 <h5 id="pflogsumm_recipient">PFLOGSUMM_RECIPIENT</h5>
 <p>Recipient address for Postfix log summary reports.</p>
 <ul>
-<li><strong>not set</strong> =&gt; Use POSTMASTER_ADDRESS</li>
+<li><strong>not set</strong> =&gt; Use REPORT_RECIPIENT or POSTMASTER_ADDRESS</li>
 <li>=&gt; Specify the recipient address(es)</li>
 </ul>
 <h5 id="pflogsumm_sender">PFLOGSUMM_SENDER</h5>
@@ -6852,7 +6855,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 <h5 id="report_sender">REPORT_SENDER</h5>
 <p>Defines who sends reports (if they are enabled).</p>
 <ul>
-<li><strong>empty</strong> =&gt; <code>mailserver-report@&lt;YOUR DOMAIN&gt;</code></li>
+<li><strong>empty</strong> =&gt; <code>mailserver-report@&lt;DMS FQDN&gt;</code> (<em>e.g. <code>mailserver-report@mail.example.com</code></em>)</li>
 <li>=&gt; Specify the sender address</li>
 </ul>
 <h5 id="logrotate_interval">LOGROTATE_INTERVAL</h5>
