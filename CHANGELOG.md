@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### CI
+
+- The process kill/restart test now also covers the change detector, cron, rsyslog, Rspamd, Valkey and the update check ([#3119](https://github.com/docker-mailserver/docker-mailserver/issues/3119), [#4973](https://github.com/docker-mailserver/docker-mailserver/pull/4973))
+
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
 > [!warning]
