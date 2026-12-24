@@ -12,7 +12,7 @@ CONTAINER4_NAME='dms-test_spam-amavis_env-mark-spam-as-read-1'
 
 function teardown() { _default_teardown ; }
 
-@test "(disabled) spam message should be bounced (rejected)" {
+@test "(disabled) spam and mail with an invalid header should be bounced (rejected)" {
   export CONTAINER_NAME=${CONTAINER1_NAME}
 
   local CUSTOM_SETUP_ARGUMENTS=(
@@ -26,6 +26,11 @@ function teardown() { _default_teardown ; }
 
   _should_send_spam_message
   _should_be_received_by_amavis 'Blocked SPAM {NoBounceInbound,Quarantined}'
+
+  # Send directly to Amavis, because Postfix adds a missing `Date` header to mail from local clients:
+  _send_email --port 10024 --data 'From: %FROM_ADDRESS%\nTo: %TO_ADDRESS%\nSubject: no date\n\ntest\n'
+  run _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" grep 'Blocked BAD-HEADER.*{BouncedInbound,Quarantined}' /var/log/mail/mail.log
+  assert_success
 }
 
 @test "(enabled + MOVE_SPAM_TO_JUNK=0) should deliver spam message into INBOX" {

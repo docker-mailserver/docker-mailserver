@@ -37,6 +37,16 @@ function teardown_file() { _default_teardown ; }
   _service_log_should_not_contain_string 'mail' 'scanner SpamAssassin'
 }
 
+# https://github.com/docker-mailserver/docker-mailserver/issues/4378
+@test "Amavis - should deliver mail with an invalid header" {
+  _wait_for_tcp_port_in_container 10024
+
+  # Send directly to Amavis, because Postfix adds a missing `Date` header to mail from local clients:
+  _send_email --port 10024 --data 'From: %FROM_ADDRESS%\nTo: %TO_ADDRESS%\nSubject: no date\n\ntest\n'
+  run _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" grep 'Passed BAD-HEADER' /var/log/mail/mail.log
+  assert_success
+}
+
 @test "SA - should not have been called" {
   _service_log_should_not_contain_string 'mail' 'connect to /var/run/clamav/clamd.ctl failed'
 }
