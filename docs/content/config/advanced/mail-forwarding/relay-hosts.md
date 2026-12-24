@@ -170,7 +170,7 @@ All ENV are described in the [Relay Host section][docs::env-relay] of the ENV do
 
 [smarthost::mailgun]: https://www.mailgun.com/
 [smarthost::mailjet]: https://www.mailjet.com
-[smarthost::sendgrid]: https://sendgrid.com/
+[smarthost::sendgrid]: https://www.twilio.com/en-us/sendgrid
 [smarthost::aws-ses]: https://aws.amazon.com/ses/
 [wikipedia::smarthost]: https://en.wikipedia.org/wiki/Smart_host
 

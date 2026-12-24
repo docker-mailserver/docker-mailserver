@@ -69,9 +69,9 @@ If you omit the `--all` option, this will instead only remove ["dangling" conten
 [watchtower::community-fork]: https://github.com/nicholas-fedor/watchtower
 [watchtower-docs::cleanup]: https://watchtower.nickfedor.com/v1.13.1/configuration/arguments/#cleanup_old_images
 [watchtower-docs::run-once]: https://watchtower.nickfedor.com/v1.13.1/configuration/arguments/#run_once
-[watchtower-docs::monitor-labels]: https://watchtower.nickfedor.com/v1.13.1/configuration/container-selection
+[watchtower-docs::monitor-labels]: https://watchtower.nickfedor.com/v1.13.1/configuration/container-selection/
 
-[docker-docs::compose-command]: https://docs.docker.com/compose/compose-file/05-services/#command
-[docker-docs::prune-image]: https://docs.docker.com/engine/reference/commandline/image_prune/
-[docker-docs::prune-system]: https://docs.docker.com/engine/reference/commandline/system_prune/
+[docker-docs::compose-command]: https://docs.docker.com/reference/compose-file/container-spec/#command
+[docker-docs::prune-image]: https://docs.docker.com/reference/cli/docker/image/prune/
+[docker-docs::prune-system]: https://docs.docker.com/reference/cli/docker/system/prune/
 [docker::prune-dangling]: https://stackoverflow.com/questions/45142528/what-is-a-dangling-image-and-what-is-an-unused-image/60756668#60756668
