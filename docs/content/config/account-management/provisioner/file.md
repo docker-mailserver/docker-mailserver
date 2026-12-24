@@ -140,6 +140,8 @@ This [restriction was enforced][gh-issue::bugs::account-alias-overlap] due to [p
 
 For now you must manually edit the `postfix-virtual.cf` file as a workaround. There are no run-time checks outside of the `setup` CLI related to this restriction.
 
+If you only want to keep mail in the mailbox and forward a copy to another address, [a BCC map][docs::faq::bcc-copy] does that without an alias.
+
 ---
 
 **Wildcard catch-all support (`@example.com`):**
@@ -148,7 +150,9 @@ While this type of alias without a local-part is supported, you must keep in min
 
 As a result, the wildcard would be matched first and direct mail for that entire domain to the alias target address, including the mail of your accounts. DMS prevents this: for each account in `postfix-accounts.cf` on a domain with a wildcard alias, it adds an alias to itself (`hello@example.com hello@example.com`) to the Postfix config it generates from `postfix-virtual.cf`. You do not need to add these aliases yourself, and `postfix-virtual.cf` is not modified. An alias for an account that you added manually is kept as it is.
 
-Additionally, Postfix will read the alias config and choose the alias value that matches the recipient address first. Ensure your more specific aliases for the domain are declared above the wildcard alias in the config file.
+Postfix looks up a recipient in the [search order of the virtual alias table][postfix-docs::virtual-search-order], not in the order of the lines: an alias for `user@example.com` is preferred over the wildcard `@example.com`, wherever you declare it.
+
+A wildcard alias drops the [subaddress][docs::accounts::subaddressing] of the recipient: with `@example.com hello@example.com`, mail for `unknown+tag@example.com` is delivered to `hello@example.com` without `+tag`. Accounts and aliases with their own entry keep it.
 
 ---
 
@@ -157,7 +161,7 @@ Additionally, Postfix will read the alias config and choose the alias value that
 [While aliasing to multiple recipients is possible][gh-discussions::no-support::alias-multiple-targets], DMS does not officially support that.
 
 - You may experience issues when our feature integrations don't expect more than one target per alias.
-- These concerns also apply to the usage of nested aliases (_where the recipient target provided is to an alias instead of a real address_). An example is the [incompatibility with `setup alias add`][gh-issue::bugs::alias-nested].
+- These concerns also apply to the usage of nested aliases (_where the recipient target provided is to an alias instead of a real address_).
 ///
 
 #### Configuring RegEx aliases
@@ -216,9 +220,11 @@ hello@example.com:5G
 ///
 
 [docs::volumes::config]: ../../advanced/optional-config.md#volumes-config
+[docs::faq::bcc-copy]: ../../../faq.md#how-can-i-send-a-copy-of-mail-to-another-address
+[docs::accounts::subaddressing]: ../overview.md#sub-addressing
+[postfix-docs::virtual-search-order]: https://www.postfix.org/virtual.5.html
 [gh-issue::provisioner-file::accounts-extra-fields]: https://github.com/docker-mailserver/docker-mailserver/issues/4117
 [gh-issue::feature-request::allow-account-alias-overlap]: https://github.com/docker-mailserver/docker-mailserver/issues/3528
 [gh-issue::bugs::account-alias-overlap-problem]: https://github.com/docker-mailserver/docker-mailserver/issues/3350#issuecomment-1550528898
 [gh-issue::bugs::account-alias-overlap]: https://github.com/docker-mailserver/docker-mailserver/issues/3022#issuecomment-1807816689
-[gh-issue::bugs::alias-nested]: https://github.com/docker-mailserver/docker-mailserver/issues/3622#issuecomment-1794504849
 [gh-discussions::no-support::alias-multiple-targets]: https://github.com/orgs/docker-mailserver/discussions/3805#discussioncomment-8215417

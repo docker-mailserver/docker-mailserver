@@ -64,8 +64,6 @@ function _setup_dovecot() {
 # NOTE: There is a related post-setup step for this sieve support handled at `_setup_post()` (setup-stack.sh)
 # TODO: Improved sieve support may be needed in DMS to support this use-case:
 # https://github.com/docker-mailserver/docker-mailserver/issues/3904
-# TODO: Change detection support + refactor/DRY this sieve logic:
-# https://github.com/orgs/docker-mailserver/discussions/2633#discussioncomment-11622955
 function _setup_dovecot_sieve() {
   mkdir -p /usr/lib/dovecot/sieve-{filter,global,pipe}
   mkdir -p /usr/lib/dovecot/sieve-global/{before,after}
@@ -82,18 +80,7 @@ function _setup_dovecot_sieve() {
     cp /tmp/docker-mailserver/sieve-pipe/* /usr/lib/dovecot/sieve-pipe/
   fi
 
-  if [[ -f /tmp/docker-mailserver/before.dovecot.sieve ]]; then
-    cp \
-      /tmp/docker-mailserver/before.dovecot.sieve \
-      /usr/lib/dovecot/sieve-global/before/50-before.dovecot.sieve
-    sievec /usr/lib/dovecot/sieve-global/before/50-before.dovecot.sieve
-  fi
-  if [[ -f /tmp/docker-mailserver/after.dovecot.sieve ]]; then
-    cp \
-      /tmp/docker-mailserver/after.dovecot.sieve \
-      /usr/lib/dovecot/sieve-global/after/50-after.dovecot.sieve
-    sievec /usr/lib/dovecot/sieve-global/after/50-after.dovecot.sieve
-  fi
+  _compile_global_sieve_scripts
 
   chown dovecot:root -R /usr/lib/dovecot/sieve-*
   find /usr/lib/dovecot/sieve-*             -type d -exec chmod 755 {} +

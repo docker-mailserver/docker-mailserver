@@ -76,6 +76,10 @@ function teardown_file() { _default_teardown ; }
   # shellcheck disable=SC2016
   _run_in_container grep -F 'smtpd_milters = $rspamd_milter' /etc/postfix/main.cf
   assert_success
+  _run_in_container postconf -h non_smtpd_milters
+  assert_success
+  # shellcheck disable=SC2016
+  assert_output '$rspamd_milter'
   _run_in_container postconf rspamd_milter
   assert_success
   assert_output 'rspamd_milter = inet:localhost:11332'
