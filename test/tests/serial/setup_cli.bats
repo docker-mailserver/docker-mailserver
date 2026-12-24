@@ -61,7 +61,8 @@ function teardown_file() { _default_teardown ; }
   _wait_until_account_maildir_exists "${MAIL_ACCOUNT}"
 
   # Verify account authentication is successful (account added to Dovecot UserDB+PassDB):
-  _wait_for_service dovecot
+  # Dovecot may still be reloading:
+  _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" doveadm user "${MAIL_ACCOUNT}"
   local RESPONSE
   RESPONSE=$(docker exec "${CONTAINER_NAME}" doveadm auth test "${MAIL_ACCOUNT}" "${MAIL_PASS}" | grep 'passdb')
   assert_equal "${RESPONSE}" "passdb: ${MAIL_ACCOUNT} auth succeeded"

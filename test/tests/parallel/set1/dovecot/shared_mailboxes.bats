@@ -32,12 +32,17 @@ function __run_and_wait_for_change_detection() {
   _run_in_container "${@}"
   assert_success
   _wait_until_change_detection_event_completes "$(( COUNT + 1 ))"
+  # Dovecot may still be reloading:
+  _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" doveadm user user1@localhost.localdomain
 }
 
 function __acl_get() { _run_in_container doveadm acl get -u "${1}" "${2}" ; }
 
 function __acl_has() { _exec_in_container_bash "doveadm acl get -u '${1}' '${2}' | grep -q '${3}'" ; }
-function __acl_has_not() { ! __acl_has "${@}" ; }
+# Fails while the ACL still lists the ID, or while the ACL cannot be read (container or Dovecot not ready yet).
+function __acl_has_not() {
+  _exec_in_container_bash "doveadm acl get -u '${1}' '${2}' >/tmp/acl.out && ! grep -q '${3}' /tmp/acl.out"
+}
 
 # `user1` is the owner, `user2` (other domain) is the user that gets access to the shared mailbox.
 function __imap_as_user2() {
@@ -324,11 +329,6 @@ function __imap_as_user2() {
     "doveadm search -u '${READER}' mailbox 'shared/${OWNER}/INBOX' header Message-ID dms-test-shared-delivery | grep -q ."
 }
 
-# Fails while the ACL still lists the ID, or while the ACL cannot be read (container or Dovecot not ready yet).
-function __acl_readable_without() {
-  _exec_in_container_bash "doveadm acl get -u '${1}' '${2}' >/tmp/acl.out && ! grep -q '${3}' /tmp/acl.out"
-}
-
 function __state_has() { _exec_in_container grep -qF "${1}" /var/lib/dovecot/shared-mailboxes/dms-shares.cf ; }
 function __state_has_not() { ! __state_has "${1}" ; }
 
@@ -405,7 +405,7 @@ function __touch_shares_file() {
   run docker start "${CONTAINER_NAME}"
   assert_success
 
-  _repeat_until_success_or_timeout 120 __acl_readable_without "${OWNER}" Restart "user=${GRANTEE}"
+  _repeat_until_success_or_timeout 120 __acl_has_not "${OWNER}" Restart "user=${GRANTEE}"
   _repeat_until_success_or_timeout 20 __state_has_not "${LINE}"
 
   # Grants that are still configured stay in place:
