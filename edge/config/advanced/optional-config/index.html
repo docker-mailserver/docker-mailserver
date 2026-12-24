@@ -3130,6 +3130,7 @@
 <li><strong>postfix-regexp.cf:</strong> Regular expression alias file. (Docs: <a href="../../../config/account-management/provisioner/file/#configuring-regex-aliases">Aliases</a>)</li>
 <li><strong>ldap-{users,groups,aliases,domains,senders}.cf:</strong> Settings for the Postfix LDAP lookup tables, merged into the generated configs <code>/etc/postfix/ldap/*.cf</code>. (Docs: <a href="../../../config/account-management/provisioner/ldap/#postfix_kind_query_filter">LDAP</a>)</li>
 <li><strong>whitelist_clients.local:</strong> Whitelisted domains, not considered by postgrey. Enter one host or domain per line.</li>
+<li><strong>whitelist_recipients:</strong> Recipients which postgrey does not greylist, one per line. Replaces the default list (<code>postmaster@</code> and <code>abuse@</code>), so keep those two entries in your file.</li>
 <li><strong>spamassassin-rules.cf:</strong> Anti-spam rules for Spamassassin. (Docs: <a href="../../../faq/#how-can-i-manage-my-custom-spamassassin-rules">FAQ - SpamAssassin Rules</a>)</li>
 <li><strong>fail2ban-fail2ban.cf:</strong> Additional config options for <code>fail2ban.cf</code>. (Docs: <a href="../../../config/security/fail2ban/">Fail2Ban</a>)</li>
 <li><strong>fail2ban-jail.cf:</strong> Additional config options for fail2ban's jail behavior. (Docs: <a href="../../../config/security/fail2ban/">Fail2Ban</a>)</li>

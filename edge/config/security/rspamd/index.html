@@ -1525,6 +1525,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#adjusting-symbol-scores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Adjusting Symbol Scores
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#allow-and-block-senders" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Allow and Block Senders
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3246,6 +3268,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#adjusting-symbol-scores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Adjusting Symbol Scores
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#allow-and-block-senders" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Allow and Block Senders
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3671,6 +3715,42 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 <span class="na">disable-module chartable</span>
 </code></pre></div>
 </details>
+<h3 id="adjusting-symbol-scores">Adjusting Symbol Scores</h3>
+<p>The <code>X-Spamd-Result</code> header of a mail lists the symbols that matched and their scores. To change a score, add the symbol to <code>rspamd/override.d/groups.conf</code> in your DMS config volume. Its group and description are kept:</p>
+<div class="highlight"><span class="filename">rspamd/override.d/groups.conf</span><pre><span></span><code><span class="n">symbols</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s">"FROM_NEQ_ENVFROM"</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">weight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.5</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Recreate the container, then check the result:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Show the settings of a symbol:</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s2">"rspamadm configdump --symbol-details --json | jaq '.symbols.FROM_NEQ_ENVFROM'"</span>
+
+<span class="c1"># Scan a saved mail as if it came from a public IP (local clients skip some checks):</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>rspamc<span class="w"> </span>--ip<span class="w"> </span><span class="m">1</span>.2.3.4<span class="w"> </span>--from<span class="w"> </span>sender@example.com<span class="w"> </span>&lt;<span class="w"> </span>mail.eml
+</code></pre></div>
+<h3 id="allow-and-block-senders">Allow and Block Senders</h3>
+<p>The <a href="https://rspamd.com/doc/modules/multimap.html">multimap module</a> can match senders against lists. The example below rejects the envelope senders of one list with your own message. Senders of the other list get a bonus of 10 points, but only when the mail passes DMARC (<em>so their domain needs a DMARC record</em>), as anyone can write any address into the <code>From</code> header.</p>
+<div class="highlight"><span class="filename">rspamd/override.d/multimap.conf</span><pre><span></span><code><span class="n">SENDER_ALLOWLIST</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"header"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">header</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"From"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"email:addr"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/tmp/docker-mailserver/rspamd/sender-allowlist.map"</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="n">SENDER_BLOCKLIST</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"from"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/tmp/docker-mailserver/rspamd/sender-blocklist.map"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">prefilter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">  </span><span class="n">action</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"reject"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Sender is blocked, contact postmaster@example.com"</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">rspamd/override.d/composites.conf</span><pre><span></span><code><span class="n">ALLOWLISTED_SENDER</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">expression</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"SENDER_ALLOWLIST &amp; DMARC_POLICY_ALLOW"</span><span class="p">;</span>
+<span class="w">  </span><span class="n">score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-10.0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Create both map files in the DMS config volume (<code>rspamd/sender-allowlist.map</code> and <code>rspamd/sender-blocklist.map</code>), with one address per line, then recreate the container.</p>
 <h2 id="advanced-configuration">Advanced Configuration</h2>
 <h3 id="local-networks">Local Networks</h3>
 <p>DMS sets <a href="https://rspamd.com/doc/configuration/options.html"><code>local_networks</code></a> to IPv4 and IPv6 loopback plus the clients selected by <a href="../../environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a>. By default, only loopback is local. Local clients skip some checks (such as SPF and DMARC), but other spam and malware checks can still apply.</p>
@@ -3718,6 +3798,7 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 <p>As with DKIM, the keypair can be shared across your configured domains.</p>
 <p>Your ARC config can share the same DKIM private key + selector (<em>with associated DNS record for the public key</em>).</p>
 </div>
+<p>If you forward mail, also see <a href="../../best-practices/dkim_dmarc_spf/#dkim-long-lines">signatures broken by long lines</a>.</p>
 <h3 id="rate-limiting">Limiting Outbound Mail per User</h3>
 <p>The <a href="https://rspamd.com/doc/modules/ratelimit.html">Rspamd <code>ratelimit</code> module</a> can cap how much mail each authenticated user sends, e.g. to contain a compromised mailbox. DMS sets no limit by default. The module uses <a href="#persistence-with-valkey">Valkey</a>, so it needs the internal Valkey service (or your own instance) for Rspamd.</p>
 <p>DMS limits Rspamd to DKIM signing for authenticated users, which skips the <code>ratelimit</code> module. Two files are needed, the limits and a settings override that keeps <code>RATELIMIT_CHECK</code> enabled for authenticated users:</p>
