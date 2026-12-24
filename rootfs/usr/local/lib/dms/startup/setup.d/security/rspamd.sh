@@ -335,6 +335,7 @@ EOF
 
 127.0.0.1:10026 inet n       -       n       -       -       smtpd
   -o syslog_name=postfix/dmarc-reports
+  -o milter_macro_daemon_name=DMARC_REPORT
   -o mynetworks=127.0.0.0/8
   -o smtpd_client_restrictions=permit_mynetworks,reject
   -o smtpd_helo_restrictions=

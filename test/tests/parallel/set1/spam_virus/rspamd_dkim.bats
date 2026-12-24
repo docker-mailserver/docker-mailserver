@@ -34,6 +34,8 @@ function teardown() {
   __remove_selector_map
   _run_in_container rm -rf /tmp/docker-mailserver/rspamd/dkim
   assert_success
+  # Also after a failed test, a rule must not stay active for the next one.
+  __remove_lua_rule
 }
 
 function teardown_file() { _default_teardown ; }
@@ -230,6 +232,31 @@ function teardown_file() { _default_teardown ; }
   __assert_signature_count 'dkim-vacation-reply' 1
 }
 
+# A content rule of the user with a score above the reject limit, mail from `sendmail` must not be checked by it.
+@test 'mail from sendmail is not rejected for its content' {
+  __prepare_local_mail_signing
+  __add_lua_rule "rspamd_config:register_symbol({ name = 'USER_SPAM', score = 100, group = 'user', callback = function(task)
+    return tostring(task:get_header('Subject')):find('dkim-spammy', 1, true) ~= nil end })"
+
+  _run_in_container_bash "printf 'From: sender@${DOMAIN_NAME}\nTo: user1@localhost.localdomain\nSubject: dkim-spammy-sendmail\n\nBody\n' | sendmail -f sender@${DOMAIN_NAME} user1@localhost.localdomain"
+  assert_success
+  __assert_signature_count 'dkim-spammy-sendmail' 1
+  # The rule works, the same mail is rejected from an SMTP client:
+  _send_email --expect-rejection --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' --header 'Subject: dkim-spammy-smtp'
+  assert_failure
+}
+
+# A prefilter of the user sets a result before the one of DMS runs, `DKIM_SIGNED` runs regardless.
+@test 'mail from SMTP clients on loopback is not signed after a passthrough result' {
+  __prepare_local_mail_signing
+  __add_lua_rule "rspamd_config:register_symbol({ name = 'USER_PASSTHROUGH', type = 'prefilter', priority = 5, callback = function(task)
+    task:set_pre_result('no action', 'test') end })"
+
+  _send_email --from "bob@${DOMAIN_NAME}" --to 'user1@localhost.localdomain' \
+    --header "From: bob@${DOMAIN_NAME}" --header 'Subject: dkim-passthrough'
+  __assert_signature_count 'dkim-passthrough' 0
+}
+
 @test 'mail from an authenticated user is signed' {
   __prepare_local_mail_signing
 
@@ -286,6 +313,25 @@ function teardown_file() { _default_teardown ; }
 
   __send_authenticated_submission 'dkim-submission-check-authenticated'
   __assert_signature_count 'dkim-submission-check-authenticated' 1
+}
+
+function __add_lua_rule() {
+  _exec_in_container_bash "mkdir -p /etc/rspamd/lua.local.d && cat >/etc/rspamd/lua.local.d/user_test.lua <<'EOF'
+${1:?Lua code must be provided}
+EOF"
+  __restart_rspamd
+}
+
+function __remove_lua_rule() {
+  _exec_in_container test -f /etc/rspamd/lua.local.d/user_test.lua || return 0
+  _exec_in_container rm /etc/rspamd/lua.local.d/user_test.lua
+  __restart_rspamd
+}
+
+function __restart_rspamd() {
+  _repeat_until_success_or_timeout 30 _exec_in_container supervisorctl restart rspamd
+  _wait_for_service rspamd
+  _wait_for_rspamd_port_in_container
 }
 
 function __send_authenticated_submission() {
