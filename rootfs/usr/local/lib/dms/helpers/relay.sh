@@ -92,6 +92,8 @@ function _relayhost_sasl() {
     # Postfix fails lookups in a `texthash` table with duplicate keys, the config file takes precedence:
     if ! KEY="${RELAY_HOST_KEY}" awk 'tolower($1) == tolower(ENVIRON["KEY"]) { found = 1 } END { exit !found }' /etc/postfix/sasl_passwd; then
       echo "${RELAY_HOST_KEY}    ${RELAY_USER}:${RELAY_PASSWORD}" >>/etc/postfix/sasl_passwd
+    else
+      _log 'warn' "Ignoring 'RELAY_USER' and 'RELAY_PASSWORD': '${DATABASE_SASL_PASSWD}' already has credentials for '${RELAY_HOST_KEY}'"
     fi
   fi
 

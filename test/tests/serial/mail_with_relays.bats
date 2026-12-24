@@ -91,4 +91,11 @@ function teardown_file() { _default_teardown ; }
   _run_in_container postmap -q '[default.relay.com]:2525' texthash:/etc/postfix/sasl_passwd
   assert_success
   assert_output 'file_user:file_password'
+
+  # The ignored ENV credentials are reported, without logging any password:
+  _run_in_container cat /var/log/supervisor/changedetector.log
+  assert_success
+  assert_output --partial "Ignoring 'RELAY_USER' and 'RELAY_PASSWORD'"
+  refute_output --partial 'smtp_password'
+  refute_output --partial 'file_password'
 }
