@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Postfix**
   - DMS now logs a warning at startup when it manages the domain of `POSTMASTER_ADDRESS`, but has no account or alias for that address (_only with `ACCOUNT_PROVISIONER=FILE`_). Mail to it, such as reports and update notifications, would bounce ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769), [#4972](https://github.com/docker-mailserver/docker-mailserver/pull/4972))
+  - `SPOOF_PROTECTION=1` - The new config file `postfix-senders.cf` allows accounts to send from additional addresses, or from all addresses of a domain (_only with `ACCOUNT_PROVISIONER=FILE`_). See the [documentation](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/provisioner/file/#additional-sender-addresses) ([#2819](https://github.com/docker-mailserver/docker-mailserver/issues/2819), [#4969](https://github.com/docker-mailserver/docker-mailserver/pull/4969))
 
 ### Fixed
 

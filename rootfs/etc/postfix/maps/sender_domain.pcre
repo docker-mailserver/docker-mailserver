@@ -1,0 +1,2 @@
+# Reduces an address to its domain (`user@example.com` => `@example.com`), for the lookup of whole domains in `/etc/postfix/senders`
+/^.*(@[^@]+)$/   ${1}
