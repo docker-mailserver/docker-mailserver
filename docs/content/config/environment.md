@@ -408,7 +408,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.
 - **empty** => `postmaster@` followed by the domain name of DMS (_`postmaster@example.com` for the hostname `mail.example.com`_)
 - => Specify the postmaster address
 
-DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (_e.g. `setup alias add postmaster@example.com user@example.com`_), or an address on another server.
+DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (_e.g. `setup alias add postmaster@example.com user@example.com`_), or an address on another server. With `ACCOUNT_PROVISIONER=FILE`, DMS logs a warning at startup if it manages the domain of this address, but has no account or alias for it.
 
 It receives update notifications, reports (_unless [`REPORT_RECIPIENT`](#report_recipient) is set_) and mail for the local aliases `root`, `postmaster`, `amavis` and `clamav` (_e.g. `postmaster@mail.example.com`_). It is also used by Dovecot as the sender of rejection notices and by Rspamd as the sender of DMARC reports. It does not add a `postmaster@` address for your other mail domains.
 
