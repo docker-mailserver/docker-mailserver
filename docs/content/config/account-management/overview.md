@@ -116,7 +116,7 @@ Cron jobs and other services in DMS send mail to local system accounts: cron mai
 
 /// note | LDAP and custom `mydestination`
 
-Local aliases only apply when the DMS FQDN is listed in the Postfix setting `mydestination`. It is not with `ACCOUNT_PROVISIONER=LDAP`, or when you removed `$myhostname` (_e.g. for a [bare domain](../../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname)_). Mail for `root@<DMS FQDN>` and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.
+Local aliases only apply when the DMS FQDN is listed in the Postfix setting `mydestination`. It is not with `ACCOUNT_PROVISIONER=LDAP`, or when you removed `$myhostname` (_e.g. for a [bare domain][docs::faq::bare-domain]_). Mail for `root@<DMS FQDN>` and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.
 ///
 
 /// warning | `POSTMASTER_ADDRESS` must be able to receive mail
@@ -125,7 +125,7 @@ Use an account or alias in DMS, or an address on another server. DMS does not cr
 
 The default is `postmaster@` followed by the domain name of DMS. If DMS does not manage that domain, the mail is sent to the MX server of that domain.
 
-If that domain is also the FQDN of DMS (_[bare domain](../../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname)_) and still listed in `mydestination`, the address is a local recipient: mail for `root` is then discarded.
+If that domain is also the FQDN of DMS (_[bare domain][docs::faq::bare-domain]_) and still listed in `mydestination`, the address is a local recipient: mail for `root` is then discarded.
 ///
 
 /// tip | Test the delivery
@@ -313,6 +313,7 @@ Dovecot splits all authentication lookups into two categories:
 [dms::workaround::dovecot-quotas::summary]: https://github.com/docker-mailserver/docker-mailserver/pull/2248#issuecomment-955088677
 
 [docs::sieve::subaddressing]: ../advanced/mail-sieve.md#subaddress-mailbox-routing
+[docs::faq::bare-domain]: ../../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname
 [web::subaddress-use-cases]: https://www.codetwo.com/admins-blog/plus-addressing
 [wikipedia::subaddressing]: https://en.wikipedia.org/wiki/Email_address#Sub-addressing
 [ms-exchange-docs::limitations]: https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online#using-plus-addresses
