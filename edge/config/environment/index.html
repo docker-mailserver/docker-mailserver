@@ -6914,7 +6914,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 <ul>
 <li>Influences the behavior of the <a href="#sa_kill"><code>SA_KILL</code></a> setting.</li>
 <li>Applies to the Amavis config parameters <code>$final_spam_destiny</code> and <code>$final_bad_header_destiny</code>.</li>
-<li>Is only configured when <a href="#enable_spamassassin"><code>ENABLE_SPAMASSASSIN=1</code></a>. Without SpamAssassin both parameters stay at <code>D_BOUNCE</code>, whatever value this ENV has.</li>
+<li>Is only configured when <a href="#enable_spamassassin"><code>ENABLE_SPAMASSASSIN=1</code></a>. Without SpamAssassin, mail is not checked for spam, and mail with an invalid header is delivered, whatever value this ENV has.</li>
 </ul>
 </div>
 <details class="info">
@@ -6938,7 +6938,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 </tr>
 <tr>
 <td style="text-align: left;">Invalid header (<em>e.g. no <code>Date</code> header</em>)</td>
-<td style="text-align: left;"><strong>bounced</strong></td>
+<td style="text-align: left;">delivered</td>
 <td style="text-align: left;">delivered</td>
 <td style="text-align: left;"><strong>bounced</strong></td>
 </tr>
@@ -6957,7 +6957,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 </tbody>
 </table>
 <p>Each of these detections also stores a copy in <a href="#sa_kill">quarantine</a>. A bounce is a new mail to the envelope sender, which is often forged: your server then sends <a href="https://www.postfix.org/BACKSCATTER_README.html">backscatter</a> to someone who never wrote to you.</p>
-<p>To deliver mail with an invalid header instead of bouncing it (<em>for example when using Amavis only for ClamAV</em>), add this to <code>docker-data/dms/config/amavis.cf</code>:</p>
+<p>To deliver mail with an invalid header while still bouncing spam (<em><code>SPAMASSASSIN_SPAM_TO_INBOX=0</code></em>), add this to <code>docker-data/dms/config/amavis.cf</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">$final_bad_header_destiny</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">D_PASS</span><span class="p">;</span>
 </code></pre></div>
 <p>When testing this, send the mail from another host: Postfix adds a missing <code>Date</code> header to mail submitted from inside the DMS container.</p>
