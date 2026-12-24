@@ -125,6 +125,8 @@ function _register_functions() {
   # ! The following functions must be executed after all other setup functions
   _register_setup_function '_setup_directory_and_file_permissions'
   _register_setup_function '_setup_run_user_patches'
+  # Only reads the final configuration, which `user-patches.sh` may have changed
+  _register_setup_function '_check_postmaster_address'
 
   # ? >> Daemons
 

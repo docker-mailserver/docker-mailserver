@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Added
+
+- **Postfix**
+  - DMS now logs a warning at startup when it manages the domain of `POSTMASTER_ADDRESS`, but has no account or alias for that address (_only with `ACCOUNT_PROVISIONER=FILE`_). Mail to it, such as reports and update notifications, would bounce ([#3769](https://github.com/docker-mailserver/docker-mailserver/issues/3769))
+
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
 > [!warning]
