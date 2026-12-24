@@ -56,7 +56,7 @@ function _db_operation() {
   # Support for adding or replacing an entire entry (line):
   # White-space delimiter should be written into DATABASE as 'space' character:
   local V_DELIMITER="${K_DELIMITER}"
-  [[ ${V_DELIMITER} == '\s' ]] && V_DELIMITER=' '
+  [[ ${V_DELIMITER} == *'\s'* ]] && V_DELIMITER=' '
   local ENTRY="${KEY}${V_DELIMITER}${VALUE}"
 
   # Support for 'append' + 'remove' operations on value lists:
@@ -172,8 +172,13 @@ function __db_get_delimiter_for() {
     # NOTE: These files support white-space delimiters, we have not
     # historically enforced a specific value; as a workaround
     # `_db_operation` will convert to ` ` (space) for writing.
-    ( "${DATABASE_PASSWD}" | "${DATABASE_RELAY}" | "${DATABASE_VIRTUAL}" )
+    ( "${DATABASE_PASSWD}" | "${DATABASE_VIRTUAL}" )
       echo "\s"
+      ;;
+
+    # An opt-out from relaying is a key without a value, the line may end right after it:
+    ( "${DATABASE_RELAY}" )
+      echo '\(\s\|$\)'
       ;;
 
     ( "${DATABASE_QUOTA}" )

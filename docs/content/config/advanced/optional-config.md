@@ -113,8 +113,8 @@ Changes made to it inside the container, for example with `setup email add`, are
 - **postfix-send-access.cf:** List of users denied sending. Modify via [`setup.sh email restrict`][docs-setupsh]. (Docs: [Restrict Senders and Recipients][docs-restrict-access])
 - **postfix-receive-access.cf:** List of users denied receiving. Modify via [`setup.sh email restrict`][docs-setupsh]. (Docs: [Restrict Senders and Recipients][docs-restrict-access])
 - **postfix-virtual.cf:** Alias configuration file. Modify via [`setup.sh alias`][docs-setupsh].
-- **postfix-sasl-password.cf:** listing of relayed domains with their respective `<username>:<password>`. Modify via `setup.sh relay add-auth <domain> <username> [<password>]`. (Docs: [Relay-Hosts Auth][docs::relay-hosts::advanced])
-- **postfix-relaymap.cf:** domain-specific relays and exclusions. Modify via `setup.sh relay add-domain` and `setup.sh relay exclude-domain`. (Docs: [Relay-Hosts Senders][docs::relay-hosts::advanced])
+- **postfix-sasl-password.cf:** listing of relayed domains with their respective `<username>:<password>`. Modify via `setup.sh relay add-auth <domain> <username> [<password>]` and `setup.sh relay del <domain>`. (Docs: [Relay-Hosts Auth][docs::relay-hosts::advanced])
+- **postfix-relaymap.cf:** domain-specific relays and exclusions. Modify via `setup.sh relay add-domain`, `setup.sh relay exclude-domain` and `setup.sh relay del`. (Docs: [Relay-Hosts Senders][docs::relay-hosts::advanced])
 - **postfix-regexp.cf:** Regular expression alias file. (Docs: [Aliases][docs-aliases-regex])
 - **postfix-senders.cf:** Additional sender addresses that accounts may use with `SPOOF_PROTECTION=1`. (Docs: [Additional Sender Addresses][docs-additional-senders])
 - **ldap-{users,groups,aliases,domains,senders}.cf:** Settings for the Postfix LDAP lookup tables, merged into the generated configs `/etc/postfix/ldap/*.cf`. (Docs: [LDAP][docs-ldap-postfix])
