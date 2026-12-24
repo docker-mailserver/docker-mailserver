@@ -300,3 +300,23 @@ function teardown_file() { _default_teardown ; }
   _run_in_container setup email del -y warnuser@otherdomain.tld
   assert_success
 }
+
+# The dummy account for an alias must use the password of the recipient account,
+# not of another account with an address that only contains the address of the recipient:
+@test 'alias dummy account should use the password of exactly the aliased account' {
+  _add_mail_account_then_wait_until_ready 'jimbob@otherdomain.tld' 'jimbob_password'
+  _add_mail_account_then_wait_until_ready 'bob@otherdomain.tld' 'bob_password'
+  _run_in_container setup alias add sales@otherdomain.tld bob@otherdomain.tld
+  assert_success
+  _repeat_until_success_or_timeout 30 _exec_in_container grep '^sales@otherdomain.tld:' /etc/dovecot/userdb
+
+  _run_in_container doveadm auth test sales@otherdomain.tld jimbob_password
+  assert_failure
+  _run_in_container doveadm auth test sales@otherdomain.tld bob_password
+  assert_success
+
+  _run_in_container setup email del -y jimbob@otherdomain.tld
+  assert_success
+  _run_in_container setup email del -y bob@otherdomain.tld
+  assert_success
+}

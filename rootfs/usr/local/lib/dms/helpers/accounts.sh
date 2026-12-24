@@ -98,14 +98,16 @@ function _create_dovecot_alias_dummy_accounts() {
 
       # ${REAL_FQUN} is a user's fully-qualified username
       unset REAL_FQUN
-      local REAL_FQUN REAL_USERNAME REAL_DOMAINNAME
+      local REAL_FQUN REAL_USERNAME REAL_DOMAINNAME REAL_ACC_LINE
 
       # Support checking multiple aliased addresses (split by `,` delimiter):
       # - The first local account matched will be associated to the alias
       # - Does not support resolving FQUN if it were also an alias
       for FQUN in ${ALIASED//,/ }
       do
-        if grep -q "${FQUN}" "${DATABASE_ACCOUNTS}"; then
+        # Compare the whole address, `jimbob@example.com` must not match `bob@example.com`:
+        REAL_ACC_LINE=$(awk -F '|' -v account="${FQUN}" '$1 == account { print; exit }' "${DATABASE_ACCOUNTS}")
+        if [[ -n ${REAL_ACC_LINE} ]]; then
           REAL_FQUN="${FQUN}"
           REAL_USERNAME=$(cut -d '@' -f 1 <<< "${REAL_FQUN}")
           REAL_DOMAINNAME=$(cut -d '@' -f 2 <<< "${REAL_FQUN}")
@@ -113,7 +115,7 @@ function _create_dovecot_alias_dummy_accounts() {
         fi
       done
 
-      if [[ -z ${REAL_FQUN} ]] || ! grep -q "${REAL_FQUN}" "${DATABASE_ACCOUNTS}"; then
+      if [[ -z ${REAL_FQUN} ]]; then
         _log 'debug' "Alias '${ALIAS}' is non-local (or mapped to a non-existing account) and will not be added to Dovecot's userdb"
         continue
       fi
@@ -127,7 +129,7 @@ function _create_dovecot_alias_dummy_accounts() {
       # ${REAL_ACC[0]} => real account name (e-mail address) == ${REAL_FQUN}
       # ${REAL_ACC[1]} => password hash
       # ${REAL_ACC[2]} => optional user attributes
-      IFS='|' read -r -a REAL_ACC < <(grep "${REAL_FQUN}" "${DATABASE_ACCOUNTS}")
+      IFS='|' read -r -a REAL_ACC <<< "${REAL_ACC_LINE}"
 
       if [[ -z ${REAL_ACC[1]} ]]; then
         _dms_panic__misconfigured 'postfix-accounts.cf' 'alias configuration'

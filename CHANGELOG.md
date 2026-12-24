@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Fixed
+
+- **Account provisioning**
+  - `ENABLE_QUOTAS=1` - The Dovecot dummy account for an alias now uses the password and attributes of exactly the aliased account. An account whose address only contains that address (_e.g. `jimbob@example.com` for `bob@example.com`_) could be matched instead ([GHSA-76rr-9x6c-23x6](https://github.com/docker-mailserver/docker-mailserver/security/advisories/GHSA-76rr-9x6c-23x6))
+
 ## [v18.0.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.0)
 
 > [!note]
