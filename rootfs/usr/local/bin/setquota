@@ -19,6 +19,9 @@ function _main() {
   local QUOTA="${*}"
 
   _validate_parameters
+  # Check again with the lock held, the account may have been deleted since:
+  _create_lock
+  _account_should_already_exist
   _manage_dovecot_quota_update "${MAIL_ACCOUNT}" "${QUOTA}"
 }
 

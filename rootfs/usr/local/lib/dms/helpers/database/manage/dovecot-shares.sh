@@ -14,6 +14,8 @@ function _manage_dovecot_shares() {
   # Only for ACTION 'update':
   local RIGHTS=${5}
 
+  _create_lock
+
   if [[ ! -f ${DATABASE_SHARES} ]]; then
     [[ ${ACTION} == 'update' ]] || return 0
     : >"${DATABASE_SHARES}" || return 1

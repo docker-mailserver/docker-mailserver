@@ -139,8 +139,6 @@ function teardown_file() { _default_teardown ; }
 @test "should update password for user4 by modifying entry in 'postfix-accounts.cf'" {
   # This change tends to be bundled with change detection event from previous test case
   # deleting 'user3@domain.tld', thus both changes are usually applied together.
-  # NOTE: Technically these two `setup email ...` commands are run async, there is no
-  # proper file locking applied to `postfix-accounts.cf`, potentially a race condition.
   _add_mail_account_then_wait_until_ready 'user4@domain.tld'
 
   local ORIGINAL_ENTRY UPDATED_ENTRY
