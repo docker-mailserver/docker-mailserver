@@ -22,6 +22,7 @@ These files in `docker-data/dms/config/` (_`/tmp/docker-mailserver/` in the cont
 - `postfix-virtual.cf`
 - `postfix-aliases.cf`
 - `postfix-regexp.cf`
+- `postfix-senders.cf`
 - `postfix-relaymap.cf`
 - `postfix-sasl-password.cf`
 - `dovecot-quotas.cf`
@@ -46,6 +47,7 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 | `postfix-accounts.cf`, `postfix-virtual.cf`       | The managed domains (_`/etc/postfix/vhost`_), the Dovecot and Postfix accounts, the virtual aliases, the relay config |
 | `postfix-aliases.cf`                              | The Dovecot and Postfix accounts, the system aliases (_`/etc/aliases`_)                                          |
 | `postfix-regexp.cf`                               | The regexp aliases                                                                                               |
+| `postfix-senders.cf`                              | The additional sender addresses of accounts (_`SPOOF_PROTECTION=1`_)                                             |
 | `dovecot-quotas.cf`                               | The Dovecot and Postfix accounts                                                                                 |
 | `dovecot-masters.cf`                              | The Dovecot master accounts                                                                                      |
 | `before.dovecot.sieve`, `after.dovecot.sieve`     | The global Sieve scripts are compiled and put into place (_unless `SMTP_ONLY=1`_). [A script with errors][docs::sieve] does not replace the previous one |
