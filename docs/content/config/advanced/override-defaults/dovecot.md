@@ -60,6 +60,49 @@ You can obtain the configuration of DMS from the running container (_where `mail
 docker exec mailserver cat /etc/dovecot/dovecot.conf
 ```
 
+## Store Attachments Separately
+
+With the `sdbox` or `mdbox` mailbox format, Dovecot can store large attachments in a directory of their own, for example on a different disk. With `maildir` (_the default_) the setting has no effect.
+
+/// example
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    environment:
+      - DOVECOT_MAILBOX_FORMAT=sdbox
+    volumes:
+      - ./docker-data/dms/mail-attachments/:/var/mail-attachments/
+```
+
+```ini title="docker-data/dms/config/dovecot.cf"
+mail_ext_attachment_path = /var/mail-attachments
+# Smaller attachments stay in the mail:
+mail_ext_attachment_min_size = 128k
+
+# Required: the driver that writes the files
+mail_ext_attachment {
+  fs posix {
+  }
+}
+```
+
+Dovecot must be able to write to the directory, so make it owned by the user of the mail files (_[`DMS_VMAIL_UID` and `DMS_VMAIL_GID`][docs::env::dms-vmail-uid]_):
+
+```sh
+mkdir -p docker-data/dms/mail-attachments
+sudo chown 5000:5000 docker-data/dms/mail-attachments
+```
+///
+
+/// warning
+
+- Back up this directory together with the mail data, one is incomplete without the other.
+- Do not change the path once attachments are stored there.
+- Changing `DOVECOT_MAILBOX_FORMAT` does not convert existing mail.
+- Dovecot 2.3 named these settings `mail_attachment_dir`, `mail_attachment_min_size` and `mail_attachment_fs`.
+///
+
 ## Statistics
 
 DMS keeps Dovecot's upstream defaults for the `stats` service. To verify it works, run:
@@ -130,6 +173,18 @@ To debug your dovecot configuration you can use:
 - This command: `./setup.sh debug login doveconf | grep <some-keyword>`
 - Or: `docker exec -it mailserver doveconf | grep <some-keyword>`
 
+`doveconf` shows the configuration that Dovecot reads from the files, and it reports errors in them. It does not change anything, use `dovecot.cf` for that.
+
+```sh
+# Only the settings that differ from the defaults of Dovecot:
+docker exec mailserver doveconf -n
+# One setting, its value and its default:
+docker exec mailserver doveconf mail_max_userip_connections
+docker exec mailserver doveconf -d mail_max_userip_connections
+```
+
+Configuration examples written for Dovecot 2.3 often fail with Dovecot 2.4, see the [upgrade notes of Dovecot][dovecot-docs::upgrade].
+
 /// note
 [`setup.sh`][github-file-setupsh] is included in the DMS repository. Make sure to use the one matching your image version release.
 ///
@@ -140,4 +195,6 @@ The file `docker-data/dms/config/dovecot.cf` is copied internally to `/etc/dovec
 docker exec -it mailserver cat /etc/dovecot/local.conf
 ```
 
+[docs::env::dms-vmail-uid]: ../../environment.md#dms_vmail_uid
+[dovecot-docs::upgrade]: https://doc.dovecot.org/main/installation/upgrade/2.3-to-2.4.html
 [github-file-setupsh]: https://github.com/docker-mailserver/docker-mailserver/blob/master/setup.sh
