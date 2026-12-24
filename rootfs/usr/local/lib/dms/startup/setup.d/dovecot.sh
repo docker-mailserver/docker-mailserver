@@ -178,7 +178,7 @@ function _setup_dovecot_inet_protocols() {
   _log 'trace' 'Setting up DOVECOT_INET_PROTOCOLS option'
 
   local PROTOCOL
-  # https://dovecot.org/doc/dovecot-example.conf
+  # https://doc.dovecot.org/2.4.1/core/summaries/settings.html#listen
   if [[ ${DOVECOT_INET_PROTOCOLS} == "ipv4" ]]; then
     PROTOCOL='*' # IPv4 only
   elif [[ ${DOVECOT_INET_PROTOCOLS} == "ipv6" ]]; then
