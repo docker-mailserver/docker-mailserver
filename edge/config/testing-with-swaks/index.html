@@ -2910,7 +2910,7 @@
 <span class="w">  </span>--from<span class="w"> </span>john.doe@example.com<span class="w"> </span>--to<span class="w"> </span>jane.doe@example.com
 </code></pre></div>
 <h2 id="test-spam-filtering">Test Spam Filtering</h2>
-<p>A mail containing the <a href="https://rspamd.com/doc/other/gtube_patterns.html">GTUBE</a> test string is treated as spam. Rspamd rejects it with <code>554 5.7.1 Gtube pattern</code>:</p>
+<p>A mail containing the <a href="https://docs.rspamd.com/other/gtube_patterns/">GTUBE</a> test string is treated as spam. Rspamd rejects it with <code>554 5.7.1 Gtube pattern</code>:</p>
 <div class="highlight"><pre><span></span><code>swaks<span class="w"> </span>--server<span class="w"> </span>localhost<span class="w"> </span>--to<span class="w"> </span>john.doe@example.com<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--body<span class="w"> </span><span class="s1">'XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X'</span>
 </code></pre></div>

@@ -3886,14 +3886,14 @@ docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> 
 <h3 id="how-to-alter-a-running-dms-instance-without-relaunching-the-container">How to alter a running DMS instance <em>without</em> relaunching the container?</h3>
 <p>DMS aggregates multiple "sub-services", such as Postfix, Dovecot, Fail2ban, SpamAssassin, etc. In many cases, one may edit a sub-service's config and reload that very sub-service, without stopping and relaunching the whole mail server.</p>
 <p>In order to do so, you'll probably want to push your config updates to your server through a Docker volume (these docs use: <code>./docker-data/dms/config/:/tmp/docker-mailserver/</code>), then restart the sub-service to apply your changes, using <code>supervisorctl</code>. For instance, after editing fail2ban's config: <code>supervisorctl restart fail2ban</code>.</p>
-<p>See the <a href="http://supervisord.org/running.html#running-supervisorctl">documentation for <code>supervisorctl</code></a>.</p>
+<p>See the <a href="https://supervisord.org/running.html#running-supervisorctl">documentation for <code>supervisorctl</code></a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>To add, update or delete an email account; there is no need to restart postfix / dovecot service inside the container after using <code>setup.sh</code> script.</p>
 <p>For more information, see <a href="https://github.com/docker-mailserver/docker-mailserver/issues/1639">#1639</a>.</p>
 </div>
 <h3 id="how-can-i-sync-the-container-and-host-datetime">How can I sync the container and host date/time?</h3>
-<p>Share the host's <a href="https://www.freedesktop.org/software/systemd/man/localtime.html"><code>/etc/localtime</code></a> with the container, e.g. by using a bind mount:</p>
+<p>Share the host's <a href="https://www.freedesktop.org/software/systemd/man/latest/localtime.html"><code>/etc/localtime</code></a> with the container, e.g. by using a bind mount:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/localtime:/etc/localtime:ro</span>
 </code></pre></div>
@@ -3901,7 +3901,7 @@ docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> 
 <h3 id="what-about-dns-servers">What About DNS Servers?</h3>
 <p>Properly working DNS servers are crucial for differentiating spam from legitimate e-mails. Records like <code>SPF</code>, <code>DKIM</code> and <code>DMARC</code> records, as well as working name (resolving <code>A</code> records) and reverse name (resolving <code>PTR</code> records) resolution ensures legitimate e-mails arrive while e-mails that are more likely phishing and spam do not.</p>
 <p>Anti-spam measures (like SpamAssassin or Rspamd) make use of DNS block lists. To learn more check out our <a href=".././config/security/rspamd/#rspamd-module-rbl">Rspamd documentation on this topic</a>. In case you want to utilize RBL/DNSBLs, you need a recursive DNS resolver (<em>not big custom resolvers like Cloudflare, Quad9, Google, etc.</em>).</p>
-<p>DMS does not integrate support for an internal DNS service as this is a <a href="https://github.com/orgs/docker-mailserver/discussions/3959#discussioncomment-8956322">responsibility that is sensitive to the host environment</a>. You can configure internal services within DMS to use your own managed DNS server, or configure for such at the host or container level (<em>such as with <a href="https://docs.docker.com/compose/compose-file/compose-file-v3/#dns"><code>compose.yaml</code></a></em>).</p>
+<p>DMS does not integrate support for an internal DNS service as this is a <a href="https://github.com/orgs/docker-mailserver/discussions/3959#discussioncomment-8956322">responsibility that is sensitive to the host environment</a>. You can configure internal services within DMS to use your own managed DNS server, or configure for such at the host or container level (<em>such as with <a href="https://docs.docker.com/reference/compose-file/container-spec/#dns"><code>compose.yaml</code></a></em>).</p>
 <h3 id="what-is-the-file-format">What is the file format?</h3>
 <p>All files are using the Unix format with <code>LF</code> line endings. Please do not use <code>CRLF</code>.</p>
 <h3 id="do-you-support-multiple-domains">Do you support multiple domains?</h3>
@@ -4009,7 +4009,7 @@ find<span class="w"> </span><span class="s2">"</span><span class="si">${</span><
 <p>If this migration implies a DNS modification, be sure to wait for DNS propagation before opening an issue.
 Few examples of symptoms can be found <a href="https://github.com/docker-mailserver/docker-mailserver/issues/95">here</a> or <a href="https://github.com/docker-mailserver/docker-mailserver/issues/97">here</a>.</p>
 <p>This could be related to a modification of your <code>MX</code> record, or the IP mapped to <code>mail.example.com</code>. Additionally, <a href="https://intodns.com/">validate your DNS configuration</a>.</p>
-<p>If everything is OK regarding DNS, please provide <a href="https://guides.github.com/features/mastering-markdown/">formatted logs</a> and config files. This will allow us to help you.</p>
+<p>If everything is OK regarding DNS, please provide <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax">formatted logs</a> and config files. This will allow us to help you.</p>
 <p>If we're blind, we won't be able to do anything.</p>
 <h3 id="connection-refused-or-no-response-at-all">Connection refused or No response at all</h3>
 <p>You see errors like "Connection Refused" and "Connection closed by foreign host", or you cannot connect at all? You may not be able to connect with your mail client (MUA)? Make sure to check Fail2Ban did not ban you (for exceeding the number of tried logins for example)! You can run</p>
@@ -4147,7 +4147,7 @@ supervisorctl<span class="w"> </span>update
 </code></pre></div>
 <p>The default bantime is 180 days. This value can be <a href=".././config/security/fail2ban/">customized</a>.</p>
 <h3 id="what-to-do-in-case-of-spfforwarding-problems">What to do in case of SPF/Forwarding problems</h3>
-<p>If you got any problems with SPF and/or forwarding mails, give <a href="https://github.com/roehling/postsrsd/blob/master/README.rst">SRS</a> a try. You enable SRS by setting <code>ENABLE_SRS=1</code>. See the variable description for further information.</p>
+<p>If you got any problems with SPF and/or forwarding mails, give <a href="https://github.com/roehling/postsrsd/blob/main/README.rst">SRS</a> a try. You enable SRS by setting <code>ENABLE_SRS=1</code>. See the variable description for further information.</p>
 <h3 id="why-are-my-emails-not-being-delivered">Why are my emails not being delivered?</h3>
 <p>There are many reasons why email might be rejected, common causes are:</p>
 <ul>
@@ -4157,7 +4157,7 @@ supervisorctl<span class="w"> </span>update
 </ul>
 <p>DMS does not manage those concerns, verify they are not causing your delivery problems before reporting a bug on our issue tracker. Resources that can help you troubleshoot:</p>
 <ul>
-<li><a href="https://www.mail-tester.com/">mail-tester</a> can test your deliverability.</li>
+<li><a href="https://mail-tester.com/">mail-tester</a> can test your deliverability.</li>
 <li><a href="https://www.helloinbox.email/">helloinbox</a> provides a checklist of things to improve your deliverability.</li>
 </ul>
 <h3 id="spamassassin">SpamAssassin</h3>
@@ -4233,7 +4233,7 @@ chmod<span class="w"> </span><span class="m">0644</span><span class="w"> </span>
 <p>With the default settings, SpamAssassin will require 200 mails trained for spam (for example with the method explained above) and 200 mails trained for ham (using the same command as above but using <code>--ham</code> and providing it with some ham mails).</p>
 <ul>
 <li>Until you provided these 200+200 mails, SpamAssassin will not take the learned mails into account.</li>
-<li>For further reference, see the <a href="https://wiki.apache.org/spamassassin/BayesNotWorking">SpamAssassin Wiki</a>.</li>
+<li>For further reference, see the <a href="https://cwiki.apache.org/confluence/spaces/SPAMASSASSIN/pages/119541389/BayesNotWorking">SpamAssassin Wiki</a>.</li>
 </ul>
 <h4 id="how-do-i-have-more-control-about-what-spamassassin-is-filtering">How do I have more control about what SpamAssassin is filtering?</h4>
 <p>This is related to Amavis processing the mail after SpamAssassin has analyzed it and assigned a spam score.</p>

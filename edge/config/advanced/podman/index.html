@@ -3348,7 +3348,7 @@ docker<span class="w"> </span>compose<span class="w"> </span>ps
 <summary>Impact on disk usage of images with Rootless</summary>
 <p><strong>NOTE:</strong> This should not usually be a concern, but is documented here to explain the impact of creating new user namespaces (<em>such as by running a container with settings like <code>UIDMap</code> that differ between runs</em>).</p>
 <hr />
-<p>Rootless containers <a href="https://github.com/containers/podman/issues/16541#issuecomment-1352790422">perform a copy of the image with <code>chown</code></a> during the first pull/run of the image.</p>
+<p>Rootless containers <a href="https://github.com/podman-container-tools/podman/issues/16541#issuecomment-1352790422">perform a copy of the image with <code>chown</code></a> during the first pull/run of the image.</p>
 <ul>
 <li>The larger the image to copy, the longer the initial delay on first use.</li>
 <li>This process will be repeated if the <code>UIDMap</code> / <code>GIDMap</code> settings are changed to a value that has not been used previously (<em>accumulating more disk usage with additional image layer copies</em>).</li>
@@ -3364,7 +3364,7 @@ docker<span class="w"> </span>compose<span class="w"> </span>ps
 <p>Unlike Docker, Podman is daemonless thus containers do not start at boot. You can create your own systemd service to schedule this or use the Podman CLI.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>podman generate systemd</code> is deprecated</p>
-<p>The <a href="https://docs.podman.io/en/latest/markdown/podman-generate-systemd.1.html"><code>podman generate systemd</code></a> command has been deprecated <a href="https://github.com/containers/podman/releases/tag/v4.7.0">since Podman v4.7</a> (Sep 2023) in favor of Quadlets (<em>available <a href="https://github.com/containers/podman/releases/tag/v4.4.0">since Podman v4.4</a></em>).</p>
+<p>The <a href="https://docs.podman.io/en/latest/markdown/podman-generate-systemd.1.html"><code>podman generate systemd</code></a> command has been deprecated <a href="https://github.com/podman-container-tools/podman/releases/tag/v4.7.0">since Podman v4.7</a> (Sep 2023) in favor of Quadlets (<em>available <a href="https://github.com/podman-container-tools/podman/releases/tag/v4.4.0">since Podman v4.4</a></em>).</p>
 </div>
 <div class="admonition example">
 <p class="admonition-title">Create a systemd service</p>
@@ -3394,7 +3394,7 @@ systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> 
 <h4 id="enforce-authentication-from-localhost">Enforce authentication from localhost</h4>
 <p>The <code>DMS_TRUSTED_NETWORKS</code> variable in the <code>mailserver.env</code> file allows to specify trusted networks that do not need to authenticate. In the case of rootless podman any IP will be resolved as localhost, so trusting localhost trusts every client. The default <code>DMS_TRUSTED_NETWORKS=none</code> enforces authentication also from localhost, which prevents sending unauthenticated emails.</p>
 <h4 id="use-the-pasta-network-driver">Use the <code>pasta</code> network driver</h4>
-<p>Since <a href="https://github.com/containers/podman/releases/tag/v5.0.0">Podman 5.0</a> the default rootless network driver is now <code>pasta</code> instead of <code>slirp4netns</code>. These two drivers <a href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/building_running_and_managing_containers/assembly_communicating-among-containers_building-running-and-managing-containers#differences-between-slirp4netns-and-pasta_assembly_communicating-among-containers">have some differences</a>:</p>
+<p>Since <a href="https://github.com/podman-container-tools/podman/releases/tag/v5.0.0">Podman 5.0</a> the default rootless network driver is now <code>pasta</code> instead of <code>slirp4netns</code>. These two drivers <a href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/building_running_and_managing_containers/assembly_communicating-among-containers_building-running-and-managing-containers#differences-between-slirp4netns-and-pasta_assembly_communicating-among-containers">have some differences</a>:</p>
 <blockquote>
 <p>Notable differences of <code>pasta</code> network mode compared to <code>slirp4netns</code> include:</p>
 <ul>
@@ -3410,7 +3410,7 @@ systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> 
 As shown in the <a href="../../security/fail2ban/#rootless-container">fail2ban section</a> the <code>slirp4netns</code> network driver has to be enabled.
 This network driver enables podman to correctly resolve IP addresses but it is not compatible with
 user defined networks which might be a problem depending on your setup.</p>
-<p><a href="https://github.com/containers/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net">Rootless Podman</a> requires adding the value <code>slirp4netns:port_handler=slirp4netns</code> to the <code>--network</code> CLI option, or <code>network_mode</code> setting in your <code>compose.yaml</code>.</p>
+<p><a href="https://github.com/podman-container-tools/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net">Rootless Podman</a> requires adding the value <code>slirp4netns:port_handler=slirp4netns</code> to the <code>--network</code> CLI option, or <code>network_mode</code> setting in your <code>compose.yaml</code>.</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>

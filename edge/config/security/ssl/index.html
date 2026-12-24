@@ -3419,7 +3419,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--hostname<span class="
 <p>For your DMS container:</p>
 <ul>
 <li>Add the environment variable <code>SSL_TYPE=letsencrypt</code>.</li>
-<li>Mount <a href="https://certbot.eff.org/docs/using.html#where-are-my-certificates">your local <code>letsencrypt</code> folder</a> as a volume to <code>/etc/letsencrypt</code>.</li>
+<li>Mount <a href="https://eff-certbot.readthedocs.io/en/latest/using.html#where-are-my-certificates">your local <code>letsencrypt</code> folder</a> as a volume to <code>/etc/letsencrypt</code>.</li>
 </ul>
 </li>
 </ol>
@@ -3442,10 +3442,10 @@ docker<span class="w"> </span>run<span class="w"> </span>--hostname<span class="
 </code></pre></div>
 </div>
 <h4 id="example-using-docker-for-lets-encrypt">Example using Docker for <em>Let's Encrypt</em></h4>
-<p>Certbot provisions certificates to <code>/etc/letsencrypt</code>. Add a volume to store these, so that they can later be accessed by DMS container. You may also want to persist Certbot <a href="https://certbot.eff.org/docs/using.html#log-rotation">logs</a>, just in case you need to troubleshoot.</p>
+<p>Certbot provisions certificates to <code>/etc/letsencrypt</code>. Add a volume to store these, so that they can later be accessed by DMS container. You may also want to persist Certbot <a href="https://eff-certbot.readthedocs.io/en/latest/using.html#log-rotation">logs</a>, just in case you need to troubleshoot.</p>
 <ol>
 <li>
-<p>Getting a certificate is this simple! (<em>Referencing: <a href="https://certbot.eff.org/docs/install.html#running-with-docker">Certbot docker instructions</a> and <a href="https://certbot.eff.org/docs/using.html#standalone"><code>certonly --standalone</code> mode</a></em>):</p>
+<p>Getting a certificate is this simple! (<em>Referencing: <a href="https://eff-certbot.readthedocs.io/en/latest/install.html#alternative-1-docker">Certbot docker instructions</a> and <a href="https://eff-certbot.readthedocs.io/en/latest/using.html#standalone"><code>certonly --standalone</code> mode</a></em>):</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Requires access to port 80 from the internet, adjust your firewall if needed.</span>
 docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PWD</span><span class="si">}</span><span class="s2">/docker-data/certbot/certs/:/etc/letsencrypt/"</span><span class="w"> </span><span class="se">\</span>
@@ -3476,7 +3476,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 <div class="admonition tip">
 <p class="admonition-title">Renewing Certificates</p>
 <p>When running the above <code>certonly --standalone</code> snippet again, the existing certificate is renewed if it would expire within 30 days.</p>
-<p>Alternatively, Certbot can look at all the certificates it manages, and only renew those nearing their expiry via the <a href="https://certbot.eff.org/docs/using.html#renewing-certificates"><code>renew</code> command</a>:</p>
+<p>Alternatively, Certbot can look at all the certificates it manages, and only renew those nearing their expiry via the <a href="https://eff-certbot.readthedocs.io/en/latest/using.html#renewing-certificates"><code>renew</code> command</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># This will need access to port 443 from the internet, adjust your firewall if needed.</span>
 docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PWD</span><span class="si">}</span><span class="s2">/docker-data/certbot/certs/:/etc/letsencrypt/"</span><span class="w"> </span><span class="se">\</span>
@@ -3485,12 +3485,12 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:443<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>certbot/certbot<span class="w"> </span>renew
 </code></pre></div>
-<p>This process can also be <a href="https://certbot.eff.org/docs/using.html#automated-renewals">automated via <em>cron</em> or <em>systemd timers</em></a>.
+<p>This process can also be <a href="https://eff-certbot.readthedocs.io/en/latest/using.html#automated-renewals">automated via <em>cron</em> or <em>systemd timers</em></a>.
 - <a href="https://github.com/orgs/docker-mailserver/discussions/3917#discussioncomment-8661690">Example with a systemd timer</a></p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Using a different ACME CA</p>
-<p>Certbot does support <a href="https://certbot.eff.org/docs/using.html#changing-the-acme-server">alternative certificate providers via the <code>--server</code></a> option. In most cases you'll want to use the default <em>Let's Encrypt</em>.</p>
+<p>Certbot does support <a href="https://eff-certbot.readthedocs.io/en/latest/using.html#changing-the-acme-server">alternative certificate providers via the <code>--server</code></a> option. In most cases you'll want to use the default <em>Let's Encrypt</em>.</p>
 </div>
 <h4 id="example-using-certbot-dns-cloudflare-with-docker">Example using <code>certbot-dns-cloudflare</code> with Docker</h4>
 <p>If you are unable get a certificate via the <code>HTTP-01</code> (port 80) or <code>TLS-ALPN-01</code> (port 443) <a href="https://letsencrypt.org/docs/challenge-types/">challenge types</a>, the <code>DNS-01</code> challenge can be useful (<em>this challenge can additionally issue wildcard certificates</em>). This guide shows how to use the <code>DNS-01</code> challenge with Cloudflare as your DNS provider.</p>
@@ -3610,8 +3610,8 @@ Congratulations, all simulated renewals succeeded:
 </code></pre></div>
 </details>
 <h4 id="example-using-nginx-proxy-and-acme-companion-with-docker">Example using <code>nginx-proxy</code> and <code>acme-companion</code> with Docker</h4>
-<p>If you are running a web server already, port 80 will be in use which Certbot requires. You could use the <a href="https://certbot.eff.org/docs/using.html#webroot">Certbot <code>--webroot</code></a> feature, but it is more common to leverage a <em>reverse proxy</em> that manages the provisioning and renewal of certificates for your services automatically.</p>
-<p>In the following example, we show how DMS can be run alongside the docker containers <a href="https://github.com/nginx-proxy/nginx-proxy"><code>nginx-proxy</code></a> and <a href="https://github.com/nginx-proxy/acme-companion"><code>acme-companion</code></a> (<em>Referencing: <a href="https://github.com/nginx-proxy/acme-companion/blob/main/docs"><code>acme-companion</code> documentation</a></em>):</p>
+<p>If you are running a web server already, port 80 will be in use which Certbot requires. You could use the <a href="https://eff-certbot.readthedocs.io/en/latest/using.html#webroot">Certbot <code>--webroot</code></a> feature, but it is more common to leverage a <em>reverse proxy</em> that manages the provisioning and renewal of certificates for your services automatically.</p>
+<p>In the following example, we show how DMS can be run alongside the docker containers <a href="https://github.com/nginx-proxy/nginx-proxy"><code>nginx-proxy</code></a> and <a href="https://github.com/nginx-proxy/acme-companion"><code>acme-companion</code></a> (<em>Referencing: <a href="https://github.com/nginx-proxy/acme-companion/tree/main/docs"><code>acme-companion</code> documentation</a></em>):</p>
 <ol>
 <li>
 <p>Start the <em>reverse proxy</em> (<code>nginx-proxy</code>):</p>
@@ -3669,7 +3669,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--detach<span class="w"
 </li>
 </ol>
 <h4 id="example-using-nginx-proxy-and-acme-companion-with-docker-compose">Example using <code>nginx-proxy</code> and <code>acme-companion</code> with <code>docker-compose</code></h4>
-<p>The following example is the <a href="https://github.com/nginx-proxy/acme-companion#basic-usage-with-the-nginx-proxy-container">basic setup</a> you need for using <code>nginx-proxy</code> and <code>acme-companion</code> with DMS (<em>Referencing: <a href="https://github.com/nginx-proxy/acme-companion/blob/main/docs"><code>acme-companion</code> documentation</a></em>):</p>
+<p>The following example is the <a href="https://github.com/nginx-proxy/acme-companion#basic-usage-with-the-nginx-proxy-container">basic setup</a> you need for using <code>nginx-proxy</code> and <code>acme-companion</code> with DMS (<em>Referencing: <a href="https://github.com/nginx-proxy/acme-companion/tree/main/docs"><code>acme-companion</code> documentation</a></em>):</p>
 <details class="example" open="open">
 <summary>Example: <code>compose.yaml</code></summary>
 <p>You should have an existing <code>compose.yaml</code> with a <code>mailserver</code> service. Below are the modifications to add for integrating with <code>nginx-proxy</code> and <code>acme-companion</code> services:</p>
@@ -3810,7 +3810,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--detach<span class="w"
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">SSL_TYPE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">letsencrypt</span>
 <span class="w">    </span><span class="c1"># While you could use a named data volume instead of a bind mount volume, it would require the long-syntax to rename cert files:</span>
-<span class="w">    </span><span class="c1"># https://docs.docker.com/compose/compose-file/05-services/#volumes</span>
+<span class="w">    </span><span class="c1"># https://docs.docker.com/reference/compose-file/container-spec/#volumes</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.crt:/etc/letsencrypt/live/mail.example.com/fullchain.pem</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.key:/etc/letsencrypt/live/mail.example.com/privkey.pem</span>
@@ -3890,7 +3890,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--detach<span class="w"
 </code></pre></div>
 </div>
 <h3 id="traefik">Traefik</h3>
-<p><a href="https://github.com/containous/traefik">Traefik</a> is an open-source application proxy using the <a href="https://datatracker.ietf.org/doc/html/rfc8555">ACME protocol</a>. Traefik can request certificates for domains and subdomains, and it will take care of renewals, challenge negotiations, etc.</p>
+<p><a href="https://github.com/traefik/traefik">Traefik</a> is an open-source application proxy using the <a href="https://datatracker.ietf.org/doc/html/rfc8555">ACME protocol</a>. Traefik can request certificates for domains and subdomains, and it will take care of renewals, challenge negotiations, etc.</p>
 <p>Traefik's storage format is natively supported if the <code>acme.json</code> store is mounted into the container at <code>/etc/letsencrypt/acme.json</code>. The file is also monitored for changes and will trigger a reload of the mail services (Postfix and Dovecot).</p>
 <p>DMS will select it's certificate from <code>acme.json</code> prioritizing a match for the DMS FQDN (hostname), while also checking one DNS level up (<em>eg: <code>mail.example.com</code> =&gt; <code>example.com</code></em>). Wildcard certificates are supported, also when the certificate only lists <code>*.example.com</code>. If multiple entries match the same FQDN, the one that expires last is used. This includes entries of a Let's Encrypt staging resolver, whose certificates clients do not trust, so remove them from <code>acme.json</code> once you switch to the production resolver.</p>
 <p>This setup only comes with one caveat - The domain has to be configured on another service for Traefik to actually request it from <em>Let's Encrypt</em> (<em>i.e. Traefik will not issue a certificate without a service / router demanding it</em>).</p>
@@ -3947,7 +3947,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--detach<span class="w"
 <p>Where <code>&lt;FQDN&gt;</code> is the FQDN you've configured for your DMS container.</p>
 <p>Add <code>SSL_TYPE=self-signed</code> to your DMS environment variables. Postfix and Dovecot will be configured to use the provided certificate (<em><code>.pem</code> files above</em>) during container startup.</p>
 <h4 id="generating-a-self-signed-certificate">Generating a self-signed certificate</h4>
-<p>One way to generate self-signed certificates is with <a href="https://smallstep.com/docs/step-cli">Smallstep's <code>step</code> CLI</a>. This is exactly what <a href="https://github.com/docker-mailserver/docker-mailserver/blob/3b8059f2daca80d967635e04d8d81e9abb755a4d/test/test-files/ssl/example.test/README.md">DMS does for creating test certificates</a>.</p>
+<p>One way to generate self-signed certificates is with <a href="https://smallstep.com/docs/step-cli/">Smallstep's <code>step</code> CLI</a>. This is exactly what <a href="https://github.com/docker-mailserver/docker-mailserver/blob/3b8059f2daca80d967635e04d8d81e9abb755a4d/test/test-files/ssl/example.test/README.md">DMS does for creating test certificates</a>.</p>
 <p>For example with the FQDN <code>mail.example.test</code>, you can generate the required files by running:</p>
 <div class="highlight"><pre><span></span><code><span class="ch">#! /bin/sh</span>
 mkdir<span class="w"> </span>-p<span class="w"> </span>demoCA

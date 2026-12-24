@@ -3006,7 +3006,7 @@
 <ul>
 <li>These programs can then be referenced by filename, by all users.</li>
 <li>Note that the process running the scripts run as a privileged user.</li>
-<li>For further information see <a href="https://doc.dovecot.org/configuration_manual/sieve/plugins/extprograms/#pigeonhole-plugin-extprograms">Dovecot's docs</a>.</li>
+<li>For further information see <a href="https://doc.dovecot.org/2.4.1/core/plugins/sieve_extprograms.html">Dovecot's docs</a>.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="kn">require</span> <span class="p">[</span><span class="s">"vnd.dovecot.pipe"</span><span class="p">];</span>
 <span class="err">pipe</span> <span class="s">"external-program"</span><span class="p">;</span>
@@ -3060,14 +3060,14 @@
 <ul>
 <li>Dovecot supports this feature via the <em>Sieve subaddress extension</em> (<a href="https://datatracker.ietf.org/doc/html/rfc5233">RFC 5233</a>).</li>
 <li>Only a single tag per subaddress is supported. Any additional tag delimiters are part of the tag value itself.</li>
-<li>The Dovecot setting <a href="https://doc.dovecot.org/settings/core/#core_setting-recipient_delimiter"><code>recipient_delimiter</code></a> (default: <code>+</code>) configures the tag delimiter. This is where the <code>local-part</code> of the recipient address will split at, providing the <code>:detail</code> (tag) value for Sieve.</li>
+<li>The Dovecot setting <a href="https://doc.dovecot.org/2.4.1/core/summaries/settings.html#recipient_delimiter"><code>recipient_delimiter</code></a> (default: <code>+</code>) configures the tag delimiter. This is where the <code>local-part</code> of the recipient address will split at, providing the <code>:detail</code> (tag) value for Sieve.</li>
 </ul>
 <hr />
-<p><code>INBOX</code> is the <a href="https://doc.dovecot.org/configuration_manual/namespace/">default namespace configured by Dovecot</a>.</p>
+<p><code>INBOX</code> is the <a href="https://doc.dovecot.org/2.4.1/core/config/namespaces.html">default namespace configured by Dovecot</a>.</p>
 <ul>
 <li>If you omit the <code>INBOX.</code> prefix from the sieve script above, the mailbox (folder) for that tag is created at the top-level alongside your Trash and Junk folders.</li>
-<li>The <code>.</code> between <code>INBOX</code> and <code>${tag}</code> is important as a <a href="https://doc.dovecot.org/configuration_manual/sieve/usage/#mailbox-names">separator to distinguish mailbox names</a>. This can vary by mailbox format or configuration. DMS uses <a href="https://doc.dovecot.org/admin_manual/mailbox_formats/maildir/#maildir-mbox-format"><code>Maildir</code></a> by default, which uses <code>.</code> as the separator.</li>
-<li><a href="https://doc.dovecot.org/settings/core/#core_setting-lmtp_save_to_detail_mailbox"><code>lmtp_save_to_detail_mailbox = yes</code></a> can be set in your <a href=".././override-defaults/dovecot/#add-configuration"><code>dovecot.cf</code></a>:<ul>
+<li>The <code>.</code> between <code>INBOX</code> and <code>${tag}</code> is important as a <a href="https://doc.dovecot.org/2.4.1/core/config/namespaces.html#hierarchy-separators">separator to distinguish mailbox names</a>. This can vary by mailbox format or configuration. DMS uses <a href="https://doc.dovecot.org/2.4.1/core/config/mailbox_formats/maildir.html"><code>Maildir</code></a> by default, which uses <code>.</code> as the separator.</li>
+<li><a href="https://doc.dovecot.org/2.4.1/core/summaries/settings.html#lmtp_save_to_detail_mailbox"><code>lmtp_save_to_detail_mailbox = yes</code></a> can be set in your <a href=".././override-defaults/dovecot/#add-configuration"><code>dovecot.cf</code></a>:<ul>
 <li>This implements the feature globally, except for the tag normalization and <code>INBOX.</code> prefix parts of the example script.</li>
 <li>However, if the sieve script is also present, the script has precedence and will handle this task instead when the condition is successful, otherwise falling back to the global feature.</li>
 </ul>
@@ -3105,7 +3105,7 @@ postconf<span class="w"> </span>-F<span class="w"> </span><span class="s1">'lmtp
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>sievec<span class="w"> </span>/tmp/docker-mailserver/user@example.com.dovecot.sieve<span class="w"> </span>/tmp/check.svbin
 </code></pre></div>
 <h2 id="manage-sieve">Manage Sieve</h2>
-<p>The <a href="https://doc.dovecot.org/admin_manual/pigeonhole_managesieve_server/">Manage Sieve</a> extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port <code>4190</code> and needs to be enabled using the <code>ENABLE_MANAGESIEVE=1</code> environment variable.</p>
+<p>The <a href="https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.html">Manage Sieve</a> extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port <code>4190</code> and needs to be enabled using the <code>ENABLE_MANAGESIEVE=1</code> environment variable.</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">ports</span><span class="p">:</span>

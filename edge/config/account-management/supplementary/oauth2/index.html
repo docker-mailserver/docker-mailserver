@@ -2945,7 +2945,7 @@
 <p class="admonition-title">Keycloak</p>
 <p>Use the <code>/userinfo</code> endpoint of your realm: <code>OAUTH2_INTROSPECTION_URL=https://keycloak.example.com/realms/&lt;realm&gt;/protocol/openid-connect/userinfo</code></p>
 </div>
-<p><a href="https://developers.google.com/gmail/imap/xoauth2-protocol#the_sasl_xoauth2_mechanism"><strong>XOAUTH2</strong></a> (<em>Googles widely adopted implementation</em>) and <strong>OAUTHBEARER</strong> (<em>the newer variant standardized by <a href="https://datatracker.ietf.org/doc/html/rfc7628">RFC 7628</a> in 2015</em>) are supported as standards for verifying that a OAuth Bearer Token (<em><a href="https://datatracker.ietf.org/doc/html/rfc6750">RFC 6750</a> from 2012</em>) is valid at the identity provider that created the token. The token itself in both cases is expected to be can an opaque <em>Access Token</em>, but it is possible to use a JWT <em>ID Token</em> (<em>which encodes additional information into the token itself</em>).</p>
+<p><a href="https://developers.google.com/workspace/gmail/imap/xoauth2-protocol#the_sasl_xoauth2_mechanism"><strong>XOAUTH2</strong></a> (<em>Googles widely adopted implementation</em>) and <strong>OAUTHBEARER</strong> (<em>the newer variant standardized by <a href="https://datatracker.ietf.org/doc/html/rfc7628">RFC 7628</a> in 2015</em>) are supported as standards for verifying that a OAuth Bearer Token (<em><a href="https://datatracker.ietf.org/doc/html/rfc6750">RFC 6750</a> from 2012</em>) is valid at the identity provider that created the token. The token itself in both cases is expected to be can an opaque <em>Access Token</em>, but it is possible to use a JWT <em>ID Token</em> (<em>which encodes additional information into the token itself</em>).</p>
 <p>A mail client like Thunderbird has limited OAuth2 / OIDC support. The software maintains a hard-coded list of providers supported. Roundcube is a webmail client that does have support for generic providers, allowing you to integrate with a broader range of IdP services.</p>
 <hr />
 <p><strong>Documentation for this feature is WIP</strong></p>
@@ -2994,7 +2994,7 @@ curl<span class="w"> </span>--silent<span class="w"> </span>--url<span class="w"
 <p>This example assumes you have already set up:</p>
 <ul>
 <li>A working DMS server</li>
-<li>An Authentik server (<a href="https://goauthentik.io/docs/installation/">documentation</a>)</li>
+<li>An Authentik server (<a href="https://docs.goauthentik.io/install-config/">documentation</a>)</li>
 <li>A Roundcube server (<a href="https://hub.docker.com/r/roundcube/roundcubemail">docker image</a> or <a href="https://github.com/roundcube/roundcubemail/wiki/Installation">bare metal install</a>)</li>
 </ul>
 <div class="admonition example">

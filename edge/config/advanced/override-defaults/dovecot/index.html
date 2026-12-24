@@ -2978,7 +2978,7 @@
 
 <h2 id="add-configuration">Add Configuration</h2>
 <p>The Dovecot configuration of DMS can easily be extended providing a <code>docker-data/dms/config/dovecot.cf</code> file.
-<a href="https://doc.dovecot.org/configuration_manual/">Dovecot documentation</a> remains the best place to find configuration options.</p>
+<a href="https://doc.dovecot.org/2.4.1/core/config/overview.html">Dovecot documentation</a> remains the best place to find configuration options.</p>
 <p>Your DMS folder structure should look like this example:</p>
 <div class="highlight"><pre><span></span><code>├── docker-data/dms/config
 │   ├── dovecot.cf
@@ -3085,7 +3085,7 @@ sudo<span class="w"> </span>chown<span class="w"> </span><span class="m">5000</s
 <span class="gp"># </span>TYPE<span class="w"> </span>dovecot_mail_delivered<span class="w"> </span>counter
 <span class="go">dovecot_mail_delivered_total 1</span>
 </code></pre></div>
-<p>The default permissions of the <code>stats</code> sockets are sufficient, no further configuration is needed. See the <a href="https://doc.dovecot.org/main/core/events.html">list of events</a> for other metrics.</p>
+<p>The default permissions of the <code>stats</code> sockets are sufficient, no further configuration is needed. See the <a href="https://doc.dovecot.org/main/core/summaries/events.html">list of events</a> for other metrics.</p>
 <div class="admonition warning">
 <p class="admonition-title">The listener has no authentication</p>
 <p>Anyone who can reach port <code>9900</code> can read the metrics. Do not publish the port (<em>no <code>ports:</code> entry in <code>compose.yaml</code></em>). The listener binds to all interfaces: with <code>network_mode: host</code> it is reachable on every interface of the host, and in Kubernetes from the whole cluster, so restrict it there with a firewall or a <code>NetworkPolicy</code>. Let your scraper reach it over a private Docker network that only DMS and the scraper share, for example with this Prometheus <code>scrape_configs</code> entry (<em><code>mailserver</code> is the container or service name</em>):</p>

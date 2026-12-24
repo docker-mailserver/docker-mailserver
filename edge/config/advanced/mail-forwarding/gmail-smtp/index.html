@@ -2784,17 +2784,17 @@
 
   <h1>Configure Gmail as a relay host</h1>
 
-<p>This page provides a guide for configuring DMS to use <a href="https://support.google.com/a/answer/2956491">GMAIL as an SMTP relay host</a>.</p>
+<p>This page provides a guide for configuring DMS to use <a href="https://knowledge.workspace.google.com/admin/gmail/advanced/route-outgoing-smtp-relay-messages-through-google">GMAIL as an SMTP relay host</a>.</p>
 <div class="admonition example">
 <p class="admonition-title">Configuration via ENV</p>
 <p><a href=".././relay-hosts/">Configure a relay host in DMS</a>. This example shows how the related ENV settings map to the Gmail service config:</p>
 <ul>
-<li><code>RELAY_HOST</code> should be configured as <a href="https://support.google.com/a/answer/176600">advised by Gmail</a>, there are two SMTP endpoints to choose:<ul>
+<li><code>RELAY_HOST</code> should be configured as <a href="https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app">advised by Gmail</a>, there are two SMTP endpoints to choose:<ul>
 <li><code>smtp.gmail.com</code> (<em>for a personal Gmail account</em>)</li>
 <li><code>smtp-relay.gmail.com</code> (<em>when using Google Workspace</em>)</li>
 </ul>
 </li>
-<li><code>RELAY_PORT</code> should be set to <a href="https://support.google.com/a/answer/2956491">one of the supported Gmail SMTP ports</a> (<em>eg: 587 for STARTTLS</em>).</li>
+<li><code>RELAY_PORT</code> should be set to <a href="https://knowledge.workspace.google.com/admin/gmail/advanced/route-outgoing-smtp-relay-messages-through-google">one of the supported Gmail SMTP ports</a> (<em>eg: 587 for STARTTLS</em>).</li>
 <li><code>RELAY_USER</code> should be your gmail address (<code>user@gmail.com</code>).</li>
 <li><code>RELAY_PASSWORD</code> should be your <a href="https://support.google.com/accounts/answer/185833">App Password</a>, <strong>not</strong> your personal gmail account password.</li>
 </ul>

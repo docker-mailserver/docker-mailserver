@@ -2999,7 +2999,7 @@
   <h1>Relay Hosts</h1>
 
 <h2 id="what-is-a-relay-host">What is a Relay Host?</h2>
-<p>A relay host (<em><a href="https://en.wikipedia.org/wiki/Smart_host">smarthost</a></em>) is another MTA that delivers your outbound mail for you, for example <a href="https://aws.amazon.com/ses/">AWS SES</a>, <a href="https://www.mailgun.com/">Mailgun</a>, <a href="https://www.mailjet.com">Mailjet</a> or <a href="https://sendgrid.com/">SendGrid</a>. This is helpful when your network provider blocks outbound connections on port 25, or to improve delivery via the established reputation of the relay service.</p>
+<p>A relay host (<em><a href="https://en.wikipedia.org/wiki/Smart_host">smarthost</a></em>) is another MTA that delivers your outbound mail for you, for example <a href="https://aws.amazon.com/ses/">AWS SES</a>, <a href="https://www.mailgun.com/">Mailgun</a>, <a href="https://www.mailjet.com">Mailjet</a> or <a href="https://www.twilio.com/en-us/sendgrid">SendGrid</a>. This is helpful when your network provider blocks outbound connections on port 25, or to improve delivery via the established reputation of the relay service.</p>
 <h2 id="configuration">Configuration</h2>
 <p>Most setups only need these three ENV:</p>
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>

@@ -3114,13 +3114,13 @@
 <li>Layer 7 (<em>Application layer protocols: SMTP / IMAP / HTTP / etc</em>)</li>
 <li>Layer 4 (<em>Transport layer protocols: TCP / UDP</em>)</li>
 </ul>
-<p>When working with Layer 7 and a protocol like HTTP, it is possible to inspect a protocol header like <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded"><code>Forwarded</code></a> (<em>or it's predecessor: <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-For"><code>X-Forwarded-For</code></a></em>). At a lower level with Layer 4, that information is not available and we are routing traffic agnostic to the application protocol being proxied.</p>
+<p>When working with Layer 7 and a protocol like HTTP, it is possible to inspect a protocol header like <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Forwarded"><code>Forwarded</code></a> (<em>or it's predecessor: <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For"><code>X-Forwarded-For</code></a></em>). At a lower level with Layer 4, that information is not available and we are routing traffic agnostic to the application protocol being proxied.</p>
 <p>A proxy can prepend the <a href="https://github.com/haproxy/haproxy/blob/master/doc/proxy-protocol.txt">PROXY protocol</a> header to the TCP/UDP connection as it is routed to the service, which must be configured to be compatible with PROXY protocol (<em>often this adds a restriction that connections must provide the header, otherwise they're rejected</em>).</p>
 <p>Beyond your own proxy, traffic may be routed in the network by other means that would also rewrite this information such as Docker's own network management via <code>iptables</code> and <code>userland-proxy</code> (NAT). The PROXY header ensures the original source and destination IP addresses, along with their ports is preserved across transit.</p>
 </details>
 <h2 id="configuration">Configuration</h2>
 <h3 id="reverse-proxy">Reverse Proxy</h3>
-<p>The below guidance is focused on configuring <a href="https://traefik.io">Traefik</a>, but the advice should be roughly applicable elsewhere (<em>eg: <a href="https://docs.nginx.com/nginx/admin-guide/load-balancer/using-proxy-protocol">NGINX</a>, <a href="https://github.com/mholt/caddy-l4">Caddy</a></em>).</p>
+<p>The below guidance is focused on configuring <a href="https://traefik.io">Traefik</a>, but the advice should be roughly applicable elsewhere (<em>eg: <a href="https://docs.f5.com/nginx/admin-guide/load-balancer/using-proxy-protocol/">NGINX</a>, <a href="https://github.com/mholt/caddy-l4">Caddy</a></em>).</p>
 <ul>
 <li>Support requires the capability to proxy TCP (Layer 4) connections with PROXY protocol enabled for the upstream (DMS). The upstream must also support enabling PROXY protocol (<em>which for DMS services rejects any connection not using the protocol</em>).</li>
 <li>TLS should not be terminated at the proxy, that should be delegated to DMS (<em>which should be configured with the TLS certs</em>). Reasoning is covered under the <a href="#ports">ports section</a>.</li>
@@ -3174,8 +3174,8 @@
 <div class="admonition note">
 <p class="admonition-title">Extra considerations</p>
 <ul>
-<li><a href="https://doc.traefik.io/traefik/providers/docker/#network"><code>--providers.docker.network=my-network</code></a> is useful when there is more than one network to consider.</li>
-<li>If your deployment has any other hops (an edge proxy, load balancer, etc) between the reverse proxy and the client, you'll need PROXY protocol support throughout that chain. For Traefik this additionally requires <a href="https://doc.traefik.io/traefik/routing/entrypoints/#proxyprotocol">enabling PROXY protocol on your entry points</a>.</li>
+<li><a href="https://doc.traefik.io/traefik/providers/docker/#opt-providers-docker-network"><code>--providers.docker.network=my-network</code></a> is useful when there is more than one network to consider.</li>
+<li>If your deployment has any other hops (an edge proxy, load balancer, etc) between the reverse proxy and the client, you'll need PROXY protocol support throughout that chain. For Traefik this additionally requires <a href="https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/#proxyprotocol-and-load-balancers">enabling PROXY protocol on your entry points</a>.</li>
 </ul>
 </div>
 </details>
@@ -3208,7 +3208,7 @@
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">PROXY protocol compatibility</p>
-<p>Only TCP routers support enabling PROXY Protocol (via <a href="https://doc.traefik.io/traefik/routing/services/#proxy-protocol"><code>proxyProtocol.version=2</code></a>)</p>
+<p>Only TCP routers support enabling PROXY Protocol (via <a href="https://doc.traefik.io/traefik/v3.4/routing/services/#proxy-protocol"><code>proxyProtocol.version=2</code></a>)</p>
 <p>Postfix and Dovecot are both compatible with PROXY protocol v1 and v2.</p>
 </div>
 </details>
@@ -3220,8 +3220,8 @@
 <p><strong>Service Ports:</strong> <code>mail-smtp</code> (25), <code>mail-submission</code> (587), <code>mail-imap</code> (143), <code>mail-pop3</code> (110), <code>mail-managesieve</code> (4190)</p>
 <hr />
 <ul>
-<li><a href="https://doc.traefik.io/traefik/routing/routers/#entrypoints_1">Traefik expects the TCP router to not enable TLS</a> (<em>see "Server First protocols"</em>) for these connections. They begin in plaintext and potentially upgrade the connection to TLS, Traefik has no involvement in STARTTLS.</li>
-<li>Without an initial TLS connection, the <a href="https://doc.traefik.io/traefik/routing/routers/#rule_1"><code>HostSNI</code> router rule is not usable</a> (<em>see "HostSNI &amp; TLS"</em>). This limits routing flexibility for these ports (<em>eg: routing these ports by the FQDN to different DMS containers</em>).</li>
+<li><a href="https://doc.traefik.io/traefik/v3.4/routing/routers/#entrypoints_1">Traefik expects the TCP router to not enable TLS</a> (<em>see "Server First protocols"</em>) for these connections. They begin in plaintext and potentially upgrade the connection to TLS, Traefik has no involvement in STARTTLS.</li>
+<li>Without an initial TLS connection, the <a href="https://doc.traefik.io/traefik/v3.4/routing/routers/#rule_1"><code>HostSNI</code> router rule is not usable</a> (<em>see "HostSNI &amp; TLS"</em>). This limits routing flexibility for these ports (<em>eg: routing these ports by the FQDN to different DMS containers</em>).</li>
 </ul>
 </div>
 <div class="admonition info">
@@ -3232,7 +3232,7 @@
 <ul>
 <li>This requires the router to have TLS enabled, so that Traefik can inspect the server name sent by the client.</li>
 <li>Traefik can only match the SNI to <code>*</code> when the client does not provide a server name. Some clients must explicitly opt-in, such as CLI clients <code>openssl</code> (<code>-servername</code>) and <code>swaks</code> (<code>--tls-sni</code>).</li>
-<li>Add <a href="https://doc.traefik.io/traefik/routing/routers/#passthrough"><code>tls.passthrough=true</code> to the router</a> (<em>this implicitly enables TLS</em>).<ul>
+<li>Add <a href="https://doc.traefik.io/traefik/v3.4/routing/routers/#passthrough"><code>tls.passthrough=true</code> to the router</a> (<em>this implicitly enables TLS</em>).<ul>
 <li>Traefik should not terminate TLS, decryption should occur within DMS instead when proxying to the same implicit TLS ports.</li>
 <li>Passthrough ignores any certificates configured for Traefik; DMS must be configured with the certificates instead (<em><a href="../../../config/security/ssl/#traefik">DMS can use <code>acme.json</code> from Traefik</a></em>).</li>
 </ul>
@@ -3288,8 +3288,8 @@
 <span class="na">}</span>
 </code></pre></div>
 <ul>
-<li><a href="https://doc.dovecot.org/settings/core/#core_setting-haproxy_trusted_networks"><code>haproxy_trusted_networks</code></a> must reference the reverse proxy IP, or a wider subnet using CIDR notation.</li>
-<li><a href="https://doc.dovecot.org/configuration_manual/service_configuration/#haproxy-v2-2-19"><code>haproxy = yes</code></a> for the TCP listeners of each login service.</li>
+<li><a href="https://doc.dovecot.org/2.4.1/core/summaries/settings.html#haproxy_trusted_networks"><code>haproxy_trusted_networks</code></a> must reference the reverse proxy IP, or a wider subnet using CIDR notation.</li>
+<li><a href="https://doc.dovecot.org/2.4.1/core/config/service.html#inet_listener_haproxy"><code>haproxy = yes</code></a> for the TCP listeners of each login service.</li>
 </ul>
 </details>
 <div class="admonition warning">

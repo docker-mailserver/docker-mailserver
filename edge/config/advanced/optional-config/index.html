@@ -3037,9 +3037,9 @@
   <h1>Optional Configuration</h1>
 
 <h2 id="volumes">Volumes</h2>
-<p>DMS has several locations in the container which may be worth persisting externally via <a href="https://docs.docker.com/storage/volumes/">Docker Volumes</a>.</p>
+<p>DMS has several locations in the container which may be worth persisting externally via <a href="https://docs.docker.com/engine/storage/volumes/">Docker Volumes</a>.</p>
 <ul>
-<li>Often you will want to prefer <a href="https://docs.docker.com/storage/bind-mounts/">bind mount volumes</a> for easy access to files at a local location on your filesystem.</li>
+<li>Often you will want to prefer <a href="https://docs.docker.com/engine/storage/bind-mounts/">bind mount volumes</a> for easy access to files at a local location on your filesystem.</li>
 <li>As a convention for our docs and example configs, the local location has the common prefix <code>docker-data/dms/</code> for grouping these related volumes.</li>
 <li>DMS changes file ownership and permissions in these volumes. Read about <a href="../../debugging/#volumes">volume permissions and network storage</a> before using remote storage.</li>
 </ul>

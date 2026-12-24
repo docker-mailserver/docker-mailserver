@@ -2818,7 +2818,7 @@
 <div class="admonition tip">
 <p class="admonition-title">Updating only specific containers</p>
 <p>By default the <code>watchtower</code> service will check every 24 hours for new image updates to pull, based on currently running containers (<em><strong>not restricted</strong> to only those running within your <code>compose.yaml</code></em>).</p>
-<p>Images eligible for updates can configured with a <a href="https://docs.docker.com/compose/compose-file/05-services/#command">custom <code>command</code></a> that provides a list of container names, alternatively via <a href="https://watchtower.nickfedor.com/v1.13.1/configuration/container-selection">container labels to monitor only specific containers</a> (<em>or instead exclude specific containers from monitoring</em>).</p>
+<p>Images eligible for updates can configured with a <a href="https://docs.docker.com/reference/compose-file/container-spec/#command">custom <code>command</code></a> that provides a list of container names, alternatively via <a href="https://watchtower.nickfedor.com/v1.13.1/configuration/container-selection/">container labels to monitor only specific containers</a> (<em>or instead exclude specific containers from monitoring</em>).</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Manual cleanup</p>
@@ -2826,8 +2826,8 @@
 <hr />
 <p>Without <code>watchtower</code> handling image cleanup, you can alternatively invoke cleanup of Docker storage directly with:</p>
 <ul>
-<li><a href="https://docs.docker.com/engine/reference/commandline/image_prune/"><code>docker image prune --all</code></a></li>
-<li><a href="https://docs.docker.com/engine/reference/commandline/system_prune/"><code>docker system prune --all</code></a> (<em>also removes unused containers, networks, build cache</em>).</li>
+<li><a href="https://docs.docker.com/reference/cli/docker/image/prune/"><code>docker image prune --all</code></a></li>
+<li><a href="https://docs.docker.com/reference/cli/docker/system/prune/"><code>docker system prune --all</code></a> (<em>also removes unused containers, networks, build cache</em>).</li>
 </ul>
 <p>If you omit the <code>--all</code> option, this will instead only remove <a href="https://stackoverflow.com/questions/45142528/what-is-a-dangling-image-and-what-is-an-unused-image/60756668#60756668">"dangling" content</a> (<em>eg: Orphaned images</em>).</p>
 </div>

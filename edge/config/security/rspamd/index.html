@@ -3496,17 +3496,17 @@
 <p>And then there is a corresponding <code>X-Rspamd-Action</code> header, which shows the overall result and the action that is taken. In our example, it would be:</p>
 <div class="highlight"><pre><span></span><code>X-Rspamd-Action    no action
 </code></pre></div>
-<p>Since the score is <code>-2.80</code>, nothing will happen and the e-mail is not classified as spam. Our custom <a href="https://github.com/docker-mailserver/docker-mailserver/tree/v18.0.0/rootfs/etc/rspamd/local.d/actions.conf"><code>actions.conf</code></a> defines what to do at certain scores:</p>
+<p>Since the score is <code>-2.80</code>, nothing will happen and the e-mail is not classified as spam. Our custom <a href="https://github.com/docker-mailserver/docker-mailserver/blob/v18.0.0/rootfs/etc/rspamd/local.d/actions.conf"><code>actions.conf</code></a> defines what to do at certain scores:</p>
 <ol>
 <li>At a score of 4, the e-mail is to be <em>greylisted</em>;</li>
 <li>At a score of 6, the e-mail is <em>marked with a header</em> (<code>X-Spam: Yes</code>);</li>
 <li>At a score of 11, the e-mail is outright <em>rejected</em>.</li>
 </ol>
 <hr />
-<p>There is more to spam analysis than meets the eye: we have not covered the <a href="https://rspamd.com/doc/configuration/statistic.html">Bayes training and filters</a> here, nor have we discussed <a href="../../environment/#move_spam_to_junk">Sieve rules for e-mails that are marked as spam</a>.</p>
+<p>There is more to spam analysis than meets the eye: we have not covered the <a href="https://docs.rspamd.com/configuration/statistic/">Bayes training and filters</a> here, nor have we discussed <a href="../../environment/#move_spam_to_junk">Sieve rules for e-mails that are marked as spam</a>.</p>
 <p>Even the calculation of the score with the individual symbols has been presented to you in a simplified manner. But with the knowledge from above, you're equipped to read on and use Rspamd confidently. Keep on reading to understand the integration even better - you will want to know about your anti-spam software, not only to keep the bad e-mail out, but also to make sure the good e-mail arrive properly!</p>
 <h3 id="workers">Workers</h3>
-<p>The proxy worker operates in <a href="https://rspamd.com/doc/workers/rspamd_proxy.html#self-scan-mode">self-scan mode</a>. This simplifies the setup as we do not require a normal worker. You can easily change this though by <a href="#providing-custom-settings-overriding-settings">overriding the configuration by DMS</a>.</p>
+<p>The proxy worker operates in <a href="https://docs.rspamd.com/workers/rspamd_proxy/#self-scan-mode">self-scan mode</a>. This simplifies the setup as we do not require a normal worker. You can easily change this though by <a href="#providing-custom-settings-overriding-settings">overriding the configuration by DMS</a>.</p>
 <p>DMS does not set a default password for the controller worker. You may want to do that yourself. In setups where you already have an authentication provider in front of the Rspamd webpage, you may want to <a href="#with-the-help-of-a-custom-file">set the <code>secure_ip</code> option to <code>"0.0.0.0/0"</code> for the controller worker</a> to disable password authentication inside Rspamd completely.</p>
 <h3 id="persistence-with-valkey">Persistence with Valkey</h3>
 <p>When Rspamd is enabled, we implicitly also start an instance of Valkey in the container:</p>
@@ -3523,7 +3523,7 @@
 </ul>
 <h3 id="web-interface">Web Interface</h3>
 <p>Rspamd provides a <a href="https://rspamd.com/webui/">web interface</a>, which contains statistics and data Rspamd collects. The interface is enabled by default and reachable on port 11334.</p>
-<p>To use the web interface you will need to configure a password, <a href="https://www.rspamd.com/doc/tutorials/quickstart.html#setting-the-controller-password">otherwise you won't be able to log in</a>.</p>
+<p>To use the web interface you will need to configure a password, <a href="https://docs.rspamd.com/tutorials/quickstart/#set-the-controller-password">otherwise you won't be able to log in</a>.</p>
 <details class="example">
 <summary>Set a custom password</summary>
 <p>Add this line to <a href="#with-the-help-of-a-custom-file">your Rspamd <code>custom-commands.conf</code> config</a> which sets the <code>password</code> option of the <em>controller worker</em>:</p>
@@ -3536,7 +3536,7 @@
 <p><strong>Related:</strong> A minimal Rspamd <code>compose.yaml</code> <a href="https://github.com/orgs/docker-mailserver/discussions/4269#discussioncomment-11329588">example with a reverse-proxy for web access</a>.</p>
 </details>
 <h3 id="dns">DNS</h3>
-<p>DMS does not supply custom values for DNS servers (to Rspamd). If you need to use custom DNS servers, which could be required when using <a href="#rspamd-module-rbl">DNS-based deny/allowlists</a>, you need to adjust <a href="https://rspamd.com/doc/configuration/options.html"><code>options.inc</code></a> yourself. Make sure to also read our <a href="../../../faq/#what-about-dns-servers">FAQ page on DNS servers</a>.</p>
+<p>DMS does not supply custom values for DNS servers (to Rspamd). If you need to use custom DNS servers, which could be required when using <a href="#rspamd-module-rbl">DNS-based deny/allowlists</a>, you need to adjust <a href="https://docs.rspamd.com/configuration/options/"><code>options.inc</code></a> yourself. Make sure to also read our <a href="../../../faq/#what-about-dns-servers">FAQ page on DNS servers</a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Rspamd heavily relies on a properly working DNS server that it can use to resolve DNS queries. If your DNS server is misconfigured, you will encounter issues when Rspamd queries DNS to assess if mail is spam. Legitimate mail is then unintentionally marked as spam or worse, rejected entirely.</p>
@@ -3601,13 +3601,13 @@
 <h3 id="logs">Logs</h3>
 <p>You can find the Rspamd logs at <code>/var/log/mail/rspamd.log</code>, and the corresponding logs for <a href="#persistence-with-valkey">Valkey</a>, if it is enabled, at <code>/var/log/supervisor/rspamd-valkey.log</code>. We recommend inspecting these logs (with <code>docker exec -it &lt;CONTAINER NAME&gt; less /var/log/mail/rspamd.log</code>) in case Rspamd does not work as expected.</p>
 <h3 id="modules">Modules</h3>
-<p>You can find a list of all Rspamd modules <a href="https://rspamd.com/doc/modules/">on their website</a>.</p>
+<p>You can find a list of all Rspamd modules <a href="https://docs.rspamd.com/modules/">on their website</a>.</p>
 <h4 id="disabled-by-default">Disabled By Default</h4>
 <p>DMS disables certain modules (<code>clickhouse</code>, <code>elastic</code>, <code>neural</code>, <code>reputation</code>, <code>spamassassin</code>, <code>url_redirector</code>, <code>metric_exporter</code>) by default. We believe these are not required in a standard setup, and they would otherwise needlessly use system resources.</p>
 <h4 id="anti-virus-clamav">Anti-Virus (ClamAV)</h4>
 <p>You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable <code>ENABLE_CLAMAV=1</code>.</p>
 <h4 id="rspamd-module-rbl">RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists)</h4>
-<p>The <a href="https://rspamd.com/doc/modules/rbl.html">RBL module</a> is enabled by default. As a consequence, Rspamd will perform DNS lookups to various blacklists. Whether an RBL or a DNSBL is queried depends on where the domain name was obtained: RBL servers are queried with IP addresses extracted from message headers, DNSBL server are queried with domains and IP addresses extracted from the message body (<a href="https://forum.eset.com/topic/25277-dnsbl-vs-rbl-mail-security/#comment-119818">source</a>).</p>
+<p>The <a href="https://docs.rspamd.com/modules/rbl/">RBL module</a> is enabled by default. As a consequence, Rspamd will perform DNS lookups to various blacklists. Whether an RBL or a DNSBL is queried depends on where the domain name was obtained: RBL servers are queried with IP addresses extracted from message headers, DNSBL server are queried with domains and IP addresses extracted from the message body (<a href="https://forum.eset.com/topic/25277-dnsbl-vs-rbl-mail-security/#comment-119818">source</a>).</p>
 <details class="warning">
 <summary>Rspamd &amp; DNS Blocklists</summary>
 <p>When the RBL module is enabled, Rspamd will do a variety of DNS requests to (amongst other things) DNSBLs. There are a <a href="https://www.spamhaus.org/faqs/dnsbl-usage/#what-is-a-dnsbl">variety of issues involved when using DNSBLs</a>. Rspamd will try to mitigate some of them by properly evaluating all return codes. This evaluation is a best effort though, so if the DNSBL operators change or add return codes, it may take a while for Rspamd to adjust as well.</p>
@@ -3621,7 +3621,7 @@
 <h2 id="providing-custom-settings-overriding-settings">Providing Custom Settings &amp; Overriding Settings</h2>
 <div class="admonition info">
 <p class="admonition-title">Rspamd config overriding precedence</p>
-<p>Rspamd has a layered approach for configuration with <a href="https://rspamd.com/doc/faq.html#what-are-the-locald-and-overrided-directories"><code>local.d</code> and <code>override.d</code> config directories</a>.</p>
+<p>Rspamd has a layered approach for configuration with <a href="https://docs.rspamd.com/faq/#what-is-the-difference-between-locald-and-overrided"><code>local.d</code> and <code>override.d</code> config directories</a>.</p>
 <ul>
 <li>DMS <a href="https://github.com/docker-mailserver/docker-mailserver/tree/v18.0.0/rootfs/etc/rspamd">extends the Rspamd default configs via <code>/etc/rspamd/local.d/</code></a>.</li>
 <li>User config changes should be handled separately as overrides via the <a href="../../advanced/optional-config/#volumes-config">DMS Config Volume</a> (<code>docker-data/dms/config/</code>) with either:<ul>
@@ -3634,10 +3634,10 @@
 <div class="admonition abstract">
 <p class="admonition-title">Reference docs for Rspamd config</p>
 <ul>
-<li><a href="https://docs.rspamd.com/configuration/">Config Overview</a>, <a href="https://rspamd.com/doc/tutorials/quickstart.html#configuring-rspamd">Quickstart guide</a>, and <a href="https://rspamd.com/doc/configuration/ucl.html">Config Syntax (UCL)</a></li>
-<li>Global Options (<a href="https://rspamd.com/doc/configuration/options.html"><code>options.inc</code></a>)</li>
-<li><a href="https://rspamd.com/doc/workers/">Workers</a> (<a href="https://rspamd.com/doc/workers/controller.html"><code>worker-controller.inc</code></a>, <a href="https://rspamd.com/doc/workers/rspamd_proxy.html"><code>worker-proxy.inc</code></a>)</li>
-<li><a href="https://rspamd.com/doc/modules/">Modules</a> (<em>view each module page for their specific config options</em>)</li>
+<li><a href="https://docs.rspamd.com/configuration/">Config Overview</a>, <a href="https://docs.rspamd.com/tutorials/quickstart/#understanding-rspamd-configuration">Quickstart guide</a>, and <a href="https://docs.rspamd.com/configuration/ucl/">Config Syntax (UCL)</a></li>
+<li>Global Options (<a href="https://docs.rspamd.com/configuration/options/"><code>options.inc</code></a>)</li>
+<li><a href="https://docs.rspamd.com/workers/">Workers</a> (<a href="https://docs.rspamd.com/workers/controller/"><code>worker-controller.inc</code></a>, <a href="https://docs.rspamd.com/workers/rspamd_proxy/"><code>worker-proxy.inc</code></a>)</li>
+<li><a href="https://docs.rspamd.com/modules/">Modules</a> (<em>view each module page for their specific config options</em>)</li>
 </ul>
 </div>
 <div class="admonition tip">
@@ -3659,7 +3659,7 @@
 <li>New settings are appended to the associated config file.</li>
 <li>When replacing an existing setting in an override config, that setting may be any matching line (<em>allowing for nested scopes, instead of only top-level keys</em>).</li>
 </ul>
-<p>Any changes involving more advanced <a href="https://rspamd.com/doc/configuration/ucl.html">UCL config syntax</a> should instead add UCL config files directly to <code>rspamd/override.d/</code> (<em>in the DMS Config volume</em>).</p>
+<p>Any changes involving more advanced <a href="https://docs.rspamd.com/configuration/ucl/">UCL config syntax</a> should instead add UCL config files directly to <code>rspamd/override.d/</code> (<em>in the DMS Config volume</em>).</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title"><code>custom-commands.conf</code> syntax</p>
@@ -3694,11 +3694,11 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 <summary>Example</summary>
 <div class="highlight"><span class="filename">rspamd/custom-commands.conf</span><pre><span></span><code><span class="c1"># If you're confident you've properly secured access to the rspamd web service/API (Default port: 11334)</span>
 <span class="c1"># with your own auth layer (eg: reverse-proxy) you can bypass rspamd requiring credentials:</span>
-<span class="c1"># https://rspamd.com/doc/workers/controller.html#controller-configuration</span>
+<span class="c1"># https://docs.rspamd.com/workers/controller/#controller-configuration</span>
 <span class="na">set-option-for-controller secure_ip "0.0.0.0/0"</span>
 
 <span class="c1"># Some settings aren't documented well, you may find them in snippets or Rspamds default config files:</span>
-<span class="c1"># https://rspamd.com/doc/tutorials/quickstart.html#using-of-milter-protocol-for-rspamd--16</span>
+<span class="c1"># https://docs.rspamd.com/workers/rspamd_proxy/</span>
 <span class="c1"># /etc/rspamd/worker-proxy.inc</span>
 <span class="na">set-option-for-proxy reject_message "Rejected - Detected as spam"</span>
 
@@ -3707,11 +3707,11 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 
 <span class="c1"># Enable Bayes auto-learning feature to classify spam based on Rspamd action/score results:</span>
 <span class="c1"># NOTE: The statistics module imports a separate file for classifier-bayes config</span>
-<span class="c1"># https://rspamd.com/doc/configuration/statistic.html#autolearning</span>
+<span class="c1"># https://docs.rspamd.com/configuration/statistic/#autolearning</span>
 <span class="na">set-option-for-module classifier-bayes autolearn true</span>
 
 <span class="c1"># Disable the `chartable` module:</span>
-<span class="c1"># https://rspamd.com/doc/modules/chartable.html</span>
+<span class="c1"># https://docs.rspamd.com/modules/chartable/</span>
 <span class="na">disable-module chartable</span>
 </code></pre></div>
 </details>
@@ -3729,7 +3729,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>rspamc<span class="w"> </span>--ip<span class="w"> </span><span class="m">1</span>.2.3.4<span class="w"> </span>--from<span class="w"> </span>sender@example.com<span class="w"> </span>&lt;<span class="w"> </span>mail.eml
 </code></pre></div>
 <h3 id="allow-and-block-senders">Allow and Block Senders</h3>
-<p>The <a href="https://rspamd.com/doc/modules/multimap.html">multimap module</a> can match senders against lists. The example below rejects the envelope senders of one list with your own message. Senders of the other list get a bonus of 10 points, but only when the mail passes DMARC (<em>so their domain needs a DMARC record</em>), as anyone can write any address into the <code>From</code> header.</p>
+<p>The <a href="https://docs.rspamd.com/modules/multimap/">multimap module</a> can match senders against lists. The example below rejects the envelope senders of one list with your own message. Senders of the other list get a bonus of 10 points, but only when the mail passes DMARC (<em>so their domain needs a DMARC record</em>), as anyone can write any address into the <code>From</code> header.</p>
 <div class="highlight"><span class="filename">rspamd/override.d/multimap.conf</span><pre><span></span><code><span class="n">SENDER_ALLOWLIST</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"header"</span><span class="p">;</span>
 <span class="w">  </span><span class="n">header</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"From"</span><span class="p">;</span>
@@ -3753,7 +3753,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <p>Create both map files in the DMS config volume (<code>rspamd/sender-allowlist.map</code> and <code>rspamd/sender-blocklist.map</code>), with one address per line, then recreate the container.</p>
 <h2 id="advanced-configuration">Advanced Configuration</h2>
 <h3 id="local-networks">Local Networks</h3>
-<p>DMS sets <a href="https://rspamd.com/doc/configuration/options.html"><code>local_networks</code></a> to IPv4 and IPv6 loopback plus the clients selected by <a href="../../environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a>. By default, only loopback is local. Local clients skip some checks (such as SPF and DMARC), but other spam and malware checks can still apply.</p>
+<p>DMS sets <a href="https://docs.rspamd.com/configuration/options/"><code>local_networks</code></a> to IPv4 and IPv6 loopback plus the clients selected by <a href="../../environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a>. By default, only loopback is local. Local clients skip some checks (such as SPF and DMARC), but other spam and malware checks can still apply.</p>
 <p>To set the local networks without changing who can relay mail, add this line to <a href="#with-the-help-of-a-custom-file"><code>rspamd/custom-commands.conf</code></a> in your DMS config volume:</p>
 <div class="highlight"><span class="filename">rspamd/custom-commands.conf</span><pre><span></span><code><span class="na">set-common-option local_networks "127.0.0.0/8,</span><span class="w"> </span><span class="o">:</span><span class="s">:1/128, 192.168.0.0/24"</span>
 </code></pre></div>
@@ -3771,14 +3771,14 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <li>DMARC reports: their Postfix service on loopback sets <code>daemon_name=DMARC_REPORT</code>. It accepts only <code>POSTMASTER_ADDRESS</code> as envelope sender, and mail is only signed if <code>From</code> has the same address.</li>
 <li>Mail from authenticated users.</li>
 </ul>
-<p>Mail from <code>sendmail</code> is only signed, not checked for spam: a <a href="https://rspamd.com/doc/configuration/settings.html">settings</a> rule named <code>sendmail</code> with low priority limits it to the <code>dkim</code> group, so that a cron report which quotes spam is not rejected.</p>
+<p>Mail from <code>sendmail</code> is only signed, not checked for spam: a <a href="https://docs.rspamd.com/configuration/settings/">settings</a> rule named <code>sendmail</code> with low priority limits it to the <code>dkim</code> group, so that a cron report which quotes spam is not rejected.</p>
 <p>Mail that a client delivers by SMTP to loopback is therefore not signed, whatever its EHLO name is, e.g. from Fetchmail. Getmail with the Dovecot delivery agent from <a href="../../advanced/mail-getmail/">the documentation</a> does not use Postfix at all.</p>
 <div class="admonition note">
 <p class="admonition-title">Your own Rspamd config</p>
-<p>This applies to <code>sign_local = true;</code> as well, and regardless of your <a href="https://rspamd.com/doc/configuration/settings.html">settings</a> rules. If your <code>dkim_signing.conf</code> sets <code>sign_networks</code>, it replaces the DMS default, so add <code>"127.0.0.1", "::1"</code> to it to keep signing local mail. If you really need signatures for SMTP clients on loopback, remove the Lua file with <a href="../../advanced/override-defaults/user-patches/"><code>user-patches.sh</code></a>.</p>
+<p>This applies to <code>sign_local = true;</code> as well, and regardless of your <a href="https://docs.rspamd.com/configuration/settings/">settings</a> rules. If your <code>dkim_signing.conf</code> sets <code>sign_networks</code>, it replaces the DMS default, so add <code>"127.0.0.1", "::1"</code> to it to keep signing local mail. If you really need signatures for SMTP clients on loopback, remove the Lua file with <a href="../../advanced/override-defaults/user-patches/"><code>user-patches.sh</code></a>.</p>
 </div>
 <h3 id="arc-authenticated-received-chain">ARC (Authenticated Received Chain)</h3>
-<p><a href="https://en.wikipedia.org/wiki/Authenticated_Received_Chain">ARC</a> support in DMS is opt-in via config file. <a href="https://rspamd.com/doc/modules/arc.html">Enable the ARC Rspamd module</a> by creating a config file at <code>docker-data/dms/config/rspamd/override.d/arc.conf</code>.</p>
+<p><a href="https://en.wikipedia.org/wiki/Authenticated_Received_Chain">ARC</a> support in DMS is opt-in via config file. <a href="https://docs.rspamd.com/modules/arc/">Enable the ARC Rspamd module</a> by creating a config file at <code>docker-data/dms/config/rspamd/override.d/arc.conf</code>.</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
 <p>For each mail domain you have DMS manage, add the equivalent <code>example.com</code> sub-section to <code>domain</code> and adjust the <code>path</code> + <code>selector</code> fields as necessary.</p>
@@ -3800,7 +3800,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </div>
 <p>If you forward mail, also see <a href="../../best-practices/dkim_dmarc_spf/#dkim-long-lines">signatures broken by long lines</a>.</p>
 <h3 id="rate-limiting">Limiting Outbound Mail per User</h3>
-<p>The <a href="https://rspamd.com/doc/modules/ratelimit.html">Rspamd <code>ratelimit</code> module</a> can cap how much mail each authenticated user sends, e.g. to contain a compromised mailbox. DMS sets no limit by default. The module uses <a href="#persistence-with-valkey">Valkey</a>, so it needs the internal Valkey service (or your own instance) for Rspamd.</p>
+<p>The <a href="https://docs.rspamd.com/modules/ratelimit/">Rspamd <code>ratelimit</code> module</a> can cap how much mail each authenticated user sends, e.g. to contain a compromised mailbox. DMS sets no limit by default. The module uses <a href="#persistence-with-valkey">Valkey</a>, so it needs the internal Valkey service (or your own instance) for Rspamd.</p>
 <p>DMS limits Rspamd to DKIM signing for authenticated users, which skips the <code>ratelimit</code> module. Two files are needed, the limits and a settings override that keeps <code>RATELIMIT_CHECK</code> enabled for authenticated users:</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
@@ -3824,10 +3824,10 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <li>A user above the limit gets a temporary error at the end of the <code>DATA</code> command (<code>451 4.7.1 Ratelimit "user" exceeded</code>). Mail clients usually show this error to the user, who can send the mail again later. Other mail servers or applications that relay through the account typically queue the mail and retry.</li>
 <li>The override replaces the whole <code>authenticated</code> block of DMS, so keep <code>groups_enabled = [dkim]</code> or DKIM signing of outgoing mail stops.</li>
 <li>With <a href="../../environment/#rspamd_check_authenticated"><code>RSPAMD_CHECK_AUTHENTICATED=1</code></a> DMS drops that block from its own <code>settings.conf</code>, so only <code>ratelimit.conf</code> is needed. Remove the <code>settings.conf</code> override in this case: DMS does not change your file, and with <code>groups_enabled = [dkim]</code> in it the ENV has no effect.</li>
-<li>Other selectors such as <code>to</code> or <code>bounce_to</code> and the bucket options are described in the <a href="https://rspamd.com/doc/modules/ratelimit.html">module documentation</a>.</li>
+<li>Other selectors such as <code>to</code> or <code>bounce_to</code> and the bucket options are described in the <a href="https://docs.rspamd.com/modules/ratelimit/">module documentation</a>.</li>
 </ul>
 <h3 id="dmarc-aggregate-reports">DMARC Aggregate Reports</h3>
-<p>Domains that publish a DMARC record with an <code>rua</code> address can receive <a href="https://rspamd.com/doc/modules/dmarc.html#reporting">aggregate reports</a> about the mail you received that claims to be from them. Enable this with <a href="../../environment/#rspamd_dmarc_reports"><code>RSPAMD_DMARC_REPORTS=1</code></a>:</p>
+<p>Domains that publish a DMARC record with an <code>rua</code> address can receive <a href="https://docs.rspamd.com/modules/dmarc/#reporting">aggregate reports</a> about the mail you received that claims to be from them. Enable this with <a href="../../environment/#rspamd_dmarc_reports"><code>RSPAMD_DMARC_REPORTS=1</code></a>:</p>
 <ul>
 <li>Rspamd stores the data in Valkey. With <a href="../../environment/#enable_rspamd_valkey"><code>ENABLE_RSPAMD_VALKEY=0</code></a> you need to configure an external instance, otherwise a warning is logged at startup and no reports are sent.</li>
 <li>A cron job runs <code>rspamadm dmarc_report</code> daily at 00:30 and sends the reports of the previous day. Data that has not been sent yet is lost when the Valkey data is lost (<em>see <a href="#persistence-with-valkey">Persistence with Valkey</a></em>). The output of the job is written to the mail log, errors with the priority <code>mail.err</code>. If Valkey is unreachable, the job only logs <code>No reports for &lt;date&gt;</code>; send the reports of that day with <code>rspamadm dmarc_report &lt;YYYYMMDD&gt;</code> within about one day, as Rspamd deletes the data after 48 hours by default.</li>

@@ -3189,7 +3189,7 @@
 </ol>
 <div class="admonition note">
 <p class="admonition-title">About the Container Runtime</p>
-<p>On the host, you need to have a suitable container runtime (like <em>Docker</em> or <em>Podman</em>) installed. We assume <a href="https://docs.docker.com/compose/"><em>Docker Compose</em></a> is <a href="https://docs.docker.com/compose/install/">installed</a>. We have aligned file names and configuration conventions with the latest <a href="https://docs.docker.com/compose/compose-file/">Docker Compose (currently V2) specification</a>.</p>
+<p>On the host, you need to have a suitable container runtime (like <em>Docker</em> or <em>Podman</em>) installed. We assume <a href="https://docs.docker.com/compose/"><em>Docker Compose</em></a> is <a href="https://docs.docker.com/compose/install/">installed</a>. We have aligned file names and configuration conventions with the latest <a href="https://docs.docker.com/reference/compose-file/">Docker Compose (currently V2) specification</a>.</p>
 <p>If you're using podman, make sure to read the related <a href=".././config/advanced/podman/">documentation</a>.</p>
 </div>
 <h3 id="minimal-dns-setup">Minimal DNS Setup</h3>
@@ -3288,7 +3288,7 @@ wget<span class="w"> </span><span class="s2">"</span><span class="si">${</span><
 </ul>
 </li>
 <li>Then configure the environment specific to the mail server by editing <a href=".././config/environment/"><code>mailserver.env</code></a>, but keep in mind that:<ul>
-<li>only <a href="https://docs.docker.com/compose/env-file/">basic <code>VAR=VAL</code></a> is supported</li>
+<li>only <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/">basic <code>VAR=VAL</code></a> is supported</li>
 <li>do not quote your values</li>
 <li>variable substitution is not supported, e.g. <code>OVERRIDE_HOSTNAME=$HOSTNAME.$DOMAINNAME</code> does not work</li>
 </ul>
@@ -3337,8 +3337,8 @@ wget<span class="w"> </span><span class="s2">"</span><span class="si">${</span><
 <p>Here are some tools you can use to verify your configuration:</p>
 <ol>
 <li><a href="https://mxtoolbox.com/SuperTool.aspx">MX Toolbox</a></li>
-<li><a href="https://www.mimecast.com/products/dmarc-analyzer/spf-record-check/">DMARC Analyzer</a></li>
-<li><a href="https://www.mail-tester.com/">mail-tester.com</a></li>
+<li><a href="https://www.mimecast.com/resources/tools/spf-record-checker/">DMARC Analyzer</a></li>
+<li><a href="https://mail-tester.com/">mail-tester.com</a></li>
 <li><a href="https://multirbl.valli.org/">multiRBL.valli.org</a></li>
 <li><a href="https://internet.nl/test-mail/">internet.nl</a></li>
 <li><a href="https://email-spam-tester.com/">Email Spam Tester</a></li>

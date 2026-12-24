@@ -3139,7 +3139,7 @@
 </ul>
 <div class="admonition danger">
 <p class="admonition-title">Correctly starting DMS</p>
-<p>Use the <a href="https://docs.docker.com/compose/reference/up/"><code>--force-recreate</code></a> option to avoid configuration mishaps: <code>docker compose up --force-recreate</code></p>
+<p>Use the <a href="https://docs.docker.com/reference/cli/docker/compose/up/"><code>--force-recreate</code></a> option to avoid configuration mishaps: <code>docker compose up --force-recreate</code></p>
 <p>Alternatively, always use <code>docker compose down</code> to stop DMS. <strong>Do not</strong> rely on <code>CTRL + C</code>, <code>docker compose stop</code>, or <code>docker compose restart</code>.</p>
 <hr />
 <p>DMS setup scripts are run when a container starts, but may fail to work properly if you do the following:</p>
@@ -3164,8 +3164,8 @@
 </ul>
 <p>Some service providers block outbound traffic on port 25. Common hosting providers known to have this issue:</p>
 <ul>
-<li><a href="https://docs.microsoft.com/en-us/azure/virtual-network/troubleshoot-outbound-smtp-connectivity">Azure</a></li>
-<li><a href="https://aws.amazon.com/premiumsupport/knowledge-center/ec2-port-25-throttle/">AWS EC2</a></li>
+<li><a href="https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-network/troubleshoot-outbound-smtp-connectivity">Azure</a></li>
+<li><a href="https://repost.aws/knowledge-center/ec2-port-25-throttle">AWS EC2</a></li>
 <li><a href="https://www.vultr.com/docs/what-ports-are-blocked/">Vultr</a></li>
 </ul>
 <p>These links may advise how the provider can unblock the port through additional services offered, or via a support ticket request.</p>

@@ -3101,7 +3101,7 @@
 <p class="admonition-title">Security risk of adding non-default capabilities</p>
 <p>DMS bundles F2B into the image for convenience to simplify integration and deployment.</p>
 <p>The <a href="https://0xn3va.gitbook.io/cheat-sheets/container/escaping/excessive-capabilities#cap_net_admin"><code>NET_ADMIN</code></a> and <a href="https://0xn3va.gitbook.io/cheat-sheets/container/escaping/excessive-capabilities#cap_net_raw"><code>NET_RAW</code></a> capabilities are not granted by default to the container root user, as they can be used to compromise security.</p>
-<p>If this risk concerns you, it may be wiser to instead prefer only granting these capabilities to a dedicated Fail2Ban container (<a href="https://docs.linuxserver.io/images/docker-fail2ban">example</a>).</p>
+<p>If this risk concerns you, it may be wiser to instead prefer only granting these capabilities to a dedicated Fail2Ban container (<a href="https://docs.linuxserver.io/images/docker-fail2ban/">example</a>).</p>
 </div>
 <div class="admonition bug">
 <p class="admonition-title">Running Fail2Ban on Older Kernels</p>
@@ -3207,7 +3207,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p><a href="https://github.com/containers/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net">Rootless Podman</a> requires adding the value <code>slirp4netns:port_handler=slirp4netns</code> to the <code>--network</code> CLI option, or <code>network_mode</code> setting in your <code>compose.yaml</code>:</p>
+<p><a href="https://github.com/podman-container-tools/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net">Rootless Podman</a> requires adding the value <code>slirp4netns:port_handler=slirp4netns</code> to the <code>--network</code> CLI option, or <code>network_mode</code> setting in your <code>compose.yaml</code>:</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>

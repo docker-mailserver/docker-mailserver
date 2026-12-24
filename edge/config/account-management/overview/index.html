@@ -3117,7 +3117,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </details>
 <details class="abstract">
 <summary>Technical Details</summary>
-<p>The <a href="https://github.com/docker-mailserver/docker-mailserver/pull/1469">Dovecot Quotas feature</a> is configured by enabling the <a href="https://doc.dovecot.org/settings/plugin/imap-quota-plugin/">Dovecot <code>imap-quota</code> plugin</a> and using the <a href="https://doc.dovecot.org/configuration_manual/quota/quota_count/#quota-backend-count"><code>count</code> quota backend</a>.</p>
+<p>The <a href="https://github.com/docker-mailserver/docker-mailserver/pull/1469">Dovecot Quotas feature</a> is configured by enabling the <a href="https://doc.dovecot.org/2.4.1/core/plugins/imap_quota.html">Dovecot <code>imap-quota</code> plugin</a> and using the <a href="https://doc.dovecot.org/2.4.1/core/plugins/quota.html#driver-count"><code>count</code> quota backend</a>.</p>
 <hr />
 <p><strong>Dovecot workaround for Postfix aliases</strong></p>
 <p>When mail is delivered to DMS, Postfix will query Dovecot with the recipient(s) to verify quota has not been exceeded.</p>
@@ -3156,7 +3156,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <li>When the expected tag is missing, this additionally helps identify bad actors. Especially when mail delivery is routed to subfolders by tag.</li>
 </ul>
 </li>
-<li>For more use-cases, view the end of <a href="https://www.codetwo.com/admins-blog/plus-addressing">this article</a>.</li>
+<li>For more use-cases, view the end of <a href="https://www.codetwo.com/admins-blog/plus-addressing/">this article</a>.</li>
 </ul>
 </details>
 <details class="tip">
@@ -3183,7 +3183,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <p>Internally DMS has the tag delimiter configured by:</p>
 <ul>
 <li>Applying the Postfix <code>main.cf</code> setting: <a href="http://www.postfix.org/postconf.5.html#recipient_delimiter"><code>recipient_delimiter = +</code></a></li>
-<li>Dovecot has the equivalent setting set as <code>+</code> by default: <a href="https://doc.dovecot.org/settings/core/#core_setting-recipient_delimiter"><code>recipient_delimiter = +</code></a></li>
+<li>Dovecot has the equivalent setting set as <code>+</code> by default: <a href="https://doc.dovecot.org/2.4.1/core/summaries/settings.html#recipient_delimiter"><code>recipient_delimiter = +</code></a></li>
 </ul>
 </details>
 <h2 id="technical-overview">Technical Overview</h2>
@@ -3224,8 +3224,8 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </ul>
 <p>Dovecot splits all authentication lookups into two categories:</p>
 <ul>
-<li>A <a href="https://doc.dovecot.org/configuration_manual/authentication/password_databases_passdb">PassDB</a> lookup most importantly authenticates the user. It may also provide any other necessary pre-login information.</li>
-<li>A <a href="https://doc.dovecot.org/configuration_manual/authentication/user_databases_userdb">UserDB</a> lookup retrieves post-login information specific to a user.</li>
+<li>A <a href="https://doc.dovecot.org/2.4.1/core/config/auth/passdb.html">PassDB</a> lookup most importantly authenticates the user. It may also provide any other necessary pre-login information.</li>
+<li>A <a href="https://doc.dovecot.org/2.4.1/core/config/auth/userdb.html">UserDB</a> lookup retrieves post-login information specific to a user.</li>
 </ul>
 </details>
 

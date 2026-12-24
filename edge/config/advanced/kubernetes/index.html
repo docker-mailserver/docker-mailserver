@@ -3004,7 +3004,7 @@
 </div>
 </div>
 <div class="tabbed-block">
-<p>A <a href="https://kubernetes.io/docs/concepts/services-networking/service"><code>Service</code></a> is required for getting the traffic to the pod itself. It configures a load balancer with the ports you'll need.</p>
+<p>A <a href="https://kubernetes.io/docs/concepts/services-networking/service/"><code>Service</code></a> is required for getting the traffic to the pod itself. It configures a load balancer with the ports you'll need.</p>
 <p>The configuration for a <code>Service</code> affects if the original IP from a connecting client is preserved (<em>this is important</em>). <a href="#exposing-your-mail-server-to-the-outside-world">More about this further down below</a>.</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
@@ -3243,7 +3243,7 @@
 </div>
 <h2 id="exposing-your-mail-server-to-the-outside-world">Exposing your Mail Server to the Outside World</h2>
 <p>The more difficult part with Kubernetes is to expose a deployed DMS instance to the outside world.</p>
-<p>The major problem with exposing DMS to the outside world in Kubernetes is to <a href="https://kubernetes.io/docs/tutorials/services/source-ip">preserve the real client IP</a>. The real client IP is required by DMS for performing IP-based DNS and spam checks.</p>
+<p>The major problem with exposing DMS to the outside world in Kubernetes is to <a href="https://kubernetes.io/docs/tutorials/services/source-ip/">preserve the real client IP</a>. The real client IP is required by DMS for performing IP-based DNS and spam checks.</p>
 <p>Kubernetes provides multiple ways to address this; each has its upsides and downsides.</p>
 <!-- This empty quote block is purely for a visual border -->
 <div class="admonition quote">
@@ -3296,7 +3296,7 @@
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>The config differs depending on your choice of load balancer. This example uses <a href="https://metallb.universe.tf/">MetalLB</a>.</p>
+<p>The config differs depending on your choice of load balancer. This example uses <a href="https://metallb.io/">MetalLB</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="nn">---</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Service</span>
@@ -3351,7 +3351,7 @@
 </details>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
-<p>Using <code>hostPort</code> and <code>hostNetwork: true</code> is a similar approach to <a href="https://docs.docker.com/compose/compose-file/compose-file-v3/#network_mode"><code>network_mode: host</code> with Docker Compose</a>.</p>
+<p>Using <code>hostPort</code> and <code>hostNetwork: true</code> is a similar approach to <a href="https://docs.docker.com/reference/compose-file/container-spec/#network_mode"><code>network_mode: host</code> with Docker Compose</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="nn">---</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
@@ -3387,7 +3387,7 @@
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Preserves the origin IP address of clients (<em>which is crucial for DNS related checks</em>)</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Aligns with a best practice for Kubernetes by using a dedicated ingress, routing external traffic to the k8s cluster (<em>with the benefits of flexible routing rules</em>)</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Avoids the restraint of a single <a href="https://kubernetes.io/docs/concepts/architecture/nodes">node</a> (<em>as a workaround to preserve the original client IP</em>)</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Avoids the restraint of a single <a href="https://kubernetes.io/docs/concepts/architecture/nodes/">node</a> (<em>as a workaround to preserve the original client IP</em>)</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Introduces complexity by requiring:<ul>
 <li>A reverse-proxy / ingress controller (<em>potentially extra setup</em>)</li>
 <li>Kubernetes manifest changes for the DMS configured <code>Service</code></li>
@@ -3417,7 +3417,7 @@
 <p>On Traefik's side, the configuration is very simple.</p>
 <ul>
 <li>Create an entrypoint for each port that you want to expose (<em>probably 25, 465, 587 and 993</em>).</li>
-<li>Each entrypoint should configure an <a href="https://doc.traefik.io/traefik/routing/providers/kubernetes-crd/#kind-ingressroutetcp"><code>IngressRouteTCP</code></a> that routes to the equivalent internal DMS <code>Service</code> port which supports PROXY protocol connections.</li>
+<li>Each entrypoint should configure an <a href="https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/tcp/ingressroutetcp/"><code>IngressRouteTCP</code></a> that routes to the equivalent internal DMS <code>Service</code> port which supports PROXY protocol connections.</li>
 </ul>
 <p>The below snippet demonstrates an example for two entrypoints, <code>submissions</code> (port 465) and <code>imaps</code> (port 993).</p>
 <div class="highlight"><pre><span></span><code><span class="nn">---</span>
@@ -3478,7 +3478,7 @@
 </div>
 </div>
 <div class="tabbed-block">
-<p>With an <a href="https://kubernetes.github.io/ingress-nginx">NGINX ingress controller</a>, add the following to the TCP services config map (<em>as described <a href="https://kubernetes.github.io/ingress-nginx/user-guide/exposing-tcp-udp-services">here</a></em>):</p>
+<p>With an <a href="https://kubernetes.github.io/ingress-nginx/">NGINX ingress controller</a>, add the following to the TCP services config map (<em>as described <a href="https://kubernetes.github.io/ingress-nginx/user-guide/exposing-tcp-udp-services/">here</a></em>):</p>
 <div class="highlight"><pre><span></span><code><span class="nt">25</span><span class="p">:</span><span class="w">  </span><span class="s">"mailserver/mailserver:25::PROXY"</span>
 <span class="nt">465</span><span class="p">:</span><span class="w"> </span><span class="s">"mailserver/mailserver:465::PROXY"</span>
 <span class="nt">587</span><span class="p">:</span><span class="w"> </span><span class="s">"mailserver/mailserver:587::PROXY"</span>

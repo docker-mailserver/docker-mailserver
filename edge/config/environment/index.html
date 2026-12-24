@@ -6285,7 +6285,7 @@
 <p>Set the log level for DMS. This is mostly relevant for container startup scripts and change detection event feedback.</p>
 <p>Valid values (in order of increasing verbosity) are: <code>error</code>, <code>warn</code>, <code>info</code>, <code>debug</code> and <code>trace</code>. The default log level is <code>info</code>.</p>
 <h5 id="supervisor_loglevel">SUPERVISOR_LOGLEVEL</h5>
-<p>Here you can adjust the <a href="http://supervisord.org/logging.html#activity-log-levels">log-level for Supervisor</a>. Possible values are</p>
+<p>Here you can adjust the <a href="https://supervisord.org/logging.html#activity-log-levels">log-level for Supervisor</a>. Possible values are</p>
 <ul>
 <li>critical =&gt; Only show critical messages</li>
 <li>error    =&gt; Only show erroneous output</li>
@@ -6657,7 +6657,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <li>sdbox =&gt; (experimental) uses Dovecot high-performance mailbox format, one file contains one message</li>
 <li>mdbox ==&gt; (experimental) uses Dovecot high-performance mailbox format, multiple messages per file and multiple files per box</li>
 </ul>
-<p>This option has been added in November 2019. Using other format than Maildir is considered as experimental in docker-mailserver and should only be used for testing purpose. For more details, please refer to <a href="https://doc.dovecot.org/admin_manual/mailbox_formats/#mailbox-formats">Dovecot Documentation</a>.</p>
+<p>This option has been added in November 2019. Using other format than Maildir is considered as experimental in docker-mailserver and should only be used for testing purpose. For more details, please refer to <a href="https://doc.dovecot.org/2.4.1/core/config/mailbox_formats/overview.html">Dovecot Documentation</a>.</p>
 <h5 id="postfix_reject_unknown_client_hostname">POSTFIX_REJECT_UNKNOWN_CLIENT_HOSTNAME</h5>
 <p>If enabled, employs <code>reject_unknown_client_hostname</code> to sender restrictions in Postfix's configuration.</p>
 <ul>
@@ -6742,7 +6742,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <p>The purpose of this setting is to opt-out of starting an internal Valkey instance when enabling Rspamd, replacing it with your own external instance.</p>
 <details class="note">
 <summary>Configuring Rspamd for an external Valkey (or Redis) instance</summary>
-<p>You will need to <a href="https://rspamd.com/doc/configuration/redis.html">provide configuration</a> at <code>/etc/rspamd/local.d/redis.conf</code> similar to:</p>
+<p>You will need to <a href="https://docs.rspamd.com/configuration/redis/">provide configuration</a> at <code>/etc/rspamd/local.d/redis.conf</code> similar to:</p>
 <div class="highlight"><pre><span></span><code>servers = "valkey.example.test:6379";
 </code></pre></div>
 </details>
@@ -6751,7 +6751,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <li>1 =&gt; Enabled</li>
 </ul>
 <h5 id="rspamd_check_authenticated">RSPAMD_CHECK_AUTHENTICATED</h5>
-<p>This settings controls whether checks should be performed on emails coming from authenticated users (i.e. most likely outgoing emails). The default value is <code>0</code> in order to align better with SpamAssassin. <strong>We recommend</strong> reading through <a href="https://rspamd.com/doc/tutorials/scanning_outbound.html">the Rspamd documentation on scanning outbound emails</a> though to decide for yourself whether you need and want this feature.</p>
+<p>This settings controls whether checks should be performed on emails coming from authenticated users (i.e. most likely outgoing emails). The default value is <code>0</code> in order to align better with SpamAssassin. <strong>We recommend</strong> reading through <a href="https://docs.rspamd.com/tutorials/scanning_outbound/">the Rspamd documentation on scanning outbound emails</a> though to decide for yourself whether you need and want this feature.</p>
 <div class="admonition note">
 <p class="admonition-title">Not all checks and actions are disabled</p>
 <p>DKIM signing of e-mails will still happen.</p>
@@ -6767,7 +6767,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <li>1 =&gt; Enabled</li>
 </ul>
 <h5 id="rspamd_greylisting">RSPAMD_GREYLISTING</h5>
-<p>Controls whether the <a href="https://rspamd.com/doc/modules/greylisting.html">Rspamd Greylisting module</a> is enabled. This module can further assist in avoiding spam emails by <a href="https://en.wikipedia.org/wiki/Greylisting_(email)">greylisting</a> e-mails with a certain spam score.</p>
+<p>Controls whether the <a href="https://docs.rspamd.com/modules/greylisting/">Rspamd Greylisting module</a> is enabled. This module can further assist in avoiding spam emails by <a href="https://en.wikipedia.org/wiki/Greylisting_(email)">greylisting</a> e-mails with a certain spam score.</p>
 <ul>
 <li><strong>0</strong> =&gt; Disabled</li>
 <li>1 =&gt; Enabled</li>
@@ -6775,7 +6775,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <h5 id="rspamd_learn">RSPAMD_LEARN</h5>
 <p>When enabled,</p>
 <ol>
-<li>the "<a href="https://rspamd.com/doc/configuration/statistic.html#autolearning">autolearning</a>" feature is turned on;</li>
+<li>the "<a href="https://docs.rspamd.com/configuration/statistic/#autolearning">autolearning</a>" feature is turned on;</li>
 <li>the Bayes classifier will be trained (with the help of Sieve scripts) when moving mails<ol>
 <li>from anywhere to the <code>Junk</code> folder (learning this email as spam);</li>
 <li>from the <code>Junk</code> folder into any other folder except <code>Trash</code> (learning this email as ham). Deleting an email from <code>Junk</code> does not train the classifier.</li>
@@ -6792,7 +6792,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <li>1 =&gt; Enabled</li>
 </ul>
 <h5 id="rspamd_hfilter">RSPAMD_HFILTER</h5>
-<p>Can be used to enable or disable the <a href="https://www.rspamd.com/doc/modules/hfilter.html">Hfilter group module</a>. This is used by DMS to adjust the <code>HFILTER_HOSTNAME_UNKNOWN</code> symbol, increasing its default weight to act similar to Postfix's <code>reject_unknown_client_hostname</code>, without the need to outright reject a message.</p>
+<p>Can be used to enable or disable the <a href="https://docs.rspamd.com/modules/hfilter/">Hfilter group module</a>. This is used by DMS to adjust the <code>HFILTER_HOSTNAME_UNKNOWN</code> symbol, increasing its default weight to act similar to Postfix's <code>reject_unknown_client_hostname</code>, without the need to outright reject a message.</p>
 <ul>
 <li>0 =&gt; Disabled</li>
 <li><strong>1</strong> =&gt; Enabled</li>
@@ -6801,7 +6801,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <p>Can be used to control the score when the <a href="#rspamd_hfilter"><code>HFILTER_HOSTNAME_UNKNOWN</code> symbol</a> applies. A higher score is more punishing. Setting it to 15 (the default score for rejecting an e-mail) is equivalent to rejecting the email when the check fails.</p>
 <p>Default: 6 (which corresponds to the <code>add_header</code> action)</p>
 <h5 id="rspamd_neural">RSPAMD_NEURAL</h5>
-<p>Can be used to enable or disable the <a href="https://www.rspamd.com/doc/modules/neural.html">Neural network module</a>. This is an experimental anti-spam weigh method using three neural networks in the configuration added here. As far as we can tell it trains itself by using other modules to find out what spam is. It will take a while (a week or more) to train its first neural network. The config trains new networks all the time and discards old networks.
+<p>Can be used to enable or disable the <a href="https://docs.rspamd.com/modules/neural/">Neural network module</a>. This is an experimental anti-spam weigh method using three neural networks in the configuration added here. As far as we can tell it trains itself by using other modules to find out what spam is. It will take a while (a week or more) to train its first neural network. The config trains new networks all the time and discards old networks.
 Since it is experimental, it is switched off by default.</p>
 <ul>
 <li><strong>0</strong> =&gt; Disabled</li>
@@ -6870,7 +6870,7 @@ If this is not set and reports are enabled with the old options, logrotate will 
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><code>LOGROTATE_INTERVAL</code> only manages <code>logrotate</code> within the container for services we manage internally.</p>
-<p>The entire log output for the container is still available via <code>docker logs mailserver</code> (or your respective container name). If you want to configure external log rotation for that container output as well, : <a href="https://docs.docker.com/config/containers/logging/configure/">Docker Logging Drivers</a>.</p>
+<p>The entire log output for the container is still available via <code>docker logs mailserver</code> (or your respective container name). If you want to configure external log rotation for that container output as well, : <a href="https://docs.docker.com/engine/logging/configure/">Docker Logging Drivers</a>.</p>
 <p>By default, the logs are lost when the container is destroyed (eg: re-creating via <code>docker compose down &amp;&amp; docker compose up -d</code>). To keep the logs, mount a volume (to <code>/var/log/mail/</code>).</p>
 </div>
 <div class="admonition note">
@@ -7221,7 +7221,7 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 <ul>
 <li><strong>empty</strong> =&gt;  <code>SSHA</code></li>
 <li>=&gt; Sets Dovecot's <code>passdb_default_password_scheme</code> for the LDAP passdb.</li>
-<li>=&gt; Select one crypt scheme for password hashing from this list of <a href="https://doc.dovecot.org/configuration_manual/authentication/password_schemes/">password schemes</a>.</li>
+<li>=&gt; Select one crypt scheme for password hashing from this list of <a href="https://doc.dovecot.org/2.4.1/core/config/auth/schemes.html">password schemes</a>.</li>
 </ul>
 <h5 id="dovecot_dn">DOVECOT_DN</h5>
 <ul>

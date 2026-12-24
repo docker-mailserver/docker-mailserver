@@ -2898,7 +2898,7 @@
 <p>IP addresses shown in the below examples (<code>198.51.100.42</code> + <code>2001:DB8::42</code>) are placeholders, they are IP addresses reserved for documentation by IANA (<em><a href="https://datatracker.ietf.org/doc/html/rfc5737">RFC-5737 (IPv4)</a> and <a href="https://datatracker.ietf.org/doc/html/rfc3849">RFC-3849 (IPv6)</a></em>). Replace them with the IP addresses you want DMS to send mail through.</p>
 </div>
 <h2 id="directly-binding">Directly binding</h2>
-<p>This approach is for when the desired source IP is available inside the DMS container's network namespace, such as with <a href="https://docs.docker.com/reference/compose-file/services/#network_mode"><code>network_mode: host</code></a> or a <a href="https://docs.docker.com/engine/network/drivers/macvlan">macvlan</a> network with the desired address assigned to the container. A macvlan container does not inherit addresses assigned only to the host.</p>
+<p>This approach is for when the desired source IP is available inside the DMS container's network namespace, such as with <a href="https://docs.docker.com/reference/compose-file/container-spec/#network_mode"><code>network_mode: host</code></a> or a <a href="https://docs.docker.com/engine/network/drivers/macvlan">macvlan</a> network with the desired address assigned to the container. A macvlan container does not inherit addresses assigned only to the host.</p>
 <p>This can be configured by <a href="../../../config/advanced/override-defaults/postfix/">overriding the default Postfix configurations</a> DMS provides. Create <code>postfix-master.cf</code> and <code>postfix-main.cf</code> files for your config volume (<code>docker-data/dms/config</code>).</p>
 <p>In <code>postfix-main.cf</code> you'll have to set the <a href="https://www.postfix.org/postconf.5.html#smtp_bind_address"><code>smtp_bind_address</code></a> and <a href="https://www.postfix.org/postconf.5.html#smtp_bind_address6"><code>smtp_bind_address6</code></a> to the respective IP-address on the server you want to use.</p>
 <div class="admonition example">
@@ -2937,7 +2937,7 @@ smtp/inet/smtp_bind_address6 = 2001:DB8::42
 <ul>
 <li><strong>Daemon:</strong> Change the <a href="https://docs.docker.com/reference/cli/dockerd/#default-network-options">default bind address</a> configured in <code>/etc/docker/daemon.json</code> (default <code>0.0.0.0</code>).</li>
 <li><strong>Network:</strong> Assign the <a href="https://docs.docker.com/engine/network/drivers/bridge/#default-host-binding-address"><code>host_binding_ipv4</code> bridge driver option</a> as shown in the below <code>compose.yaml</code> snippet.</li>
-<li><strong>Container:</strong> Provide an explicit host IP address when <a href="https://docs.docker.com/reference/compose-file/services/#ports">publishing a port</a>.</li>
+<li><strong>Container:</strong> Provide an explicit host IP address when <a href="https://docs.docker.com/reference/compose-file/workload-spec/#ports">publishing a port</a>.</li>
 </ul>
 <p>For <strong>outbound</strong> traffic, the bridge network will use the default route. You can change this by either:</p>
 <ul>

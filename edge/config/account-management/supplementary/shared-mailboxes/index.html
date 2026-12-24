@@ -2991,7 +2991,7 @@ team@example.com|Projects/2026|authenticated|lookup read
 <ul>
 <li><code>OWNER</code> and <code>USER</code> are existing accounts in lower case. <code>USER</code> can also be <code>authenticated</code> (<em>every user on the server</em>).</li>
 <li><code>MAILBOX</code> is a folder of the owner with <code>/</code> as separator. Rights are not inherited by subfolders.</li>
-<li><code>RIGHTS</code> is a space-separated list of <code>lookup</code>, <code>read</code>, <code>write</code>, <code>write-seen</code>, <code>write-deleted</code>, <code>insert</code>, <code>post</code>, <code>expunge</code>, <code>create</code>, <code>delete</code> and <code>admin</code> (<em>the <a href="https://doc.dovecot.org/main/core/plugins/acl.html#acl-rights">Dovecot rights</a></em>). <code>setup share add</code> uses <code>lookup read write-seen</code> when none are given.</li>
+<li><code>RIGHTS</code> is a space-separated list of <code>lookup</code>, <code>read</code>, <code>write</code>, <code>write-seen</code>, <code>write-deleted</code>, <code>insert</code>, <code>post</code>, <code>expunge</code>, <code>create</code>, <code>delete</code> and <code>admin</code> (<em>the <a href="https://doc.dovecot.org/main/core/plugins/acl.html#supported-acls">Dovecot rights</a></em>). <code>setup share add</code> uses <code>lookup read write-seen</code> when none are given.</li>
 </ul>
 <div class="admonition info">
 <p class="admonition-title">Info</p>
