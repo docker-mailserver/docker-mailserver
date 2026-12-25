@@ -86,6 +86,20 @@ function _wait_for_failed_startup() {
   _wait_for_failed_startup 'postfix: ERROR (spawn error)'
 }
 
+@test "should fail the startup when fetchmail is enabled in parallel mode without a poll entry" {
+  export CONTAINER_NAME='dms-test_daemon-start_fetchmail-parallel'
+
+  local CUSTOM_SETUP_ARGUMENTS=(
+    --env ENABLE_FETCHMAIL=1
+    --env FETCHMAIL_PARALLEL=1
+  )
+  _init_with_defaults
+  _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
+  _common_container_start
+
+  _wait_for_failed_startup 'there is no poll entry'
+}
+
 @test "should fail the startup when getmail is enabled without a configuration" {
   export CONTAINER_NAME='dms-test_daemon-start_getmail'
 

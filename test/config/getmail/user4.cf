@@ -1,5 +1,5 @@
 [retriever]
-type = SimpleIMAPSSLRetriever
+type: SimpleIMAPSSLRetriever
 server =  imap4.remote-service.test
 username = user4
 password=secret
