@@ -27,7 +27,7 @@ function teardown() { _default_teardown ; }
   _wait_for_smtp_port_in_container
 
   _send_email
-  _wait_for_empty_mail_queue_in_container
+  _should_have_delivered_mail_to 'user1@localhost.localdomain'
 
   # Mail received should be stored as `u.1` (one file per message)
   _count_files_in_directory_in_container '/var/mail/localhost.localdomain/user1/mailboxes/INBOX/dbox-Mails' 3
@@ -53,7 +53,7 @@ function teardown() { _default_teardown ; }
   _wait_for_smtp_port_in_container
 
   _send_email
-  _wait_for_empty_mail_queue_in_container
+  _should_have_delivered_mail_to 'user1@localhost.localdomain'
 
   # Mail received should be stored in `m.1` (1 or more messages)
   _count_files_in_directory_in_container '/var/mail/localhost.localdomain/user1/storage' 2
