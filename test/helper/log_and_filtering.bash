@@ -117,6 +117,7 @@ function _should_have_error_free_mail_log() {
 #
 # Use this only when the log has a single mail for the given parameters.
 # Otherwise use `_wait_for_empty_mail_queue_in_container` and check the logs or the mailbox.
+# With Amavis, the matched log line has no `orig_to`, so do not provide the second parameter.
 #
 # @param ${1} = mail address of the account that receives the mail
 # @param ${2} = address the mail was sent to, if an alias was resolved [OPTIONAL]
