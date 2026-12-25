@@ -111,7 +111,7 @@ At best, you can only ensure a secure connection between the MTA you directly co
 
 #### Explicit TLS (aka Opportunistic TLS) - Opt-in Encryption
 
-Communication on these ports begin in [cleartext][ref-clear-vs-plain]. Upgrading to an encrypted connection must be requested explicitly through the `STARTTLS` protocol **and** successfully negotiated.
+Communication on these ports begin in [cleartext][nist::cleartext]. Upgrading to an encrypted connection must be requested explicitly through the `STARTTLS` protocol **and** successfully negotiated.
 
 Sometimes a reverse-proxy is involved, but is misconfigured or lacks support for the `STARTTLS` negotiation to succeed.
 
@@ -159,7 +159,7 @@ Other machines that facilitate a connection that generally aren't taken into acc
 [iana-services-465]: https://www.iana.org/assignments/service-names-port-numbers?search=465
 [starttls-policy-list]: https://github.com/EFForg/starttls-everywhere#email-security-database-starttls-policy-list
 [starttls-vulnerabilities]: https://blog.apnic.net/2021/11/18/vulnerabilities-show-why-starttls-should-be-avoided-if-possible/
-[ref-clear-vs-plain]: https://www.denimgroup.com/resources/blog/2007/10/cleartext-vs-pl
+[nist::cleartext]: https://csrc.nist.gov/glossary/term/cleartext
 [ref-port25-mandatory]: https://serverfault.com/questions/623692/is-it-still-wrong-to-require-starttls-on-incoming-smtp-messages
 [rfc-8314]: https://datatracker.ietf.org/doc/html/rfc8314
 [rfc-8314-s41]: https://datatracker.ietf.org/doc/html/rfc8314#section-4.1

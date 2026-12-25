@@ -181,10 +181,12 @@ function __setup__security__clamav() {
         _log 'warn' "You set 'CLAMAV_MESSAGE_SIZE_LIMIT' to a value larger than 2 Gibibyte but ClamAV does not scan files larger or equal to 2 Gibibyte"
       fi
 
+      # `StreamMaxLength` limits what Rspamd can send to ClamAV (Rspamd streams mail via `INSTREAM`)
       # A single call: `MaxScanSize` ships with `100M`, which must not fail when that is the configured limit
       sedfile -i -E \
         -e "s|^(MaxFileSize).*|\1 ${CLAMAV_MESSAGE_SIZE_LIMIT}|" \
         -e "s|^(MaxScanSize).*|\1 ${CLAMAV_MESSAGE_SIZE_LIMIT}|" \
+        -e "s|^(StreamMaxLength).*|\1 ${CLAMAV_MESSAGE_SIZE_LIMIT}|" \
         /etc/clamav/clamd.conf
     fi
   else

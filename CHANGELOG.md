@@ -21,8 +21,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Account provisioning**
+  - `ENABLE_QUOTAS=1` - An account no longer gets the quota of another account whose address only contains its address (_e.g. `jimbob@example.com` for `bob@example.com`_), or a quota that is commented out in `dovecot-quotas.cf` ([#4987](https://github.com/docker-mailserver/docker-mailserver/pull/4987))
 - **Amavis**
   - `ENABLE_AMAVIS=1` with `ENABLE_SPAMASSASSIN=0` - Mail with an invalid header (_e.g. without a `Date` header, like the test message of Outlook 2016_) is now delivered instead of bounced. With SpamAssassin, `SPAMASSASSIN_SPAM_TO_INBOX` still decides this ([#4378](https://github.com/docker-mailserver/docker-mailserver/issues/4378), [#4967](https://github.com/docker-mailserver/docker-mailserver/pull/4967))
+- **ClamAV**
+  - `CLAMAV_MESSAGE_SIZE_LIMIT` - Values above `25M` now also apply with Rspamd. Previously, mail above 25 MiB was delivered without a virus scan ([#4988](https://github.com/docker-mailserver/docker-mailserver/pull/4988))
 - **Logwatch**
   - `LOGWATCH_INTERVAL` - Reports no longer count mail in the current log file twice ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#4981](https://github.com/docker-mailserver/docker-mailserver/pull/4981))
 - **Postfix**
@@ -38,7 +42,11 @@ All notable changes to this project will be documented in this file. The format 
 ### Documentation
 
 - **Links**
-  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367))
+  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367), [#4979](https://github.com/docker-mailserver/docker-mailserver/issues/4979))
+- **Podman**
+  - Revised the page for Podman 5 and 6. In rootless mode, use the `pasta` network mode instead of `slirp4netns`, which Podman 6 removed. With Docker Compose this requires `network_mode: pasta`: with the default bridge network DMS does not see the IP address of the client, and `DMS_TRUSTED_NETWORKS=host` or `subnet` result in an open relay ([#4976](https://github.com/docker-mailserver/docker-mailserver/issues/4976), [#4994](https://github.com/docker-mailserver/docker-mailserver/pull/4994))
+- **Traefik**
+  - The examples for Docker and Kubernetes now enable the PROXY protocol with a `serversTransport`, because Traefik 3.5.2 deprecated the previous option. Existing configurations still work with Traefik v3 ([#4978](https://github.com/docker-mailserver/docker-mailserver/issues/4978), [#4989](https://github.com/docker-mailserver/docker-mailserver/pull/4989))
 
 ### CI
 

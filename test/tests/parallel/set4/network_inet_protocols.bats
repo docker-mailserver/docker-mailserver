@@ -7,7 +7,7 @@ load "${REPOSITORY_ROOT}/test/helper/common"
 # POSTFIX_INET_PROTOCOLS: https://github.com/docker-mailserver/docker-mailserver/pull/1505
 
 # Docs (upstream):
-# https://doc.dovecot.org/settings/core/#core_setting-listen
+# https://doc.dovecot.org/2.4.1/core/summaries/settings.html#listen
 # https://www.postfix.org/postconf.5.html#inet_protocols
 
 BATS_TEST_NAME_PREFIX='[Network] (ENV *_INET_PROTOCOLS) '
