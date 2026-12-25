@@ -43,6 +43,30 @@ function _wait_for_daemons() {
   DAEMONS_STARTING=()
 }
 
+# Defines the service `<SERVICE>-<INSTANCE>` as a copy of `<SERVICE>`, with additional arguments for its command.
+# The services are only known to supervisord after `supervisorctl update`.
+#
+# @param ${1} = name of a service in `dms-services.conf`
+# @param ${2} = number of the instance
+# @param ${3} = arguments to append to the command (must not contain `|`, `&`, `\` and `%`)
+function _create_service_instance() {
+  local SERVICE=${1:?} INSTANCE=${2:?} ARGUMENTS=${3:?}
+
+  _log 'debug' "Defining service '${SERVICE}-${INSTANCE}'"
+  sed -n "/^\[program:${SERVICE}\]$/,/^$/ {
+    s|^\[program:.*|[program:${SERVICE}-${INSTANCE}]|
+    s|^command=.*|& ${ARGUMENTS}|
+    p
+  }" /etc/supervisor/conf.d/dms-services.conf >"/etc/supervisor/conf.d/${SERVICE}-${INSTANCE}.conf"
+}
+
+function _start_service_instances() {
+  local SERVICE_CONF
+  for SERVICE_CONF in "/etc/supervisor/conf.d/${1:?}"-*.conf; do
+    _default_start_daemon "$(basename "${SERVICE_CONF}" .conf)"
+  done
+}
+
 function _start_daemon_amavis         { _default_start_daemon 'amavis'         ; }
 function _start_daemon_changedetector { _default_start_daemon 'changedetector' ; }
 function _start_daemon_clamav         { _default_start_daemon 'clamav'         ; }
@@ -68,13 +92,33 @@ function _start_daemon_postfix() {
   _default_start_daemon 'postfix'
 }
 
+# The UIDL cache stores which mail was already fetched (only used for POP3 with the `uidl` option).
+# An instance (`FETCHMAIL_PARALLEL=1`) only updates the entries of its own accounts, but its number changes when `poll`
+# entries are added, removed or moved. Hence, every instance starts with the entries of all of them.
+function _merge_fetchmail_uidl_caches() {
+  local RC INSTANCE CACHE='/var/lib/fetchmail/.fetchmail-UIDL-cache'
+
+  # The files do not exist before the first mail was fetched, hence `|| true` (because of `pipefail`):
+  { cat "${CACHE}" "${CACHE}"-* 2>/dev/null || true ; } | awk '!SEEN[$0]++' >"${CACHE}.merged" || return 1
+  install -m 600 -o fetchmail -g nogroup "${CACHE}.merged" "${CACHE}" || return 1
+  rm -f "${CACHE}.merged" "${CACHE}"-*
+
+  for RC in /etc/fetchmailrc.d/fetchmail-*.rc; do
+    [[ -f ${RC} ]] || continue # `FETCHMAIL_PARALLEL=0`
+    INSTANCE=${RC//[!0-9]/}
+    install -m 600 -o fetchmail -g nogroup "${CACHE}" "${CACHE}-${INSTANCE}"
+  done
+}
+
 function _start_daemon_fetchmail() {
+  _merge_fetchmail_uidl_caches || _log 'warn' 'Could not merge the UIDL caches of Fetchmail'
+
   if [[ ${FETCHMAIL_PARALLEL} -eq 1 ]]; then
-    local COUNTER=0
-    for _ in /etc/fetchmailrc.d/fetchmail-*.rc; do
-      COUNTER=$(( COUNTER + 1 ))
-      _default_start_daemon "fetchmail-${COUNTER}"
-    done
+    if ! compgen -G '/etc/fetchmailrc.d/*' >/dev/null; then
+      _dms_panic__general "FETCHMAIL_PARALLEL=1, but there is no poll entry in '/tmp/docker-mailserver/fetchmail.cf'"
+    fi
+
+    _start_service_instances 'fetchmail'
   else
     _default_start_daemon 'fetchmail'
   fi
@@ -88,13 +132,7 @@ function _start_daemon_getmail() {
   fi
 
   if [[ ${GETMAIL_PARALLEL} -eq 1 ]]; then
-    local SERVICE_CONF
-    # Setup is skipped on container restarts, so `nullglob` cannot be relied upon here.
-    for SERVICE_CONF in /etc/supervisor/conf.d/getmail-*.conf; do
-      [[ -f ${SERVICE_CONF} ]] || continue
-      SERVICE_CONF=${SERVICE_CONF##*/}
-      _default_start_daemon "${SERVICE_CONF%.conf}"
-    done
+    _start_service_instances 'getmail'
   else
     _default_start_daemon 'getmail'
   fi
