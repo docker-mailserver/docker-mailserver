@@ -3,6 +3,9 @@
 # shellcheck source=../lib/dms/helpers/index.sh
 source /usr/local/lib/dms/helpers/index.sh
 
+set -o errexit
+set -o pipefail
+
 HOSTNAME=${1}
 RECIPIENT=${2}
 SENDER=${3}

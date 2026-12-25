@@ -342,6 +342,7 @@ EOF
 
 @test "logwatch and pflogsumm count each mail once" {
   # One mail submitted on port 465, scanned by Amavis and sent to another server.
+  # Another mail is rejected on port 465, and a third one can not be passed to Amavis.
   # The log of this container has no other lines from yesterday.
   _run_in_container_bash "sed \"s|^|\$(date --date=yesterday +%FT%T.%6N%:z) mail |\" >>/var/log/mail/mail.log << 'EOF'
 postfix/submissions/smtpd[1]: connect from client.example.net[192.0.2.1]
@@ -358,6 +359,8 @@ postfix/smtp-amavis/smtp[6]: 4ABCDEF123: to=<user@example.org>, relay=127.0.0.1[
 postfix/qmgr[3]: 4ABCDEF123: removed
 postfix/smtp[7]: 4ABCDEF456: to=<user@example.org>, relay=mail.example.org[192.0.2.2]:25, delay=0.3, delays=0.1/0/0.1/0.1, dsn=2.0.0, status=sent (250 2.0.0 Ok)
 postfix/qmgr[3]: 4ABCDEF456: removed
+postfix/submissions/smtpd[1]: NOQUEUE: reject: RCPT from client.example.net[192.0.2.1]: 554 5.7.1 <user@example.org>: Relay access denied; from=<user@example.test> to=<user@example.org> proto=ESMTP helo=<client.example.net>
+postfix/smtp-amavis/smtp[6]: 4ABCDEF789: to=<user@example.org>, relay=none, delay=0.2, delays=0.1/0/0.1/0, dsn=4.4.1, status=deferred (connect to 127.0.0.1[127.0.0.1]:10024: Connection refused)
 EOF"
   assert_success
 
@@ -367,6 +370,8 @@ EOF"
   assert_line --regexp '^ +1 +Connections +1 *$'
   assert_line --regexp '^ +1 +Removed from queue +1 *$'
   assert_line --regexp '^ +1 +Sent via SMTP +1 *$'
+  assert_line --regexp '^ +1 +Rejected '
+  assert_line --regexp '^ +1 +Deferred '
   refute_output --partial 'Unmatched Entries'
 
   # The report is printed instead of sent
@@ -374,4 +379,6 @@ EOF"
   assert_success
   assert_line --regexp '^ +1 +received$'
   assert_line --regexp '^ +1 +delivered$'
+  assert_line --regexp '^ +1 +deferred '
+  assert_line --regexp '^ +1 +rejected '
 }
