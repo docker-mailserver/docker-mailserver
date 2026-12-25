@@ -15,7 +15,7 @@ SENDER=${3}
 
 # `pflogsumm` expects files in chronological order, while for `-d yesterday`
 # the only relevant log files to process are `mail.log.1` (oldest) and `mail.log`:
-BODY=$(/usr/sbin/pflogsumm --problems_first -d yesterday /var/log/mail/mail.log{.1,})
+BODY=$(/usr/bin/perl /etc/logwatch/scripts/shared/normalizepostfix /var/log/mail/mail.log{.1,} | /usr/sbin/pflogsumm --problems_first -d yesterday)
 
 sendmail -t <<EOF
 From: ${SENDER}

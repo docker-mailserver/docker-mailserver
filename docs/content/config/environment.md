@@ -654,9 +654,6 @@ Enables regular Postfix log summary ("pflogsumm") mail reports.
 - daily_cron => Daily report for the previous day
 - logrotate => Full report based on the mail log when it is rotated
 
-This is a new option. The old REPORT options are still supported for backwards compatibility.
-If this is not set and reports are enabled with the old options, logrotate will be used.
-
 ##### PFLOGSUMM_RECIPIENT
 
 Recipient address for Postfix log summary reports.
