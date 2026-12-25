@@ -67,7 +67,7 @@ services:
       # Docker provider config:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
-      # File provider config (PROXY protocol cannot be configured with labels):
+      # File provider config (a TCP `serversTransport` cannot be defined with labels):
       - --providers.file.filename=/etc/traefik/dynamic.yaml
       # DMS ports you want to proxy:
       - --entryPoints.mail-smtp.address=:25
