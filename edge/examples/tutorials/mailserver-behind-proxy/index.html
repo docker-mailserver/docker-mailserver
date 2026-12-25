@@ -3186,6 +3186,8 @@
 <span class="w">    </span><span class="nt">ipam</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">config</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">subnet</span><span class="p">:</span><span class="w"> </span><span class="s">"172.16.42.0/24"</span>
+<span class="w">          </span><span class="c1"># Other containers (DMS) get an IP from this range, so they cannot take the IP of the reverse proxy:</span>
+<span class="w">          </span><span class="nt">ip_range</span><span class="p">:</span><span class="w"> </span><span class="s">"172.16.42.128/25"</span>
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Extra considerations</p>

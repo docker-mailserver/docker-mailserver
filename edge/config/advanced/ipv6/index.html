@@ -3124,7 +3124,7 @@
 <p>Add these two IPv6 settings to your daemon config (<em><code>fixed-cidr-v6</code> is <a href="https://docs.docker.com/engine/release-notes/28/#2800">optional since Docker <code>v28.0</code></a></em>). They only apply to the <a href="https://docs.docker.com/engine/daemon/ipv6/#use-ipv6-for-the-default-bridge-network">default <code>bridge</code> docker network</a> aka <code>docker0</code> (<em>which containers are attached to by default when using <code>docker run</code></em>).</p>
 <div class="highlight"><span class="filename">/etc/docker/daemon.json</span><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"ipv6"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"fixed-cidr-v6"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fd00:cafe:face:feed::/64"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"fixed-cidr-v6"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fd00:cafe:face:feed::/64"</span>
 <span class="p">}</span>
 </code></pre></div>
 <p>Compose projects can also use this network via <code>network_mode</code>:</p>

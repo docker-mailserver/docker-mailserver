@@ -3284,7 +3284,7 @@ wget<span class="w"> </span><span class="s2">"</span><span class="si">${</span><
 <ol>
 <li>First edit <code>compose.yaml</code> to your liking<ul>
 <li>Substitute <code>mail.example.com</code> according to your FQDN.</li>
-<li>If you want to use SELinux for the <code>./docker-data/dms/config/:/tmp/docker-mailserver/</code> mount, append <code>-z</code> or <code>-Z</code>.</li>
+<li>If you want to use SELinux for the <code>./docker-data/dms/config/:/tmp/docker-mailserver/</code> mount, append <code>:z</code> or <code>:Z</code>.</li>
 </ul>
 </li>
 <li>Then configure the environment specific to the mail server by editing <a href=".././config/environment/"><code>mailserver.env</code></a>, but keep in mind that:<ul>

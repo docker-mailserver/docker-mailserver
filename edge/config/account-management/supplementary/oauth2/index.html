@@ -3005,7 +3005,7 @@ curl<span class="w"> </span>--silent<span class="w"> </span>--url<span class="w"
 <p>Update your Docker Compose ENV config to include:</p>
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="na">services</span><span class="o">:</span>
 <span class="w">  </span><span class="na">mailserver</span><span class="o">:</span>
-<span class="w">    </span><span class="na">env</span><span class="o">:</span>
+<span class="w">    </span><span class="na">environment</span><span class="o">:</span>
 <span class="w">      </span><span class="c1"># Enable the feature:</span>
 <span class="w">      </span><span class="na">-</span><span class="w"> </span><span class="s">ENABLE_OAUTH2=1</span>
 <span class="w">      </span><span class="c1"># The `/userinfo` endpoint of the OAuth2 server. Dovecot requests it with the token to look up the user:</span>

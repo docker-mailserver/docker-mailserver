@@ -2921,8 +2921,8 @@ smtp-amavis/unix/smtp_bind_address6=::1
 </div>
 <div class="tabbed-block">
 <p>A potentially better solution might be to instead <a href="https://github.com/docker-mailserver/docker-mailserver/pull/3465#issuecomment-1678107233">explicitly set the <code>smtp_bind_address</code> override on the <code>smtp</code> transport service</a>:</p>
-<div class="highlight"><span class="filename">postfix-master.cf</span><pre><span></span><code>smtp/inet/smtp_bind_address = 198.51.100.42
-smtp/inet/smtp_bind_address6 = 2001:DB8::42
+<div class="highlight"><span class="filename">postfix-master.cf</span><pre><span></span><code>smtp/unix/smtp_bind_address=198.51.100.42
+smtp/unix/smtp_bind_address6=2001:DB8::42
 </code></pre></div>
 <p>If that avoids the concern with <code>smtp-amavis</code>, you may still need to additionally override for the <a href="https://github.com/docker-mailserver/docker-mailserver/blob/9cdbef2b369fb4fb0f1b4e534da8703daf92abc9/target/postfix/master.cf#L65"><code>relay</code> transport</a> as well if you have configured DMS to send mail through a relay service.</p>
 </div>

@@ -3519,7 +3519,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 <p>Your <code>compose.yaml</code> should include the following:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">environments</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="c1"># Set SSL certificate type.</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SSL_TYPE=letsencrypt</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
@@ -3546,7 +3546,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--volume<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PWD</span><span class="si">}</span><span class="s2">/docker-data/certbot/certs/:/etc/letsencrypt/"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--volume<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PWD</span><span class="si">}</span><span class="s2">/docker-data/certbot/logs/:/var/log/letsencrypt/"</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--volume<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PWD</span><span class="si">}</span><span class="s2">/docker-data/certbot/secrets/:/tmp/secrets/certbot/"</span>
+<span class="w">  </span>--volume<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PWD</span><span class="si">}</span><span class="s2">/docker-data/certbot/secrets/:/tmp/secrets/certbot/"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>certbot/dns-cloudflare<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>certonly<span class="w"> </span>--dns-cloudflare<span class="w"> </span>--dns-cloudflare-credentials<span class="w"> </span>/tmp/secrets/certbot/cloudflare.ini<span class="w"> </span>-d<span class="w"> </span>mail.example.com
 </code></pre></div>
@@ -4053,7 +4053,7 @@ curl<span class="w"> </span>--resolve<span class="w"> </span>mail.example.com:44
 </ul>
 <h2 id="importing-certificates-obtained-via-another-source">Importing Certificates Obtained via Another Source</h2>
 <p>If you have another source for SSL/TLS certificates you can import them into the server via an external script. The external script can be found here: <a href="https://github.com/hanscees/dockerscripts/blob/master/scripts/tomav-renew-certs">external certificate import script</a>.</p>
-<p>This is a community contributed script, and in most cases you will have better support via our <em>Change Detection</em> service (<em>automatic for <code>SSL_TYPE</code> of <code>manual</code> and <code>letsencrypt</code></em>) - Unless you're using LDAP which disables the service.</p>
+<p>This is a community contributed script, and in most cases you will have better support via our <em>Change Detection</em> service (<em>automatic for <code>SSL_TYPE</code> of <code>manual</code> and <code>letsencrypt</code></em>).</p>
 <div class="admonition warning">
 <p class="admonition-title">Script Compatibility</p>
 <ul>
@@ -4231,9 +4231,9 @@ sedfile<span class="w"> </span>-i<span class="w"> </span><span class="se">\</spa
 <p>TLS 1.3 negotiates the key exchange separately from the cipher suite. Both Postfix and Dovecot prefer the hybrid post-quantum group <code>X25519MLKEM768</code> (<em>X25519 combined with ML-KEM-768</em>) when the client supports it, followed by classical elliptic curves. This protects against <a href="https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later">"store now, decrypt later"</a> attacks, and is rated "good" by <a href="https://www.ncsc.nl/en/transport-layer-security/tls-security-guidelines">NCSC-NL</a>.</p>
 <ul>
 <li><strong>Dovecot:</strong> <code>ssl_curve_list</code> is unset, thus the defaults of OpenSSL apply.</li>
+<li><strong>Postfix:</strong> The groups are configured in <code>/etc/postfix/openssl.cf</code> (<em><code>tls_config_file</code></em>), because the default groups of Postfix do not include <code>X25519MLKEM768</code>. For this to take effect, the Postfix parameters <code>tls_eecdh_auto_curves</code> and <code>tls_ffdhe_auto_groups</code> are empty. When delivering mail, Postfix only sends a key share for <code>X25519</code>, and uses <code>X25519MLKEM768</code> when the receiving server asks for it. This avoids the large TLS ClientHello that some servers and firewalls cannot handle.</li>
 </ul>
-<p>The preference for <code>X25519MLKEM768</code> is the same for every <code>DMS_TLS_LEVEL</code>. Classical groups remain as a fallback, so clients without ML-KEM support can still connect, also with <code>DMS_TLS_LEVEL=hyper-modern</code>.
-- <strong>Postfix:</strong> The groups are configured in <code>/etc/postfix/openssl.cf</code> (<em><code>tls_config_file</code></em>), because the default groups of Postfix do not include <code>X25519MLKEM768</code>. For this to take effect, the Postfix parameters <code>tls_eecdh_auto_curves</code> and <code>tls_ffdhe_auto_groups</code> are empty. When delivering mail, Postfix only sends a key share for <code>X25519</code>, and uses <code>X25519MLKEM768</code> when the receiving server asks for it. This avoids the large TLS ClientHello that some servers and firewalls cannot handle.</p>
+<p>The preference for <code>X25519MLKEM768</code> is the same for every <code>DMS_TLS_LEVEL</code>. Classical groups remain as a fallback, so clients without ML-KEM support can still connect, also with <code>DMS_TLS_LEVEL=hyper-modern</code>.</p>
 <h3 id="using-custom-dh-parameters">Using custom DH parameters</h3>
 <p>DMS does not ship a DH parameters file. TLS 1.3 uses the RFC 7919 FFDHE groups built into the protocol. For TLS 1.2 DHE:</p>
 <ul>
@@ -4252,7 +4252,7 @@ sedfile<span class="w"> </span>-i<span class="w"> </span><span class="se">\</spa
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mailserver/docker-mailserver:latest</span>
 <span class="w">    </span><span class="nt">configs</span><span class="p">:</span>
-<span class="w">      </span><span class="c1"># During the first run of the DMS container instance, these overrides will update the internal `/etc/postfix/main.cf` and copy to `/etc/dovecot/local.cf`:</span>
+<span class="w">      </span><span class="c1"># During the first run of the DMS container instance, these overrides will update the internal `/etc/postfix/main.cf` and copy to `/etc/dovecot/local.conf`:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postfix-overrides</span>
 <span class="w">        </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/tmp/docker-mailserver/postfix-main.cf</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dovecot-overrides</span>
@@ -4269,7 +4269,7 @@ sedfile<span class="w"> </span>-i<span class="w"> </span><span class="se">\</spa
 <span class="w">  </span><span class="c1"># NOTE: The setting `ssl_server_dh_file` is for Dovecot 2.4 (DMS v16), it previously named `ssl_dh`.</span>
 <span class="w">  </span><span class="nt">dovecot-overrides</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-<span class="w">      </span><span class="no">ssl_server_dh_file = &lt;/tmp/docker-mailserver/dh-params.pem</span>
+<span class="w">      </span><span class="no">ssl_server_dh_file = /tmp/docker-mailserver/dh-params.pem</span>
 
 <span class="w">  </span><span class="c1"># This would be your PEM encoded DH parameters file:</span>
 <span class="w">  </span><span class="c1"># https://datatracker.ietf.org/doc/html/rfc7919#appendix-A.1</span>
@@ -4298,7 +4298,7 @@ sedfile<span class="w"> </span>-i<span class="w"> </span><span class="se">\</spa
 </details>
 </details>
 <h3 id="dhe-cipher-suite-support-without-dh-parameters">DHE cipher suite support without DH parameters</h3>
-<p>DMS leaves DH parameter files unset. Authenticated ports no longer list DHE cipher suites. Port 25 still offers them via Postfix's OpenSSL FFDHE fallback.</p>
+<p>DMS leaves DH parameter files unset, and no port offers DHE cipher suites with the default cipher lists. This section only matters if you add them again.</p>
 <details class="abstract">
 <summary>Technical Details - Opt-out of DH parameters does not prevent offering DHE cipher suites</summary>
 <p>The defaults for DH parameters since DMS v16 are:</p>

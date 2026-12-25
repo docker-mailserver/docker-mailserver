@@ -3044,7 +3044,7 @@
 <li>DMS changes file ownership and permissions in these volumes. Read about <a href="../../debugging/#volumes">volume permissions and network storage</a> before using remote storage.</li>
 </ul>
 <div class="admonition info">
-<p class="admonition-title">Reference - Volmes for DMS</p>
+<p class="admonition-title">Reference - Volumes for DMS</p>
 <p>Our docs may refer to these DMS specific volumes only by name, or the host/container path for brevity.</p>
 <ul>
 <li><a href="#volumes-config">Config</a>: <code>docker-data/dms/config/</code> =&gt; <code>/tmp/docker-mailserver/</code></li>
@@ -3069,7 +3069,7 @@
 <div class="admonition info">
 <p class="admonition-title">When a volume is mounted to <code>/var/mail-state/</code></p>
 <ul>
-<li>Service run-time data is <a href="https://github.com/docker-mailserver/docker-mailserver/blob/v13.3.1/target/scripts/startup/setup.d/mail_state.sh#L13-L33">consolidated into the <code>/var/mail-state/</code> directory</a>. Otherwise the original locations vary and would need to be mounted individually.</li>
+<li>Service run-time data is <a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/usr/local/lib/dms/startup/setup.d/mail_state.sh">consolidated into the <code>/var/mail-state/</code> directory</a>. Otherwise the original locations vary and would need to be mounted individually.</li>
 <li>The original locations are updated with symlinks to redirect to their new path in <code>/var/mail-state/</code> (<em>eg: <code>/var/lib/valkey</code> =&gt; <code>/var/mail-state/lib-valkey/</code></em>).</li>
 </ul>
 <p>Supported services: Postfix, Dovecot, Fail2Ban, Amavis, PostGrey, ClamAV, SpamAssassin, Rspamd &amp; Valkey, Fetchmail, Getmail, LogRotate, PostSRSd, MTA-STS.</p>

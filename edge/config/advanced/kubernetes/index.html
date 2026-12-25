@@ -3315,7 +3315,7 @@
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">IPAddressPool</span>
 
 <span class="nt">metadata</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mailserver</span>
 <span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">metallb-system</span>
 
 <span class="nt">spec</span><span class="p">:</span>
@@ -3327,7 +3327,7 @@
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">L2Advertisement</span>
 
 <span class="nt">metadata</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mailserver</span>
 <span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">metallb-system</span>
 
 <span class="nt">spec</span><span class="p">:</span>
@@ -3600,38 +3600,19 @@
 <li>Internal cluster connections will instead use the original ports configured for the DMS container directly (<em>which are private to the cluster network</em>).</li>
 </ul>
 </div>
-<p>In this example we'll create a copy of the original service ports with PROXY protocol enabled, and increment the port number assigned by <code>10000</code>.</p>
-<p>Create a <code>user-patches.sh</code> file to apply these config changes during container startup:</p>
-<div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>
-
-<span class="c1"># Duplicate the config for the submission(s) service ports (587 / 465) with adjustments for the PROXY ports (10587 / 10465) and `syslog_name` setting:</span>
-postconf<span class="w"> </span>-Mf<span class="w"> </span>submission/inet<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-e<span class="w"> </span>s/^submission/10587/<span class="w"> </span>-e<span class="w"> </span><span class="s1">'s/submission/submission-proxyprotocol/'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/postfix/master.cf
-postconf<span class="w"> </span>-Mf<span class="w"> </span>submissions/inet<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-e<span class="w"> </span>s/^submissions/10465/<span class="w"> </span>-e<span class="w"> </span><span class="s1">'s/submissions/submissions-proxyprotocol/'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/postfix/master.cf
-<span class="c1"># Enable PROXY Protocol support for these new service variants:</span>
-postconf<span class="w"> </span>-P<span class="w"> </span><span class="m">10587</span>/inet/smtpd_upstream_proxy_protocol<span class="o">=</span>haproxy
-postconf<span class="w"> </span>-P<span class="w"> </span><span class="m">10465</span>/inet/smtpd_upstream_proxy_protocol<span class="o">=</span>haproxy
-
-<span class="c1"># Create a variant for port 25 too (NOTE: Port 10025 is already assigned in DMS to Amavis):</span>
-postconf<span class="w"> </span>-Mf<span class="w"> </span>smtp/inet<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-e<span class="w"> </span>s/^smtp/12525/<span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/postfix/master.cf
-<span class="c1"># Enable PROXY Protocol support (different setting as port 25 is handled via postscreen), optionally configure a `syslog_name` to distinguish in logs:</span>
-postconf<span class="w"> </span>-P<span class="w"> </span><span class="m">12525</span>/inet/postscreen_upstream_proxy_protocol<span class="o">=</span>haproxy<span class="w"> </span><span class="m">12525</span>/inet/syslog_name<span class="o">=</span>smtp-proxyprotocol
+<p>Set <a href="../../environment/#proxy_protocol_trusted_networks"><code>PROXY_PROTOCOL_TRUSTED_NETWORKS</code></a> to add these ports (<em>no config overrides are needed</em>). Each one has the number of the original port incremented by <code>10000</code>, except for port 25 (<code>12525</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">env</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PROXY_PROTOCOL_TRUSTED_NETWORKS</span>
+<span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR POD CIDR&gt;</span>
+<span class="w">  </span><span class="c1"># Only uncomment this without the `NET_ADMIN` capability. You then have to restrict access to the</span>
+<span class="w">  </span><span class="c1"># ports 12525, 10587 and 10465 to your ingress controller (e.g. with a `NetworkPolicy`):</span>
+<span class="w">  </span><span class="c1"># - name: PROXY_PROTOCOL_FIREWALL</span>
+<span class="w">  </span><span class="c1">#   value: "0"</span>
 </code></pre></div>
-<p>For Dovecot, you can configure <a href=".././override-defaults/dovecot/"><code>dovecot.cf</code></a> to look like this:</p>
-<div class="highlight"><pre><span></span><code><span class="na">haproxy_trusted_networks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&lt;YOUR POD CIDR&gt;</span>
-
-<span class="na">service imap-login {</span>
-<span class="w">  </span><span class="na">inet_listener imap-proxied {</span>
-<span class="w">    </span><span class="na">haproxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">    </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">10143</span>
-<span class="w">  </span><span class="na">}</span>
-
-<span class="w">  </span><span class="na">inet_listener imaps-proxied {</span>
-<span class="w">    </span><span class="na">haproxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">    </span><span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">10993</span>
-<span class="w">    </span><span class="na">ssl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">yes</span>
-<span class="w">  </span><span class="na">}</span>
-<span class="na">}</span>
-</code></pre></div>
+<div class="admonition danger">
+<p class="admonition-title">Restrict access to these ports</p>
+<p>Any client that can connect to port 12525 and is not blocked can claim another IP address. This can make DMS an open relay.</p>
+</div>
 <p>Update the <a href="#deployment"><code>Deployment</code> manifest</a> <code>ports</code> section by appending these new ports:</p>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smtp-proxy</span>
 <span class="w">  </span><span class="c1"># not 10025 in this example due to a possible clash with Amavis</span>
@@ -3652,7 +3633,7 @@ postconf<span class="w"> </span>-P<span class="w"> </span><span class="m">12525<
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>If you use other Dovecot ports (110, 995, 4190), you may want to configure those similar to above. The <code>dovecot.cf</code> config for these ports is <a href="../../../examples/tutorials/mailserver-behind-proxy/">documented here</a> (<em>in the equivalent section of that page</em>).</p>
+<p>POP3 and ManageSieve get such ports too when they are enabled, see <a href="../../environment/#proxy_protocol_trusted_networks">the full list</a>.</p>
 </div>
 </div>
 </div>

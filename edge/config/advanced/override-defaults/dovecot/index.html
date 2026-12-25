@@ -3009,7 +3009,7 @@
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Features</p>
-<p>DMS copies the optional features it enables from <code>/etc/dovecot/features/</code> to <code>/etc/dovecot/features.d/</code> during startup (<em><code>auth-passwdfile.conf</code>, <code>auth-ldap.conf</code>, <code>auth-oauth2.conf</code>, <code>quota.conf</code> and <code>rspamd-learn.conf</code></em>). Any file in <code>conf.d/</code> overrides them.</p>
+<p>DMS copies the optional features it enables from <code>/etc/dovecot/features/</code> to <code>/etc/dovecot/features.d/</code> during startup (<em><code>auth-passwdfile.conf</code>, <code>auth-ldap.conf</code>, <code>auth-oauth2.conf</code>, <code>proxy-protocol.conf</code>, <code>quota.conf</code>, <code>rspamd-learn.conf</code> and <code>shared-mailboxes.conf</code></em>). Any file in <code>conf.d/</code> overrides them.</p>
 <p>To adjust a feature, override its settings in your own file or in <code>dovecot.cf</code>. To inspect it, run <code>docker exec mailserver cat /etc/dovecot/features/&lt;NAME&gt;.conf</code>.</p>
 </div>
 <p>You can obtain the configuration of DMS from the running container (<em>where <code>mailserver</code> is the container name</em>), to see which settings you can override:</p>

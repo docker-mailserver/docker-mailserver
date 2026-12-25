@@ -4164,8 +4164,7 @@ supervisorctl<span class="w"> </span>update
 <h4 id="how-can-i-manage-my-custom-spamassassin-rules">How can I manage my custom SpamAssassin rules?</h4>
 <p>Anti-spam rules are managed in <code>docker-data/dms/config/spamassassin-rules.cf</code>.</p>
 <h4 id="why-are-spamassassin-x-headers-not-inserted-into-my-subdomainexamplecom-subdomain-emails">Why are SpamAssassin <code>x-headers</code> not inserted into my <code>subdomain.example.com</code> subdomain emails?</h4>
-<p>In the default setup, amavis only applies SpamAssassin x-headers into domains matching the template listed in the config file (<code>05-domain_id</code> in the amavis defaults).</p>
-<p>The default setup <code>@local_domains_acl = ( ".$mydomain" );</code> does not match subdomains. To match subdomains, you can override the <code>@local_domains_acl</code> directive in the amavis user config file <code>50-user</code> with <code>@local_domains_maps = (".");</code> to match any sort of domain template.</p>
+<p>Amavis only adds these headers to mail for local domains. DMS configures them with <code>@local_domains_maps</code>, which has all domains of your accounts and aliases (<code>/etc/postfix/vhost</code>). A subdomain is included as soon as it has an account or alias. With <code>ACCOUNT_PROVISIONER=LDAP</code>, only the domain of DMS itself is included.</p>
 <h4 id="how-can-i-make-spamassassin-better-recognize-spam">How can I make SpamAssassin better recognize spam?</h4>
 <p>Put received spams in <code>.Junk/</code> imap folder using <code>SPAMASSASSIN_SPAM_TO_INBOX=1</code> and <code>MOVE_SPAM_TO_JUNK=1</code> and add a <em>user</em> cron like the following:</p>
 <div class="admonition example">

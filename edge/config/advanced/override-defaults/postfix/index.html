@@ -2913,10 +2913,8 @@
 <p><a href="https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/postfix/main.cf">Our default Postfix configuration</a> can easily be extended to add parameters or modify existing ones by providing a <code>docker-data/dms/config/postfix-main.cf</code>. This file uses the same format as Postfix <code>main.cf</code> does (<a href="http://www.postfix.org/postconf.5.html">See official docs</a> for all parameters and syntax rules).</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
-<p>One can easily increase the <a href="http://www.postfix.org/postconf.5.html#compatibility_level">backwards-compatibility level</a> and set new Postscreen options:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># increase the compatibility level from 2 (default) to 3</span>
-<span class="na">compatibility_level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">3</span>
-<span class="c1"># set a threshold value for Spam detection</span>
+<p>One can easily change Postscreen options:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># set a threshold value for Spam detection</span>
 <span class="na">postscreen_dnsbl_threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4</span>
 </code></pre></div>
 </div>

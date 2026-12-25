@@ -2986,21 +2986,14 @@
 <p>Create a directory for Lua scripts:
 <div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>./docker-data/dms/config/dovecot/lua
 </code></pre></div></p>
-<p>Create configuration file <code>./docker-data/dms/config/dovecot/auth-ldap.conf</code> for LDAP user provisioning:
-<div class="highlight"><pre><span></span><code>userdb {
-  driver = ldap
-  args = /etc/dovecot/dovecot-ldap.conf.ext
-}
-</code></pre></div></p>
-<p>DMS creates <code>/etc/dovecot/features.d/auth-ldap.conf</code> during startup (including LDAP authentication) when using LDAP for account provisioning. To replace it with the configuration above, which only provisions users, add a <code>user-patches.sh</code> to <code>./docker-data/dms/config/</code>:
+<p>DMS creates <code>/etc/dovecot/features.d/auth-ldap.conf</code> during startup when using LDAP for account provisioning. To only provision users with LDAP, remove its <code>passdb</code> section with a <code>user-patches.sh</code> in <code>./docker-data/dms/config/</code>:
 <div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>
 
-cp<span class="w"> </span>/tmp/docker-mailserver/dovecot/auth-ldap.conf<span class="w"> </span>/etc/dovecot/features.d/auth-ldap.conf
+sed<span class="w"> </span>-i<span class="w"> </span>-e<span class="w"> </span><span class="s1">'/^passdb ldap {/,/^}/d'</span><span class="w"> </span>-e<span class="w"> </span><span class="s1">'/^passdb_ldap_/d'</span><span class="w"> </span>/etc/dovecot/features.d/auth-ldap.conf
 </code></pre></div></p>
 <p>Create configuration file <code>./docker-data/dms/config/dovecot/auth-lua-httpbasic.conf</code> for Lua user authentication:
-<div class="highlight"><pre><span></span><code>passdb {
-  driver = lua
-  args = file=/etc/dovecot/lua/auth-httpbasic.lua blocking=yes
+<div class="highlight"><pre><span></span><code>passdb lua {
+  lua_file = /etc/dovecot/lua/auth-httpbasic.lua
 }
 </code></pre></div></p>
 <p>That is all for configuring Dovecot.</p>
@@ -3016,9 +3009,8 @@ cp<span class="w"> </span>/tmp/docker-mailserver/dovecot/auth-ldap.conf<span cla
 <span class="kd">local</span><span class="w"> </span><span class="nv">base64</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">"base64"</span><span class="p">)</span>
 
 <span class="kd">local</span><span class="w"> </span><span class="nv">http_client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">dovecot</span><span class="p">.</span><span class="py">http</span><span class="p">.</span><span class="py">client</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nv">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000</span><span class="p">;</span>
-<span class="w">  </span><span class="nv">max_attempts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-<span class="w">  </span><span class="nv">debug</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">request_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"1s"</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">request_max_attempts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 <span class="p">}</span>
 
 <span class="kr">function</span><span class="w"> </span><span class="nf">script_init</span><span class="p">()</span>
@@ -3044,7 +3036,7 @@ cp<span class="w"> </span>/tmp/docker-mailserver/dovecot/auth-ldap.conf<span cla
 <span class="w">  </span><span class="kr">if</span><span class="w"> </span><span class="nv">resp_status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nv">http_status_ok</span>
 <span class="w">  </span><span class="kr">then</span>
 <span class="w">    </span><span class="nv">returnStatus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">dovecot</span><span class="p">.</span><span class="py">auth</span><span class="p">.</span><span class="py">PASSDB_RESULT_OK</span>
-<span class="w">    </span><span class="nv">returnDesc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"nopassword=y"</span>
+<span class="w">    </span><span class="nv">returnDesc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">nopassword</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"y"</span><span class="w"> </span><span class="p">}</span>
 <span class="w">  </span><span class="kr">elseif</span><span class="w"> </span><span class="nv">resp_status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nv">http_status_failure</span>
 <span class="w">  </span><span class="kr">then</span>
 <span class="w">    </span><span class="nv">returnStatus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">dovecot</span><span class="p">.</span><span class="py">auth</span><span class="p">.</span><span class="py">PASSDB_RESULT_PASSWORD_MISMATCH</span>
@@ -3064,7 +3056,7 @@ curl<span class="w"> </span>-JLO<span class="w"> </span>https://raw.githubuserco
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>CONTAINER_NAME<span class="w"> </span>strings<span class="w"> </span>/usr/lib/dovecot/libdovecot-lua.so<span class="p">|</span>grep<span class="w"> </span><span class="s1">'^LUA_'</span>
 </code></pre></div>
 <p>While Dovecot logs the status of authentication attempts for any passdb backend, Dovecot will also log Lua scripting errors and messages sent to Dovecot's <a href="https://doc.dovecot.org/2.4.1/core/admin/lua/lib_lua.html#dovecot.i_debug">Lua API log functions</a>. The combined DMS log (including that of Dovecot) can be viewed using <code>docker logs CONTAINER_NAME</code>. If the log is too noisy (<em>due to other processes in the container also logging to it</em>), <code>docker exec CONTAINER_NAME cat /var/log/mail/mail.log</code> can be used to view the log of Dovecot and Postfix specifically.</p>
-<p>If working with HTTP in Lua, setting <code>debug = true;</code> when initiating <code>dovecot.http.client</code> will create debug log messages for every HTTP request and response.</p>
+<p>To log every HTTP request and response of <code>dovecot.http.client</code>, add <code>log_debug = category=http-client</code> to the Dovecot configuration.</p>
 <p>Note that Lua runs compiled bytecode, and that scripts will be compiled when they are initially started. Once compiled, the bytecode is cached and changes in the Lua script will not be processed automatically. Dovecot will reload its configuration and clear its cached Lua bytecode when running <code>docker exec CONTAINER_NAME dovecot reload</code>. A (changed) Lua script will be compiled to bytecode the next time it is executed after running the Dovecot reload command.</p>
 
 

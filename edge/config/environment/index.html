@@ -6491,8 +6491,7 @@
 <h5 id="fail2ban_blocktype">FAIL2BAN_BLOCKTYPE</h5>
 <ul>
 <li><strong>drop</strong>   =&gt; drop packet (send NO reply)</li>
-<li>reject =&gt; reject packet (send ICMP unreachable)
-FAIL2BAN_BLOCKTYPE=drop</li>
+<li>reject =&gt; reject packet (send ICMP unreachable)</li>
 </ul>
 <h5 id="smtp_only">SMTP_ONLY</h5>
 <ul>
@@ -6577,7 +6576,7 @@ FAIL2BAN_BLOCKTYPE=drop</li>
 <ul>
 <li><strong>empty</strong> =&gt; <code>lmtp:unix:/var/run/dovecot/lmtp</code> (default, configured in Postfix <code>main.cf</code>)</li>
 <li><code>lmtp:unix:private/dovecot-lmtp</code> (use socket)</li>
-<li><code>lmtps:inet:&lt;host&gt;:&lt;port&gt;</code> (secure lmtp with starttls)</li>
+<li><code>lmtp:inet:&lt;host&gt;:&lt;port&gt;</code> (use TCP)</li>
 <li><code>lmtp:&lt;kopano-host&gt;:2003</code> (use kopano as mailstore)</li>
 </ul>
 <h5 id="postfix_mailbox_size_limit">POSTFIX_MAILBOX_SIZE_LIMIT</h5>
@@ -6800,7 +6799,7 @@ ClamAV must be enabled (ENABLE_CLAMAV=1) for this.</p>
 <li><strong>1</strong> =&gt; Enabled</li>
 </ul>
 <h5 id="rspamd_hfilter_hostname_unknown_score">RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE</h5>
-<p>Can be used to control the score when the <a href="#rspamd_hfilter"><code>HFILTER_HOSTNAME_UNKNOWN</code> symbol</a> applies. A higher score is more punishing. Setting it to 15 (the default score for rejecting an e-mail) is equivalent to rejecting the email when the check fails.</p>
+<p>Can be used to control the score when the <a href="#rspamd_hfilter"><code>HFILTER_HOSTNAME_UNKNOWN</code> symbol</a> applies. A higher score is more punishing. Setting it to 11 (the default score for rejecting an e-mail) is equivalent to rejecting the email when the check fails.</p>
 <p>Default: 6 (which corresponds to the <code>add_header</code> action)</p>
 <h5 id="rspamd_neural">RSPAMD_NEURAL</h5>
 <p>Can be used to enable or disable the <a href="https://docs.rspamd.com/modules/neural/">Neural network module</a>. This is an experimental anti-spam weigh method using three neural networks in the configuration added here. As far as we can tell it trains itself by using other modules to find out what spam is. It will take a while (a week or more) to train its first neural network. The config trains new networks all the time and discards old networks.
@@ -7432,7 +7431,7 @@ you to replace both instead of just the envelope sender.</p>
 <div class="admonition tip">
 <p class="admonition-title">Opt-in for relay host support</p>
 <p>Enable relaying only for specific sender domains instead by using <code>setup relay add-domain</code>.</p>
-<p><strong>NOTE:</strong> Presently there is a caveat when relay host credentials are configured (<em>which is incompatible with opt-in</em>).</p>
+<p><strong>NOTE:</strong> With relay host credentials configured, mail from other sender domains still requires TLS, unless you exclude them with <code>setup relay exclude-domain</code>.</p>
 </div>
 <h5 id="default_relay_host">DEFAULT_RELAY_HOST</h5>
 <p>Configures a default relay host.</p>
@@ -7482,9 +7481,8 @@ you to replace both instead of just the envelope sender.</p>
 </div>
 <h4 id="relay-host-credentials">Relay Host Credentials</h4>
 <div class="admonition warning">
-<p class="admonition-title">Configuring relay host credentials enforces outbound authentication</p>
-<p>Presently when <code>RELAY_USER</code> + <code>RELAY_PASSWORD</code> or <code>postfix-sasl-password.cf</code> are configured, all outbound mail traffic is configured to require a secure connection established and forbids the omission of credentials.</p>
-<p>Additional feature work is required to only enforce these requirements on mail sent through a configured relay host.</p>
+<p class="admonition-title">Configuring relay host credentials enforces TLS</p>
+<p>When <code>RELAY_USER</code> + <code>RELAY_PASSWORD</code> or <code>postfix-sasl-password.cf</code> are configured, all outbound mail requires TLS. The exception is mail from domains that you exclude with <code>setup relay exclude-domain</code> (<em>not with <code>DEFAULT_RELAY_HOST</code></em>).</p>
 </div>
 <h5 id="relay_user">RELAY_USER</h5>
 <h5 id="relay_password">RELAY_PASSWORD</h5>
