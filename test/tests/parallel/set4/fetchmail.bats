@@ -67,6 +67,39 @@ function teardown_file() {
   _should_not_have_in_config      'INFO'                      /etc/fetchmailrc.d/fetchmail-2.rc
 }
 
+# The word `poll` in the password of the first entry must not start another entry:
+@test "(ENV FETCHMAIL_PARALLEL=1) should only split at poll entries" {
+  export CONTAINER_NAME=${CONTAINER2_NAME}
+
+  _should_have_in_config "is 'local_username' here" /etc/fetchmailrc.d/fetchmail-1.rc
+  _run_in_container test -e /etc/fetchmailrc.d/fetchmail-3.rc
+  assert_failure
+}
+
+# The instances would overwrite the entries of each other in a shared UIDL cache:
+@test "(ENV FETCHMAIL_PARALLEL=1) should start each instance with the UIDL cache entries of all instances" {
+  export CONTAINER_NAME=${CONTAINER2_NAME}
+  local CACHE='/var/lib/fetchmail/.fetchmail-UIDL-cache'
+
+  _run_in_container pgrep --full -- "--idfile ${CACHE}-1( |$)"
+  assert_success
+  _run_in_container pgrep --full -- "--idfile ${CACHE}-2( |$)"
+  assert_success
+
+  # Without the services running, no poll can replace the caches before the restart:
+  _run_in_container supervisorctl stop fetchmail-1 fetchmail-2
+  assert_success
+  _run_in_container_bash "echo 'user1@server uid1' >${CACHE}-1 ; echo 'user2@server uid2' >${CACHE}-2"
+  assert_success
+  docker restart "${CONTAINER_NAME}"
+  _repeat_until_success_or_timeout 60 _exec_in_container pgrep --full 'fetchmail-2.rc'
+
+  for INSTANCE in 1 2; do
+    _should_have_in_config 'user1@server uid1' "${CACHE}-${INSTANCE}"
+    _should_have_in_config 'user2@server uid2' "${CACHE}-${INSTANCE}"
+  done
+}
+
 function _should_have_in_config() {
   local MATCH_CONTENT=$1
   local MATCH_IN_FILE=$2

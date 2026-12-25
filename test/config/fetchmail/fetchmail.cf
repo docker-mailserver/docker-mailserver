@@ -1,6 +1,6 @@
 poll pop3.third-party.test. with proto POP3
   user 'remote_username' there with
-  password 'secret'
+  password 'secret with poll'
   is 'local_username' here
   options keep ssl
 
