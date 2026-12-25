@@ -340,7 +340,7 @@ example.com. IN TXT "v=spf1 mx ~all"
 
 This enables the _Softfail_ mode for SPF. You could first add this SPF record with a very low TTL. _SoftFail_ is a good setting for getting started and testing, as it lets all email through, with spams tagged as such in the mailbox.
 
-After verification, you _might_ want to change your SPF record to `v=spf1 mx -all` so as to enforce the _HardFail_ policy. See <http://www.open-spf.org/SPF_Record_Syntax/> for more details about SPF policies.
+After verification, you _might_ want to change your SPF record to `v=spf1 mx -all` so as to enforce the _HardFail_ policy. See [RFC 7208](https://datatracker.ietf.org/doc/html/rfc7208#section-2.6) for more details about the possible SPF results.
 
 In any case, increment the SPF record's TTL to its final value.
 

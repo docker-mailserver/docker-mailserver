@@ -42,7 +42,9 @@ All notable changes to this project will be documented in this file. The format 
 ### Documentation
 
 - **Links**
-  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367))
+  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367), [#4979](https://github.com/docker-mailserver/docker-mailserver/issues/4979))
+- **Podman**
+  - Revised the page for Podman 5 and 6. In rootless mode, use the `pasta` network mode instead of `slirp4netns`, which Podman 6 removed. With Docker Compose this requires `network_mode: pasta`: with the default bridge network DMS does not see the IP address of the client, and `DMS_TRUSTED_NETWORKS=host` or `subnet` result in an open relay ([#4976](https://github.com/docker-mailserver/docker-mailserver/issues/4976), [#4994](https://github.com/docker-mailserver/docker-mailserver/pull/4994))
 - **Traefik**
   - The examples for Docker and Kubernetes now enable the PROXY protocol with a `serversTransport`, because Traefik 3.5.2 deprecated the previous option. Existing configurations still work with Traefik v3 ([#4978](https://github.com/docker-mailserver/docker-mailserver/issues/4978), [#4989](https://github.com/docker-mailserver/docker-mailserver/pull/4989))
 
@@ -52,6 +54,7 @@ All notable changes to this project will be documented in this file. The format 
 - Tests that change accounts or shared mailboxes now wait until Dovecot has been reloaded, and failed assertions show their output again (_the submodule `bats-support` is back_) ([#4980](https://github.com/docker-mailserver/docker-mailserver/pull/4980), [#4985](https://github.com/docker-mailserver/docker-mailserver/pull/4985))
 - The test for shared mailboxes with LDAP no longer fails when Dovecot is reloaded at the same time ([#4984](https://github.com/docker-mailserver/docker-mailserver/pull/4984))
 - Ten of the twelve serial test files now run in parallel, and the tests are spread over the new set `parallel/set4`, so that the tests finish sooner ([#4986](https://github.com/docker-mailserver/docker-mailserver/pull/4986))
+- Three instead of two test files of a set now run at the same time ([#4990](https://github.com/docker-mailserver/docker-mailserver/pull/4990))
 - Tests that wait for the change detection no longer time out when the change was applied before the wait started ([#4986](https://github.com/docker-mailserver/docker-mailserver/pull/4986))
 - The image build retries the downloads of the SpamAssassin KAM key and the Postgrey whitelist, so that a short outage of one of these two servers no longer fails the image build ([#3740](https://github.com/docker-mailserver/docker-mailserver/issues/3740), [#4992](https://github.com/docker-mailserver/docker-mailserver/pull/4992))
 

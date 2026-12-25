@@ -295,7 +295,7 @@ services:
 Traefik labels (or any other proxy) need to route to these ports instead (eg: `.loadbalancer.server.port=10465`), while clients inside the network can keep using the standard ports.
 
 - Dovecot rejects PROXY connections from other sources. Postfix cannot do this itself, so DMS drops them with `nftables` (re-applied on every start). This needs the `NET_ADMIN` capability, **the startup fails without it**. When the Postfix PROXY ports (12525, 10587, 10465) are restricted elsewhere instead (eg: Kubernetes `NetworkPolicy`, a host firewall), set `PROXY_PROTOCOL_FIREWALL=0`. Without such a restriction, any client that can reach these ports can forge its IP, which makes DMS an open relay on port 12525.
-- The rules match the source address the container sees. Rootless Docker/Podman port forwarders and Kubernetes Services with `externalTrafficPolicy: Cluster` replace the client address with their own: trusting that address then trusts every client.
+- The rules match the source address the container sees. Rootless Docker/Podman port forwarders (_Podman: only with bridge networks_) and Kubernetes Services with `externalTrafficPolicy: Cluster` replace the client address with their own: trusting that address then trusts every client.
 - When switching from `user-patches.sh` / `dovecot.cf` snippets that define the same ports (10587, 10465, 12525, ...), remove them, or `master.cf` ends up with duplicate services.
 - With `network_mode: host` the rules apply to the host network and remain after the container stops.
 - The ports of services that are disabled (`ENABLE_IMAP`, `ENABLE_POP3`, `ENABLE_MANAGESIEVE`, `SMTP_ONLY`) are not opened.
