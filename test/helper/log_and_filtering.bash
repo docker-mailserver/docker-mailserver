@@ -103,12 +103,15 @@ function _should_have_error_free_mail_log() {
 
   # `grep` treats each line of the pattern as a separate string to match:
   _filter_service_log 'mail' "$(printf '%s\n' "${ERRORS[@]}")" --fixed-strings
-  # `1` means no match, other failures (e.g., a missing log file) have a different exit code:
+  # `1` means no match, a missing log file has a different exit code:
   assert_failure 1
+  # `docker exec` also fails with `1` when the container is not running, but prints an error:
+  assert_output ''
 }
 
 # Waits until Postfix has passed a mail for the recipient to Dovecot (LMTP) and asserts that Dovecot has stored it.
-# This fails at the first failed delivery attempt and shows its log line, which has the reason.
+# This fails at the first failed attempt to pass it to Dovecot and shows the log line, which has the reason.
+# If the mail does not get that far (e.g., because of Amavis), this times out and the mail queue is printed.
 #
 # ## Attention
 #
@@ -123,8 +126,10 @@ function _should_have_delivered_mail_to() {
 
   # Example of a matching log line:
   # postfix/lmtp[1274]: 0EA424ABE7D9: to=<user1@localhost.localdomain>, relay=127.0.0.1[127.0.0.1]:24, delay=0.13, delays=0.07/0.01/0.01/0.05, dsn=2.0.0, status=sent (250 2.0.0 <user1@localhost.localdomain> ixPpB+Zvv2P7BAAAUi6ngw Saved)
-  run _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" \
+  run _repeat_in_container_until_success_or_timeout "${TEST_TIMEOUT_IN_SECONDS}" "${CONTAINER_NAME}" \
     grep "postfix/lmtp.* ${RECIPIENT}, .*status=" /var/log/mail/mail.log
+  # shellcheck disable=SC2154
+  [[ ${status} -eq 0 ]] || _exec_in_container mailq >&2
   assert_success
   assert_output --regexp 'status=sent .* Saved\)$'
   _should_output_number_of_lines 1
