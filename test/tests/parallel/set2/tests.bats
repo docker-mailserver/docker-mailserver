@@ -337,15 +337,41 @@ EOF
 }
 
 #
-# Logwatch
+# Logwatch and Pflogsumm
 #
 
-@test "logwatch counts each mail once" {
-  # The log of this container has no other lines from yesterday
-  _run_in_container_bash "echo \"\$(date --date=yesterday +%FT%T.%6N%:z) mail postfix/qmgr[1]: 4ABCDEF123: removed\" >>/var/log/mail/mail.log"
+@test "logwatch and pflogsumm count each mail once" {
+  # One mail submitted on port 465, scanned by Amavis and sent to another server.
+  # The log of this container has no other lines from yesterday.
+  _run_in_container_bash "sed \"s|^|\$(date --date=yesterday +%FT%T.%6N%:z) mail |\" >>/var/log/mail/mail.log << 'EOF'
+postfix/submissions/smtpd[1]: connect from client.example.net[192.0.2.1]
+postfix/submissions/smtpd[1]: 4ABCDEF123: client=client.example.net[192.0.2.1], sasl_method=PLAIN, sasl_username=user@example.test
+postfix/sender-cleanup/cleanup[2]: 4ABCDEF123: message-id=<1@example.test>
+postfix/qmgr[3]: 4ABCDEF123: from=<user@example.test>, size=400, nrcpt=1 (queue active)
+postfix/submissions/smtpd[1]: disconnect from client.example.net[192.0.2.1] ehlo=1 auth=1 mail=1 rcpt=1 data=1 quit=1 commands=6
+postfix/smtpd-amavis/smtpd[4]: connect from localhost[127.0.0.1]
+postfix/smtpd-amavis/smtpd[4]: 4ABCDEF456: client=localhost[127.0.0.1]
+postfix/cleanup[5]: 4ABCDEF456: message-id=<1@example.test>
+postfix/smtpd-amavis/smtpd[4]: disconnect from localhost[127.0.0.1] ehlo=1 mail=1 rcpt=1 data=1 quit=1 commands=5
+postfix/qmgr[3]: 4ABCDEF456: from=<user@example.test>, size=1200, nrcpt=1 (queue active)
+postfix/smtp-amavis/smtp[6]: 4ABCDEF123: to=<user@example.org>, relay=127.0.0.1[127.0.0.1]:10024, delay=0.2, delays=0.1/0/0/0.1, dsn=2.0.0, status=sent (250 2.0.0 from MTA(smtp:[127.0.0.1]:10025): 250 2.0.0 Ok: queued as 4ABCDEF456)
+postfix/qmgr[3]: 4ABCDEF123: removed
+postfix/smtp[7]: 4ABCDEF456: to=<user@example.org>, relay=mail.example.org[192.0.2.2]:25, delay=0.3, delays=0.1/0/0.1/0.1, dsn=2.0.0, status=sent (250 2.0.0 Ok)
+postfix/qmgr[3]: 4ABCDEF456: removed
+EOF"
   assert_success
 
   _run_in_container logwatch --range Yesterday --service postfix --output stdout
   assert_success
+  assert_line --regexp '^ +1 +Accepted '
+  assert_line --regexp '^ +1 +Connections +1 *$'
   assert_line --regexp '^ +1 +Removed from queue +1 *$'
+  assert_line --regexp '^ +1 +Sent via SMTP +1 *$'
+  refute_output --partial 'Unmatched Entries'
+
+  # The report is printed instead of sent
+  _run_in_container_bash 'function sendmail() { cat; }; export -f sendmail; report-pflogsumm-yesterday mail.example.test to@example.test from@example.test'
+  assert_success
+  assert_line --regexp '^ +1 +received$'
+  assert_line --regexp '^ +1 +delivered$'
 }

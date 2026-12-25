@@ -13,7 +13,7 @@ SENDER=${3}
 # actually be possible with logrotate not rotating empty files..
 # But you never know!
 if [[ -r "/var/log/mail/mail.log.1" ]]; then
-  BODY=$(/usr/sbin/pflogsumm /var/log/mail/mail.log.1 --problems-first)
+  BODY=$(/usr/bin/perl /etc/logwatch/scripts/shared/normalizepostfix /var/log/mail/mail.log.1 | /usr/sbin/pflogsumm --problems-first)
 else
   BODY="Error: Mail log not readable or not found: /var/log/mail/mail.log.1
 

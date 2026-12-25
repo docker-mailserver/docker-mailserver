@@ -1,0 +1,30 @@
+#!/usr/bin/perl
+
+# Prepares the Postfix log for pflogsumm and logwatch, which only know the names of Postfix daemons:
+# - Service names that DMS adds are removed (`postfix/submissions/smtpd` => `postfix/smtpd`).
+# - With Amavis each mail passes the queue twice. The hand-over to Amavis and back is dropped,
+#   so that each mail counts once. Problems with the hand-over (e.g. deferred mail) are kept.
+
+use strict;
+use warnings;
+
+# Timestamp (RFC 3339, or `Mmm dd hh:mm:ss` from logwatch) and hostname
+my $prefix = qr/^(?:\S+|\w{3} [ \d]\d [\d:]{8}) \S+ /;
+my %passed_to_amavis;
+
+# Logwatch passes the log via STDIN and an empty argument, pflogsumm scripts pass file names
+@ARGV = grep { length } @ARGV;
+
+while (<>) {
+  next if m{${prefix}postfix/smtpd-amavis/smtpd\[\d+\]: (?:(?:dis)?connect from |\w+: client=)};
+
+  if (m{${prefix}postfix/smtp-amavis/smtp\[\d+\]: (\w+): to=<.*, status=sent }) {
+    $passed_to_amavis{$1} = 1;
+    next;
+  }
+
+  next if m{${prefix}postfix/qmgr\[\d+\]: (\w+): removed$} && delete $passed_to_amavis{$1};
+
+  s{(${prefix}postfix/)[\w-]+/(?=[\w-]+\[)}{$1};
+  print;
+}
