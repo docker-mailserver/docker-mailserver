@@ -619,23 +619,6 @@ EOF
   assert_output --partial 'End data with'
 }
 
-@test "spoofing (with LDAP): uses senders filter" {
-  # skip introduced with #3006, changing port 25 to 465
-  # Template used has invalid AUTH: https://github.com/docker-mailserver/docker-mailserver/pull/3006#discussion_r1073321432
-  skip 'TODO: This test seems to have been broken from the start (?)'
-
-  _send_email --expect-rejection \
-    --port 465 -tlsc --auth PLAIN \
-    --auth-user some.user.email@localhost.localdomain \
-    --auth-password secret \
-    --ehlo mail \
-    --from randomspoofedaddress@localhost.localdomain \
-    --to some.user@localhost.localdomain \
-    --data 'auth/ldap-smtp-auth-spoofed-sender-with-filter-exception.txt'
-  assert_failure
-  assert_output --partial 'Sender address rejected: not owned by user'
-}
-
 @test "saslauthd: ldap smtp authentication" {
   _send_email --expect-rejection \
     --auth PLAIN \

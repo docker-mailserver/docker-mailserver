@@ -273,7 +273,6 @@ function teardown_file() { _default_teardown ; }
   ./setup.sh -c "${CONTAINER_NAME}" alias add alias@example.com target1@forward.com
   ./setup.sh -c "${CONTAINER_NAME}" alias add alias@example.com target2@forward.com
   ./setup.sh -c "${CONTAINER_NAME}" alias add alias2@example.org target3@forward.com
-  sleep 5
   run grep "alias@example.com target1@forward.com,target2@forward.com" "${TEST_TMP_CONFIG}/postfix-virtual.cf"
   assert_success
 }

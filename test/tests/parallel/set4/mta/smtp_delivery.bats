@@ -51,13 +51,12 @@ function setup_file() {
   assert_success
   _wait_until_change_detection_event_completes
 
-  # Even if the Amavis port is reachable at this point, it may still refuse connections?
-  _wait_for_tcp_port_in_container 10024
   _wait_for_smtp_port_in_container_to_respond
 
-  # see https://github.com/docker-mailserver/docker-mailserver/pull/3105#issuecomment-1441055103
-  # Amavis may still not be ready to receive mail, sleep a little to avoid connection failures:
-  sleep 5
+  # The port of Amavis can be reachable before Amavis is ready to receive mail, so wait for its greeting:
+  # https://github.com/docker-mailserver/docker-mailserver/pull/3105#issuecomment-1441055103
+  _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" \
+    bash -c "nc -w 2 127.0.0.1 10024 <<< 'QUIT' | grep --quiet '^220 '"
 
   ### Send mail to queue for delivery ###
 

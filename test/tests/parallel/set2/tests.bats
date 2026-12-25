@@ -267,13 +267,6 @@ EOF
   assert_output 1
 }
 
-# TODO investigate why this test fails
-@test "user login: predefined user can login" {
-  skip 'disabled as it fails randomly: https://github.com/docker-mailserver/docker-mailserver/pull/2177'
-  _run_in_container_bash "doveadm auth test -x service=smtp pass@localhost.localdomain 'may be \\a \`p^a.*ssword' | grep 'passdb'"
-  assert_output "passdb: pass@localhost.localdomain auth succeeded"
-}
-
 #
 # LDAP
 #
@@ -325,9 +318,8 @@ EOF
 @test "pflogsum delivery" {
   # logrotation working and report being sent
   _exec_in_container logrotate --force /etc/logrotate.d/maillog
-  sleep 10
-  _run_in_container grep "Subject: Postfix Summary for " /var/mail/localhost.localdomain/user1/new/ -R
-  assert_success
+  _repeat_in_container_until_success_or_timeout 30 "${CONTAINER_NAME}" \
+    grep -R 'Subject: Postfix Summary for ' /var/mail/localhost.localdomain/user1/new/
   # check sender is the one specified in REPORT_SENDER
   _run_in_container grep "From: report1@mail.example.test" /var/mail/localhost.localdomain/user1/new/ -R
   assert_success

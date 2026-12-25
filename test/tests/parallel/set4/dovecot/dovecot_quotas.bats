@@ -1,4 +1,5 @@
 load "${REPOSITORY_ROOT}/test/helper/common"
+load "${REPOSITORY_ROOT}/test/helper/change-detection"
 load "${REPOSITORY_ROOT}/test/helper/setup"
 
 # upstream default: 10 240 000
@@ -271,10 +272,8 @@ function teardown_file() { _default_teardown ; }
   run _repeat_until_success_or_timeout 20 _exec_in_container_bash "doveadm -f flow quota get -u 'quotauser@otherdomain.tld' | grep -o 'Type=STORAGE Value=0 Limit=10'"
   assert_success
 
-  # dovecot and postfix has been restarted
-  _wait_for_service postfix
-  _wait_for_service dovecot
-  sleep 10
+  # Postfix and Dovecot have been reloaded
+  _wait_until_change_detection_event_completes
 
   # send some big emails
   _send_email --to 'quotauser@otherdomain.tld' --data 'quota-exceeded.txt'
