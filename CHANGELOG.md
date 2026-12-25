@@ -58,6 +58,7 @@ All notable changes to this project will be documented in this file. The format 
 - Tests that wait for the change detection no longer time out when the change was applied before the wait started ([#4986](https://github.com/docker-mailserver/docker-mailserver/pull/4986))
 - Tests share helpers which check that a mail was delivered and that the mail log has no errors. A failed check now shows the reason from the mail log or the mail queue ([#3554](https://github.com/docker-mailserver/docker-mailserver/issues/3554), [#4993](https://github.com/docker-mailserver/docker-mailserver/pull/4993))
 - The image build retries the downloads of the SpamAssassin KAM key and the Postgrey whitelist, so that a short outage of one of these two servers no longer fails the image build ([#3740](https://github.com/docker-mailserver/docker-mailserver/issues/3740), [#4992](https://github.com/docker-mailserver/docker-mailserver/pull/4992))
+- Each test job now has a time limit of 20 minutes, so that a job that hangs no longer runs for up to 6 hours
 
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
