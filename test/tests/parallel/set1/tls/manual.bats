@@ -89,6 +89,19 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
+@test "startup should fail when only one of the fallback files exists" {
+  run docker run --rm \
+    --env SSL_TYPE='manual' \
+    --env SSL_KEY_PATH='/etc/hostname' \
+    --env SSL_CERT_PATH='/etc/hostname' \
+    --env SSL_ALT_KEY_PATH='/etc/hostname' \
+    --env SSL_ALT_CERT_PATH='/missing.pem' \
+    --entrypoint /bin/bash "${IMAGE_NAME}" \
+    -c 'source /usr/local/lib/dms/helpers/index.sh; _shutdown() { echo "${1}"; exit 1; }; _setup_ssl'
+  assert_failure
+  assert_output --partial 'Missing expected file(s): (ALT) /etc/hostname or /missing.pem'
+}
+
 @test "manual cert works correctly" {
   _wait_for_tcp_port_in_container 587
 

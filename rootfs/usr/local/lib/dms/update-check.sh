@@ -34,7 +34,7 @@ There is a docker-mailserver update available on your host: $(hostname -f)
 Current version: ${VERSION}
 Latest  version: ${LATEST}
 
-Changelog: https://github.com/docker-mailserver/docker-mailserver/blob/${LATEST}/CHANGELOG.md#END
+Changelog: https://github.com/docker-mailserver/docker-mailserver/blob/v${LATEST}/CHANGELOG.md#END
 EOF
 
       _log 'info' "Update available [ ${VERSION} --> ${LATEST} ]"

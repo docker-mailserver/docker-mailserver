@@ -230,6 +230,10 @@ function teardown_file() { _default_teardown ; }
   MODULE_PATH='/etc/rspamd/override.d/testmodule_complicated.conf'
   _file_exists_in_container "${MODULE_PATH}"
   _run_in_container grep -F '    anOption = anotherValue;' "${MODULE_PATH}"
+  assert_success
+  # check whether an option is not mistaken for another one with a longer name
+  _run_in_container grep '^Option =' "${MODULE_PATH}"
+  assert_output 'Option = /d|e&f/;'
 
   # check whether controller option was written properly
   MODULE_PATH='/etc/rspamd/override.d/worker-controller.inc'

@@ -140,9 +140,10 @@ function _rspamd_handle_user_modules_adjustments() {
 
     [[ -f ${FILE} ]] || touch "${FILE}"
 
-    if grep -q -E "${OPTION}.*=.*" "${FILE}"; then
+    # Nested options are indented. The whole name has to match, `score` is not `max_score`:
+    if grep -q -E "^[[:space:]]*${OPTION}[[:space:]]*=" "${FILE}"; then
       __rspamd__log 'trace' "Overwriting option '${OPTION}' with value '${VALUE}' for ${MODULE_LOG_NAME}"
-      sed -i -E "s|([[:space:]]*${OPTION}).*|\1 = ${VALUE};|g" "${FILE}"
+      sed -i -E "s/^([[:space:]]*${OPTION})[[:space:]]*=.*/\1 = $(_escape_for_sed "${VALUE}");/" "${FILE}"
     else
       __rspamd__log 'trace' "Setting option '${OPTION}' for ${MODULE_LOG_NAME} to '${VALUE}'"
       echo "${OPTION} = ${VALUE};" >>"${FILE}"

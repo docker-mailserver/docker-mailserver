@@ -94,7 +94,6 @@ postscreen_dnsbl_sites =
     bl.mailspike.net=127.0.0.[2;14;13;12;11;10]
     b.barracudacentral.org*2
     bl.spameatingmonkey.net=127.0.0.2
-    dnsbl.sorbs.net
     psbl.surriel.com
     list.dnswl.org=127.0.[0..255].0*-2
     list.dnswl.org=127.0.[0..255].1*-3

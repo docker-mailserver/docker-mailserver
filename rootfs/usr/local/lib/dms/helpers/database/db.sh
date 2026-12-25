@@ -73,12 +73,11 @@ function _db_operation() {
       ( 'append' )
         __db_list_already_contains_value && return 1
 
-        sedfile --strict -i "/^${KEY_LOOKUP}/Is/$/${V_DELIMITER}$(sed 's/[\/&]/\\&/g' <<< "${VALUE}")/" "${DATABASE}"
+        sedfile --strict -i "/^${KEY_LOOKUP}/Is/$/${V_DELIMITER}$(_escape_for_sed "${VALUE}")/" "${DATABASE}"
         ;;
 
       ( 'replace' )
-        ENTRY=$(__escape_sed_replacement "${ENTRY}")
-        sedfile --strict -i "s/^${KEY_LOOKUP}.*/${ENTRY}/I" "${DATABASE}"
+        sedfile --strict -i "s/^${KEY_LOOKUP}.*/$(_escape_for_sed "${ENTRY}")/I" "${DATABASE}"
         ;;
 
       ( 'remove' )
@@ -190,15 +189,6 @@ function __db_get_delimiter_for() {
       ;;
 
     esac
-}
-
-# sed replacement feature needs to be careful of content containing `/` and `&`,
-# `\` can escape these (`/` exists in postfix-account.cf base64 encoded pw hash),
-# But otherwise care should be taken with `\`, which should be forbidden for input here?
-# NOTE: Presently only `.` is escaped with `\` via `_escape`.
-function __escape_sed_replacement() {
-  # Matches any `/` or `&`, and escapes them with `\` (`\\\1`):
-  sed 's/\([/&]\)/\\\1/g' <<< "${ENTRY}"
 }
 
 #

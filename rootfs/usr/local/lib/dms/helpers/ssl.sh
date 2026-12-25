@@ -227,8 +227,7 @@ function _setup_ssl() {
 
       if [[ -n ${SSL_ALT_KEY_PATH} ]] \
       && [[ -n ${SSL_ALT_CERT_PATH} ]] \
-      && [[ ! -f ${SSL_ALT_KEY_PATH} ]] \
-      && [[ ! -f ${SSL_ALT_CERT_PATH} ]]
+      && [[ ! -f ${SSL_ALT_KEY_PATH} || ! -f ${SSL_ALT_CERT_PATH} ]]
       then
         _dms_panic__no_file "(ALT) ${SSL_ALT_KEY_PATH} or ${SSL_ALT_CERT_PATH}" "${SCOPE_SSL_TYPE}"
       fi
@@ -369,7 +368,7 @@ function _setup_ssl() {
       ;;
 
     ( * ) # Unknown option, panic.
-      _dms_panic__invalid_value 'SSL_TYPE' "${SCOPE_TLS_LEVEL}"
+      _dms_panic__invalid_value 'SSL_TYPE' "${SCOPE_SSL_TYPE}"
       ;;
 
   esac

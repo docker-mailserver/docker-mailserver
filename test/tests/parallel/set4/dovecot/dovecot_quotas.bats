@@ -223,11 +223,14 @@ function teardown_file() { _default_teardown ; }
   assert_line --partial 'Type=STORAGE Value=0 Limit=4096'
 
   # Setting a new limit for the user:
-  _run_in_container setup quota set 'user1@localhost.localdomain' 50M
+  _run_in_container setup quota set 'user1@localhost.localdomain' 5G
   assert_success
-  # 50M (50 * 1024^2) == 51200 kiB (numfmt --to-unit=1024 --from=iec 52428800)
-  run _repeat_until_success_or_timeout 20 _exec_in_container_bash "${CMD_GET_QUOTA} | grep -o 'Type=STORAGE Value=0 Limit=51200'"
+  # 5G == 5242880 kiB (numfmt --to-unit=1024 --from=iec 5G)
+  run _repeat_until_success_or_timeout 20 _exec_in_container_bash "${CMD_GET_QUOTA} | grep -o 'Type=STORAGE Value=0 Limit=5242880'"
   assert_success
+  # A single delivery may exceed the limit by 10%:
+  _run_in_container grep '^user1@localhost.localdomain:' /etc/dovecot/userdb
+  assert_output --partial 'userdb_quota_storage_size=5G userdb_quota_storage_grace=536870912B'
 
   # Deleting quota resets it to default global quota limit (`quota_storage_size`):
   _run_in_container setup quota del 'user1@localhost.localdomain'
