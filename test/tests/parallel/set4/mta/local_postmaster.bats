@@ -24,10 +24,8 @@ function teardown_file() { _default_teardown ; }
 @test "delivers mail for 'postmaster' to 'POSTMASTER_ADDRESS'" {
   _run_in_container_bash 'printf "Subject: test\n\nx\n" | sendmail -f user1@localhost.localdomain postmaster'
   assert_success
-  _wait_for_empty_mail_queue_in_container
 
-  _service_log_should_contain_string 'mail' 'to=<user1@localhost.localdomain>, orig_to=<postmaster>'
-  assert_output --partial 'status=sent'
+  _should_have_delivered_mail_to 'user1@localhost.localdomain' 'postmaster'
   _service_log_should_not_contain_string 'mail' 'required alias not found'
 }
 

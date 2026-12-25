@@ -37,9 +37,7 @@ function teardown_file() { _default_teardown ; }
     --auth-password mypassword \
     --data 'privacy.txt'
 
-  _run_until_success_or_timeout 120 _exec_in_container_bash '[[ -d /var/mail/localhost.localdomain/user1/new ]]'
-  assert_success
-
+  _should_have_delivered_mail_to 'user1@localhost.localdomain'
   _count_files_in_directory_in_container '/var/mail/localhost.localdomain/user1/new/' '1'
 
   _run_in_container_bash 'grep -rE "^User-Agent:" /var/mail/localhost.localdomain/user1/new'
@@ -59,7 +57,7 @@ function teardown_file() { _default_teardown ; }
     --to user2@otherdomain.tld \
     --data 'privacy-protected-headers.txt'
 
-  _wait_for_empty_mail_queue_in_container
+  _should_have_delivered_mail_to 'user2@otherdomain.tld'
   _count_files_in_directory_in_container '/var/mail/otherdomain.tld/user2/new/' '1'
 
   # Top-level headers are filtered:
@@ -80,7 +78,7 @@ function teardown_file() { _default_teardown ; }
 @test "(Postfix) does not modify headers of received mail" {
   _send_email --to user3@localhost.localdomain --data 'privacy-protected-headers.txt'
 
-  _wait_for_empty_mail_queue_in_container
+  _should_have_delivered_mail_to 'user3@localhost.localdomain'
   _count_files_in_directory_in_container '/var/mail/localhost.localdomain/user3/new/' '1'
 
   _run_in_container_bash 'grep -rhE "^(User-Agent|X-Mailer): Outer" /var/mail/localhost.localdomain/user3/new'

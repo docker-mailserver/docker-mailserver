@@ -218,7 +218,7 @@ function _should_have_correct_mail_headers() {
   local EXPECTED_HOSTNAME=${2:-${EXPECTED_FQDN}}
 
   _send_email --from 'user@external.tld'
-  _wait_for_empty_mail_queue_in_container
+  _should_have_delivered_mail_to 'user1@localhost.localdomain'
   _count_files_in_directory_in_container '/var/mail/localhost.localdomain/user1/new/' '1'
 
   # MTA hostname (sender?) is used in filename of stored mail:

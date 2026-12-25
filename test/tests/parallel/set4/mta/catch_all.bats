@@ -53,7 +53,7 @@ function teardown_file() { _default_teardown ; }
 @test "should deliver mail to other addresses of the domain to the catch-all target" {
   _count_files_in_directory_in_container /var/mail/localhost.localdomain/user1/new 1
 
-  _service_log_should_contain_string 'mail' 'to=<user1@localhost.localdomain>, orig_to=<wildcard@localdomain2.com>'
+  _should_have_delivered_mail_to 'user1@localhost.localdomain' 'wildcard@localdomain2.com'
 }
 
 @test "should add the alias to itself for accounts on a catch-all domain to '/etc/postfix/virtual' only" {

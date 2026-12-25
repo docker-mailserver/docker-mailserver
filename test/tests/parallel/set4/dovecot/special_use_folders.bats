@@ -16,7 +16,7 @@ function teardown_file() { _default_teardown ; }
 
 @test 'normal delivery works' {
   _send_email
-  _wait_for_empty_mail_queue_in_container
+  _should_have_delivered_mail_to 'user1@localhost.localdomain'
   _count_files_in_directory_in_container /var/mail/localhost.localdomain/user1/new 1
 }
 

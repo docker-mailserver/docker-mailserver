@@ -324,6 +324,7 @@ function _wait_until_account_maildir_exists() {
 }
 
 # Wait until the mail queue is empty inside a container (${1}).
+# If this times out, the queue is printed. It shows why Postfix could not deliver the mail.
 #
 # @param ${1} = container name [OPTIONAL]
 function _wait_for_empty_mail_queue_in_container() {
@@ -334,7 +335,10 @@ function _wait_for_empty_mail_queue_in_container() {
   _repeat_in_container_until_success_or_timeout \
     "${TIMEOUT}" \
     "${CONTAINER_NAME}" \
-    /bin/bash -c '[[ $(mailq) == "Mail queue is empty" ]]'
+    /bin/bash -c '[[ $(mailq) == "Mail queue is empty" ]]' && return 0
+
+  _exec_in_container mailq >&2
+  return 1
 }
 
 

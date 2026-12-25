@@ -79,6 +79,57 @@ function _service_log_should_not_contain_string_regexp() {
   assert_failure
 }
 
+# Asserts that the mail log has no lines which indicate a problem with the configuration, permissions or a service.
+function _should_have_error_free_mail_log() {
+  local ERRORS=(
+    # Postfix: https://serverfault.com/questions/934703/postfix-451-4-3-0-temporary-lookup-failure
+    'non-null host address bits in'
+    # Postfix delivery failure: https://github.com/docker-mailserver/docker-mailserver/issues/230
+    'mail system configuration error'
+    # Dovecot, and the reply to Postfix when Dovecot cannot store a mail:
+    ': Error:'
+    'Internal error occurred'
+    # Unknown error source: https://github.com/docker-mailserver/docker-mailserver/pull/320
+    'not writable'
+    'Permission denied'
+    # Amavis: https://forum.howtoforge.com/threads/postfix-smtp-error-caused-by-clamav-cant-connect-to-a-unix-socket-var-run-clamav-clamd-ctl.81002/
+    '(!)connect'
+    # Postfix: https://github.com/docker-mailserver/docker-mailserver/pull/2597
+    # Log line match example: https://github.com/docker-mailserver/docker-mailserver/pull/2598#issuecomment-1141176633
+    'using backwards-compatible default setting'
+    # Postgrey: https://github.com/docker-mailserver/docker-mailserver/pull/612#discussion_r117635774
+    'connect to 127.0.0.1:10023: Connection refused'
+  )
+
+  # `grep` treats each line of the pattern as a separate string to match:
+  _filter_service_log 'mail' "$(printf '%s\n' "${ERRORS[@]}")" --fixed-strings
+  # `1` means no match, other failures (e.g., a missing log file) have a different exit code:
+  assert_failure 1
+}
+
+# Waits until Postfix has passed a mail for the recipient to Dovecot (LMTP) and asserts that Dovecot has stored it.
+# This fails at the first failed delivery attempt and shows its log line, which has the reason.
+#
+# ## Attention
+#
+# Use this only when the log has a single mail for the given parameters.
+# Otherwise use `_wait_for_empty_mail_queue_in_container` and check the logs or the mailbox.
+#
+# @param ${1} = mail address of the account that receives the mail
+# @param ${2} = address the mail was sent to, if an alias was resolved [OPTIONAL]
+function _should_have_delivered_mail_to() {
+  local RECIPIENT="to=<${1:?Recipient must be provided}>"
+  [[ -z ${2:-} ]] || RECIPIENT+=", orig_to=<${2}>"
+
+  # Example of a matching log line:
+  # postfix/lmtp[1274]: 0EA424ABE7D9: to=<user1@localhost.localdomain>, relay=127.0.0.1[127.0.0.1]:24, delay=0.13, delays=0.07/0.01/0.01/0.05, dsn=2.0.0, status=sent (250 2.0.0 <user1@localhost.localdomain> ixPpB+Zvv2P7BAAAUi6ngw Saved)
+  run _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" \
+    grep "postfix/lmtp.* ${RECIPIENT}, .*status=" /var/log/mail/mail.log
+  assert_success
+  assert_output --regexp 'status=sent .* Saved\)$'
+  _should_output_number_of_lines 1
+}
+
 # Filters the mail log by the given MSG_ID (Message-ID) parameter,
 # printing log lines which include the associated Postfix Queue ID.
 #
