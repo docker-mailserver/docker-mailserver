@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        part: [serial, parallel/set1, parallel/set2, parallel/set3]
+        part: [serial, parallel/set1, parallel/set2, parallel/set3, parallel/set4]
       fail-fast: false
     steps:
       - name: Checkout
@@ -56,7 +56,9 @@ jobs:
           # Disable provenance attestation: https://docs.docker.com/build/attestations/slsa-provenance/
           provenance: false
 
+      # `inputs.ref` can be an older release tag that does not have all sets:
       - name: Run tests
+        if: inputs.ref == '' || hashFiles(format('test/tests/{0}/**/*.bats', matrix.part)) != ''
         env:
           MATRIX_PART: ${{ matrix.part }}
         run: make generate-accounts "tests/${MATRIX_PART}"
