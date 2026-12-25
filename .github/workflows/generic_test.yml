@@ -61,4 +61,6 @@ jobs:
         if: inputs.ref == '' || hashFiles(format('test/tests/{0}/**/*.bats', matrix.part)) != ''
         env:
           MATRIX_PART: ${{ matrix.part }}
+          # The runner has 4 CPUs. Older releases (`inputs.ref`) keep the 2 jobs that their tests were made for:
+          BATS_PARALLEL_JOBS: ${{ inputs.ref && 2 || 3 }}
         run: make generate-accounts "tests/${MATRIX_PART}"
