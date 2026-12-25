@@ -7,7 +7,8 @@ on: # yamllint disable-line rule:truthy
     branches:
       - master
     paths:
-      - .github/workflows/deploy-docs.yml
+      - .github/workflows/docs-production-deploy.yml
+      - .github/workflows/scripts/docs/**
       - docs/**
     # Responds to tags being pushed (branches and paths conditions above do not apply to tags).
     # Takes a snapshot of the docs from the tag (unaffected by branch or path restraints above),
