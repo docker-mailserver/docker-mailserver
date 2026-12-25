@@ -11,7 +11,7 @@ docker exec -ti <CONTAINER NAME> setup email restrict <add|del|list> <send|recei
 ```
 
 - `add` appends `<ADDRESS>` to the list with the result `REJECT`.
-- `del` removes the lines that start with `<ADDRESS>`.
+- `del` removes the entry of `<ADDRESS>`, and fails when there is none.
 - `list` prints the entries of the list (_the lines that contain `REJECT`_), or `Everyone is allowed to send mails` / `Everyone is allowed to receive mails` when there are none.
 - `<ADDRESS>` is asked for interactively when it is missing from `add` or `del`.
 
@@ -74,15 +74,13 @@ Once the check is part of `/etc/postfix/main.cf`, it stays there across containe
 
 ## When Does a Change Take Effect?
 
-- **The first `add` for a list** on a running container adds the check to the front of the Postfix restriction list in `/etc/postfix/main.cf` and reloads Postfix. The restriction is active right away on ports 25, 587 and 465.
-- **Later `add` and `del` commands** and **manual edits** of the files only change the file, Postfix is not reloaded. Postfix reads such a file ([`texthash:`][postfix-docs::lookup-table-changes]) once when a process starts, so an `smtpd` process that is already running keeps the old content until it exits. By default, that happens after 100 seconds without a connection or after 100 connections ([`max_idle`][postfix-docs::max-idle], [`max_use`][postfix-docs::max-use]). To apply a change right away, run `docker exec <CONTAINER NAME> postfix reload`.
+- **`add` and `del`** on a running container reload Postfix, so the change is active right away on ports 25, 587 and 465. The first `add` for a list also adds the check to the front of the Postfix restriction list in `/etc/postfix/main.cf`.
+- **Manual edits** of the files do not reload Postfix. Postfix reads such a file ([`texthash:`][postfix-docs::lookup-table-changes]) once when a process starts, so an `smtpd` process that is already running keeps the old content until it exits. By default, that happens after 100 seconds without a connection or after 100 connections ([`max_idle`][postfix-docs::max-idle], [`max_use`][postfix-docs::max-use]). To apply a change right away, run `docker exec <CONTAINER NAME> postfix reload`.
 - **When a new container starts**, DMS adds the checks to the Postfix configuration for each file that exists in the config volume. The change detection service does not monitor these two files.
 
 ## Limitations
 
 - Only denying is supported by the command, there is no way to allow an address with it, and `list` only prints the lines that contain `REJECT`.
-- `add` refuses an entry when its text is already part of any line of the list, for example `example.com` while `user@example.com` is listed. Edit the file by hand in that case.
-- `del` removes every line that starts with the given text (_`user@example.com` also removes `user@example.com.au`_), and it reports no error when no line matches.
 - `setup email restrict help` is not supported, it prints the usage line followed by an error.
 
 [docs::optional-config::volumes-config]: ../../advanced/optional-config.md#volumes-config

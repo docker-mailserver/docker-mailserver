@@ -22,11 +22,21 @@ if [[ -z ${USER} ]] && [[ ${COMMAND} != list ]]; then
   [[ -z ${USER} ]] && _exit_with_error 'User must not be empty'
 fi
 
+# The whole address has to match, regardless of case (like the lookups of Postfix):
+[[ -n ${USER} ]] && ENTRY_LOOKUP="^$(_escape_for_sed "${USER}")[[:space:]]"
+
+# A running `smtpd` process only reads the `texthash:` table once, so it needs a reload to apply changes.
+function _reload_postfix_if_running() {
+  if postfix status &>/dev/null; then
+    _reload_postfix
+  fi
+}
+
 case "${COMMAND}" in
 
   ( 'add' )
     _create_lock
-    if [[ -f ${DATABASE} ]] && grep -q -F "${USER}" "${DATABASE}"; then
+    if grep -q -s -i -E "${ENTRY_LOOKUP}" "${DATABASE}"; then
       _exit_with_error "User '${USER}' already denied to ${DIRECTION} mails"
     fi
 
@@ -46,15 +56,20 @@ case "${COMMAND}" in
     if ! grep -q "${STRING_TO_BE_ADDED}" /etc/postfix/main.cf; then
       sedfile --strict -i -E "s|^(${POSTFIX_OPTION} =)(.*)|\1 ${STRING_TO_BE_ADDED},\2|" /etc/postfix/main.cf \
         || _exit_with_error "Failed to add the restriction to '${POSTFIX_OPTION}' in Postfix's main.cf"
-      _reload_postfix
     fi
+
+    _reload_postfix_if_running
     ;;
 
   ( 'del' )
     _create_lock
-    if ! sed -i "/^$(_escape "${USER}").*/d" "${DATABASE}" 2>/dev/null; then
+    if ! grep -q -s -i -E "${ENTRY_LOOKUP}" "${DATABASE}"; then
       _exit_with_error "User '${USER}' not found"
     fi
+
+    sedfile --strict -i -E "/${ENTRY_LOOKUP}/Id" "${DATABASE}" \
+      || _exit_with_error "Failed to remove '${USER}' from '${DATABASE}'"
+    _reload_postfix_if_running
     ;;
 
   ( 'list' )

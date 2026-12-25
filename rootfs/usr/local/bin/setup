@@ -178,7 +178,7 @@ function _main() {
           if [[ -z ${1:-} ]]; then
             /bin/bash
           else
-            /bin/bash -c "${@}"
+            /bin/bash -c "${*}"
           fi
           ;;
         ( * ) _invalid_command "${*}" ;;

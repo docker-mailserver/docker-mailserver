@@ -211,6 +211,44 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
+# An idle `smtpd` process is reused for the next connection and only knows the content of the list from when it started:
+@test "email restrict (only affects the given address and applies right away)" {
+  __recipient_restriction() { run ./setup.sh -c "${CONTAINER_NAME}" email restrict "${1}" receive "${2}" ; }
+  __deliver_to() { _run_in_container swaks --server 0.0.0.0 --from user2@otherdomain.tld --to "${1}" --quit-after RCPT ; }
+
+  __recipient_restriction add juser1@localhost.localdomain
+  assert_success
+  __deliver_to user1@localhost.localdomain
+  assert_success
+
+  # `user1@…` is part of the address that is already listed:
+  __recipient_restriction add user1@localhost.localdomain
+  assert_success
+  __deliver_to user1@localhost.localdomain
+  assert_failure
+  assert_output --partial 'Access denied'
+  __recipient_restriction add User1@localhost.localdomain
+  assert_failure
+  assert_output --partial 'already denied'
+
+  # Only a part of a listed address:
+  __recipient_restriction del user1@localhost
+  assert_failure
+  assert_output --partial 'not found'
+  __deliver_to user1@localhost.localdomain
+  assert_failure
+
+  __recipient_restriction del user1@localhost.localdomain
+  assert_success
+  __deliver_to user1@localhost.localdomain
+  assert_success
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email restrict list receive
+  assert_output --regexp '^juser1@localhost.localdomain.*REJECT'
+  __recipient_restriction del juser1@localhost.localdomain
+  assert_success
+}
+
 @test "email restrict add fails when the Postfix parameter is missing" {
   _run_in_container cp /etc/postfix/main.cf /tmp/main.cf.bak
   _run_in_container sed -i '/^smtpd_recipient_restrictions =/d' /etc/postfix/main.cf
@@ -455,6 +493,11 @@ function teardown_file() { _default_teardown ; }
 @test "debug login ls" {
   run ./setup.sh -c "${CONTAINER_NAME}" debug login ls
   assert_success
+
+  # The arguments of the command are kept:
+  run ./setup.sh -c "${CONTAINER_NAME}" debug login echo one two
+  assert_success
+  assert_output --partial 'one two'
 }
 
 @test "relay add-domain" {
@@ -485,6 +528,21 @@ function teardown_file() { _default_teardown ; }
   assert_success
   # test updating
   run /bin/sh -c "docker exec ${CONTAINER_NAME} cat /tmp/docker-mailserver/postfix-sasl-password.cf | grep -c -e '^@example2.org\s\+smtp_user2:smtp_pass_new' | grep 1"
+  assert_success
+}
+
+@test "relay add-auth (password with special characters)" {
+  # shellcheck disable=SC2016
+  local PASSWORD='a\1b\\c&d/e|f$g.h'
+  # The first command adds the entry, the second one replaces it:
+  _run_in_container setup relay add-auth special.example.org user old_password
+  assert_success
+  _run_in_container setup relay add-auth special.example.org user "${PASSWORD}"
+  assert_success
+
+  _run_in_container grep -Fx "@special.example.org user:${PASSWORD}" /tmp/docker-mailserver/postfix-sasl-password.cf
+  assert_success
+  _run_in_container setup relay del special.example.org
   assert_success
 }
 
