@@ -598,6 +598,18 @@ spec:
 
 ---
 apiVersion: traefik.io/v1alpha1
+kind: ServersTransportTCP
+
+# This must be in the same namespace as each `IngressRouteTCP` that refers to it
+metadata:
+  name: proxy-protocol
+
+spec:
+  proxyProtocol:
+    version: 2
+
+---
+apiVersion: traefik.io/v1alpha1
 kind: IngressRouteTCP
 
 metadata:
@@ -611,8 +623,7 @@ spec:
         - name: mailserver
           namespace: mail
           port: subs-proxy # note the 15 character limit here
-          proxyProtocol:
-            version: 2
+          serversTransport: proxy-protocol
 
 ---
 apiVersion: traefik.io/v1alpha1
@@ -629,9 +640,13 @@ spec:
         - name: mailserver
           namespace: mail
           port: imaps-proxy
-          proxyProtocol:
-            version: 2
+          serversTransport: proxy-protocol
 ```
+
+/// note | Traefik version
+
+[`ServersTransportTCP`][traefik-docs::k8s::servers-transport-tcp] supports `proxyProtocol` since Traefik 3.5.2 and needs the CRDs of that version or newer. With an older version, omit it and replace `serversTransport: proxy-protocol` of each service with `proxyProtocol.version: 2` (_deprecated, but still works in Traefik v3_).
+///
 
 /// info | `*-proxy` port name suffix
 
@@ -855,4 +870,5 @@ If you use other Dovecot ports (110, 995, 4190), you may want to configure those
 [k8s-docs::network-external-ip]: https://kubernetes.io/docs/concepts/services-networking/service/#external-ips
 
 [traefik-docs::k8s::ingress-route-tcp]: https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/tcp/ingressroutetcp/
+[traefik-docs::k8s::servers-transport-tcp]: https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/tcp/serverstransporttcp/
 [github-web::docker-mailserver::proxy-protocol-fail2ban]: https://github.com/docker-mailserver/docker-mailserver/issues/1761#issuecomment-2016879319

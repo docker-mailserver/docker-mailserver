@@ -58,7 +58,7 @@ The Traefik service config is fairly standard, just define the necessary entrypo
 ```yaml title="compose.yaml"
 services:
   reverse-proxy:
-    image: docker.io/traefik:latest # 2.10 / 3.0
+    image: docker.io/traefik:v3 # 3.5.2 or newer
     # CAUTION: In production you should configure the Docker API endpoint securely:
     # https://doc.traefik.io/traefik/providers/docker/#docker-api-access
     volumes:
@@ -67,6 +67,8 @@ services:
       # Docker provider config:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
+      # File provider config (a TCP `serversTransport` cannot be defined with labels):
+      - --providers.file.filename=/etc/traefik/dynamic.yaml
       # DMS ports you want to proxy:
       - --entryPoints.mail-smtp.address=:25
       - --entryPoints.mail-submission.address=:587
@@ -76,6 +78,9 @@ services:
       - --entryPoints.mail-pop3.address=:110
       - --entryPoints.mail-pop3s.address=:995
       - --entryPoints.mail-managesieve.address=:4190
+    configs:
+      - source: traefik-dynamic
+        target: /etc/traefik/dynamic.yaml
     # Publish external access ports mapped to traefik entrypoint ports:
     ports:
       - "25:25"
@@ -90,6 +95,17 @@ services:
     networks:
       default:
         ipv4_address: 172.16.42.2
+
+# The labels for DMS refer to this transport as `proxy-protocol@file`.
+# `content` requires Docker Compose v2.23.1 or newer:
+configs:
+  traefik-dynamic:
+    content: |
+      tcp:
+        serversTransports:
+          proxy-protocol:
+            proxyProtocol:
+              version: 2
 
 # Specifying a subnet to assign a fixed container IP to the reverse proxy:
 networks:
@@ -125,14 +141,14 @@ services:
       - traefik.tcp.routers.mail-smtp.entrypoints=mail-smtp
       - traefik.tcp.routers.mail-smtp.service=mail-smtp
       - traefik.tcp.services.mail-smtp.loadbalancer.server.port=25
-      - traefik.tcp.services.mail-smtp.loadbalancer.proxyProtocol.version=2
+      - traefik.tcp.services.mail-smtp.loadbalancer.serversTransport=proxy-protocol@file
 
       # Implicit TLS is no different, except for optional HostSNI support:
       - traefik.tcp.routers.mail-submissions.rule=HostSNI(`*`)
       - traefik.tcp.routers.mail-submissions.entrypoints=mail-submissions
       - traefik.tcp.routers.mail-submissions.service=mail-submissions
       - traefik.tcp.services.mail-submissions.loadbalancer.server.port=465
-      - traefik.tcp.services.mail-submissions.loadbalancer.proxyProtocol.version=2
+      - traefik.tcp.services.mail-submissions.loadbalancer.serversTransport=proxy-protocol@file
       # NOTE: Optionally match by SNI rule, this requires TLS passthrough (not compatible with STARTTLS):
       #- traefik.tcp.routers.mail-submissions.rule=HostSNI(`mail.example.com`)
       #- traefik.tcp.routers.mail-submissions.tls.passthrough=true
@@ -140,7 +156,9 @@ services:
 
 /// note | PROXY protocol compatibility
 
-Only TCP routers support enabling PROXY Protocol (via [`proxyProtocol.version=2`][traefik-docs::service-tcp::proxyprotocol])
+Only TCP routers support enabling PROXY Protocol (via [`proxyProtocol.version: 2`][traefik-docs::servers-transport-tcp::proxyprotocol] of a TCP `serversTransport`).
+
+Traefik versions before 3.5.2 do not support this. They need the label `traefik.tcp.services.<name>.loadbalancer.proxyProtocol.version=2` instead of `loadbalancer.serversTransport`, and no file provider config. This label is deprecated, but still works in Traefik v3.
 
 Postfix and Dovecot are both compatible with PROXY protocol v1 and v2.
 ///
@@ -383,9 +401,9 @@ You should adjust configuration of these monitoring services to monitor for auth
 [traefik-docs::entrypoint::proxyprotocol]: https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/#proxyprotocol-and-load-balancers
 [traefik-docs::provider-docker::network]: https://doc.traefik.io/traefik/providers/docker/#opt-providers-docker-network
 [traefik-docs::router-tcp::server-first-protocols]: https://doc.traefik.io/traefik/v3.4/routing/routers/#entrypoints_1
-[traefik-docs::router-tcp::host-sni]: https://doc.traefik.io/traefik/v3.4/routing/routers/#rule_1
-[traefik-docs::router-tcp::passthrough]: https://doc.traefik.io/traefik/v3.4/routing/routers/#passthrough
-[traefik-docs::service-tcp::proxyprotocol]: https://doc.traefik.io/traefik/v3.4/routing/services/#proxy-protocol
+[traefik-docs::router-tcp::host-sni]: https://doc.traefik.io/traefik/reference/routing-configuration/tcp/routing/rules-and-priority/#hostsni-and-hostsniregexp
+[traefik-docs::router-tcp::passthrough]: https://doc.traefik.io/traefik/reference/routing-configuration/tcp/tls/#configuration-options
+[traefik-docs::servers-transport-tcp::proxyprotocol]: https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/#proxyprotocolversion
 
 [dovecot-docs::settings::haproxy-trusted-networks]: https://doc.dovecot.org/2.4.1/core/summaries/settings.html#haproxy_trusted_networks
 [dovecot-docs::service-config::haproxy]: https://doc.dovecot.org/2.4.1/core/config/service.html#inet_listener_haproxy

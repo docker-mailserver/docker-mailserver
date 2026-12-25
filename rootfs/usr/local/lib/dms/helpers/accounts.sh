@@ -149,7 +149,7 @@ function _create_dovecot_alias_dummy_accounts() {
   fi
 }
 
-# Support Dovecot master user: https://doc.dovecot.org/configuration_manual/authentication/master_users/
+# Support Dovecot master user: https://doc.dovecot.org/2.4.1/core/config/auth/master_users.html
 function _create_masters() {
   : >"${DOVECOT_MASTERDB_FILE}"
 
