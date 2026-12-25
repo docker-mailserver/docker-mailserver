@@ -142,7 +142,7 @@ function _create_config_postfix() {
   local CONFIG_FILE="/etc/postfix/ldap/${QUERY_KIND}.cf"
   local USER_CONFIG="/tmp/docker-mailserver/ldap-${QUERY_KIND}.cf"
 
-  # Contains the LDAP password, services such as `proxymap` read it as the user `postfix`:
+  # Contains the LDAP password, services of Postfix read it as the user `postfix`:
   install -m 640 -g postfix /dev/null "${CONFIG_FILE}"
   {
     echo 'version = 3'

@@ -235,6 +235,10 @@ function _should_extract_on_changes() {
   local EXPECTED_DOMAIN=${1}
   local ACME_JSON=${2}
 
+  # An existing key (e.g. from an older release) should also get restricted permissions:
+  _run_in_container_bash 'chmod 644 /etc/letsencrypt/live/*/key.pem'
+  assert_success
+
   cp "${ACME_JSON}" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
   _wait_until_change_detection_event_completes
 
