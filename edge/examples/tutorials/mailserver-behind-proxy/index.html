@@ -3130,7 +3130,7 @@
 <p>The Traefik service config is fairly standard, just define the necessary entrypoints:</p>
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">reverse-proxy</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/traefik:latest</span><span class="w"> </span><span class="c1"># 2.10 / 3.0</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/traefik:v3</span><span class="w"> </span><span class="c1"># 3.5.2 or newer</span>
 <span class="w">    </span><span class="c1"># CAUTION: In production you should configure the Docker API endpoint securely:</span>
 <span class="w">    </span><span class="c1"># https://doc.traefik.io/traefik/providers/docker/#docker-api-access</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
@@ -3139,6 +3139,8 @@
 <span class="w">      </span><span class="c1"># Docker provider config:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--providers.docker=true</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--providers.docker.exposedbydefault=false</span>
+<span class="w">      </span><span class="c1"># File provider config (a TCP `serversTransport` cannot be defined with labels):</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--providers.file.filename=/etc/traefik/dynamic.yaml</span>
 <span class="w">      </span><span class="c1"># DMS ports you want to proxy:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--entryPoints.mail-smtp.address=:25</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--entryPoints.mail-submission.address=:587</span>
@@ -3148,6 +3150,9 @@
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--entryPoints.mail-pop3.address=:110</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--entryPoints.mail-pop3s.address=:995</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--entryPoints.mail-managesieve.address=:4190</span>
+<span class="w">    </span><span class="nt">configs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik-dynamic</span>
+<span class="w">        </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/traefik/dynamic.yaml</span>
 <span class="w">    </span><span class="c1"># Publish external access ports mapped to traefik entrypoint ports:</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"25:25"</span>
@@ -3162,6 +3167,17 @@
 <span class="w">    </span><span class="nt">networks</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">default</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">ipv4_address</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">172.16.42.2</span>
+
+<span class="c1"># The labels for DMS refer to this transport as `proxy-protocol@file`.</span>
+<span class="c1"># `content` requires Docker Compose v2.23.1 or newer:</span>
+<span class="nt">configs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">traefik-dynamic</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">      </span><span class="no">tcp:</span>
+<span class="w">        </span><span class="no">serversTransports:</span>
+<span class="w">          </span><span class="no">proxy-protocol:</span>
+<span class="w">            </span><span class="no">proxyProtocol:</span>
+<span class="w">              </span><span class="no">version: 2</span>
 
 <span class="c1"># Specifying a subnet to assign a fixed container IP to the reverse proxy:</span>
 <span class="nt">networks</span><span class="p">:</span>
@@ -3194,21 +3210,22 @@
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.routers.mail-smtp.entrypoints=mail-smtp</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.routers.mail-smtp.service=mail-smtp</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.services.mail-smtp.loadbalancer.server.port=25</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.services.mail-smtp.loadbalancer.proxyProtocol.version=2</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.services.mail-smtp.loadbalancer.serversTransport=proxy-protocol@file</span>
 
 <span class="w">      </span><span class="c1"># Implicit TLS is no different, except for optional HostSNI support:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.routers.mail-submissions.rule=HostSNI(`*`)</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.routers.mail-submissions.entrypoints=mail-submissions</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.routers.mail-submissions.service=mail-submissions</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.services.mail-submissions.loadbalancer.server.port=465</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.services.mail-submissions.loadbalancer.proxyProtocol.version=2</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">traefik.tcp.services.mail-submissions.loadbalancer.serversTransport=proxy-protocol@file</span>
 <span class="w">      </span><span class="c1"># NOTE: Optionally match by SNI rule, this requires TLS passthrough (not compatible with STARTTLS):</span>
 <span class="w">      </span><span class="c1">#- traefik.tcp.routers.mail-submissions.rule=HostSNI(`mail.example.com`)</span>
 <span class="w">      </span><span class="c1">#- traefik.tcp.routers.mail-submissions.tls.passthrough=true</span>
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">PROXY protocol compatibility</p>
-<p>Only TCP routers support enabling PROXY Protocol (via <a href="https://doc.traefik.io/traefik/v3.4/routing/services/#proxy-protocol"><code>proxyProtocol.version=2</code></a>)</p>
+<p>Only TCP routers support enabling PROXY Protocol (via <a href="https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/#proxyprotocolversion"><code>proxyProtocol.version: 2</code></a> of a TCP <code>serversTransport</code>).</p>
+<p>Traefik versions before 3.5.2 do not support this. They need the label <code>traefik.tcp.services.&lt;name&gt;.loadbalancer.proxyProtocol.version=2</code> instead of <code>loadbalancer.serversTransport</code>, and no file provider config. This label is deprecated, but still works in Traefik v3.</p>
 <p>Postfix and Dovecot are both compatible with PROXY protocol v1 and v2.</p>
 </div>
 </details>
@@ -3221,7 +3238,7 @@
 <hr />
 <ul>
 <li><a href="https://doc.traefik.io/traefik/v3.4/routing/routers/#entrypoints_1">Traefik expects the TCP router to not enable TLS</a> (<em>see "Server First protocols"</em>) for these connections. They begin in plaintext and potentially upgrade the connection to TLS, Traefik has no involvement in STARTTLS.</li>
-<li>Without an initial TLS connection, the <a href="https://doc.traefik.io/traefik/v3.4/routing/routers/#rule_1"><code>HostSNI</code> router rule is not usable</a> (<em>see "HostSNI &amp; TLS"</em>). This limits routing flexibility for these ports (<em>eg: routing these ports by the FQDN to different DMS containers</em>).</li>
+<li>Without an initial TLS connection, the <a href="https://doc.traefik.io/traefik/reference/routing-configuration/tcp/routing/rules-and-priority/#hostsni-and-hostsniregexp"><code>HostSNI</code> router rule is not usable</a> (<em>see "HostSNI &amp; TLS"</em>). This limits routing flexibility for these ports (<em>eg: routing these ports by the FQDN to different DMS containers</em>).</li>
 </ul>
 </div>
 <div class="admonition info">
@@ -3232,7 +3249,7 @@
 <ul>
 <li>This requires the router to have TLS enabled, so that Traefik can inspect the server name sent by the client.</li>
 <li>Traefik can only match the SNI to <code>*</code> when the client does not provide a server name. Some clients must explicitly opt-in, such as CLI clients <code>openssl</code> (<code>-servername</code>) and <code>swaks</code> (<code>--tls-sni</code>).</li>
-<li>Add <a href="https://doc.traefik.io/traefik/v3.4/routing/routers/#passthrough"><code>tls.passthrough=true</code> to the router</a> (<em>this implicitly enables TLS</em>).<ul>
+<li>Add <a href="https://doc.traefik.io/traefik/reference/routing-configuration/tcp/tls/#configuration-options"><code>tls.passthrough=true</code> to the router</a> (<em>this implicitly enables TLS</em>).<ul>
 <li>Traefik should not terminate TLS, decryption should occur within DMS instead when proxying to the same implicit TLS ports.</li>
 <li>Passthrough ignores any certificates configured for Traefik; DMS must be configured with the certificates instead (<em><a href="../../../config/security/ssl/#traefik">DMS can use <code>acme.json</code> from Traefik</a></em>).</li>
 </ul>
