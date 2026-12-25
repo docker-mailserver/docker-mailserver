@@ -28,7 +28,7 @@ select the correct version.
 - [Amavis](https://www.amavis.org/)
 - [SpamAssassin](http://spamassassin.apache.org/)
 - [ClamAV](https://www.clamav.net/) with automatic updates
-- [OpenDKIM](http://www.opendkim.org) & [OpenDMARC](https://github.com/trusteddomainproject/OpenDMARC)
+- [OpenDKIM](https://github.com/trusteddomainproject/OpenDKIM) & [OpenDMARC](https://github.com/trusteddomainproject/OpenDMARC)
 - [Fail2ban](https://www.fail2ban.org/)
 - [Fetchmail](http://www.fetchmail.info/fetchmail-man.html)
 - [Getmail6](https://getmail6.org/documentation.html)
