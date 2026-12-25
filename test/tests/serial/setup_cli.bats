@@ -532,6 +532,7 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test "relay add-auth (password with special characters)" {
+  # shellcheck disable=SC2016
   local PASSWORD='a\1b\\c&d/e|f$g.h'
   # The first command adds the entry, the second one replaces it:
   _run_in_container setup relay add-auth special.example.org user old_password
