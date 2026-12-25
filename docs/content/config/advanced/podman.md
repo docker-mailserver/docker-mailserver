@@ -303,18 +303,20 @@ With a rootless bridge network, all clients can appear to have the IP address of
 `pasta` copies the IP address and the network of the host to the container. `DMS_TRUSTED_NETWORKS=host` therefore trusts every process on the host, and `DMS_TRUSTED_NETWORKS=subnet` trusts all machines in the network of the host.
 ///
 
-`pasta` cannot be combined with other networks, so other containers cannot reach DMS by its name. If you need a bridge network, Podman 6 has an [experimental option][podman-docs::network-mode] that preserves the IP address of the client (_for IPv6 since Podman 6.1_). Podman 5 ignores it. It applies to all rootless bridge networks of your user:
+`pasta` cannot be combined with other networks, so other containers cannot reach DMS by its name. If you need a bridge network, Podman 6 has an [experimental option][podman-docs::network-mode] that preserves the IP address of the client (_for IPv6 since Podman 6.1_). Podman 5 ignores this option. In Podman 6, it applies to all rootless bridge networks of your user:
 
 ```ini title="~/.config/containers/containers.conf"
 [network]
 rootless_port_forwarder="pasta"
 ```
 
-Remove all rootless containers that use a bridge network before you set this option (_e.g. with `podman compose down`_), and create them again afterwards. Then check in the log that DMS sees the IP address of the client.
+Remove all rootless containers that use a bridge network before you set this option (_e.g. with `podman compose down`_), and create them again a few seconds afterwards (_the API service of Podman has to stop first to read the option_). Then check in the log that DMS sees the IP address of the client.
 
 ## Start DMS at Boot
 
 Podman has no daemon that starts containers at boot. A [Quadlet](#rootless-quadlet) is started by systemd. With Docker Compose, enable the service that starts all containers with `restart: always`:
+
+If you created a service with the deprecated `podman generate systemd` before, disable and remove it first.
 
 //// tab | Rootful
 
@@ -333,13 +335,13 @@ Wants=podman-user-wait-network-online.service
 After=podman-user-wait-network-online.service
 ```
 
+If DMS then starts only after 90 seconds, no system service requests `network-online.target` on your host.
+
 ```bash
 systemctl --user daemon-reload
 systemctl --user enable podman-restart.service
 ```
 ////
-
-If you created a service with the deprecated `podman generate systemd` before, disable and remove it first.
 
 The services of a user only run while that user is logged in. In rootless mode, enable [lingering][systemd-docs::loginctl::linger] to start them at boot and to keep them running after logout:
 
