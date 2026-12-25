@@ -2,9 +2,20 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.0.1...HEAD)
+## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.0...HEAD)
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
+
+## [v18.1.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.0)
+
+> [!note]
+>
+> This release has no breaking changes, but you may have to act in these cases:
+>
+> - **Secrets**: Every system user in the container (_e.g. a compromised service, not mail accounts_) could read `LDAP_BIND_PW`, `SASLAUTHD_LDAP_PASSWORD` and `SRS_SECRET`. With `SSL_TYPE=letsencrypt` and an `acme.json` of Traefik, this also applied to the extracted TLS private key, which users of the host could read too if the directory is mounted. Consider replacing these secrets if you do not trust all of these users. Now only root can read `/etc/dms-settings` and the extracted `key.pem`: run custom scripts that read `/etc/dms-settings` as root, and provide other services without root permissions with their own copy of the key. See "Internal" and "TLS" under "Fixed".
+> - **`setup email restrict`**: Restrictions could be missing, because `add` refused some addresses and `del` removed too many. Check the output of `setup email restrict list send` and `setup email restrict list receive`, and add missing addresses again. See "Setup" under "Fixed".
+> - **Mail size**: DMS now accepts mail up to 25 MB by default. If you set `POSTFIX_MAILBOX_SIZE_LIMIT` (_to a non-zero value_) or `CLAMAV_MESSAGE_SIZE_LIMIT` to less than that, also lower `POSTFIX_MESSAGE_SIZE_LIMIT`. See "Changed".
+> - **Custom configuration**: Adjust Sieve filters that match senders rewritten by SRS (_`SRS0=...`_), and overrides of the Postfix service `smtp` if you exclude domains from a relay host. See "Postfix" under "Fixed".
 
 ### Added
 
@@ -34,7 +45,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Getmail**
   - `GETMAIL_IDLE` - Configs that separate the option `type` and its value with a colon (_`type: SimpleIMAPSSLRetriever`_) are now recognized as IMAP configs ([#4713](https://github.com/docker-mailserver/docker-mailserver/issues/4713), [#4996](https://github.com/docker-mailserver/docker-mailserver/pull/4996))
 - **Internal**
-  - Only root can now read `/etc/dms-settings`, and only the services that need the LDAP password can read it from their config files. Previously, every user in the container could read `LDAP_BIND_PW` and `SRS_SECRET`. Custom scripts that source `/etc/dms-settings` must run as root ([#5007](https://github.com/docker-mailserver/docker-mailserver/pull/5007))
+  - Only root can now read `/etc/dms-settings`, and only the services that need the LDAP password can read it from their config files. Previously, every user in the container could read `LDAP_BIND_PW`, `SASLAUTHD_LDAP_PASSWORD` and `SRS_SECRET`. Custom scripts that source `/etc/dms-settings` must run as root ([#5007](https://github.com/docker-mailserver/docker-mailserver/pull/5007))
 - **Logwatch**
   - `LOGWATCH_INTERVAL` - Reports no longer count mail in the current log file twice ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#4981](https://github.com/docker-mailserver/docker-mailserver/pull/4981))
   - `LOGWATCH_INTERVAL` - Reports no longer list each mail from an authenticated user under "Unmatched Entries", and count each mail once with `ENABLE_AMAVIS=1` ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#4997](https://github.com/docker-mailserver/docker-mailserver/pull/4997))
@@ -49,7 +60,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Rspamd**
   - `custom-commands.conf` - `set-option-for-module`, `set-option-for-controller` and `set-option-for-proxy` no longer overwrite an option whose name only contains the given name (_e.g. `max_score` for `score`_). Values may now contain `|` and `&` ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
 - **Setup**
-  - `setup email update`, `setup email del`, `setup quota set`, `setup quota del`, `setup dovecot-master update`, `setup dovecot-master del` and `setup relay add-auth` failed for an entry with uppercase letters in the config file (_e.g. `User@example.com`_). Such entries are now found, changed and removed regardless of case. `setup email del -y` still fails when the directory of the mailbox has uppercase letters (_e.g. `/var/mail/example.com/User`_): delete the mailbox data yourself and use `-n`
+  - `setup email update`, `setup email del`, `setup quota set`, `setup quota del`, `setup dovecot-master update`, `setup dovecot-master del` and `setup relay add-auth` failed for an entry with uppercase letters in the config file (_e.g. `User@example.com`_). Such entries are now found, changed and removed regardless of case. `setup email del -y` still fails when the directory of the mailbox has uppercase letters (_e.g. `/var/mail/example.com/User`_): delete the mailbox data yourself and use `-n` ([#4966](https://github.com/docker-mailserver/docker-mailserver/pull/4966))
   - The `setup` commands that change accounts, aliases, quotas, shares, relay hosts or access restrictions now use the same lock as the change detection. Previously, commands that ran at the same time could lose changes, and the mailbox directory of an account deleted with `setup email del -y` could be created again (empty). A command now waits while a change is applied. A leftover lock file is ignored after one minute ([#1721](https://github.com/docker-mailserver/docker-mailserver/issues/1721), [#4971](https://github.com/docker-mailserver/docker-mailserver/pull/4971))
   - `setup relay add-domain` and `setup relay exclude-domain` added a second entry for an excluded domain without trailing white-space in `postfix-relaymap.cf` (_e.g. added by hand_). The entry is now replaced ([#4983](https://github.com/docker-mailserver/docker-mailserver/pull/4983))
   - `setup email restrict` now compares the whole address. Previously, `add` refused an address that was part of a listed one (_e.g. `bob@example.com` with `jimbob@example.com` in the list_), and `del` also removed longer addresses that start with the given one. `del` now fails when the address is not listed, and every change applies right away ([#4998](https://github.com/docker-mailserver/docker-mailserver/issues/4998), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
@@ -66,7 +77,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Examples and descriptions**
   - Corrected broken examples (_CrowdSec, Dovecot Lua authentication, IPv6, Kubernetes, OAuth2, SMTP outbound IP and more_) and outdated descriptions of ENV and default settings. The Lua example now uses the syntax of Dovecot 2.4 ([#5004](https://github.com/docker-mailserver/docker-mailserver/issues/5004), [#5008](https://github.com/docker-mailserver/docker-mailserver/pull/5008))
 - **Links**
-  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367), [#4979](https://github.com/docker-mailserver/docker-mailserver/issues/4979))
+  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367), [#4979](https://github.com/docker-mailserver/docker-mailserver/issues/4979), [#4968](https://github.com/docker-mailserver/docker-mailserver/pull/4968), [#4991](https://github.com/docker-mailserver/docker-mailserver/pull/4991))
 - **Podman**
   - Revised the page for Podman 5 and 6. In rootless mode, use the `pasta` network mode instead of `slirp4netns`, which Podman 6 removed. With Docker Compose this requires `network_mode: pasta`: with the default bridge network DMS does not see the IP address of the client, and `DMS_TRUSTED_NETWORKS=host` or `subnet` result in an open relay ([#4976](https://github.com/docker-mailserver/docker-mailserver/issues/4976), [#4994](https://github.com/docker-mailserver/docker-mailserver/pull/4994))
 - **Traefik**
