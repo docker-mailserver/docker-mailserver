@@ -3311,7 +3311,7 @@ setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> 
 <div class="highlight"><pre><span></span><code>example.com. IN TXT "v=spf1 mx ~all"
 </code></pre></div>
 <p>This enables the <em>Softfail</em> mode for SPF. You could first add this SPF record with a very low TTL. <em>SoftFail</em> is a good setting for getting started and testing, as it lets all email through, with spams tagged as such in the mailbox.</p>
-<p>After verification, you <em>might</em> want to change your SPF record to <code>v=spf1 mx -all</code> so as to enforce the <em>HardFail</em> policy. See <a href="http://www.open-spf.org/SPF_Record_Syntax/">http://www.open-spf.org/SPF_Record_Syntax/</a> for more details about SPF policies.</p>
+<p>After verification, you <em>might</em> want to change your SPF record to <code>v=spf1 mx -all</code> so as to enforce the <em>HardFail</em> policy. See <a href="https://datatracker.ietf.org/doc/html/rfc7208#section-2.6">RFC 7208</a> for more details about the possible SPF results.</p>
 <p>In any case, increment the SPF record's TTL to its final value.</p>
 <h3 id="backup-mx-secondary-mx-for-policyd-spf">Backup MX &amp; Secondary MX for <code>policyd-spf</code></h3>
 <p>When using the legacy SPF service (<code>ENABLE_POLICYD_SPF=1</code>), for whitelisting an IP Address from the SPF test, you can create a config file (see <a href="https://manpages.debian.org/trixie/postfix-policyd-spf-python/policyd-spf.conf.5.en.html"><code>policyd-spf.conf</code></a>) and mount that file into <code>/etc/postfix-policyd-spf-python/policyd-spf.conf</code>.</p>
