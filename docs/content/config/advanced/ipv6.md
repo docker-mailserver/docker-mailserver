@@ -153,7 +153,7 @@ Add these two IPv6 settings to your daemon config (_`fixed-cidr-v6` is [optional
 ```json title="/etc/docker/daemon.json"
 {
   "ipv6": true,
-  "fixed-cidr-v6": "fd00:cafe:face:feed::/64",
+  "fixed-cidr-v6": "fd00:cafe:face:feed::/64"
 }
 ```
 

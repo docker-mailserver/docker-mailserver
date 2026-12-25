@@ -241,7 +241,6 @@ Otherwise, `nftables` won't be able to ban IPs.
 
 - **drop**   => drop packet (send NO reply)
 - reject => reject packet (send ICMP unreachable)
-FAIL2BAN_BLOCKTYPE=drop
 
 ##### SMTP_ONLY
 
@@ -345,7 +344,7 @@ Provide any valid URI. Examples:
 
 - **empty** => `lmtp:unix:/var/run/dovecot/lmtp` (default, configured in Postfix `main.cf`)
 - `lmtp:unix:private/dovecot-lmtp` (use socket)
-- `lmtps:inet:<host>:<port>` (secure lmtp with starttls)
+- `lmtp:inet:<host>:<port>` (use TCP)
 - `lmtp:<kopano-host>:2003` (use kopano as mailstore)
 
 ##### POSTFIX_MAILBOX_SIZE_LIMIT
@@ -629,7 +628,7 @@ Can be used to enable or disable the [Hfilter group module][rspamd-docs-hfilter-
 
 ##### RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE
 
-Can be used to control the score when the [`HFILTER_HOSTNAME_UNKNOWN` symbol](#rspamd_hfilter) applies. A higher score is more punishing. Setting it to 15 (the default score for rejecting an e-mail) is equivalent to rejecting the email when the check fails.
+Can be used to control the score when the [`HFILTER_HOSTNAME_UNKNOWN` symbol](#rspamd_hfilter) applies. A higher score is more punishing. Setting it to 11 (the default score for rejecting an e-mail) is equivalent to rejecting the email when the check fails.
 
 Default: 6 (which corresponds to the `add_header` action)
 
@@ -955,6 +954,7 @@ Activate this only if you are confident in your bayes database for identifying h
 [fetchmail-imap-workaround]: https://otremba.net/wiki/Fetchmail_(Debian)#Immediate_Download_via_IMAP_IDLE
 
 Note: The defaults of your fetchmailrc file need to be at the top of the file. Otherwise it won't be added correctly to all separate `fetchmail` instances.
+
 #### Getmail
 
 ##### ENABLE_GETMAIL
@@ -1328,7 +1328,7 @@ The implementation for `RELAY_HOST` is not compatible with LDAP.
 
 Enable relaying only for specific sender domains instead by using `setup relay add-domain`.
 
-**NOTE:** Presently there is a caveat when relay host credentials are configured (_which is incompatible with opt-in_).
+**NOTE:** With relay host credentials configured, mail from other sender domains still requires TLS, unless you exclude them with `setup relay exclude-domain`.
 ///
 
 ##### DEFAULT_RELAY_HOST
@@ -1389,11 +1389,9 @@ Requires `RELAY_HOST`.
 
 #### Relay Host Credentials
 
-/// warning | Configuring relay host credentials enforces outbound authentication
+/// warning | Configuring relay host credentials enforces TLS
 
-Presently when `RELAY_USER` + `RELAY_PASSWORD` or `postfix-sasl-password.cf` are configured, all outbound mail traffic is configured to require a secure connection established and forbids the omission of credentials.
-
-Additional feature work is required to only enforce these requirements on mail sent through a configured relay host.
+When `RELAY_USER` + `RELAY_PASSWORD` or `postfix-sasl-password.cf` are configured, all outbound mail requires TLS. The exception is mail from domains that you exclude with `setup relay exclude-domain` (_not with `DEFAULT_RELAY_HOST`_).
 ///
 
 ##### RELAY_USER

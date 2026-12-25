@@ -326,7 +326,9 @@ function teardown_file() { _default_teardown ; }
   # Move an email to the "Junk" folder from "INBOX"; the first email we
   # sent should pass fine, hence we can now move it.
   _send_raw_transaction 'transactions/imap/rspamd_imap_move_to_junk.txt' '127.0.0.1 143'
-  sleep 1 # wait for the transaction to finish
+  # Wait for the last line that the script logs:
+  _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \
+    grep -F --quiet "left message in mailbox 'Junk'" /var/log/mail/mail.log
 
   _service_log_should_contain_string 'mail' 'imapsieve: storage learn_spam: file: Using Sieve script path: /usr/lib/dovecot/sieve-pipe/learn-spam.sieve'
   _service_log_should_not_contain_string 'mail' 'imapsieve: storage learn_ham'
@@ -340,7 +342,9 @@ function teardown_file() { _default_teardown ; }
   # in the "Junk" folder, since the second email we sent during setup should
   # have landed in the Junk folder already.
   _send_raw_transaction 'transactions/imap/rspamd_imap_move_to_inbox.txt' '127.0.0.1 143'
-  sleep 1 # wait for the transaction to finish
+  # Wait for the last line that the script logs:
+  _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \
+    grep -F --quiet "left message in mailbox 'INBOX'" /var/log/mail/mail.log
 
   _service_log_should_contain_string 'mail' 'imapsieve: storage learn_ham: file: Using Sieve script path: /usr/lib/dovecot/sieve-pipe/learn-ham.sieve'
 

@@ -49,7 +49,7 @@ services:
 
 /// note | Features
 
-DMS copies the optional features it enables from `/etc/dovecot/features/` to `/etc/dovecot/features.d/` during startup (_`auth-passwdfile.conf`, `auth-ldap.conf`, `auth-oauth2.conf`, `quota.conf` and `rspamd-learn.conf`_). Any file in `conf.d/` overrides them.
+DMS copies the optional features it enables from `/etc/dovecot/features/` to `/etc/dovecot/features.d/` during startup (_`auth-passwdfile.conf`, `auth-ldap.conf`, `auth-oauth2.conf`, `proxy-protocol.conf`, `quota.conf`, `rspamd-learn.conf` and `shared-mailboxes.conf`_). Any file in `conf.d/` overrides them.
 
 To adjust a feature, override its settings in your own file or in `dovecot.cf`. To inspect it, run `docker exec mailserver cat /etc/dovecot/features/<NAME>.conf`.
 ///

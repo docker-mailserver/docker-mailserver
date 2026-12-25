@@ -18,6 +18,13 @@ function teardown_file() { _default_teardown ; }
 
 ### Account Setup ###
 
+@test "should be able to log in with a password that has special characters" {
+  # `doveadm` can fail for a moment while Dovecot is reloaded:
+  _run_until_success_or_timeout 20 _exec_in_container \
+    doveadm auth test -x service=smtp 'pass@localhost.localdomain' 'may be \a `p^a.*ssword'
+  assert_output --partial 'auth succeeded'
+}
+
 @test "should have created all accounts in Dovecot UserDB" {
   _run_in_container doveadm user '*'
   assert_success

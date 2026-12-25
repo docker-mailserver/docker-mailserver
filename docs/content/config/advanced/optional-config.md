@@ -12,7 +12,7 @@ DMS has several locations in the container which may be worth persisting externa
 - As a convention for our docs and example configs, the local location has the common prefix `docker-data/dms/` for grouping these related volumes.
 - DMS changes file ownership and permissions in these volumes. Read about [volume permissions and network storage][docs-debugging-volumes] before using remote storage.
 
-/// info | Reference - Volmes for DMS
+/// info | Reference - Volumes for DMS
 
 Our docs may refer to these DMS specific volumes only by name, or the host/container path for brevity.
 
@@ -51,7 +51,7 @@ Supported services: Postfix, Dovecot, Fail2Ban, Amavis, PostGrey, ClamAV, SpamAs
 Sometimes it is helpful to disable this volume when troubleshooting to verify if the data stored here is in a bad state (_eg: caused by a failure event_).
 ///
 
-[mail-state-folders]: https://github.com/docker-mailserver/docker-mailserver/blob/v13.3.1/target/scripts/startup/setup.d/mail_state.sh#L13-L33
+[mail-state-folders]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/usr/local/lib/dms/startup/setup.d/mail_state.sh
 
 ### Logs Volume { #volumes-log }
 

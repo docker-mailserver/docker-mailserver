@@ -23,7 +23,8 @@ In your `compose.yaml` for the DMS service, add a bind mount volume for `/var/lo
 ```yaml
 services:
   mailserver:
-      - /docker-data/dms/mail-logs/:/var/log/mail/
+    volumes:
+      - ./docker-data/dms/mail-logs/:/var/log/mail/
 ```
 ///
 
@@ -33,19 +34,20 @@ The crowdsec container should also bind mount the same host path for the DMS log
 
 ```yaml
 services:
-  image: crowdsecurity/crowdsec
-  restart: unless-stopped
-  ports:
-    - "8080:8080"
-    - "6060:6060"
-  volumes:
-    - /docker-data/dms/mail-logs/:/var/log/dms:ro
-    - ./acquis.d:/etc/crowdsec/acquis.d
-    - crowdsec-db:/var/lib/crowdsec/data/
-  environment:
-    # These collection contains parsers and scenarios for postfix and dovecot
-    COLLECTIONS: crowdsecurity/postfix crowdsecurity/dovecot
-    TZ: Europe/Paris
+  crowdsec:
+    image: crowdsecurity/crowdsec
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "6060:6060"
+    volumes:
+      - ./docker-data/dms/mail-logs/:/var/log/dms:ro
+      - ./acquis.d:/etc/crowdsec/acquis.d
+      - crowdsec-db:/var/lib/crowdsec/data/
+    environment:
+      # These collection contains parsers and scenarios for postfix and dovecot
+      COLLECTIONS: crowdsecurity/postfix crowdsecurity/dovecot
+      TZ: Europe/Paris
 volumes:
   crowdsec-db:
 ```

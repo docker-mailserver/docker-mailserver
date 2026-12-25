@@ -133,7 +133,7 @@ wget "${DMS_GITHUB_URL}/mailserver.env"
 
 1. First edit `compose.yaml` to your liking
     - Substitute `mail.example.com` according to your FQDN.
-    - If you want to use SELinux for the `./docker-data/dms/config/:/tmp/docker-mailserver/` mount, append `-z` or `-Z`.
+    - If you want to use SELinux for the `./docker-data/dms/config/:/tmp/docker-mailserver/` mount, append `:z` or `:Z`.
 2. Then configure the environment specific to the mail server by editing [`mailserver.env`][docs-environment], but keep in mind that:
     - only [basic `VAR=VAL`][docker-compose-env-file] is supported
     - do not quote your values

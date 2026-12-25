@@ -114,7 +114,7 @@ Update your Docker Compose ENV config to include:
 ```env title="compose.yaml"
 services:
   mailserver:
-    env:
+    environment:
       # Enable the feature:
       - ENABLE_OAUTH2=1
       # The `/userinfo` endpoint of the OAuth2 server. Dovecot requests it with the token to look up the user:

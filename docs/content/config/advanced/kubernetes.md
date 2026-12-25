@@ -465,7 +465,7 @@ apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
 
 metadata:
-  name: mail
+  name: mailserver
   namespace: metallb-system
 
 spec:
@@ -477,7 +477,7 @@ apiVersion: metallb.io/v1beta1
 kind: L2Advertisement
 
 metadata:
-  name: mail
+  name: mailserver
   namespace: metallb-system
 
 spec:
@@ -780,44 +780,22 @@ Supporting internal cluster connections to DMS without using PROXY protocol requ
 - Internal cluster connections will instead use the original ports configured for the DMS container directly (_which are private to the cluster network_).
 ///
 
-In this example we'll create a copy of the original service ports with PROXY protocol enabled, and increment the port number assigned by `10000`.
+Set [`PROXY_PROTOCOL_TRUSTED_NETWORKS`][docs-env::proxy-protocol] to add these ports (_no config overrides are needed_). Each one has the number of the original port incremented by `10000`, except for port 25 (`12525`):
 
-Create a `user-patches.sh` file to apply these config changes during container startup:
-
-```bash
-#!/bin/bash
-
-# Duplicate the config for the submission(s) service ports (587 / 465) with adjustments for the PROXY ports (10587 / 10465) and `syslog_name` setting:
-postconf -Mf submission/inet | sed -e s/^submission/10587/ -e 's/submission/submission-proxyprotocol/' >> /etc/postfix/master.cf
-postconf -Mf submissions/inet | sed -e s/^submissions/10465/ -e 's/submissions/submissions-proxyprotocol/' >> /etc/postfix/master.cf
-# Enable PROXY Protocol support for these new service variants:
-postconf -P 10587/inet/smtpd_upstream_proxy_protocol=haproxy
-postconf -P 10465/inet/smtpd_upstream_proxy_protocol=haproxy
-
-# Create a variant for port 25 too (NOTE: Port 10025 is already assigned in DMS to Amavis):
-postconf -Mf smtp/inet | sed -e s/^smtp/12525/ >> /etc/postfix/master.cf
-# Enable PROXY Protocol support (different setting as port 25 is handled via postscreen), optionally configure a `syslog_name` to distinguish in logs:
-postconf -P 12525/inet/postscreen_upstream_proxy_protocol=haproxy 12525/inet/syslog_name=smtp-proxyprotocol
+```yaml
+env:
+  - name: PROXY_PROTOCOL_TRUSTED_NETWORKS
+    value: <YOUR POD CIDR>
+  # Only uncomment this without the `NET_ADMIN` capability. You then have to restrict access to the
+  # ports 12525, 10587 and 10465 to your ingress controller (e.g. with a `NetworkPolicy`):
+  # - name: PROXY_PROTOCOL_FIREWALL
+  #   value: "0"
 ```
 
-For Dovecot, you can configure [`dovecot.cf`][docs-dovecot] to look like this:
+/// danger | Restrict access to these ports
 
-```ini
-haproxy_trusted_networks = <YOUR POD CIDR>
-
-service imap-login {
-  inet_listener imap-proxied {
-    haproxy = yes
-    port = 10143
-  }
-
-  inet_listener imaps-proxied {
-    haproxy = yes
-    port = 10993
-    ssl = yes
-  }
-}
-```
+Any client that can connect to port 12525 and is not blocked can claim another IP address. This can make DMS an open relay.
+///
 
 Update the [`Deployment` manifest][docs::k8s::config-deployment] `ports` section by appending these new ports:
 
@@ -842,7 +820,7 @@ Update the [`Deployment` manifest][docs::k8s::config-deployment] `ports` section
 
 /// note
 
-If you use other Dovecot ports (110, 995, 4190), you may want to configure those similar to above. The `dovecot.cf` config for these ports is [documented here][docs-mailserver-behind-proxy] (_in the equivalent section of that page_).
+POP3 and ManageSieve get such ports too when they are enabled, see [the full list][docs-env::proxy-protocol].
 ///
 ////
 /////
@@ -850,6 +828,7 @@ If you use other Dovecot ports (110, 995, 4190), you may want to configure those
 ///////
 
 [docs::k8s::config-deployment]: #deployment
+[docs-env::proxy-protocol]: ../environment.md#proxy_protocol_trusted_networks
 [docs-tls]: ../security/ssl.md
 [docs-dovecot]: ./override-defaults/dovecot.md
 [docs-postfix]: ./override-defaults/postfix.md

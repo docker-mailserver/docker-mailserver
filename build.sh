@@ -52,16 +52,35 @@ function _install_utils() {
   #   for (`mv` + `rm`) or (`--to-stdout` + `chmod +x`)
   _log 'debug' 'Installing utilities from Github'
 
-  _log 'trace' 'Installing jaq'
   local JAQ_VERSION='v3.1.2'
-  curl -sSfL -o /usr/local/bin/jaq \
+  local STEP_CLI_VERSION='0.31.0'
+  # To update a version, also change its checksums:
+  local JAQ_SHA256 STEP_CLI_SHA256
+  case "${ARCH_DPKG}" in
+    ( 'amd64' )
+      JAQ_SHA256='df94e0ce3658897a5677958417347e1109f91f72b9f75b8fe8f028a70c90b766'
+      STEP_CLI_SHA256='82d0a949228b2907ce9550a846cd4b330cfb25ea3617b83ce8b1506f73673272'
+      ;;
+    ( 'arm64' )
+      JAQ_SHA256='1aa1b9c0a3b73f016f6a8d407fa21a89174d01a8e4b9df449eaad49603426734'
+      STEP_CLI_SHA256='0f47f2722b495f2611462661ce530a3ad504cc5cd9648249fef074252fc507f0'
+      ;;
+    ( * )
+      _log 'error' "Unsupported arch: '${ARCH_DPKG}'"
+      return 1
+      ;;
+  esac
+
+  _log 'trace' 'Installing jaq'
+  curl --retry 5 --retry-all-errors -sSfL -o /usr/local/bin/jaq \
     "https://github.com/01mf02/jaq/releases/download/${JAQ_VERSION}/jaq-${ARCH_UNAME}-unknown-linux-gnu"
+  echo "${JAQ_SHA256}  /usr/local/bin/jaq" | sha256sum --check --quiet
   chmod +x /usr/local/bin/jaq
 
   _log 'trace' 'Installing step'
-  local STEP_CLI_VERSION='0.31.0'
-  curl -sSfL -o /tmp/step-cli.deb \
+  curl --retry 5 --retry-all-errors -sSfL -o /tmp/step-cli.deb \
     "https://github.com/smallstep/cli/releases/download/v${STEP_CLI_VERSION}/step-cli_${ARCH_DPKG}.deb"
+  echo "${STEP_CLI_SHA256}  /tmp/step-cli.deb" | sha256sum --check --quiet
   dpkg -i /tmp/step-cli.deb
   rm /tmp/step-cli.deb
 }
