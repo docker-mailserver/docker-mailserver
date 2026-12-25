@@ -158,7 +158,7 @@ services:
 
 Only TCP routers support enabling PROXY Protocol (via [`proxyProtocol.version: 2`][traefik-docs::servers-transport-tcp::proxyprotocol] of a TCP `serversTransport`).
 
-Traefik versions before 3.5.2 do not support this. They need the label `traefik.tcp.services.<name>.loadbalancer.proxyProtocol.version=2` instead of `loadbalancer.serversTransport`. This label is deprecated, but still works in Traefik v3.
+Traefik versions before 3.5.2 do not support this. They need the label `traefik.tcp.services.<name>.loadbalancer.proxyProtocol.version=2` instead of `loadbalancer.serversTransport`, and no file provider config. This label is deprecated, but still works in Traefik v3.
 
 Postfix and Dovecot are both compatible with PROXY protocol v1 and v2.
 ///
