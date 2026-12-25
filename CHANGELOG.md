@@ -64,7 +64,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Documentation
 
 - **Examples and descriptions**
-  - Corrected broken examples (_CrowdSec, Dovecot Lua authentication, IPv6, Kubernetes, OAuth2, SMTP outbound IP and more_) and outdated descriptions of ENV and default settings. The Lua example now uses the syntax of Dovecot 2.4 ([#5004](https://github.com/docker-mailserver/docker-mailserver/issues/5004), [#PRNUM](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUM))
+  - Corrected broken examples (_CrowdSec, Dovecot Lua authentication, IPv6, Kubernetes, OAuth2, SMTP outbound IP and more_) and outdated descriptions of ENV and default settings. The Lua example now uses the syntax of Dovecot 2.4 ([#5004](https://github.com/docker-mailserver/docker-mailserver/issues/5004), [#5008](https://github.com/docker-mailserver/docker-mailserver/pull/5008))
 - **Links**
   - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367), [#4979](https://github.com/docker-mailserver/docker-mailserver/issues/4979))
 - **Podman**
@@ -83,8 +83,8 @@ All notable changes to this project will be documented in this file. The format 
 - Tests share helpers which check that a mail was delivered and that the mail log has no errors. A failed check now shows the reason from the mail log or the mail queue ([#3554](https://github.com/docker-mailserver/docker-mailserver/issues/3554), [#4993](https://github.com/docker-mailserver/docker-mailserver/pull/4993))
 - The image build retries the downloads of the SpamAssassin KAM key and the Postgrey whitelist, so that a short outage of one of these two servers no longer fails the image build ([#3740](https://github.com/docker-mailserver/docker-mailserver/issues/3740), [#4992](https://github.com/docker-mailserver/docker-mailserver/pull/4992))
 - Each test job now has a time limit of 20 minutes, so that a job that hangs no longer runs for up to 6 hours ([#4995](https://github.com/docker-mailserver/docker-mailserver/pull/4995))
-- The image build now verifies the checksums of `jaq` and `step`, and retries failed downloads. The documentation is now also deployed after changes to its workflow and scripts ([#5000](https://github.com/docker-mailserver/docker-mailserver/issues/5000), [#PRNUM](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUM))
-- Several tests now wait for a condition instead of a fixed time. One skipped test runs again, another one that never worked is removed ([#5000](https://github.com/docker-mailserver/docker-mailserver/issues/5000), [#PRNUM](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUM))
+- The image build now verifies the checksums of `jaq` and `step`, and retries failed downloads. The documentation is now also deployed after changes to its workflow and scripts ([#5000](https://github.com/docker-mailserver/docker-mailserver/issues/5000), [#5008](https://github.com/docker-mailserver/docker-mailserver/pull/5008))
+- Several tests now wait for a condition instead of a fixed time. One skipped test runs again, another one that never worked is removed ([#5000](https://github.com/docker-mailserver/docker-mailserver/issues/5000), [#5008](https://github.com/docker-mailserver/docker-mailserver/pull/5008))
 
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
