@@ -2927,7 +2927,7 @@
 </code></pre></div>
 <ul>
 <li><code>add</code> appends <code>&lt;ADDRESS&gt;</code> to the list with the result <code>REJECT</code>.</li>
-<li><code>del</code> removes the lines that start with <code>&lt;ADDRESS&gt;</code>.</li>
+<li><code>del</code> removes the entry of <code>&lt;ADDRESS&gt;</code>, and fails when there is none.</li>
 <li><code>list</code> prints the entries of the list (<em>the lines that contain <code>REJECT</code></em>), or <code>Everyone is allowed to send mails</code> / <code>Everyone is allowed to receive mails</code> when there are none.</li>
 <li><code>&lt;ADDRESS&gt;</code> is asked for interactively when it is missing from <code>add</code> or <code>del</code>.</li>
 </ul>
@@ -2979,15 +2979,13 @@ setup<span class="w"> </span>email<span class="w"> </span>restrict<span class="w
 </div>
 <h2 id="when-does-a-change-take-effect">When Does a Change Take Effect?</h2>
 <ul>
-<li><strong>The first <code>add</code> for a list</strong> on a running container adds the check to the front of the Postfix restriction list in <code>/etc/postfix/main.cf</code> and reloads Postfix. The restriction is active right away on ports 25, 587 and 465.</li>
-<li><strong>Later <code>add</code> and <code>del</code> commands</strong> and <strong>manual edits</strong> of the files only change the file, Postfix is not reloaded. Postfix reads such a file (<a href="https://www.postfix.org/DATABASE_README.html#detect"><code>texthash:</code></a>) once when a process starts, so an <code>smtpd</code> process that is already running keeps the old content until it exits. By default, that happens after 100 seconds without a connection or after 100 connections (<a href="https://www.postfix.org/postconf.5.html#max_idle"><code>max_idle</code></a>, <a href="https://www.postfix.org/postconf.5.html#max_use"><code>max_use</code></a>). To apply a change right away, run <code>docker exec &lt;CONTAINER NAME&gt; postfix reload</code>.</li>
+<li><strong><code>add</code> and <code>del</code></strong> on a running container reload Postfix, so the change is active right away on ports 25, 587 and 465. The first <code>add</code> for a list also adds the check to the front of the Postfix restriction list in <code>/etc/postfix/main.cf</code>.</li>
+<li><strong>Manual edits</strong> of the files do not reload Postfix. Postfix reads such a file (<a href="https://www.postfix.org/DATABASE_README.html#detect"><code>texthash:</code></a>) once when a process starts, so an <code>smtpd</code> process that is already running keeps the old content until it exits. By default, that happens after 100 seconds without a connection or after 100 connections (<a href="https://www.postfix.org/postconf.5.html#max_idle"><code>max_idle</code></a>, <a href="https://www.postfix.org/postconf.5.html#max_use"><code>max_use</code></a>). To apply a change right away, run <code>docker exec &lt;CONTAINER NAME&gt; postfix reload</code>.</li>
 <li><strong>When a new container starts</strong>, DMS adds the checks to the Postfix configuration for each file that exists in the config volume. The change detection service does not monitor these two files.</li>
 </ul>
 <h2 id="limitations">Limitations</h2>
 <ul>
 <li>Only denying is supported by the command, there is no way to allow an address with it, and <code>list</code> only prints the lines that contain <code>REJECT</code>.</li>
-<li><code>add</code> refuses an entry when its text is already part of any line of the list, for example <code>example.com</code> while <code>user@example.com</code> is listed. Edit the file by hand in that case.</li>
-<li><code>del</code> removes every line that starts with the given text (<em><code>user@example.com</code> also removes <code>user@example.com.au</code></em>), and it reports no error when no line matches.</li>
 <li><code>setup email restrict help</code> is not supported, it prints the usage line followed by an error.</li>
 </ul>
 
