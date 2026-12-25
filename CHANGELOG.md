@@ -51,7 +51,7 @@ All notable changes to this project will be documented in this file. The format 
 - The test for shared mailboxes with LDAP no longer fails when Dovecot is reloaded at the same time ([#4984](https://github.com/docker-mailserver/docker-mailserver/pull/4984))
 - Ten of the twelve serial test files now run in parallel, and the tests are spread over the new set `parallel/set4`, so that the tests finish sooner ([#4986](https://github.com/docker-mailserver/docker-mailserver/pull/4986))
 - Tests that wait for the change detection no longer time out when the change was applied before the wait started ([#4986](https://github.com/docker-mailserver/docker-mailserver/pull/4986))
-- The image build retries the downloads of the SpamAssassin KAM key and the Postgrey whitelist, so that a short outage no longer fails the scheduled `:edge` build ([#3740](https://github.com/docker-mailserver/docker-mailserver/issues/3740), [#4992](https://github.com/docker-mailserver/docker-mailserver/pull/4992))
+- The image build retries the downloads of the SpamAssassin KAM key and the Postgrey whitelist, so that a short outage of one of these two servers no longer fails the image build ([#3740](https://github.com/docker-mailserver/docker-mailserver/issues/3740), [#4992](https://github.com/docker-mailserver/docker-mailserver/pull/4992))
 
 ## [v18.0.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.0.1)
 
