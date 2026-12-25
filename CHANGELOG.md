@@ -43,6 +43,8 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Links**
   - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367))
+- **Podman**
+  - Revised the page for Podman 5 and 6. In rootless mode, use the `pasta` network mode instead of `slirp4netns`, which Podman 6 removed. With Docker Compose this requires `network_mode: pasta`: with the default bridge network DMS does not see the IP address of the client, and `DMS_TRUSTED_NETWORKS=host` or `subnet` result in an open relay ([#4976](https://github.com/docker-mailserver/docker-mailserver/issues/4976))
 - **Traefik**
   - The examples for Docker and Kubernetes now enable the PROXY protocol with a `serversTransport`, because Traefik 3.5.2 deprecated the previous option. Existing configurations still work with Traefik v3 ([#4978](https://github.com/docker-mailserver/docker-mailserver/issues/4978), [#4989](https://github.com/docker-mailserver/docker-mailserver/pull/4989))
 

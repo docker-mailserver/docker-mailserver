@@ -89,7 +89,7 @@ Rspamd treats these clients as [local][docs-rspamd-local-networks], along with l
 
 /// warning | Beware of creating an open relay
 
-Trusting a network that contains untrusted clients creates an [**open relay**](https://en.wikipedia.org/wiki/Open_mail_relay). For example, the gateway of a container network may appear as the source of connections that were forwarded from the internet (e.g. when IPv6 is enabled on the host machine but not for the container network). This can happen with `subnet`, and with rootless Podman. Only trust what you must, and keep this set to `none` when in doubt.
+Trusting a network that contains untrusted clients creates an [**open relay**](https://en.wikipedia.org/wiki/Open_mail_relay). For example, the gateway of a container network may appear as the source of connections that were forwarded from the internet (e.g. when IPv6 is enabled on the host machine but not for the container network). This can happen with `subnet`, and with [rootless Podman][docs::podman::client-ip] also with `host`. Only trust what you must, and keep this set to `none` when in doubt.
 ///
 
 - **none** => No client may relay without authenticating, not even `localhost`.
@@ -1435,6 +1435,7 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [gh-issue::vmail-uid-cannot-be-root]: https://github.com/docker-mailserver/docker-mailserver/issues/4098#issuecomment-2257201025
 
 [docs-rspamd]: ./security/rspamd.md
+[docs::podman::client-ip]: ./advanced/podman.md#client-ip-in-rootless-mode
 [docs::proxy]: ../examples/tutorials/mailserver-behind-proxy.md
 [docs-rspamd-local-networks]: ./security/rspamd.md#local-networks
 [docs-dkim-dmarc-spf]: ./best-practices/dkim_dmarc_spf.md

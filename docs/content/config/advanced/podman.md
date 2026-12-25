@@ -11,83 +11,62 @@ Podman is a daemonless container engine for developing, managing, and running OC
 Please note that Podman **is not** officially supported as DMS is built and verified on top of the _Docker Engine_. This content is entirely community supported. If you find errors, please open an issue and provide a PR.
 ///
 
-/// warning | About this Guide
+/// info | About this Guide
 
-This guide was tested with Fedora 34 using `systemd` and `firewalld`. Moreover, it requires Podman version >= 3.2. You may be able to substitute `dnf` - Fedora's package manager - with others such as `apt`.
+This guide requires Podman 5 or newer. The commands were tested with Podman 5.7 and 6.2 on Ubuntu 26.04 (_IPv4 only_).
 ///
 
 /// warning | About Security
 
-Running podman in rootless mode requires additional modifications in order to keep your mailserver secure.
-Make sure to read the related documentation.
+In rootless mode, the network mode decides whether DMS sees the IP address of the client. Make sure to read [Client IP in Rootless Mode](#client-ip-in-rootless-mode).
 ///
 
 ## Installation in Rootful Mode
 
-While using Podman, you can just manage docker-mailserver as what you did with Docker. Your best friend `setup.sh` includes the minimum code in order to support Podman since it's 100% compatible with the Docker CLI.
-
-The installation is basically the same. Podman v3.2 introduced a RESTful API that is 100% compatible with the Docker API, so you can use Docker Compose with Podman easily. Install Podman and Docker Compose with your package manager first.
+Podman provides an API that is compatible with the Docker API, so you can use Docker Compose with Podman. Install Podman and Docker Compose with your package manager first (_the package names differ between distributions_), for example on Fedora:
 
 ```bash
 sudo dnf install podman docker-compose
 ```
 
-Then enable `podman.socket` using `systemctl`.
+Then enable the socket of the API, and start DMS with [`podman compose`][podman-docs::cli::compose], which runs Docker Compose with this socket:
 
 ```bash
-systemctl enable --now podman.socket
+sudo systemctl enable --now podman.socket
+sudo podman compose up -d mailserver
+sudo podman compose ps
 ```
 
-This will create a unix socket locate under `/run/podman/podman.sock`, which is the entrypoint of Podman's API. Now, configure docker-mailserver and start it.
-
-```bash
-export DOCKER_HOST="unix:///run/podman/podman.sock"
-docker compose up -d mailserver
-docker compose ps
-```
-
-You should see that docker-mailserver is running now.
+Use `podman exec -it mailserver setup` where this documentation uses `docker exec -it mailserver setup`.
 
 ## Installation in Rootless Mode
 
-Running [rootless containers][podman-docs::rootless-mode] is one of Podman's major features. But due to some restrictions, deploying docker-mailserver in rootless mode is not as easy compared to rootful mode.
+Running [rootless containers][podman-docs::rootless-mode] is one of Podman's major features. Rootless mode is not about running as a non-root user inside the container, but about mapping `root` inside the container to a normal user on the host.
 
-- a rootless container is running in a user namespace so you cannot bind ports lower than 1024
-- a rootless container's systemd file can only be placed in folder under `~/.config`
-- a rootless container can result in an open relay, make sure to read the [security section](#security-in-rootless-mode).
+Compared to rootful mode:
 
-Also notice that Podman's rootless mode is not about running as a non-root user inside the container, but about the mapping of (normal, non-root) host users to root inside the container.
+- You have to [allow your user to bind the mail ports](#ports-below-1024).
+- You have to use the `pasta` network mode, otherwise [DMS does not see the IP address of the client](#client-ip-in-rootless-mode).
+- Containers only run while your user is logged in, unless you [enable lingering](#start-dms-at-boot).
 
-/// warning
+You can use either Docker Compose or a [Quadlet](#rootless-quadlet).
 
-In order to make rootless DMS work we must modify some settings in the Linux system, it requires some basic linux server knowledge so don't follow this guide if you not sure what this guide is talking about. Podman rootful mode and Docker are still good and security enough for normal daily usage.
-///
+### Rootless Docker Compose
 
-First, enable `podman.socket` in systemd's userspace with a non-root user.
-
-```bash
-systemctl enable --now --user podman.socket
-```
-
-The socket file should be located at `/var/run/user/$(id -u)/podman/podman.sock`. Then, modify `compose.yaml` to make sure all ports are bindings are on non-privileged ports.
+Set the network mode in your `compose.yaml`. The default of Docker Compose is a bridge network:
 
 ```yaml
 services:
   mailserver:
-    ports:
-      - "10025:25"   # SMTP  (explicit TLS => STARTTLS)
-      - "10143:143"  # IMAP4 (explicit TLS => STARTTLS)
-      - "10465:465"  # ESMTP (implicit TLS)
-      - "10587:587"  # ESMTP (explicit TLS => STARTTLS)
-      - "10993:993"  # IMAP4 (implicit TLS)
+    network_mode: pasta
 ```
 
-Then, setup your `mailserver.env` file follow the documentation and use Docker Compose to start the container.
+Then enable the socket as your user (_without `sudo`_), and start DMS:
 
 ```bash
-export DOCKER_HOST="unix:///var/run/user/$(id -u)/podman/podman.sock"
-docker compose up -d mailserver
-docker compose ps
+systemctl --user enable --now podman.socket
+podman compose up -d mailserver
+podman compose ps
 ```
 
 ### Rootless Quadlet
@@ -103,13 +82,8 @@ A [Quadlet][podman::quadlet::introduction] file uses the [systemd config format]
 
 Quadlets can [support rootless with a few differences][podman::rootless-differences]:
 
-- `Network=pasta` configures [`pasta`][network-driver::pasta] as a rootless compatible network driver (_a popular alternative to `slirp4netns`. `pasta` is the default for rootless since Podman v5_).
-- `Restart=always` will auto-start your Quadlet at login. Rootless support requires to enable [lingering][systemd-docs::loginctl::linger] for your user:
-
-    ```bash
-    loginctl enable-linger user
-    ```
-
+- [`pasta`][network-driver::pasta] is the default network mode, so the example below does not set `Network=`.
+- `WantedBy=default.target` starts your Quadlet at login, or at boot when you [enable lingering](#start-dms-at-boot).
 - [Config locations between rootful vs rootless][podman-docs::quadlet::config-search-path].
 ///
 
@@ -121,6 +95,7 @@ Quadlets can [support rootless with a few differences][podman::rootless-differen
 
 1. Create your DMS Quadlet at `~/.config/containers/systemd/dms.container` with the example content shown below.
     - Adjust settings like `HostName` as needed. You may prefer a different convention for your `Volume` host paths.
+    - The example publishes ports below 1024, which you have to [allow first](#ports-below-1024).
     - Some syntax like systemd specifiers and Podman's `UIDMap` value are explained in detail after this example.
 2. Run [`systemctl --user daemon-reload`][systemd-docs::systemctl::daemon-reload], which will trigger the Quadlet service generator. This command is required whenever you adjust config in `dms.container`.
 3. You should now be able to start the service with `systemctl --user start dms`.
@@ -150,6 +125,7 @@ Image=docker.io/mailserver/docker-mailserver:latest
 
 PublishPort=25:25
 PublishPort=143:143
+PublishPort=465:465
 PublishPort=587:587
 PublishPort=993:993
 
@@ -199,19 +175,19 @@ Here are the ones used in the Quadlet config example:
 If you prefer the conventional XDG locations, you may prefer `%D` + `%E` + `%S` as part of your `Volume` host paths.
 ///
 
-Stopping the service with systemd will result in the container being removed. Restarting will use the existing container, which is however not recommended. You do not need to enable services with Quadlet.
+Stopping the service also removes the container, and starting or restarting the service creates a new one. You do not need to enable services with Quadlet (_`systemctl --user enable` fails for them_).
 
-Start container:
+```bash
+systemctl --user start dms
+systemctl --user stop dms
+```
 
-`systemctl --user start dockermailserver`
+To manage the service of the rootless user as `root` (_e.g. with Ansible_), use one of these commands:
 
-Stop container:
-
-`systemctl --user stop dockermailserver`
-
-Using root with machinectl (used for some Ansible versions):
-
-`machinectl -q shell yourrootlessuser@ /bin/systemctl --user start dockermailserver`
+```bash
+systemctl --user --machine=<username>@ start dms
+machinectl -q shell <username>@ /bin/systemctl --user start dms
+```
 
 #### Mapping ownership between container and host users
 
@@ -275,127 +251,94 @@ When you specify a `UIDMap` like demonstrated in the earlier tip for the `+` syn
 - `UIDMap=+5000:@%U` is equivalent from ID 5001 onwards. This is relevant with DMS as the container UID 200 is assigned to ClamAV, the offset introduced will now incur a `chown` copy of 230MB.
 ///
 
-## Start DMS container at boot
+### Ports Below 1024
 
-Unlike Docker, Podman is daemonless thus containers do not start at boot. You can create your own systemd service to schedule this or use the Podman CLI.
-
-/// warning | `podman generate systemd` is deprecated
-
-The [`podman generate systemd`][podman-docs::cli::generate-systemd] command has been deprecated [since Podman v4.7][gh::podman::release-4.7] (Sep 2023) in favor of Quadlets (_available [since Podman v4.4][gh::podman::release-4.4]_).
-///
-
-//// example | Create a systemd service
-
-Use the Podman CLI to generate a systemd service at the rootful or rootless location.
-
-/// tab | Rootful
+By default, only `root` can bind ports below 1024. Allow all users of the host to bind ports from 25 upwards:
 
 ```bash
-podman generate systemd mailserver > /etc/systemd/system/mailserver.service
-systemctl daemon-reload
-systemctl enable --now mailserver.service
+echo 'net.ipv4.ip_unprivileged_port_start = 25' | sudo tee /etc/sysctl.d/99-rootless-ports.conf
+sudo sysctl --system
 ```
-///
 
-/// tab | Rootless
+This also applies to IPv6.
+
+/// details | Alternative: Forward the ports with `firewalld`
+    type: tip
+
+If other users of the host should not be able to bind these ports, publish ports above 1024 instead (_e.g. `10025:25`_), and forward the mail ports to them. DMS still sees the IP address of the client. Repeat this for every port:
 
 ```bash
-podman generate systemd mailserver > ~/.config/systemd/user/mailserver.service
-systemctl --user daemon-reload
-systemctl enable --user --now mailserver.service
+sudo firewall-cmd --permanent --add-forward-port=port=25:proto=tcp:toport=10025
+sudo firewall-cmd --reload
 ```
+
+The forwarding only applies to connections from other machines. On the host itself, connect to the published port (_e.g. `10025`_).
 ///
+
+### Client IP in Rootless Mode
+
+DMS needs the IP address of the client, for example for Fail2Ban, SPF and DNS block lists. In rootless mode, this depends on the network mode:
+
+| Network mode                                     | Client IP that DMS sees                 |
+| :----------------------------------------------- | :-------------------------------------- |
+| `pasta` (_default of `podman run` and Quadlets_) | IP address of the client                |
+| Bridge network (_default of Docker Compose_)     | IP address of the container             |
+| `slirp4netns`                                    | [Removed in Podman 6][gh::podman::release-6.0], use `pasta` |
+
+/// danger | Bridge networks
+
+With a rootless bridge network, all clients appear to have the IP address of the container:
+
+- `DMS_TRUSTED_NETWORKS=host` and `DMS_TRUSTED_NETWORKS=subnet` turn DMS into an [open relay](https://en.wikipedia.org/wiki/Open_mail_relay). Keep the default `DMS_TRUSTED_NETWORKS=none`.
+- Fail2Ban bans all clients at once.
+///
+
+/// warning | Trusted networks with `pasta`
+
+`pasta` copies the IP address and the network of the host to the container. `DMS_TRUSTED_NETWORKS=host` therefore trusts every process on the host, and `DMS_TRUSTED_NETWORKS=subnet` trusts all machines in the network of the host.
+///
+
+`pasta` cannot be combined with other networks, so other containers cannot reach DMS by its name. If you need a bridge network, Podman 6 has an [experimental option][podman-docs::network-mode] that preserves the IP address of the client (_for IPv6 since Podman 6.1_). It applies to all rootless bridge networks of your user:
+
+```ini title="~/.config/containers/containers.conf"
+[network]
+rootless_port_forwarder="pasta"
+```
+
+## Start DMS at Boot
+
+Podman has no daemon that starts containers at boot. A [Quadlet](#rootless-quadlet) is started by systemd. With Docker Compose, enable the service that starts all containers with `restart: always`:
+
+//// tab | Rootful
+
+```bash
+sudo systemctl enable podman-restart.service
+```
 ////
 
-A systemd user service will only start when that specific user logs in and stops when after log out. To instead allow user services to run when that user has no active session running run:
+//// tab | Rootless
 
 ```bash
-loginctl enable-linger <username>
+systemctl --user enable podman-restart.service
 ```
+////
 
-### Security in Rootless Mode
-
-In rootless mode, podman resolves all incoming IPs as localhost, which results in an open gateway in the default configuration. There are two workarounds to fix this problem, both of which have their own drawbacks.
-
-#### Enforce authentication from localhost
-
-The `DMS_TRUSTED_NETWORKS` variable in the `mailserver.env` file allows to specify trusted networks that do not need to authenticate. In the case of rootless podman any IP will be resolved as localhost, so trusting localhost trusts every client. The default `DMS_TRUSTED_NETWORKS=none` enforces authentication also from localhost, which prevents sending unauthenticated emails.
-
-#### Use the `pasta` network driver
-
-Since [Podman 5.0][gh::podman::release-5.0] the default rootless network driver is now `pasta` instead of `slirp4netns`. These two drivers [have some differences][rhel-docs::podman::slirp4netns-vs-pasta]:
-
-> Notable differences of `pasta` network mode compared to `slirp4netns` include:
->
-> - `pasta` supports IPv6 port forwarding.
-> - `pasta` is more efficient than `slirp4netns`.
-> - `pasta` copies IP addresses from the host, while `slirp4netns` uses a predefined IPv4 address.
-> - `pasta` uses an interface name from the host, while `slirp4netns` uses `tap0` as an interface name.
-> - `pasta` uses the gateway address from the host, while `slirp4netns` defines its own gateway address and uses NAT.
-
-#### Use the `slip4netns` network driver
-
-The second workaround is slightly more complicated because the `compose.yaml` has to be modified.
-As shown in the [fail2ban section][docs::fail2ban::rootless] the `slirp4netns` network driver has to be enabled.
-This network driver enables podman to correctly resolve IP addresses but it is not compatible with
-user defined networks which might be a problem depending on your setup.
-
-[Rootless Podman][rootless::podman] requires adding the value `slirp4netns:port_handler=slirp4netns` to the `--network` CLI option, or `network_mode` setting in your `compose.yaml`.
-
-/// example
-
-```yaml
-services:
-  mailserver:
-    network_mode: "slirp4netns:port_handler=slirp4netns"
-    ...
-```
-///
-
-/// note
-
-`podman-compose` is not compatible with this configuration.
-///
-
-### Port Forwarding
-
-When it comes to forwarding ports using `firewalld`, see [these port forwarding docs][firewalld-port-forwarding] for more information.
+The services of a user only run while that user is logged in. In rootless mode, enable [lingering][systemd-docs::loginctl::linger] to start them at boot and to keep them running after logout:
 
 ```bash
-firewall-cmd --permanent --add-forward-port=port=<25|143|465|587|993>:proto=<tcp>:toport=<10025|10143|10465|10587|10993>
-...
-
-# After you set all ports up.
-firewall-cmd --reload
+sudo loginctl enable-linger <username>
 ```
 
-Notice that this will only open the access to the external client. If you want to access privileges port in your server, do this:
-
-```bash
-firewall-cmd --permanent --direct --add-rule <ipv4|ipv6> nat OUTPUT 0 -p <tcp|udp> -o lo --dport <25|143|465|587|993> -j REDIRECT --to-ports <10025|10143|10465|10587|10993>
-...
-# After you set all ports up.
-firewall-cmd --reload
-```
-
-Just map all the privilege port with non-privilege port you set in compose.yaml before as root user.
-
-[docs::fail2ban::rootless]: ../security/fail2ban.md#rootless-container
-
-[rootless::podman]: https://github.com/podman-container-tools/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net
+[gh::podman::release-6.0]: https://github.com/podman-container-tools/podman/releases/tag/v6.0.0
 [network-driver::pasta]: https://passt.top/passt/about/#pasta
-[gh::podman::release-4.4]: https://github.com/podman-container-tools/podman/releases/tag/v4.4.0
-[gh::podman::release-4.7]: https://github.com/podman-container-tools/podman/releases/tag/v4.7.0
-[gh::podman::release-5.0]: https://github.com/podman-container-tools/podman/releases/tag/v5.0.0
-[rhel-docs::podman::slirp4netns-vs-pasta]: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/building_running_and_managing_containers/assembly_communicating-among-containers_building-running-and-managing-containers#differences-between-slirp4netns-and-pasta_assembly_communicating-among-containers
-[firewalld-port-forwarding]: https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/8/html/securing_networks/using-and-configuring-firewalld_securing-networks#port-forwarding_using-and-configuring-firewalld
 
 [podman::quadlet::introduction]: https://mo8it.com/blog/quadlet/
 [podman::quadlet::generated-output-example]: https://web.archive.org/web/20260729222930/https://blog.while-true-do.io/podman-quadlets/#writing-quadlets
 [podman::rootless-differences]: https://matduggan.com/replace-compose-with-quadlet/#rootless
 
 [podman-docs::rootless-mode]: https://docs.podman.io/en/stable/markdown/podman.1.html#rootless-mode
-[podman-docs::cli::generate-systemd]: https://docs.podman.io/en/latest/markdown/podman-generate-systemd.1.html
+[podman-docs::cli::compose]: https://docs.podman.io/en/latest/markdown/podman-compose.1.html
+[podman-docs::network-mode]: https://docs.podman.io/en/latest/markdown/podman-run.1.html#network-mode-net
 [podman-docs::quadlet::example-configs]: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#examples
 [podman-docs::config::quadlet-generation]: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#description
 [podman-docs::quadlet::config-search-path]: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#podman-rootful-unit-search-path

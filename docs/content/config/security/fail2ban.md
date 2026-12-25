@@ -190,15 +190,15 @@ Fix the reported lines, rename the file back and recreate the container. `fail2b
 
 ## Running Inside A Rootless Container { #rootless-container }
 
-[`RootlessKit`][rootless::rootless-kit] is the _fakeroot_ implementation for supporting _rootless mode_ in Docker and Podman. By default, RootlessKit uses the [`builtin` port forwarding driver][rootless::port-drivers], which does not propagate source IP addresses.
+It is necessary for F2B to have access to the real source IP addresses in order to correctly identify clients. In rootless mode, this depends on how the container runtime forwards ports.
 
-It is necessary for F2B to have access to the real source IP addresses in order to correctly identify clients. This is achieved by changing the port forwarding driver to [`slirp4netns`][rootless::slirp4netns], which is slower than the builtin driver but does preserve the real source IPs.
+//// tab | Docker
+
+Docker uses [`RootlessKit`][rootless::rootless-kit] for _rootless mode_. By default, RootlessKit uses the [`builtin` port forwarding driver][rootless::port-drivers], which does not propagate source IP addresses. The [`slirp4netns`][rootless::slirp4netns] driver is slower, but does preserve the real source IPs.
 
 [rootless::rootless-kit]: https://github.com/rootless-containers/rootlesskit
 [rootless::port-drivers]: https://github.com/rootless-containers/rootlesskit/blob/v0.14.5/docs/port.md#port-drivers
 [rootless::slirp4netns]: https://github.com/rootless-containers/slirp4netns
-
-//// tab | Docker
 
 For [rootless mode][rootless::docker] in Docker, create `~/.config/systemd/user/docker.service.d/override.conf` with the following content:
 
@@ -225,21 +225,21 @@ $ systemctl --user restart docker
 
 //// tab | Podman
 
-[Rootless Podman][rootless::podman] requires adding the value `slirp4netns:port_handler=slirp4netns` to the `--network` CLI option, or `network_mode` setting in your `compose.yaml`:
+Rootless Podman preserves the real source IPs with the `pasta` network mode. It is the default of `podman run` and Quadlets, but not of Docker Compose, where you have to set it in your `compose.yaml`:
 
 /// example
 
 ```yaml
 services:
   mailserver:
-    network_mode: "slirp4netns:port_handler=slirp4netns"
+    network_mode: pasta
     environment:
       - ENABLE_FAIL2BAN=1
       ...
 ```
 ///
 
-`slirp4netns` is not compatible with user-defined networks!
+With a bridge network, all clients appear to have the IP address of the container, so F2B would ban all of them at once. See the [Podman page][docs::podman::client-ip] for details.
 
-[rootless::podman]: https://github.com/podman-container-tools/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net
+[docs::podman::client-ip]: ../advanced/podman.md#client-ip-in-rootless-mode
 ////
