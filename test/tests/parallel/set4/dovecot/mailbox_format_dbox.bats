@@ -6,7 +6,7 @@ load "${REPOSITORY_ROOT}/test/helper/setup"
 # - Then adds a cron task to purge dbox for freeing disk space (see upstream docs)
 
 # PR: https://github.com/docker-mailserver/docker-mailserver/pull/1314
-# Docs (upstream): https://doc.dovecot.org/configuration_manual/mail_location/dbox/#dbox-settings
+# Docs (upstream): https://doc.dovecot.org/2.4.1/core/config/mailbox_formats/dbox.html#dbox-configuration
 
 BATS_TEST_NAME_PREFIX='[Dovecot] '
 

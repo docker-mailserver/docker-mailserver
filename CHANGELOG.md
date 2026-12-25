@@ -41,6 +41,8 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Links**
   - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367))
+- **Traefik**
+  - The examples for Docker and Kubernetes now enable the PROXY protocol with a `serversTransport`, because Traefik 3.5.2 deprecated the previous option. Existing configurations still work with Traefik v3 ([#4978](https://github.com/docker-mailserver/docker-mailserver/issues/4978), [#4989](https://github.com/docker-mailserver/docker-mailserver/pull/4989))
 
 ### CI
 

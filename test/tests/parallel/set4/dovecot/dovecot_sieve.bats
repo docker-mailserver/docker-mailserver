@@ -62,7 +62,7 @@ function teardown_file() { _default_teardown ; }
 }
 
 # Only test coverage for feature is to check that the service is listening on the expected port:
-# https://doc.dovecot.org/admin_manual/pigeonhole_managesieve_server/
+# https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.html
 @test "ENV 'ENABLE_MANAGESIEVE' - should have enabled service on port 4190" {
   _run_in_container nc -z 0.0.0.0 4190
   assert_success
