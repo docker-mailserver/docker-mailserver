@@ -21,6 +21,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Account provisioning**
+  - `ENABLE_QUOTAS=1` - An account no longer gets the quota of another account whose address only contains its address (_e.g. `jimbob@example.com` for `bob@example.com`_), or a quota that is commented out in `dovecot-quotas.cf` ([#4987](https://github.com/docker-mailserver/docker-mailserver/pull/4987))
 - **Amavis**
   - `ENABLE_AMAVIS=1` with `ENABLE_SPAMASSASSIN=0` - Mail with an invalid header (_e.g. without a `Date` header, like the test message of Outlook 2016_) is now delivered instead of bounced. With SpamAssassin, `SPAMASSASSIN_SPAM_TO_INBOX` still decides this ([#4378](https://github.com/docker-mailserver/docker-mailserver/issues/4378), [#4967](https://github.com/docker-mailserver/docker-mailserver/pull/4967))
 - **ClamAV**
@@ -40,7 +42,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Documentation
 
 - **Links**
-  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367))
+  - Replaced dead links, most of them to the documentation of Dovecot 2.3, and updated links that redirect ([#4367](https://github.com/docker-mailserver/docker-mailserver/issues/4367), [#4979](https://github.com/docker-mailserver/docker-mailserver/issues/4979))
 - **Traefik**
   - The examples for Docker and Kubernetes now enable the PROXY protocol with a `serversTransport`, because Traefik 3.5.2 deprecated the previous option. Existing configurations still work with Traefik v3 ([#4978](https://github.com/docker-mailserver/docker-mailserver/issues/4978), [#4989](https://github.com/docker-mailserver/docker-mailserver/pull/4989))
 
