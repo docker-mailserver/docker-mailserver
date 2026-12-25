@@ -265,7 +265,7 @@ function __environment_variables_export() {
   _log 'debug' "Exporting environment variables now (creating '/etc/dms-settings')"
 
   : >/root/.bashrc     # make DMS variables available in login shells and their subprocesses
-  : >/etc/dms-settings # this file can be sourced by other scripts
+  install -m 600 /dev/null /etc/dms-settings # this file can be sourced by other scripts (contains secrets)
 
   local VAR
   for VAR in "${!VARS[@]}"; do

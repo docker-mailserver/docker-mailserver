@@ -253,6 +253,8 @@ function _should_have_expected_files() {
   local EXPECTED_CERT_PATH=${3}
 
   _should_be_equal_in_content "${LE_KEY_PATH}" "${EXPECTED_KEY_PATH}"
+  _run_in_container stat -c '%a' "${LE_KEY_PATH}"
+  assert_output '600'
   _should_be_equal_in_content "${LE_CERT_PATH}" "${EXPECTED_CERT_PATH}"
 }
 

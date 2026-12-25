@@ -112,11 +112,12 @@ function _log() {
 # Get the value of the environment variable LOG_LEVEL if
 # it is set. Otherwise, try to query the common environment
 # variables file. If this does not yield a value either,
-# use the default log level.
+# use the default log level. The file is only readable by root,
+# other users (e.g. `vmail` for `quota-warning`) get the default.
 function _get_log_level_or_default() {
   if [[ -n ${LOG_LEVEL:-} ]]; then
     echo "${LOG_LEVEL}"
-  elif [[ -e /etc/dms-settings ]] && grep -q -E "^LOG_LEVEL='[a-z]+'" /etc/dms-settings; then
+  elif [[ -r /etc/dms-settings ]] && grep -q -E "^LOG_LEVEL='[a-z]+'" /etc/dms-settings; then
     grep '^LOG_LEVEL=' /etc/dms-settings | cut -d "'" -f 2
   else
     echo 'info'

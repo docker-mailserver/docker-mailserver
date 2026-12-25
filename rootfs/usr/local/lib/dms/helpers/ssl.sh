@@ -434,6 +434,8 @@ function _extract_certs_from_acme() {
   CERT_DOMAIN=$(_strip_wildcard_prefix "${CERT_DOMAIN}")
 
   mkdir -p "/etc/letsencrypt/live/${CERT_DOMAIN}/"
+  # Restrict the permissions before the key is written, the directory is usually mounted from the host:
+  install -m 600 /dev/null "/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem"
   echo "${KEY}" | base64 -d > "/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem" || exit 1
   echo "${CERT}" | base64 -d > "/etc/letsencrypt/live/${CERT_DOMAIN}/fullchain.pem" || exit 1
 
