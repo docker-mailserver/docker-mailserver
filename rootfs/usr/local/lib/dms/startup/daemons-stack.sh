@@ -95,19 +95,25 @@ function _start_daemon_postfix() {
 # The UIDL cache stores which mail was already fetched (only used for POP3 with the `uidl` option).
 # An instance (`FETCHMAIL_PARALLEL=1`) only updates the entries of its own accounts, but its number changes when `poll`
 # entries are added, removed or moved. Hence, every instance starts with the entries of all of them.
+#
+# Runs as the user `fetchmail`, because root must not follow symlinks in a directory that this user controls.
+# shortcut: entries of deleted mail are never removed, revisit if the size of the cache becomes a problem.
 function _merge_fetchmail_uidl_caches() {
-  local RC INSTANCE CACHE='/var/lib/fetchmail/.fetchmail-UIDL-cache'
+  # shellcheck disable=SC2016
+  su -s /bin/bash fetchmail -c '
+    umask 077
+    CACHE=/var/lib/fetchmail/.fetchmail-UIDL-cache
 
-  # The files do not exist before the first mail was fetched, hence `|| true` (because of `pipefail`):
-  { cat "${CACHE}" "${CACHE}"-* 2>/dev/null || true ; } | awk '!SEEN[$0]++' >"${CACHE}.merged" || return 1
-  install -m 600 -o fetchmail -g nogroup "${CACHE}.merged" "${CACHE}" || return 1
-  rm -f "${CACHE}.merged" "${CACHE}"-*
+    # `cat` fails for files that do not exist (e.g. before the first mail was fetched)
+    cat "${CACHE}" "${CACHE}"-* 2>/dev/null | awk "!SEEN[\$0]++" >"${CACHE}.merged" || exit 1
+    mv "${CACHE}.merged" "${CACHE}" || exit 1
+    rm -f "${CACHE}"-*
 
-  for RC in /etc/fetchmailrc.d/fetchmail-*.rc; do
-    [[ -f ${RC} ]] || continue # `FETCHMAIL_PARALLEL=0`
-    INSTANCE=${RC//[!0-9]/}
-    install -m 600 -o fetchmail -g nogroup "${CACHE}" "${CACHE}-${INSTANCE}"
-  done
+    for RC in /etc/fetchmailrc.d/fetchmail-*.rc; do
+      [[ -f ${RC} ]] || continue # `FETCHMAIL_PARALLEL=0`
+      cp "${CACHE}" "${CACHE}-${RC//[!0-9]/}" || exit 1
+    done
+  '
 }
 
 function _start_daemon_fetchmail() {
