@@ -6320,7 +6320,7 @@
 <p>Rspamd treats these clients as <a href=".././security/rspamd/#local-networks">local</a>, along with loopback (even when <code>none</code> is set). Some checks, including SPF and DMARC, skip local clients by default. Overriding <code>mynetworks</code> in <code>postfix-main.cf</code> does not change Rspamd's list.</p>
 <div class="admonition warning">
 <p class="admonition-title">Beware of creating an open relay</p>
-<p>Trusting a network that contains untrusted clients creates an <a href="https://en.wikipedia.org/wiki/Open_mail_relay"><strong>open relay</strong></a>. For example, the gateway of a container network may appear as the source of connections that were forwarded from the internet (e.g. when IPv6 is enabled on the host machine but not for the container network). This can happen with <code>subnet</code>, and with rootless Podman. Only trust what you must, and keep this set to <code>none</code> when in doubt.</p>
+<p>Trusting a network that contains untrusted clients creates an <a href="https://en.wikipedia.org/wiki/Open_mail_relay"><strong>open relay</strong></a>. For example, the gateway of a container network may appear as the source of connections that were forwarded from the internet (e.g. when IPv6 is enabled on the host machine but not for the container network). This can happen with <code>subnet</code>, and with <a href=".././advanced/podman/#client-ip-in-rootless-mode">rootless Podman</a> also with <code>host</code>. Only trust what you must, and keep this set to <code>none</code> when in doubt.</p>
 </div>
 <ul>
 <li><strong>none</strong> =&gt; No client may relay without authenticating, not even <code>localhost</code>.</li>

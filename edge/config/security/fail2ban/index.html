@@ -3188,11 +3188,11 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </code></pre></div>
 <p>Fix the reported lines, rename the file back and recreate the container. <code>fail2ban-client -t</code> can also be used on a running container to check the current config.</p>
 <h2 id="rootless-container">Running Inside A Rootless Container</h2>
-<p><a href="https://github.com/rootless-containers/rootlesskit"><code>RootlessKit</code></a> is the <em>fakeroot</em> implementation for supporting <em>rootless mode</em> in Docker and Podman. By default, RootlessKit uses the <a href="https://github.com/rootless-containers/rootlesskit/blob/v0.14.5/docs/port.md#port-drivers"><code>builtin</code> port forwarding driver</a>, which does not propagate source IP addresses.</p>
-<p>It is necessary for F2B to have access to the real source IP addresses in order to correctly identify clients. This is achieved by changing the port forwarding driver to <a href="https://github.com/rootless-containers/slirp4netns"><code>slirp4netns</code></a>, which is slower than the builtin driver but does preserve the real source IPs.</p>
+<p>It is necessary for F2B to have access to the real source IP addresses in order to correctly identify clients. In rootless mode, this depends on how the container runtime forwards ports.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="docker" name="__tabbed_2" type="radio" /><input id="podman" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="docker">Docker</label><label for="podman">Podman</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
+<p>Docker uses <a href="https://github.com/rootless-containers/rootlesskit"><code>RootlessKit</code></a> for <em>rootless mode</em>. By default, RootlessKit uses the <a href="https://github.com/rootless-containers/rootlesskit/blob/v0.14.5/docs/port.md#port-drivers"><code>builtin</code> port forwarding driver</a>, which does not propagate source IP addresses. The <a href="https://github.com/rootless-containers/slirp4netns"><code>slirp4netns</code></a> driver is slower, but does preserve the real source IPs.</p>
 <p>For <a href="https://docs.docker.com/engine/security/rootless">rootless mode</a> in Docker, create <code>~/.config/systemd/user/docker.service.d/override.conf</code> with the following content:</p>
 <div class="admonition danger inline end">
 <p class="admonition-title">Danger</p>
@@ -3207,18 +3207,18 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p><a href="https://github.com/podman-container-tools/podman/blob/v3.4.1/docs/source/markdown/podman-run.1.md#--networkmode---net">Rootless Podman</a> requires adding the value <code>slirp4netns:port_handler=slirp4netns</code> to the <code>--network</code> CLI option, or <code>network_mode</code> setting in your <code>compose.yaml</code>:</p>
+<p>Rootless Podman preserves the real source IPs with the <code>pasta</code> network mode. It is the default of <code>podman run</code> and Quadlets, but not of Docker Compose, where you have to set it in your <code>compose.yaml</code>:</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="s">"slirp4netns:port_handler=slirp4netns"</span>
+<span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pasta</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ENABLE_FAIL2BAN=1</span>
 <span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 </code></pre></div>
 </div>
-<p><code>slirp4netns</code> is not compatible with user-defined networks!</p>
+<p>With a bridge network, all clients can appear to have the IP address of the container, so F2B would ban all of them at once. See the <a href="../../advanced/podman/#client-ip-in-rootless-mode">Podman page</a> for details.</p>
 </div>
 </div>
 </div>
