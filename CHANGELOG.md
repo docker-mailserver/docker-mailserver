@@ -54,7 +54,7 @@ All notable changes to this project will be documented in this file. The format 
   - `setup relay add-auth` stored a wrong password when it replaced an entry and the password contained a backslash ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
   - `setup debug login <COMMAND>` ignored the arguments of the command ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
 - **TLS**
-  - `SSL_TYPE=manual` - DMS now also fails to start when only one of `SSL_ALT_KEY_PATH` and `SSL_ALT_CERT_PATH` is missing as a file. The error for an invalid `SSL_TYPE` now names the setting ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
+  - `SSL_TYPE=manual` - DMS now also fails to start when only one of `SSL_ALT_KEY_PATH` and `SSL_ALT_CERT_PATH` is missing as a file (_this also applies when a certificate changes at runtime_). The error for an invalid `SSL_TYPE` now names the setting ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
 - **Update check**
   - The link to the changelog in the notification mail works again ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
 

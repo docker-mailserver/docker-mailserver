@@ -23,7 +23,7 @@ if [[ -z ${USER} ]] && [[ ${COMMAND} != list ]]; then
 fi
 
 # The whole address has to match, regardless of case (like the lookups of Postfix):
-ENTRY_LOOKUP="^$(_escape "${USER}")[[:space:]]"
+[[ -n ${USER} ]] && ENTRY_LOOKUP="^$(_escape_for_sed "${USER}")[[:space:]]"
 
 # A running `smtpd` process only reads the `texthash:` table once, so it needs a reload to apply changes.
 function _reload_postfix_if_running() {
@@ -36,7 +36,7 @@ case "${COMMAND}" in
 
   ( 'add' )
     _create_lock
-    if grep -q -s -i "${ENTRY_LOOKUP}" "${DATABASE}"; then
+    if grep -q -s -i -E "${ENTRY_LOOKUP}" "${DATABASE}"; then
       _exit_with_error "User '${USER}' already denied to ${DIRECTION} mails"
     fi
 
@@ -63,11 +63,12 @@ case "${COMMAND}" in
 
   ( 'del' )
     _create_lock
-    if ! grep -q -s -i "${ENTRY_LOOKUP}" "${DATABASE}"; then
+    if ! grep -q -s -i -E "${ENTRY_LOOKUP}" "${DATABASE}"; then
       _exit_with_error "User '${USER}' not found"
     fi
 
-    sedfile --strict -i "/${ENTRY_LOOKUP}/Id" "${DATABASE}"
+    sedfile --strict -i -E "/${ENTRY_LOOKUP}/Id" "${DATABASE}" \
+      || _exit_with_error "Failed to remove '${USER}' from '${DATABASE}'"
     _reload_postfix_if_running
     ;;
 
