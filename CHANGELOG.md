@@ -21,6 +21,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Account provisioning**
+  - `ENABLE_QUOTAS=1` - An account no longer gets the quota of another account whose address only contains its address (_e.g. `jimbob@example.com` for `bob@example.com`_), or a quota that is commented out in `dovecot-quotas.cf` ([#4987](https://github.com/docker-mailserver/docker-mailserver/pull/4987))
 - **Amavis**
   - `ENABLE_AMAVIS=1` with `ENABLE_SPAMASSASSIN=0` - Mail with an invalid header (_e.g. without a `Date` header, like the test message of Outlook 2016_) is now delivered instead of bounced. With SpamAssassin, `SPAMASSASSIN_SPAM_TO_INBOX` still decides this ([#4378](https://github.com/docker-mailserver/docker-mailserver/issues/4378), [#4967](https://github.com/docker-mailserver/docker-mailserver/pull/4967))
 - **ClamAV**

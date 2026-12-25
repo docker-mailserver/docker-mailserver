@@ -236,6 +236,26 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
+@test 'quota should not apply to an account with an address that is only part of the configured address' {
+  _add_mail_account_then_wait_until_ready 'jimbob@otherdomain.tld'
+  _add_mail_account_then_wait_until_ready 'bob@otherdomain.tld'
+
+  _run_in_container setup quota set jimbob@otherdomain.tld 50M
+  assert_success
+  run _repeat_until_success_or_timeout 20 _exec_in_container_bash "doveadm -f flow quota get -u 'jimbob@otherdomain.tld' | grep -o 'Type=STORAGE Value=0 Limit=51200'"
+  assert_success
+
+  # Still the default limit:
+  run _repeat_until_success_or_timeout 20 _exec_in_container_bash "doveadm -f flow quota get -u 'bob@otherdomain.tld' | grep -o 'Type=STORAGE Value=0 Limit=4096'"
+  assert_success
+
+  # Cleanup
+  _run_in_container setup email del -y jimbob@otherdomain.tld
+  assert_success
+  _run_in_container setup email del -y bob@otherdomain.tld
+  assert_success
+}
+
 @test 'should receive a warning mail from Dovecot when quota is exceeded' {
   # Prepare
   _add_mail_account_then_wait_until_ready 'quotauser@otherdomain.tld'
