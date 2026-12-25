@@ -33,6 +33,8 @@ All notable changes to this project will be documented in this file. The format 
   - `FETCHMAIL_PARALLEL=1` - A line that only contains the word `poll` (_e.g. in a password_) no longer starts a separate instance. DMS now reports a `fetchmail.cf` without a `poll` entry as the reason when it fails to start, and ignores the setting with `ENABLE_FETCHMAIL=0` ([#4713](https://github.com/docker-mailserver/docker-mailserver/issues/4713), [#4996](https://github.com/docker-mailserver/docker-mailserver/pull/4996))
 - **Getmail**
   - `GETMAIL_IDLE` - Configs that separate the option `type` and its value with a colon (_`type: SimpleIMAPSSLRetriever`_) are now recognized as IMAP configs ([#4713](https://github.com/docker-mailserver/docker-mailserver/issues/4713), [#4996](https://github.com/docker-mailserver/docker-mailserver/pull/4996))
+- **Internal**
+  - Only root can now read `/etc/dms-settings`, and only the services that need the LDAP password can read it from their config files. Previously, every user in the container could read `LDAP_BIND_PW` and `SRS_SECRET`. Custom scripts that source `/etc/dms-settings` must run as root ([#5007](https://github.com/docker-mailserver/docker-mailserver/pull/5007))
 - **Logwatch**
   - `LOGWATCH_INTERVAL` - Reports no longer count mail in the current log file twice ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#4981](https://github.com/docker-mailserver/docker-mailserver/pull/4981))
   - `LOGWATCH_INTERVAL` - Reports no longer list each mail from an authenticated user under "Unmatched Entries", and count each mail once with `ENABLE_AMAVIS=1` ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#4997](https://github.com/docker-mailserver/docker-mailserver/pull/4997))
@@ -55,6 +57,7 @@ All notable changes to this project will be documented in this file. The format 
   - `setup debug login <COMMAND>` ignored the arguments of the command ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
 - **TLS**
   - `SSL_TYPE=manual` - DMS now also fails to start when only one of `SSL_ALT_KEY_PATH` and `SSL_ALT_CERT_PATH` is missing as a file (_this also applies when a certificate changes at runtime_). The error for an invalid `SSL_TYPE` now names the setting ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
+  - `SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - Only root can now read the private key that DMS extracts to `/etc/letsencrypt/live/<FQDN>/key.pem`. Previously, every user could read it, also on the host if the directory is mounted. Consider a new certificate if you do not trust all users of your host. DMS sets these permissions at every start and renewal: if another service without root permissions uses this file, provide it with its own copy ([#5007](https://github.com/docker-mailserver/docker-mailserver/pull/5007))
 - **Update check**
   - The link to the changelog in the notification mail works again ([#4999](https://github.com/docker-mailserver/docker-mailserver/issues/4999), [#5005](https://github.com/docker-mailserver/docker-mailserver/pull/5005))
 

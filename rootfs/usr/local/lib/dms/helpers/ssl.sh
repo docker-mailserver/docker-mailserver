@@ -434,6 +434,10 @@ function _extract_certs_from_acme() {
   CERT_DOMAIN=$(_strip_wildcard_prefix "${CERT_DOMAIN}")
 
   mkdir -p "/etc/letsencrypt/live/${CERT_DOMAIN}/"
+  # Restrict the permissions before the key is written, the directory is usually mounted from the host:
+  touch "/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem"
+  chmod 600 "/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem" \
+    || _log 'warn' "Could not restrict the permissions of '/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem'"
   echo "${KEY}" | base64 -d > "/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem" || exit 1
   echo "${CERT}" | base64 -d > "/etc/letsencrypt/live/${CERT_DOMAIN}/fullchain.pem" || exit 1
 

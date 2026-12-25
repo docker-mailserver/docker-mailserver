@@ -236,6 +236,14 @@ EOF
   assert_output "${MAIL_ACCOUNT}"
 }
 
+@test "configs with the LDAP password are not readable by all users" {
+  _run_in_container_bash 'stat -c "%a %U:%G %n" /etc/dms-settings /etc/saslauthd.conf /etc/postfix/ldap/users.cf'
+  assert_success
+  assert_line '600 root:root /etc/dms-settings'
+  assert_line '600 root:root /etc/saslauthd.conf'
+  assert_line '640 root:postfix /etc/postfix/ldap/users.cf'
+}
+
 # Custom LDAP config files support:
 @test "postfix: ldap custom config files copied" {
   # Use the test-case specific container from `setup()` (change only applies to test-case):
