@@ -499,7 +499,7 @@ Anti-spam rules are managed in `docker-data/dms/config/spamassassin-rules.cf`.
 
 #### Why are SpamAssassin `x-headers` not inserted into my `subdomain.example.com` subdomain emails?
 
-Amavis only adds these headers to mail for local domains. DMS configures them with `@local_domains_maps`, which has all domains of your accounts and aliases (`/etc/postfix/vhost`). A subdomain is included as soon as it has an account or alias.
+Amavis only adds these headers to mail for local domains. DMS configures them with `@local_domains_maps`, which has all domains of your accounts and aliases (`/etc/postfix/vhost`). A subdomain is included as soon as it has an account or alias. With `ACCOUNT_PROVISIONER=LDAP`, only the domain of DMS itself is included.
 
 #### How can I make SpamAssassin better recognize spam?
 

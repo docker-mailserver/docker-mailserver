@@ -786,15 +786,15 @@ Set [`PROXY_PROTOCOL_TRUSTED_NETWORKS`][docs-env::proxy-protocol] to add these p
 env:
   - name: PROXY_PROTOCOL_TRUSTED_NETWORKS
     value: <YOUR POD CIDR>
-  # Only without the `NET_ADMIN` capability. You then have to restrict access to the ports
-  # 12525, 10587 and 10465 to your ingress controller (e.g. with a `NetworkPolicy`):
-  - name: PROXY_PROTOCOL_FIREWALL
-    value: "0"
+  # Only uncomment this without the `NET_ADMIN` capability. You then have to restrict access to the
+  # ports 12525, 10587 and 10465 to your ingress controller (e.g. with a `NetworkPolicy`):
+  # - name: PROXY_PROTOCOL_FIREWALL
+  #   value: "0"
 ```
 
 /// danger | Restrict access to these ports
 
-Any client that can connect to port 12525 and is not blocked can claim another IP address, which makes DMS an open relay.
+Any client that can connect to port 12525 and is not blocked can claim another IP address. This can make DMS an open relay.
 ///
 
 Update the [`Deployment` manifest][docs::k8s::config-deployment] `ports` section by appending these new ports:

@@ -1391,7 +1391,7 @@ Requires `RELAY_HOST`.
 
 /// warning | Configuring relay host credentials enforces TLS
 
-When `RELAY_USER` + `RELAY_PASSWORD` or `postfix-sasl-password.cf` are configured, all outbound mail requires TLS. The exception is mail from domains that you exclude with `setup relay exclude-domain`.
+When `RELAY_USER` + `RELAY_PASSWORD` or `postfix-sasl-password.cf` are configured, all outbound mail requires TLS. The exception is mail from domains that you exclude with `setup relay exclude-domain` (_not with `DEFAULT_RELAY_HOST`_).
 ///
 
 ##### RELAY_USER
