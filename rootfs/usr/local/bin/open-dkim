@@ -236,7 +236,7 @@ function _create_dkim_key() {
     # --domain only affects a comment in the generated DNS Zone file
     # --subdomains is the default,
     # --nosubdomains would add `t=s` to the DNS TXT record generated
-    # http://www.opendkim.org/opendkim-genkey.8.html
+    # https://manpages.debian.org/trixie/opendkim-tools/opendkim-genkey.8.en.html
     opendkim-genkey \
       --bits="${KEYSIZE}" \
       --subdomains \
