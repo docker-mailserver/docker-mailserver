@@ -52,8 +52,8 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test 'env CLAMAV_MESSAGE_SIZE_LIMIT is set correctly' {
-  _run_in_container grep -q '^MaxFileSize 30M$' /etc/clamav/clamd.conf
-  assert_success
+  _run_in_container grep -c -E '^(MaxFileSize|MaxScanSize|StreamMaxLength) 30M$' /etc/clamav/clamd.conf
+  assert_output '3'
 }
 
 @test 'rejects virus' {
