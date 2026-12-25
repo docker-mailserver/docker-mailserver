@@ -6,11 +6,9 @@ title: 'Override the Default Configs | Postfix'
 
 /// example | Example
 
-One can easily increase the [backwards-compatibility level](http://www.postfix.org/postconf.5.html#compatibility_level) and set new Postscreen options:
+One can easily change Postscreen options:
 
 ```ini
-# increase the compatibility level from 2 (default) to 3
-compatibility_level = 3
 # set a threshold value for Spam detection
 postscreen_dnsbl_threshold = 4
 ```

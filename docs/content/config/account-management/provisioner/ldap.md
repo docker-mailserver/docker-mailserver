@@ -60,8 +60,8 @@ A really simple configuration, using only the _users filter_ and allowing only `
 ```yaml
 - LDAP_START_TLS=yes
 - ACCOUNT_PROVISIONER=LDAP
-- LDAP_SERVER_HOST=ldap.example.org
-- LDAP_SEARCH_BASE=dc=example,dc=org"
+- LDAP_SERVER_HOST=ldap://ldap.example.org
+- LDAP_SEARCH_BASE=dc=example,dc=org
 - LDAP_BIND_DN=cn=admin,dc=example,dc=org
 - LDAP_BIND_PW=mypassword
 - SPOOF_PROTECTION=1
@@ -335,7 +335,7 @@ services:
 
       # >>> Postfix LDAP Integration
       - ACCOUNT_PROVISIONER=LDAP
-      - LDAP_SERVER_HOST=ldap.example.org
+      - LDAP_SERVER_HOST=ldap://ldap.example.org
       - LDAP_BIND_DN=cn=admin,ou=users,dc=example,dc=org
       - LDAP_BIND_PW=mypassword
       - LDAP_SEARCH_BASE=dc=example,dc=org
@@ -360,7 +360,6 @@ services:
       # <<< SASL LDAP Authentication
 
       - SSL_TYPE=letsencrypt
-      - DMS_TRUSTED_NETWORKS=subnet
 
     cap_add:
       - NET_ADMIN
@@ -394,7 +393,6 @@ services:
       - ENABLE_CLAMAV=1
       - ENABLE_FAIL2BAN=1
       - ENABLE_POSTGREY=1
-      - SASLAUTHD_PASSWD=
 
       # >>> SASL Authentication
       - ENABLE_SASLAUTHD=1
@@ -404,7 +402,7 @@ services:
 
       # >>> Postfix Ldap Integration
       - ACCOUNT_PROVISIONER=LDAP
-      - LDAP_SERVER_HOST=<yourLdapContainer/yourLdapServer>
+      - LDAP_SERVER_HOST=ldap://<yourLdapContainer/yourLdapServer>
       - LDAP_SEARCH_BASE=dc=mydomain,dc=loc
       - LDAP_BIND_DN=cn=Administrator,cn=Users,dc=mydomain,dc=loc
       - LDAP_BIND_PW=mypassword
@@ -419,7 +417,6 @@ services:
       # <<< Kopano Integration
 
       - SSL_TYPE=letsencrypt
-      - DMS_TRUSTED_NETWORKS=subnet
 
     cap_add:
       - NET_ADMIN

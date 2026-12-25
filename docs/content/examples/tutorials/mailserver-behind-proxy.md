@@ -114,6 +114,8 @@ networks:
     ipam:
       config:
         - subnet: "172.16.42.0/24"
+          # Other containers (DMS) get an IP from this range, so they cannot take the IP of the reverse proxy:
+          ip_range: "172.16.42.128/25"
 ```
 
 /// note | Extra considerations

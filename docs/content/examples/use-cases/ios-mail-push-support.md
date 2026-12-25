@@ -6,6 +6,8 @@ title: 'Advanced | iOS Mail Push Support'
 
 Apple has since deprecated their API used for certificate renewal (_see [this Apple Developer thread][apple::dev-push-issue-reference]_) as it is currently implemented in `dovecot-xaps-daemon` for `XAPPLEPUSHSERVICE`. There is no actionable resolution for this issue known at this time.
 
+The Dovecot configuration on this page is also outdated: it uses the syntax of Dovecot 2.3, which Dovecot 2.4 (_DMS v16 and newer_) does not accept.
+
 [Apple has communicated plans][apple::push-open-standard] to implement an open IETF standard for push notifications.
 ///
 

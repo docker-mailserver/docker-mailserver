@@ -186,7 +186,7 @@ Obtain a Cloudflare API token:
     ```yaml
     services:
       mailserver:
-        environments:
+        environment:
           # Set SSL certificate type.
           - SSL_TYPE=letsencrypt
         volumes:
@@ -216,7 +216,7 @@ Obtain a Cloudflare API token:
       docker run \
         --volume "${PWD}/docker-data/certbot/certs/:/etc/letsencrypt/" \
         --volume "${PWD}/docker-data/certbot/logs/:/var/log/letsencrypt/" \
-        --volume "${PWD}/docker-data/certbot/secrets/:/tmp/secrets/certbot/"
+        --volume "${PWD}/docker-data/certbot/secrets/:/tmp/secrets/certbot/" \
         certbot/dns-cloudflare \
         certonly --dns-cloudflare --dns-cloudflare-credentials /tmp/secrets/certbot/cloudflare.ini -d mail.example.com
       ```
@@ -838,7 +838,7 @@ These options in conjunction mean:
 
 If you have another source for SSL/TLS certificates you can import them into the server via an external script. The external script can be found here: [external certificate import script][hanscees-renewcerts].
 
-This is a community contributed script, and in most cases you will have better support via our _Change Detection_ service (_automatic for `SSL_TYPE` of `manual` and `letsencrypt`_) - Unless you're using LDAP which disables the service.
+This is a community contributed script, and in most cases you will have better support via our _Change Detection_ service (_automatic for `SSL_TYPE` of `manual` and `letsencrypt`_).
 
 /// warning | Script Compatibility
 
@@ -1046,9 +1046,9 @@ sedfile -i \
 TLS 1.3 negotiates the key exchange separately from the cipher suite. Both Postfix and Dovecot prefer the hybrid post-quantum group `X25519MLKEM768` (_X25519 combined with ML-KEM-768_) when the client supports it, followed by classical elliptic curves. This protects against ["store now, decrypt later"][tls::store-now-decrypt-later] attacks, and is rated "good" by [NCSC-NL][ncsc-nl::tls-guidelines].
 
 - **Dovecot:** `ssl_curve_list` is unset, thus the defaults of OpenSSL apply.
+- **Postfix:** The groups are configured in `/etc/postfix/openssl.cf` (_`tls_config_file`_), because the default groups of Postfix do not include `X25519MLKEM768`. For this to take effect, the Postfix parameters `tls_eecdh_auto_curves` and `tls_ffdhe_auto_groups` are empty. When delivering mail, Postfix only sends a key share for `X25519`, and uses `X25519MLKEM768` when the receiving server asks for it. This avoids the large TLS ClientHello that some servers and firewalls cannot handle.
 
 The preference for `X25519MLKEM768` is the same for every `DMS_TLS_LEVEL`. Classical groups remain as a fallback, so clients without ML-KEM support can still connect, also with `DMS_TLS_LEVEL=hyper-modern`.
-- **Postfix:** The groups are configured in `/etc/postfix/openssl.cf` (_`tls_config_file`_), because the default groups of Postfix do not include `X25519MLKEM768`. For this to take effect, the Postfix parameters `tls_eecdh_auto_curves` and `tls_ffdhe_auto_groups` are empty. When delivering mail, Postfix only sends a key share for `X25519`, and uses `X25519MLKEM768` when the receiving server asks for it. This avoids the large TLS ClientHello that some servers and firewalls cannot handle.
 
 ### Using custom DH parameters
 
@@ -1072,7 +1072,7 @@ services:
   mailserver:
     image: mailserver/docker-mailserver:latest
     configs:
-      # During the first run of the DMS container instance, these overrides will update the internal `/etc/postfix/main.cf` and copy to `/etc/dovecot/local.cf`:
+      # During the first run of the DMS container instance, these overrides will update the internal `/etc/postfix/main.cf` and copy to `/etc/dovecot/local.conf`:
       - source: postfix-overrides
         target: /tmp/docker-mailserver/postfix-main.cf
       - source: dovecot-overrides
@@ -1089,7 +1089,7 @@ configs:
   # NOTE: The setting `ssl_server_dh_file` is for Dovecot 2.4 (DMS v16), it previously named `ssl_dh`.
   dovecot-overrides:
     content: |
-      ssl_server_dh_file = </tmp/docker-mailserver/dh-params.pem
+      ssl_server_dh_file = /tmp/docker-mailserver/dh-params.pem
 
   # This would be your PEM encoded DH parameters file:
   # https://datatracker.ietf.org/doc/html/rfc7919#appendix-A.1
@@ -1125,7 +1125,7 @@ a29b3c9cd89f6126c2647084fc613b024c18cc03f4eac7c24ad942b175b659b0fa9c14e6bc43a7d7
 
 ### DHE cipher suite support without DH parameters
 
-DMS leaves DH parameter files unset. Authenticated ports no longer list DHE cipher suites. Port 25 still offers them via Postfix's OpenSSL FFDHE fallback.
+DMS leaves DH parameter files unset, and no port offers DHE cipher suites with the default cipher lists. This section only matters if you add them again.
 
 /// details | Technical Details - Opt-out of DH parameters does not prevent offering DHE cipher suites
     type: abstract

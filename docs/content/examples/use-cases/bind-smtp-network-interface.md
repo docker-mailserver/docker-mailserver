@@ -59,8 +59,8 @@ smtp-amavis/unix/smtp_bind_address6=::1
 A potentially better solution might be to instead [explicitly set the `smtp_bind_address` override on the `smtp` transport service][gh-pr::3465::alternative-solution]:
 
 ```title="postfix-master.cf"
-smtp/inet/smtp_bind_address = 198.51.100.42
-smtp/inet/smtp_bind_address6 = 2001:DB8::42
+smtp/unix/smtp_bind_address=198.51.100.42
+smtp/unix/smtp_bind_address6=2001:DB8::42
 ```
 
 If that avoids the concern with `smtp-amavis`, you may still need to additionally override for the [`relay` transport][gh-src::postfix-master-cf::relay-transport] as well if you have configured DMS to send mail through a relay service.

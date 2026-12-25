@@ -62,26 +62,17 @@ Create a directory for Lua scripts:
 mkdir -p ./docker-data/dms/config/dovecot/lua
 ```
 
-Create configuration file `./docker-data/dms/config/dovecot/auth-ldap.conf` for LDAP user provisioning:
-```
-userdb {
-  driver = ldap
-  args = /etc/dovecot/dovecot-ldap.conf.ext
-}
-```
-
-DMS creates `/etc/dovecot/features.d/auth-ldap.conf` during startup (including LDAP authentication) when using LDAP for account provisioning. To replace it with the configuration above, which only provisions users, add a `user-patches.sh` to `./docker-data/dms/config/`:
+DMS creates `/etc/dovecot/features.d/auth-ldap.conf` during startup when using LDAP for account provisioning. To only provision users with LDAP, remove its `passdb` section with a `user-patches.sh` in `./docker-data/dms/config/`:
 ```bash
 #!/bin/bash
 
-cp /tmp/docker-mailserver/dovecot/auth-ldap.conf /etc/dovecot/features.d/auth-ldap.conf
+sed -i -e '/^passdb ldap {/,/^}/d' -e '/^passdb_ldap_/d' /etc/dovecot/features.d/auth-ldap.conf
 ```
 
 Create configuration file `./docker-data/dms/config/dovecot/auth-lua-httpbasic.conf` for Lua user authentication:
 ```
-passdb {
-  driver = lua
-  args = file=/etc/dovecot/lua/auth-httpbasic.lua blocking=yes
+passdb lua {
+  lua_file = /etc/dovecot/lua/auth-httpbasic.lua
 }
 ```
 
@@ -102,9 +93,8 @@ package.path = package.path .. ";/etc/dovecot/lua/?.lua"
 local base64 = require("base64")
 
 local http_client = dovecot.http.client {
-  timeout = 1000;
-  max_attempts = 1;
-  debug = false;
+  request_timeout = "1s";
+  request_max_attempts = 1;
 }
 
 function script_init()
@@ -130,7 +120,7 @@ function auth_passdb_lookup(req)
   if resp_status == http_status_ok
   then
     returnStatus = dovecot.auth.PASSDB_RESULT_OK
-    returnDesc = "nopassword=y"
+    returnDesc = { nopassword = "y" }
   elseif resp_status == http_status_failure
   then
     returnStatus = dovecot.auth.PASSDB_RESULT_PASSWORD_MISMATCH
@@ -161,7 +151,7 @@ docker exec CONTAINER_NAME strings /usr/lib/dovecot/libdovecot-lua.so|grep '^LUA
 
 While Dovecot logs the status of authentication attempts for any passdb backend, Dovecot will also log Lua scripting errors and messages sent to Dovecot's [Lua API log functions](https://doc.dovecot.org/2.4.1/core/admin/lua/lib_lua.html#dovecot.i_debug). The combined DMS log (including that of Dovecot) can be viewed using `docker logs CONTAINER_NAME`. If the log is too noisy (_due to other processes in the container also logging to it_), `docker exec CONTAINER_NAME cat /var/log/mail/mail.log` can be used to view the log of Dovecot and Postfix specifically.
 
-If working with HTTP in Lua, setting `debug = true;` when initiating `dovecot.http.client` will create debug log messages for every HTTP request and response.
+To log every HTTP request and response of `dovecot.http.client`, add `log_debug = category=http-client` to the Dovecot configuration.
 
 Note that Lua runs compiled bytecode, and that scripts will be compiled when they are initially started. Once compiled, the bytecode is cached and changes in the Lua script will not be processed automatically. Dovecot will reload its configuration and clear its cached Lua bytecode when running `docker exec CONTAINER_NAME dovecot reload`. A (changed) Lua script will be compiled to bytecode the next time it is executed after running the Dovecot reload command.
 
