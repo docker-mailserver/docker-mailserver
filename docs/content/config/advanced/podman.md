@@ -13,7 +13,7 @@ Please note that Podman **is not** officially supported as DMS is built and veri
 
 /// info | About this Guide
 
-This guide requires Podman 5 or newer. The commands were tested with Podman 5.7 and 6.2 on Ubuntu 26.04 (_IPv4 only_).
+This guide requires Podman 5.3 or newer. The commands were tested with Podman 5.7 and 6.2 on Ubuntu 26.04 (_IPv4 only_).
 ///
 
 /// warning | About Security
@@ -156,6 +156,9 @@ AutoUpdate=registry
 Timezone=local
 
 Environment=SSL_TYPE=letsencrypt
+
+# Required for `ENABLE_FAIL2BAN=1`:
+# AddCapability=NET_ADMIN
 ```
 ///
 
@@ -181,6 +184,8 @@ Stopping the service also removes the container, and starting or restarting the 
 systemctl --user start dms
 systemctl --user stop dms
 ```
+
+The container is named after the Quadlet, so use `podman exec -it dms setup` to run the `setup` command.
 
 To manage the service of the rootless user as `root` (_e.g. with Ansible_), use one of these commands:
 
@@ -282,12 +287,12 @@ DMS needs the IP address of the client, for example for Fail2Ban, SPF and DNS bl
 | Network mode                                     | Client IP that DMS sees                 |
 | :----------------------------------------------- | :-------------------------------------- |
 | `pasta` (_default of `podman run` and Quadlets_) | IP address of the client                |
-| Bridge network (_default of Docker Compose_)     | IP address of the container             |
+| Bridge network (_default of Docker Compose_)     | IP address of the container (_Podman 6.2 and older_) |
 | `slirp4netns`                                    | [Removed in Podman 6][gh::podman::release-6.0], use `pasta` |
 
 /// danger | Bridge networks
 
-With a rootless bridge network, all clients appear to have the IP address of the container:
+With a rootless bridge network, all clients can appear to have the IP address of the container:
 
 - `DMS_TRUSTED_NETWORKS=host` and `DMS_TRUSTED_NETWORKS=subnet` turn DMS into an [open relay](https://en.wikipedia.org/wiki/Open_mail_relay). Keep the default `DMS_TRUSTED_NETWORKS=none`.
 - Fail2Ban bans all clients at once.
@@ -298,12 +303,14 @@ With a rootless bridge network, all clients appear to have the IP address of the
 `pasta` copies the IP address and the network of the host to the container. `DMS_TRUSTED_NETWORKS=host` therefore trusts every process on the host, and `DMS_TRUSTED_NETWORKS=subnet` trusts all machines in the network of the host.
 ///
 
-`pasta` cannot be combined with other networks, so other containers cannot reach DMS by its name. If you need a bridge network, Podman 6 has an [experimental option][podman-docs::network-mode] that preserves the IP address of the client (_for IPv6 since Podman 6.1_). It applies to all rootless bridge networks of your user:
+`pasta` cannot be combined with other networks, so other containers cannot reach DMS by its name. If you need a bridge network, Podman 6 has an [experimental option][podman-docs::network-mode] that preserves the IP address of the client (_for IPv6 since Podman 6.1_). Podman 5 ignores it. It applies to all rootless bridge networks of your user:
 
 ```ini title="~/.config/containers/containers.conf"
 [network]
 rootless_port_forwarder="pasta"
 ```
+
+Remove all rootless containers that use a bridge network before you set this option (_e.g. with `podman compose down`_), and create them again afterwards. Then check in the log that DMS sees the IP address of the client.
 
 ## Start DMS at Boot
 
@@ -318,10 +325,21 @@ sudo systemctl enable podman-restart.service
 
 //// tab | Rootless
 
+This service does not wait for the network by itself, and without the network DNS may not work in the container. Add this drop-in first:
+
+```ini title="~/.config/systemd/user/podman-restart.service.d/network.conf"
+[Unit]
+Wants=podman-user-wait-network-online.service
+After=podman-user-wait-network-online.service
+```
+
 ```bash
+systemctl --user daemon-reload
 systemctl --user enable podman-restart.service
 ```
 ////
+
+If you created a service with the deprecated `podman generate systemd` before, disable and remove it first.
 
 The services of a user only run while that user is logged in. In rootless mode, enable [lingering][systemd-docs::loginctl::linger] to start them at boot and to keep them running after logout:
 

@@ -239,7 +239,7 @@ services:
 ```
 ///
 
-With a bridge network, all clients appear to have the IP address of the container, so F2B would ban all of them at once. See the [Podman page][docs::podman::client-ip] for details.
+With a bridge network, all clients can appear to have the IP address of the container, so F2B would ban all of them at once. See the [Podman page][docs::podman::client-ip] for details.
 
 [docs::podman::client-ip]: ../advanced/podman.md#client-ip-in-rootless-mode
 ////
