@@ -2953,10 +2953,10 @@ app-user-laptop@example.com:{SHA512-CRYPT}$6$...::::::user=user@example.com
 </code></pre></div>
 </li>
 <li>
-<p>Recreate the container to apply <code>dovecot.cf</code> (<em><code>docker compose up -d --force-recreate</code></em>). Dovecot applies later changes to <code>dovecot-app-passwords.cf</code> immediately. If your editor changes the owner of the file, repeat step 4.</p>
+<p>Recreate the container to apply <code>dovecot.cf</code> (<em><code>docker compose up -d --force-recreate</code></em>). Dovecot applies later changes to <code>dovecot-app-passwords.cf</code> immediately. If your editor changes the owner of the file, repeat step 4. The owner also changes on the host, so you may need <code>sudo</code> to edit the file.</p>
 </li>
 <li>
-<p>Verify the login. The output must contain <code>user=user@example.com</code>:</p>
+<p>Verify the login. The output must contain <code>auth succeeded</code> and <code>user=user@example.com</code>:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>doveadm<span class="w"> </span>auth<span class="w"> </span><span class="nb">test</span><span class="w"> </span>app-user-phone@example.com
 </code></pre></div>
 </li>
@@ -2968,8 +2968,11 @@ app-user-laptop@example.com:{SHA512-CRYPT}$6$...::::::user=user@example.com
 <p>No account in DMS can have an address that starts with <code>app-</code>, because it could not log in. You can choose a different prefix, but change it in both places.</p>
 </div>
 <h2 id="revoke-a-password">Revoke a Password</h2>
-<p>Delete the line of the device from <code>dovecot-app-passwords.cf</code>. Connections that are already open are not closed. To close all connections of the account, run:</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>doveadm<span class="w"> </span>kick<span class="w"> </span>user@example.com
+<p>Delete the line of the device from <code>dovecot-app-passwords.cf</code>. Connections that are already open are not closed, and an open SMTP connection can still send mail. If the device was lost, close them:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># IMAP and POP3 connections of the account:</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>doveadm<span class="w"> </span>kick<span class="w"> </span>user@example.com
+<span class="c1"># SMTP connections (of all accounts):</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>supervisorctl<span class="w"> </span>restart<span class="w"> </span>postfix
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Delete the lines of deleted accounts</p>
