@@ -45,7 +45,7 @@ Restrict the filter (_or the search base_) to entries with addresses on your own
 
 DMS generates the config `/etc/postfix/ldap/<kind>.cf` for each lookup table. Any [`ldap_table(5)`](https://www.postfix.org/ldap_table.5.html) setting can be configured, later sources take precedence:
 
-1. Defaults: `version = 3`, `result_attribute = mail` (`senders`: `mail, uid`).
+1. Defaults: `version = 3`, `result_attribute = mail` (`senders`: `mail, uid`), `tls_require_cert = yes`.
 2. `DMS_LDAP_<SETTING>` ENV for all lookup tables (_e.g. `DMS_LDAP_SERVER_HOST` => `server_host`_).
 3. A custom config `ldap-<kind>.cf` in your DMS config volume (_e.g. `docker-data/dms/config/ldap-groups.cf`_).
 4. `DMS_POSTFIX_<KIND>_<SETTING>` ENV for a single lookup table (_e.g. `DMS_POSTFIX_GROUPS_RESULT_ATTRIBUTE` => `result_attribute` in `groups.cf`_).
@@ -128,8 +128,8 @@ A list of dovecot attributes can be found [in the dovecot documentation](https:/
 
 ```yaml
 - DMS_DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail
-- DMS_DOVECOT_PASS_ATTRS=uniqueIdentifier=user,userPassword=password
-- DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))
+- DMS_DOVECOT_PASS_ATTRS=uid=user,userPassword=password
+- DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))
 ```
 ///
 
@@ -162,14 +162,14 @@ Postfix asks Dovecot about every recipient address before accepting mail, and re
 
 /// warning | Multiple domains
 
-The default `DMS_DOVECOT_USERDB_LDAP_FILTER` matches the local part only (`uniqueIdentifier=%{user | username}`). An alias such as `info@example.org` then resolves to whichever account has `uniqueIdentifier: info`, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, and let the password lookup return that address as the user name:
+The default `DMS_DOVECOT_USERDB_LDAP_FILTER` matches the local part only (`uid=%{user | username}`). An alias such as `info@example.org` then resolves to whichever account has `uid: info`, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, and let the password lookup return that address as the user name:
 
 ```yaml
 - DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(mail=%{user}))
 - DMS_DOVECOT_PASS_ATTRS=mail=user,userPassword=password
 ```
 
-Without the second line, the default mapping replaces the login name with the value of `uniqueIdentifier`, so that the account is not found and the login fails. Users then log in with their full address.
+Without the second line, the default mapping replaces the login name with the value of `uid`, so that the account is not found and the login fails. Users then log in with their full address.
 ///
 
 `setup quota` is not supported with LDAP.
@@ -236,12 +236,19 @@ To enable LDAP over StartTLS (on port 389), you need to set the following enviro
 - DMS_SASLAUTHD_LDAP_START_TLS=yes
 ```
 
-Dovecot verifies the LDAP server certificate by default. Postfix (`DMS_LDAP_TLS_REQUIRE_CERT`) and `saslauthd` (`DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER`) accept any certificate unless told to verify it, so enable both:
+Dovecot, Postfix and `saslauthd` verify the certificate of the LDAP server: it must be signed by a trusted CA and match the host name in the URI. For a certificate from a private CA, see [Private CA](#private-ca).
+
+/// warning | Disabling the verification
+
+Without the verification, an attacker in the network can impersonate the LDAP server and read passwords. If you accept this, disable it for Postfix and `saslauthd`:
 
 ```yaml
-- DMS_LDAP_TLS_REQUIRE_CERT=yes
-- DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER=yes
+- DMS_LDAP_TLS_REQUIRE_CERT=no
+- DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER=no
 ```
+
+For Dovecot, set `ssl_client_require_valid_cert = no` in [`dovecot.cf`][docs-dovecot].
+///
 
 ### Private CA
 

@@ -147,6 +147,8 @@ function _create_config_postfix() {
   {
     echo 'version = 3'
     echo 'result_attribute = mail'
+    # Postfix accepts any certificate by default:
+    echo 'tls_require_cert = yes'
     # Spoof protection compares the results against the SASL login name:
     if [[ ${QUERY_KIND} == 'senders' ]]; then
       echo 'result_attribute = mail, uid'
@@ -223,7 +225,8 @@ function _setup_ldap() {
   DOVECOT_LDAP_MAPPING['DMS_DOVECOT_MAIL_UID']="${DMS_VMAIL_UID}"
   DOVECOT_LDAP_MAPPING['DMS_DOVECOT_MAIL_GID']="${DMS_VMAIL_GID}"
 
-  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_USERDB_LDAP_FILTER']="${DMS_DOVECOT_USERDB_LDAP_FILTER}"
+  local DEFAULT_FILTER='(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))'
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_USERDB_LDAP_FILTER']="${DMS_DOVECOT_USERDB_LDAP_FILTER:=${DEFAULT_FILTER}}"
 
   # Default fallback for the passdb filter to share the same LDAP query filter as the userdb:
   DOVECOT_LDAP_MAPPING['DMS_DOVECOT_PASSDB_LDAP_FILTER']="${DMS_DOVECOT_PASSDB_LDAP_FILTER:=${DMS_DOVECOT_USERDB_LDAP_FILTER}}"

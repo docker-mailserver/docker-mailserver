@@ -37,7 +37,7 @@ function teardown() {
   assert_success
   run grep -E '^    password = %\{ldap:userPassword\}$' "${TMP_CONFIG_FILE}"
   assert_success
-  run grep -E '^    user = %\{ldap:uniqueIdentifier\}$' "${TMP_CONFIG_FILE}"
+  run grep -E '^    user = %\{ldap:uid\}$' "${TMP_CONFIG_FILE}"
   assert_failure
 }
 
@@ -64,7 +64,7 @@ function teardown() {
 
   run grep -E '^passdb_ldap_bind = yes$' "${TMP_CONFIG_FILE}"
   assert_success
-  run grep -E '^    user = %\{ldap:uniqueIdentifier\}$' "${TMP_CONFIG_FILE}"
+  run grep -E '^    user = %\{ldap:uid\}$' "${TMP_CONFIG_FILE}"
   assert_success
   run grep -E '^    password = ' "${TMP_CONFIG_FILE}"
   assert_failure

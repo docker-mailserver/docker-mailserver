@@ -27,13 +27,14 @@ function setup_file() {
   # shellcheck disable=SC2016
   docker run --rm -d --name "${CONTAINER2_NAME}" \
     --volume "${REPOSITORY_ROOT}/test/config/ldap/openldap/:/test/:ro" \
+    --volume "${REPOSITORY_ROOT}/test/fixtures/tls/example.test/with_ca/ecdsa/:/tls/:ro" \
     --hostname "${FQDN_LDAP}" \
     --network "${DMS_TEST_NETWORK}" \
     --entrypoint sh \
     ghcr.io/freifunkmuc/openldap-docker:2.6.10-r12@sha256:c51d1502b4b49af79446385364ef5388853bf804e7ad738eb52142de3248363f -ec '
       slapadd -n0 -F /etc/ldap/slapd.d -l /test/slapd.ldif
       for LDIF in /test/ldifs/*.ldif; do slapadd -n1 -F /etc/ldap/slapd.d -l "${LDIF}"; done
-      exec slapd -d stats -F /etc/ldap/slapd.d -h ldap://0.0.0.0:389/
+      exec slapd -d stats -F /etc/ldap/slapd.d -h "ldap://0.0.0.0:389/ ldaps://0.0.0.0:636/"
     '
 
   _run_until_success_or_timeout 20 docker exec "${CONTAINER2_NAME}" ldapwhoami -x -H ldap://localhost -D 'cn=admin,dc=example,dc=test' -w secret
@@ -77,21 +78,15 @@ function setup_file() {
 
   # When using SASLAuthd for login auth (only valid to Postfix in DMS),
   # Postfix will pass on the login username and SASLAuthd will use it's backend to do a lookup.
-  # The current default is `uniqueIdentifier=%u`, but `%u` is inaccurate currently with LDAP backend
-  # as SASLAuthd will ignore the domain-part received (if any) and forward only the local-part as the query.
-  # TODO: Fix this by having supervisor start the service with `-r` option like it does `rimap` backend.
-  # NOTE: `%u` (full login with realm/domain-part) is presently equivalent to `%U` (local-part) only,
-  # As the `userID` is not a mail address, we ensure any domain-part is ignored, as a login name is not
-  # required to match the mail accounts actual `mail` attribute (nor the local-part), they are distinct.
+  # The default filter of DMS (`DMS_SASLAUTHD_LDAP_FILTER`) is used here: `(&(uid=%U)(mailEnabled=TRUE))`.
+  # `%U` is only the local-part of the login name: SASLAuthd receives the domain-part (if any) separately and ignores it.
+  # As the `uid` (alias: `userID`) is not a mail address, a login name is not required to match the `mail` attribute of
+  # the account (nor its local-part), they are distinct.
   # TODO: Docs should better cover this difference, as it does confuse some users of DMS (and past contributors to our tests..).
-  local SASLAUTHD_QUERY='(&(userID=%U)(mailEnabled=TRUE))'
 
-  # Dovecot is configured to lookup a user account by their login name (`userID` in this case, but it could be any attribute like `mail`).
-  # Dovecot syntax token `%{user | username}` is the local-part of the full email address supplied as the login name. There must be a unique match on `userID` (which there will be as each account is configured via LDIF to use it in their DN)
-  # NOTE: We already have a constraint on the LDAP tree to search (`DMS_LDAP_SEARCH_BASE`), if all objects in that subtree use `PostfixBookMailAccount` class then there is no benefit in the extra constraint.
-  # TODO: For tests, that additional constraint is meaningless. We can detail it in our docs instead and just use `userID=%{user | username}`.
-  local DOVECOT_QUERY_PASS='(&(userID=%{user | username})(objectClass=PostfixBookMailAccount))'
-  local DOVECOT_QUERY_USER='(&(userID=%{user | username})(objectClass=PostfixBookMailAccount))'
+  # Dovecot looks up a user account by the login name. The default filter of DMS (`DMS_DOVECOT_USERDB_LDAP_FILTER`) is used here too:
+  # `(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))`, where `%{user | username}` is the local-part of the login name.
+  # There must be a unique match on `uid` (which there will be as each account is configured via LDIF to use it in their DN).
 
   local ENV_LDAP_CONFIG=(
     --env DMS_ACCOUNT_PROVISIONER=LDAP
@@ -108,12 +103,9 @@ function setup_file() {
     # Postfix SASL auth provider (SASLAuthd instead of default Dovecot provider):
     --env DMS_ENABLE_SASLAUTHD=1
     --env DMS_SASLAUTHD_MECHANISMS=ldap
-    --env DMS_SASLAUTHD_LDAP_FILTER="${SASLAUTHD_QUERY}"
 
     # ENV to configure LDAP configs for Dovecot + Postfix:
     # Dovecot:
-    --env DMS_DOVECOT_PASSDB_LDAP_FILTER="${DOVECOT_QUERY_PASS}"
-    --env DMS_DOVECOT_USERDB_LDAP_FILTER="${DOVECOT_QUERY_USER}"
     --env DMS_DOVECOT_TLS=no
 
     # Postfix:
@@ -142,10 +134,12 @@ function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
     "${ENV_LDAP_CONFIG[@]}"
     "${ENV_SUPPORT[@]}"
+    # Verify the certificate of the LDAP server (the CA of the test certificate replaces the trusted CAs):
+    --env DMS_LDAP_SERVER_HOST="ldaps://${FQDN_LDAP}"
+    --volume "${REPOSITORY_ROOT}/test/fixtures/tls/example.test/with_ca/ecdsa/ca-cert.ecdsa.pem:/etc/ssl/certs/ca-certificates.crt:ro"
     --env DMS_ENABLE_SHARED_MAILBOXES=1
     # Quotas are opt-in with LDAP:
     --env DMS_ENABLE_QUOTAS=1
-    --env DMS_DOVECOT_PASS_ATTRS='uid=user,userPassword=password'
     # The default mapping extended with the per-account quota (`mailQuota` is in kibibytes) and a smaller grace:
     --env DMS_DOVECOT_USER_ATTRS='mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k,=quota_storage_grace=1M'
 
@@ -242,6 +236,33 @@ EOF
   assert_line '600 root:root /etc/dms-settings'
   assert_line '600 root:root /etc/saslauthd.conf'
   assert_line '640 root:postfix /etc/postfix/ldap/users.cf'
+}
+
+# The other tests with this container cover a certificate that is valid. Here, the host name does not match the certificate:
+@test "ldap: an invalid certificate of the LDAP server is rejected" {
+  local WRONG_HOST="s|ldaps://${FQDN_LDAP}|ldaps://${CONTAINER2_NAME}|"
+
+  _run_in_container_bash "sed '${WRONG_HOST}' /etc/postfix/ldap/users.cf >/tmp/users.cf"
+  assert_success
+  _run_in_container postmap -q "some.user@${FQDN_LOCALHOST_A}" ldap:/tmp/users.cf
+  assert_failure
+  # The certificate is the only reason for the failure:
+  _run_in_container sed -i 's|^tls_require_cert = yes|tls_require_cert = no|' /tmp/users.cf
+  _run_in_container postmap -q "some.user@${FQDN_LOCALHOST_A}" ldap:/tmp/users.cf
+  assert_success
+
+  _run_in_container_bash "mkdir /tmp/saslauthd && sed '${WRONG_HOST}' /etc/saslauthd.conf >/tmp/saslauthd.conf && saslauthd -a ldap -O /tmp/saslauthd.conf -m /tmp/saslauthd"
+  assert_success
+  _run_in_container testsaslauthd -u some.user -p secret -f /tmp/saslauthd/mux
+  assert_failure
+  _run_in_container_bash "kill \$(cat /tmp/saslauthd/saslauthd.pid) && sed -i 's|^ldap_tls_check_peer: yes|ldap_tls_check_peer: no|' /tmp/saslauthd.conf"
+  assert_success
+  _run_in_container_bash "mkdir /tmp/saslauthd-insecure && saslauthd -a ldap -O /tmp/saslauthd.conf -m /tmp/saslauthd-insecure"
+  assert_success
+  _run_in_container testsaslauthd -u some.user -p secret -f /tmp/saslauthd-insecure/mux
+  assert_success
+  _run_in_container_bash "kill \$(cat /tmp/saslauthd-insecure/saslauthd.pid)"
+  assert_success
 }
 
 # Custom LDAP config files support:
@@ -360,7 +381,7 @@ EOF
 
 @test "postfix: ldap config overwrites success" {
   local LDAP_SETTINGS_POSTFIX=(
-    "server_host = ldap://${FQDN_LDAP}"
+    "server_host = ldaps://${FQDN_LDAP}"
     'start_tls = no'
     'search_base = ou=users,dc=example,dc=test'
     'bind_dn = cn=admin,dc=example,dc=test'
@@ -411,7 +432,7 @@ EOF
 
 @test "dovecot: ldap config overwrites success" {
   local LDAP_SETTINGS_DOVECOT=(
-    "ldap_uris = ldap://${FQDN_LDAP}" # ldap://ldap.example.test
+    "ldap_uris = ldaps://${FQDN_LDAP}" # ldaps://ldap.example.test
     'ldap_base = ou=users,dc=example,dc=test'
     'ldap_auth_dn = "cn=admin,dc=example,dc=test"'
     'ldap_starttls = no'

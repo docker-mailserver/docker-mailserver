@@ -31,7 +31,6 @@ Add these settings to `mailserver.env`. Replace the bind password and use an LDA
 DMS_ACCOUNT_PROVISIONER=LDAP
 DMS_LDAP_SERVER_HOST=ldap://ldap.example.org
 DMS_LDAP_START_TLS=yes
-DMS_LDAP_TLS_REQUIRE_CERT=yes
 DMS_LDAP_SEARCH_BASE=ou=users,dc=example,dc=org
 DMS_LDAP_BIND_DN=cn=mailserver,dc=example,dc=org
 DMS_LDAP_BIND_PW=<bind-password>
@@ -39,7 +38,6 @@ DMS_LDAP_BIND_PW=<bind-password>
 DMS_ENABLE_SASLAUTHD=1
 DMS_SASLAUTHD_MECHANISMS=ldap
 DMS_SASLAUTHD_LDAP_START_TLS=yes
-DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER=yes
 DMS_SASLAUTHD_LDAP_FILTER=(&(uid=%U)(objectClass=inetOrgPerson))
 
 DMS_SPOOF_PROTECTION=1

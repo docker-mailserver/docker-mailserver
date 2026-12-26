@@ -18,9 +18,9 @@ ldap_auth_method: ${DMS_SASLAUTHD_LDAP_AUTH_METHOD:=bind}
 ldap_bind_dn: ${DMS_SASLAUTHD_LDAP_BIND_DN:=${DMS_LDAP_BIND_DN}}
 ldap_bind_pw: ${DMS_SASLAUTHD_LDAP_PASSWORD:=${DMS_LDAP_BIND_PW}}
 ldap_search_base: ${DMS_SASLAUTHD_LDAP_SEARCH_BASE:=${DMS_LDAP_SEARCH_BASE}}
-ldap_filter: ${DMS_SASLAUTHD_LDAP_FILTER:=(&(uniqueIdentifier=%u)(mailEnabled=TRUE))}
+ldap_filter: ${DMS_SASLAUTHD_LDAP_FILTER:=(&(uid=%U)(mailEnabled=TRUE))}
 ldap_start_tls: ${DMS_SASLAUTHD_LDAP_START_TLS:=no}
-ldap_tls_check_peer: ${DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER:=no}
+ldap_tls_check_peer: ${DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER:=yes}
 ldap_tls_cacert_file: ${DMS_SASLAUTHD_LDAP_TLS_CACERT_FILE}
 ldap_tls_cacert_dir: ${DMS_SASLAUTHD_LDAP_TLS_CACERT_DIR}
 ldap_password_attr: ${DMS_SASLAUTHD_LDAP_PASSWORD_ATTR}
