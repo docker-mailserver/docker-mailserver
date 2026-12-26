@@ -7,6 +7,8 @@ CONTAINER1_NAME='dms-test_ldap'
 CONTAINER2_NAME='dms-test_ldap_provider'
 # Single test-case specific containers:
 CONTAINER3_NAME='dms-test_ldap_custom-config'
+CONTAINER4_NAME='dms-test_ldap_oauth2'
+CONTAINER5_NAME='dms-test_ldap_oauth2_provider'
 
 function setup_file() {
   export DMS_TEST_NETWORK='test-network-ldap'
@@ -179,13 +181,49 @@ function setup_file() {
   mv "${TEST_TMP_CONFIG}/ldap/overrides/"*.cf "${TEST_TMP_CONFIG}/"
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
+  # LDAP provides the accounts, OAuth2 is an additional way to log in. This is like the documented config for an IdP that
+  # provides both (`oauth2.md`, but with `mailEnabled` instead of `ak-active`): login with the `mail` attribute, LDAP does
+  # not provide the mailbox location.
+  docker run --rm -d --name "${CONTAINER5_NAME}" \
+    --hostname "auth.${DMS_DOMAIN}" \
+    --network "${DMS_TEST_NETWORK}" \
+    --volume "${REPOSITORY_ROOT}/test/config/oauth2/Caddyfile:/etc/caddy/Caddyfile:ro" \
+    --env OAUTH2_EMAIL="some.user.email@${FQDN_LOCALHOST_A}" \
+    caddy:2.7
+  _run_until_success_or_timeout 20 bash -c "docker logs ${CONTAINER5_NAME} 2>&1 | grep 'serving initial configuration'"
+
+  export CONTAINER_NAME=${CONTAINER4_NAME}
+  local CUSTOM_SETUP_ARGUMENTS=(
+    "${ENV_LDAP_CONFIG[@]}"
+
+    # Postfix must use Dovecot for authentication, SASLAuthd does not support OAuth2:
+    --env DMS_ENABLE_SASLAUTHD=0
+
+    --env DMS_POSTFIX_DOMAINS_QUERY_FILTER='(mail=*@%s)'
+    --env DMS_POSTFIX_USERS_QUERY_FILTER='(&(mail=%s)(mailEnabled=TRUE))'
+    --env DMS_POSTFIX_SENDERS_QUERY_FILTER='(mail=%s)'
+
+    --env DMS_DOVECOT_USERDB_LDAP_FILTER='(&(mail=%{user})(mailEnabled=TRUE))'
+    --env DMS_DOVECOT_PASSDB_LDAP_BIND=yes
+    --env DMS_DOVECOT_PASS_ATTRS='mail=user'
+    --env DMS_DOVECOT_USER_ATTRS='=home=/var/mail/%{user | domain}/%{user | username}/home'
+
+    --env DMS_ENABLE_OAUTH2=1
+    --env DMS_OAUTH2_INTROSPECTION_URL="http://auth.${DMS_DOMAIN}/userinfo"
+
+    --env DMS_FQDN="oauth2.${DMS_DOMAIN}"
+    --network "${DMS_TEST_NETWORK}"
+  )
+  _init_with_defaults
+  _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
+  _wait_for_smtp_port_in_container
 
   # Set default implicit container fallback for helpers:
   export CONTAINER_NAME=${CONTAINER1_NAME}
 }
 
 function teardown_file() {
-  docker rm -f "${CONTAINER1_NAME}" "${CONTAINER2_NAME}" "${CONTAINER3_NAME}"
+  docker rm -f "${CONTAINER1_NAME}" "${CONTAINER2_NAME}" "${CONTAINER3_NAME}" "${CONTAINER4_NAME}" "${CONTAINER5_NAME}"
   docker network rm "${DMS_TEST_NETWORK}"
 }
 
@@ -205,7 +243,8 @@ EOF
 
   if [[ ${CONTAINER_NAME} != "${CONTAINER1_NAME}" ]] \
   && [[ ${CONTAINER_NAME} != "${CONTAINER2_NAME}" ]] \
-  && [[ ${CONTAINER_NAME} != "${CONTAINER3_NAME}" ]]
+  && [[ ${CONTAINER_NAME} != "${CONTAINER3_NAME}" ]] \
+  && [[ ${CONTAINER_NAME} != "${CONTAINER4_NAME}" ]]
   then
     _default_teardown
   fi
@@ -414,6 +453,57 @@ EOF
   # NOTE: Mail is delivered to location defined in `.ldif` (an account config setting, either `mailHomeDirectory` or `mailStorageDirectory`).
   # `some.other.user` has been configured to use a mailbox domain different from it's address domain part, hence the difference here:
   _should_successfully_deliver_mail_to "some.other.user@${FQDN_LOCALHOST_B}" "/var/mail/${FQDN_LOCALHOST_A}/some.other.user/new/"
+}
+
+# The account only exists in LDAP, and did not log in before:
+@test "oauth2: ldap account receives mail before the first login" {
+  export CONTAINER_NAME=${CONTAINER4_NAME}
+
+  _should_successfully_deliver_mail_to "some.user.email@${FQDN_LOCALHOST_A}" "/var/mail/${FQDN_LOCALHOST_A}/some.user.email/new/"
+
+  _run_in_container postmap -q "unknown@${FQDN_LOCALHOST_A}" ldap:/etc/postfix/ldap/users.cf
+  assert_failure
+}
+
+@test "oauth2: ldap account can log in with a token (IMAP and SMTP)" {
+  export CONTAINER_NAME=${CONTAINER4_NAME}
+  # `ACCESS_TOKEN` is the token that the Caddy `/userinfo` endpoint accepts:
+  local LOGIN="some.user.email@${FQDN_LOCALHOST_A}" ACCESS_TOKEN='DMS_YWNjZXNzX3Rva2Vu'
+
+  local AUTH_METHOD
+  for AUTH_METHOD in 'XOAUTH2' 'OAUTHBEARER'; do
+    # Opens the mailbox, which requires the lookup of the account in LDAP:
+    _run_in_container curl --silent --show-error \
+      --login-options "AUTH=${AUTH_METHOD}" --oauth2-bearer "${ACCESS_TOKEN}" --user "${LOGIN}" \
+      --url 'imap://localhost:143' -X 'EXAMINE INBOX'
+    assert_success
+    assert_output --partial 'EXISTS'
+
+    # Spoof protection permits the address of the account as sender:
+    _run_in_container curl --silent --show-error \
+      --login-options "AUTH=${AUTH_METHOD}" --oauth2-bearer "${ACCESS_TOKEN}" --user "${LOGIN}" \
+      --url 'smtp://localhost:587' --mail-from "${LOGIN}" --mail-rcpt "${LOGIN}" --upload-file - <<< 'RFC 5322 content - not important'
+    assert_success
+    _run_in_container grep "sasl_method=${AUTH_METHOD}, sasl_username=${LOGIN}" /var/log/mail.log
+    assert_success
+  done
+
+  # The token belongs to another account:
+  _run_in_container curl --silent \
+    --login-options 'AUTH=XOAUTH2' --oauth2-bearer "${ACCESS_TOKEN}" --user "some.user@${FQDN_LOCALHOST_A}" \
+    --url 'imap://localhost:143' -X 'EXAMINE INBOX'
+  assert_failure
+}
+
+# For mail clients without support for the OAuth2 provider:
+@test "oauth2: ldap account can still log in with a password" {
+  export CONTAINER_NAME=${CONTAINER4_NAME}
+  local LOGIN="some.user.email@${FQDN_LOCALHOST_A}"
+
+  _run_in_container doveadm auth test "${LOGIN}" secret
+  assert_output --partial 'auth succeeded'
+  _run_in_container doveadm auth test "${LOGIN}" wrongpassword
+  assert_output --partial 'auth failed'
 }
 
 @test "dovecot: ldap accounts access their mailbox with the vmail UID and GID" {
