@@ -6,7 +6,7 @@ Docker Mailserver (DMS) is a single-container mail server (Postfix, Dovecot, Rsp
 
 | Path | Purpose |
 | :- | :- |
-| `Dockerfile` | Image build; copies `rootfs/etc/` to `/etc/` and `rootfs/usr/local/` to `/usr/local/` |
+| `Containerfile` | Image build; installs the packages, copies `rootfs/etc/` to `/etc/` and `rootfs/usr/local/` to `/usr/local/` |
 | `rootfs/` | Everything that ships in the image, laid out like the container's filesystem (`rootfs/etc/postfix/main.cf` is `/etc/postfix/main.cf`) |
 | `rootfs/etc/` | Static config files; no Bash scripts |
 | `rootfs/usr/local/lib/dms/` | Internal scripts, only sourced or started by supervisord |
@@ -16,7 +16,6 @@ Docker Mailserver (DMS) is a single-container mail server (Postfix, Dovecot, Rsp
 | `rootfs/usr/local/lib/dms/helpers/` | Shared Bash helpers (logging, errors, Postfix, TLS, accounts, ...) |
 | `rootfs/usr/local/lib/dms/check-for-changes.sh` | Change detector; reloads services when files in the config volume change |
 | `rootfs/usr/local/bin/` | In-container commands (`setup` and its subcommands); `setup.sh` in the root wraps them via `docker exec` |
-| `build.sh` | Build-time only (package installation), not part of the final image |
 | `test/tests/{parallel,serial}/` | BATS integration tests |
 | `test/helper/` | Test helpers; read their doc comments before writing tests. Also holds the `bats-support` and `bats-assert` submodules |
 | `test/fixtures/` | Read-only files that tests mount into containers at `/tmp/docker-mailserver-test`: `emails/` (for `_send_email --data`), `transactions/{smtp,imap,pop3,policy}/` (for `_send_raw_transaction*`), `tls/` (certificates) |
@@ -38,7 +37,7 @@ make clean generate-accounts tests/parallel/set1
 make clean tests                              # full suite (slow)
 ```
 
-Tests run against the built image. After changing anything under `rootfs/`, `build.sh` or the `Dockerfile`, run `make build` before testing, or the tests exercise stale code.
+Tests run against the built image. After changing anything under `rootfs/` or the `Containerfile`, run `make build` before testing, or the tests exercise stale code.
 
 ## Bash Conventions
 

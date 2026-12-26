@@ -9,8 +9,7 @@ on: # yamllint disable-line rule:truthy
       - test/**
       - .dockerignore
       - .gitmodules
-      - build.sh
-      - Dockerfile
+      - Containerfile
       - Makefile
       - setup.sh
       - .github/workflows/generic_build.yml

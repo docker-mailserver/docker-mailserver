@@ -49,6 +49,8 @@ jobs:
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
+          # Releases before v19 have a `Dockerfile`:
+          file: ${{ hashFiles('Containerfile') && 'Containerfile' || 'Dockerfile' }}
           tags: mailserver-testing:ci
           # Export the built image to the Docker host for use with BATS:
           load: true
