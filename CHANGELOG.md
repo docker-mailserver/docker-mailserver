@@ -67,6 +67,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Documentation
 
+- **Logging**
+  - The debugging page now explains how to [forward the logs](https://docker-mailserver.github.io/docker-mailserver/edge/config/debugging/#forward-logs), including the one of Rspamd, to another service with rsyslog ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#5031](https://github.com/docker-mailserver/docker-mailserver/pull/5031))
 - **Dovecot**
   - Added a guide for [app-specific passwords](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/app-passwords/), a separate password for each device that you can revoke ([#3198](https://github.com/docker-mailserver/docker-mailserver/issues/3198), [#5030](https://github.com/docker-mailserver/docker-mailserver/pull/5030))
 - **Environment Variables**
