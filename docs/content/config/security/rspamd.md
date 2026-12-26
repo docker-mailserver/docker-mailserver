@@ -333,7 +333,7 @@ Rspamd can also use a ClamAV instance that runs outside of the DMS container, fo
 /// note | Differences to the built-in ClamAV
 
 - This section only covers Rspamd. DMS configures Amavis for the built-in ClamAV only.
-- `DMS_CLAMAV_MESSAGE_SIZE_LIMIT` has no effect. When you raise [`DMS_POSTFIX_MESSAGE_SIZE_LIMIT`][docs::env::postfix-message-size-limit], also raise `max_size` above (_in bytes_), because Rspamd does not scan larger mail. The limits `StreamMaxLength`, `MaxFileSize` and `MaxScanSize` in the `clamd.conf` of ClamAV must not be lower (_the official image defaults to 100 MiB or more_).
+- `DMS_CLAMAV_MESSAGE_SIZE_LIMIT` has no effect. When you raise [`DMS_POSTFIX_MESSAGE_SIZE_LIMIT`][docs::env::postfix-message-size-limit], also raise `max_size` above (_in bytes_), because Rspamd does not scan larger mail. The limits `StreamMaxLength`, `MaxFileSize` and `MaxScanSize` in the `clamd.conf` of ClamAV must not be lower (_the official image defaults to 100 MiB or more_). Otherwise, mail above `StreamMaxLength` is deferred on every attempt, until the sender gives up.
 - The health check of DMS does not cover an external ClamAV, so monitor it yourself. Mail is [deferred](#anti-virus-clamav) while Rspamd cannot connect to `clamd` (_e.g. because it was stopped_), and for up to a few minutes after it is back. This requires `symbol = "CLAM_VIRUS"` as shown above.
 ///
 
