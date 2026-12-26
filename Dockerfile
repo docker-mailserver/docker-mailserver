@@ -124,11 +124,6 @@ RUN <<EOF
 
   sedfile -i -r "/^#?compress/c\compress\ncopytruncate" /etc/logrotate.conf
   mkdir /var/log/mail
-  chown syslog:root /var/log/mail
-  touch /var/log/mail/clamav.log
-  chown -R clamav:root /var/log/mail/clamav.log
-  touch /var/log/mail/freshclam.log
-  chown -R clamav:root /var/log/mail/freshclam.log
   sedfile -i -r 's|/var/log/mail|/var/log/mail/mail|g' /etc/rsyslog.conf
   sedfile -i -r 's|;auth,authpriv.none|;mail.none;mail.error;auth,authpriv.none|g' /etc/rsyslog.conf
   sedfile -i -r 's|LogFile /var/log/clamav/|LogFile /var/log/mail/|g' /etc/clamav/clamd.conf
@@ -137,16 +132,12 @@ RUN <<EOF
   sedfile -i -r 's|invoke-rc.d.*|/usr/bin/supervisorctl signal hup clamav >/dev/null \|\| true|g' /etc/logrotate.d/clamav-daemon
   sedfile -i -r 's|/var/log/clamav|/var/log/mail|g' /etc/logrotate.d/clamav-freshclam
   sedfile -i -r '/postrotate/,/endscript/d' /etc/logrotate.d/clamav-freshclam
-  sedfile -i -r 's|/var/log/mail|/var/log/mail/mail|g' /etc/logrotate.d/rsyslog
-  sedfile -i -r '/\/var\/log\/mail\/mail.log/d' /etc/logrotate.d/rsyslog
+  # `_setup_logrotate` configures the rotation of the mail log
+  sedfile -i '\|^/var/log/mail\.log$|d' /etc/logrotate.d/rsyslog
   sedfile -i    's|^/var/log/fail2ban.log {$|/var/log/mail/fail2ban.log {|' /etc/logrotate.d/fail2ban
-  # prevent syslog logrotate warnings
-  sedfile -i -e 's/\(printerror "could not determine current runlevel"\)/#\1/' /usr/sbin/invoke-rc.d
-  sedfile -i -e 's/^\(POLICYHELPER=\).*/\1/' /usr/sbin/invoke-rc.d
   # prevent syslog warning about imklog permissions
   sedfile -i -e 's/^module(load=\"imklog\")/#module(load=\"imklog\")/' /etc/rsyslog.conf
-  # this change is for our alternative process manager rather than part of
-  # a fix related to the change preceding it.
+  # Debian reloads rsyslog only with systemd, but we use `supervisord`
   printf '\n%s\n' '/usr/bin/supervisorctl signal hup rsyslog >/dev/null' >>/usr/lib/rsyslog/rsyslog-rotate
 EOF
 
