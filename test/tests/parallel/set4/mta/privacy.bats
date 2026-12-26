@@ -13,6 +13,8 @@ function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
     --env DMS_ENABLE_AMAVIS=1
     --env DMS_ENABLE_MANAGESIEVE=1
+    # `user1` submits mail with the default sender of `_send_email` (`user@external.tld`):
+    --env DMS_SPOOF_PROTECTION=0
     --env DMS_TRUSTED_NETWORKS=subnet
     --env DMS_SSL_TYPE='snakeoil'
   )

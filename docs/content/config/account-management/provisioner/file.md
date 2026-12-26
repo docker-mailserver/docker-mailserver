@@ -204,7 +204,7 @@ These files are both copied internally to `/etc/postfix/` and configured in `mai
 
 ---
 
-With [`DMS_SPOOF_PROTECTION=1`][docs::env::spoof-protection], an account may only send from its own address and its aliases (_a wildcard alias like `@example.com` does not count, add the domain to this file instead_). This file allows additional sender addresses. It has no effect with `DMS_SPOOF_PROTECTION=0`, where accounts may use any sender address.
+With [`DMS_SPOOF_PROTECTION=1`][docs::env::spoof-protection] (_default_), an account may only send from its own address and its aliases (_a wildcard alias like `@example.com` does not count, add the domain to this file instead_). This file allows additional sender addresses. It has no effect with `DMS_SPOOF_PROTECTION=0`, where accounts may use any sender address.
 
 The config format is line-based with key value pairs (**sender address** --> **account**), with white-space as a delimiter:
 

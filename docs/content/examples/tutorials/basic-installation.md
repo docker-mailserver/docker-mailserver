@@ -63,16 +63,11 @@ services:
       - DMS_POSTFIX_USERS_QUERY_FILTER=(&(mail=%s)(mailEnabled=TRUE))
       - DMS_POSTFIX_GROUPS_QUERY_FILTER=(&(mailGroupMember=%s)(mailEnabled=TRUE))
       - DMS_POSTFIX_ALIASES_QUERY_FILTER=(|(&(mailAlias=%s)(objectClass=PostfixBookMailForward))(&(mailAlias=%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE)))
+      # Allows users to send from their own address, their aliases and their groups:
+      - DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(&(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s))(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&(mailAlias=%s)(objectClass=PostfixBookMailForward)))
       - DMS_POSTFIX_DOMAINS_QUERY_FILTER=(|(&(mail=*@%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&(mailGroupMember=*@%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&(mailalias=*@%s)(objectClass=PostfixBookMailForward)))
       - DMS_DOVECOT_PASSDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))
       - DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))
-      - DMS_ENABLE_SASLAUTHD=1
-      - DMS_SASLAUTHD_MECHANISMS=ldap
-      - DMS_SASLAUTHD_LDAP_SERVER=ldap://ldap
-      - DMS_SASLAUTHD_LDAP_BIND_DN=cn=admin,dc=localhost,dc=localdomain
-      - DMS_SASLAUTHD_LDAP_PASSWORD=admin
-      - DMS_SASLAUTHD_LDAP_SEARCH_BASE=ou=people,dc=localhost,dc=localdomain
-      - DMS_SASLAUTHD_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uid=%U))
       - DMS_POSTMASTER_ADDRESS=postmaster@localhost.localdomain
     restart: always
 ```
@@ -126,9 +121,6 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
           # Allow sending emails from other docker containers:
           # Beware creating an Open Relay: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#dms_trusted_networks
           - DMS_TRUSTED_NETWORKS=172.16.0.0/12
-          # You may want to enable this: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#dms_spoof_protection
-          # See step 6 below, which demonstrates setup with enabled/disabled DMS_SPOOF_PROTECTION:
-          - DMS_SPOOF_PROTECTION=0
         cap_add:
           - NET_ADMIN # For Fail2Ban to work
         restart: always
@@ -190,40 +182,28 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
 
 5. Start DMS and check the terminal output for any errors: `docker compose up`.
 
-6. Create email accounts and aliases:
-
-    /// example | With `DMS_SPOOF_PROTECTION=0`
+6. Create an email account and aliases:
 
     ```sh
-    setup email add admin@example.com passwd123
-    setup email add info@example.com passwd123
+    setup email add submission@example.com passwd123
     setup alias add admin@example.com external-account@gmail.com
     setup alias add info@example.com external-account@gmail.com
     setup email list
     setup alias list
     ```
 
-    Aliases make sure that any email that comes to these accounts is forwarded to your third-party email address (`external-account@gmail.com`), where they are retrieved (_eg: via third-party web or mobile app_), instead of connecting directly to `docker-mailserer` with POP3 / IMAP.
-    ///
+    The aliases forward any email for these addresses to your third-party email address (`external-account@gmail.com`), where it is retrieved (_eg: via third-party web or mobile app_), instead of connecting directly to `docker-mailserver` with POP3 / IMAP.
 
-    /// example | With `DMS_SPOOF_PROTECTION=1`
+    To also send mail from these addresses (_eg: with the "Send mail as" feature of Gmail_), log in with the account `submission@example.com`. By default, an account may only send from its own address and its aliases. Allow the other addresses in the config file [`postfix-senders.cf`][docs-additional-senders], otherwise DMS rejects the mail with `553 5.7.1 Sender address rejected: not owned by user`:
 
-    ```sh
-    setup email add admin.gmail@example.com passwd123
-    setup email add info.gmail@example.com passwd123
-    setup alias add admin@example.com admin.gmail@example.com
-    setup alias add info@example.com info.gmail@example.com
-    setup alias add admin.gmail@example.com external-account@gmail.com
-    setup alias add info.gmail@example.com external-account@gmail.com
-    setup email list
-    setup alias list
+    ```ini-extra title="docker-data/dms/config/postfix-senders.cf"
+    admin@example.com submission@example.com
+    info@example.com submission@example.com
     ```
-
-    This extra step is required to avoid the `553 5.7.1 Sender address rejected: not owned by user` error (_the accounts used for submitting mail to Gmail are `admin.gmail@example.com` and `info.gmail@example.com`_)
-    ///
 
 7. Send some test emails to these addresses and make other tests. Once everything is working well, stop the container with `ctrl+c` and start it again as a daemon: `docker compose up -d`.
 
+[docs-additional-senders]: ../../config/account-management/provisioner/file.md#additional-sender-addresses
 [docs-ports]: ../../config/security/understanding-the-ports.md
 [docs-environment]: ../../config/environment.md
 [docs-spf]: ../../config/best-practices/dkim_dmarc_spf.md#spf

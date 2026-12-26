@@ -302,8 +302,8 @@ Prior to DMS v12.0, the `intermediate` profile also supported TLS versions 1.0 a
 
 Configures the handling of creating mails with forged sender addresses.
 
-- **0** => (not recommended) Mail address spoofing allowed. Any logged in user may create email messages with a [forged sender address](https://en.wikipedia.org/wiki/Email_spoofing).
-- 1 => Mail spoofing denied. Each user may only send with their own or their alias addresses. Addresses with [extension delimiters](http://www.postfix.org/postconf.5.html#recipient_delimiter) are not able to send messages. More sender addresses can be allowed per account with [`postfix-senders.cf`][docs::additional-senders] (_or with [`DMS_POSTFIX_SENDERS_QUERY_FILTER`](#dms_postfix_senders_query_filter) for `DMS_ACCOUNT_PROVISIONER=LDAP`_).
+- 0 => (not recommended) Mail address spoofing allowed. Any logged in user may create email messages with a [forged sender address](https://en.wikipedia.org/wiki/Email_spoofing).
+- **1** => Mail spoofing denied. Each user may only send with their own or their alias addresses. Addresses with [extension delimiters](http://www.postfix.org/postconf.5.html#recipient_delimiter) are not able to send messages. More sender addresses can be allowed per account with [`postfix-senders.cf`][docs::additional-senders] (_or with [`DMS_POSTFIX_SENDERS_QUERY_FILTER`](#dms_postfix_senders_query_filter) for `DMS_ACCOUNT_PROVISIONER=LDAP`_).
 
 ##### DMS_ENABLE_SRS
 
