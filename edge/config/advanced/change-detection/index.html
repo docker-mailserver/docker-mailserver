@@ -3029,7 +3029,7 @@
 <h3 id="tls-certificates">TLS Certificates</h3>
 <ul>
 <li>With <code>DMS_SSL_TYPE=manual</code>: the files that <code>DMS_SSL_CERT_PATH</code>, <code>DMS_SSL_KEY_PATH</code>, <code>DMS_SSL_ALT_CERT_PATH</code> and <code>DMS_SSL_ALT_KEY_PATH</code> point to.</li>
-<li>With <code>DMS_SSL_TYPE=letsencrypt</code>: <code>/etc/letsencrypt/acme.json</code> (<em>the certificate store of Traefik</em>) and the <code>*.pem</code> files in <code>/etc/letsencrypt/live/&lt;NAME&gt;/</code>, where <code>&lt;NAME&gt;</code> is each of <code>DMS_SSL_DOMAIN</code> (<em>without a wildcard prefix <code>*.</code></em>), the FQDN of the container (<em><code>mail.example.com</code></em>) and its domain name (<em><code>example.com</code></em>).</li>
+<li>With <code>DMS_SSL_TYPE=letsencrypt</code>: <code>/etc/letsencrypt/acme.json</code> (<em>the certificate store of Traefik</em>) and the <code>*.pem</code> files in <code>/etc/letsencrypt/live/&lt;NAME&gt;/</code>, where <code>&lt;NAME&gt;</code> is the FQDN of the container (<em><code>mail.example.com</code></em>) or its domain name (<em><code>example.com</code></em>).</li>
 </ul>
 <h2 id="what-happens-on-a-change">What Happens on a Change</h2>
 <p>At the end of the container setup, DMS stores the hash of each monitored file. A change is detected when a hash differs from the stored one (<em>or is new</em>). Then the service logs <code>Change detected</code>, applies the changes below, and stores the new hashes.</p>

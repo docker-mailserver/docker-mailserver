@@ -6436,8 +6436,8 @@
 <h5 id="dms_ssl_type">DMS_SSL_TYPE</h5>
 <p>In the majority of cases, you want <code>letsencrypt</code> or <code>manual</code>.</p>
 <p><code>self-signed</code> can be used for testing SSL until you provide a valid certificate, note that third-parties cannot trust <code>self-signed</code> certificates, do not use this type in production. <code>custom</code> is a temporary workaround that is not officially supported.</p>
+<p>This setting is required, DMS does not start without a value.</p>
 <ul>
-<li><strong>empty</strong> =&gt; SSL disabled.</li>
 <li>letsencrypt =&gt; Support for using certificates with <em>Let's Encrypt</em> provisioners. (Docs: <a href=".././security/ssl/#lets-encrypt-recommended"><em>Let's Encrypt</em> Setup</a>)</li>
 <li>manual =&gt; Provide your own certificate via separate key and cert files. (Docs: <a href=".././security/ssl/#bring-your-own-certificates">Bring Your Own Certificates</a>)<ul>
 <li>Requires: <code>DMS_SSL_CERT_PATH</code> and <code>DMS_SSL_KEY_PATH</code> ENV vars to be set to the location of the files within the container.</li>
@@ -6446,6 +6446,7 @@
 </li>
 <li>custom =&gt; Provide your own certificate as a single file containing both the private key and full certificate chain. (Docs: <code>None</code>)</li>
 <li>self-signed =&gt; Provide your own self-signed certificate files. Expects a self-signed CA cert for verification. <strong>Use only for local testing of your setup</strong>. (Docs: <a href=".././security/ssl/#self-signed-certificates">Self-Signed Certificates</a>)</li>
+<li>none =&gt; Disables TLS for all inbound connections and allows passwords over unencrypted connections. <strong>This is insecure</strong>, use it only for local testing or in a trusted network. Outbound mail still uses TLS when the receiving server supports it.</li>
 </ul>
 <p>Please read <a href=".././security/ssl/">the SSL page in the documentation</a> for more information.</p>
 <h5 id="dms_tls_level">DMS_TLS_LEVEL</h5>

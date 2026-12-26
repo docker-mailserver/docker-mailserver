@@ -3028,7 +3028,7 @@
 <li>Learn more about the available subcommands via: <code>setup help</code></li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="c1"># Starts a basic DMS instance and then shells into the container to use the `setup` CLI:</span>
-docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-itd<span class="w"> </span>--name<span class="w"> </span>dms<span class="w"> </span>--hostname<span class="w"> </span>mail.example.com<span class="w"> </span>mailserver/docker-mailserver
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-itd<span class="w"> </span>--name<span class="w"> </span>dms<span class="w"> </span>--hostname<span class="w"> </span>mail.example.com<span class="w"> </span>--env<span class="w"> </span><span class="nv">DMS_SSL_TYPE</span><span class="o">=</span>none<span class="w"> </span>mailserver/docker-mailserver
 docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>dms<span class="w"> </span>bash
 
 <span class="c1"># Create an account:</span>

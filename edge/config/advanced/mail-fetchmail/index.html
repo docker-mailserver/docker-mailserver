@@ -3066,6 +3066,8 @@ fetchmail: normal termination, status 1
 <span class="w">      </span><span class="nt">DMS_ENABLE_FETCHMAIL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
 <span class="w">      </span><span class="c1"># Shortened for quicker testing:</span>
 <span class="w">      </span><span class="nt">DMS_FETCHMAIL_POLL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<span class="w">      </span><span class="c1"># Without TLS, only for testing:</span>
+<span class="w">      </span><span class="nt">DMS_SSL_TYPE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">none</span>
 <span class="w">    </span><span class="c1"># Resolve `remote.test` (the domain of the `@remote.test` address) to the `dms-remote` container.</span>
 <span class="w">    </span><span class="c1"># This is a Docker internal DNS feature, only needed because no real DNS service is configured:</span>
 <span class="w">    </span><span class="nt">links</span><span class="p">:</span>
@@ -3087,6 +3089,7 @@ fetchmail: normal termination, status 1
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="c1"># Trust any mail client run within this container (`swaks`), to send a test mail easily:</span>
 <span class="w">      </span><span class="nt">DMS_TRUSTED_NETWORKS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
+<span class="w">      </span><span class="nt">DMS_SSL_TYPE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">none</span>
 <span class="w">    </span><span class="nt">configs</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dms-accounts-remote</span>
 <span class="w">        </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/tmp/docker-mailserver/postfix-accounts.cf</span>

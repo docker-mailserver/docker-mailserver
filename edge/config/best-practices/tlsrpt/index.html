@@ -2974,7 +2974,6 @@
 <p class="admonition-title">Requirements</p>
 <ul>
 <li>Postfix only reports for destination domains that publish a TLSRPT record <strong>and</strong> are checked with <a href="../mta-sts/">MTA-STS</a> or DANE. Opportunistic TLS to other domains is not reported.</li>
-<li>DMS only uses TLS for outbound mail when <a href="../../security/ssl/">TLS is configured</a> (<code>DMS_SSL_TYPE</code>), otherwise <code>smtp_tls_security_level</code> is <code>none</code>.</li>
 </ul>
 </div>
 <p>The reporter is <a href="https://github.com/sys4/tlsrpt-reporter"><code>tlsrpt-reporter</code></a> from the TLSRPT authors. It is not packaged for Debian, and no prebuilt image is published, so the example builds the image from a pinned release tag using the Dockerfile in the project's <code>contrib/docker</code> directory.</p>
