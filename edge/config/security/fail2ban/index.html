@@ -3083,7 +3083,7 @@
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ENABLE_FAIL2BAN=1</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_ENABLE_FAIL2BAN=1</span>
 <span class="w">    </span><span class="nt">cap_add</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NET_ADMIN</span>
 </code></pre></div>
@@ -3091,7 +3091,7 @@
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--cap-add<span class="o">=</span>NET_ADMIN<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--env<span class="w"> </span><span class="nv">ENABLE_FAIL2BAN</span><span class="o">=</span><span class="m">1</span>
+<span class="w">  </span>--env<span class="w"> </span><span class="nv">DMS_ENABLE_FAIL2BAN</span><span class="o">=</span><span class="m">1</span>
 </code></pre></div>
 </div>
 </div>
@@ -3116,7 +3116,7 @@ update-alternatives<span class="w"> </span>--set<span class="w"> </span>ip6table
 <div class="highlight"><span class="filename">docker-data/dms/config/fail2ban-jail.cf</span><pre><span></span><code><span class="k">[DEFAULT]</span>
 <span class="na">banaction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">iptables-allports</span>
 </code></pre></div>
-<p>Banned connections are then rejected, <code>FAIL2BAN_BLOCKTYPE</code> has no effect.</p>
+<p>Banned connections are then rejected, <code>DMS_FAIL2BAN_BLOCKTYPE</code> has no effect.</p>
 </div>
 <h3 id="dms-defaults">DMS Defaults</h3>
 <p>DMS will automatically ban IP addresses of hosts that have generated 6 failed attempts over the course of the last week. The bans themselves last for one week. The Postfix jail is configured to use <code>mode = extra</code> in DMS.</p>
@@ -3214,7 +3214,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pasta</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ENABLE_FAIL2BAN=1</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_ENABLE_FAIL2BAN=1</span>
 <span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 </code></pre></div>
 </div>

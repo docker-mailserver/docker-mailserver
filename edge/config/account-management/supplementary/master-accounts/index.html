@@ -2871,7 +2871,7 @@
 <p>Use the <code>setup dovecot-master &lt;add|update|del|list&gt;</code> commands. These are roughly equivalent to the <code>setup email</code> subcommands.</p>
 <hr />
 <p><strong>Config file:</strong> <code>docker-data/dms/config/dovecot-masters.cf</code></p>
-<p>The config format is the same as <a href="../../provisioner/file/#accounts"><code>postfix-accounts.cf</code> for <code>ACCOUNT_PROVISIONER=FILE</code></a>.</p>
+<p>The config format is the same as <a href="../../provisioner/file/#accounts"><code>postfix-accounts.cf</code> for <code>DMS_ACCOUNT_PROVISIONER=FILE</code></a>.</p>
 <p>The only difference is the account field has no <code>@domain-part</code> suffix, it is only a username.</p>
 </div>
 <details class="abstract">
@@ -2892,7 +2892,7 @@
 <p>In the DMS container, you can verify with the <code>doveadm auth test</code> command:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Prerequisites:</span>
 <span class="c1"># A regular DMS account to test login through a Master Account</span>
-<span class="c1"># (with `ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):</span>
+<span class="c1"># (with `DMS_ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):</span>
 setup<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>user@example.com<span class="w"> </span>secret
 <span class="c1"># Add a new Master Account:</span>
 setup<span class="w"> </span>dovecot-master<span class="w"> </span>add<span class="w"> </span>admin<span class="w"> </span>top-secret

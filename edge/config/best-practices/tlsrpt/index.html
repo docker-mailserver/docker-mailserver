@@ -2974,7 +2974,7 @@
 <p class="admonition-title">Requirements</p>
 <ul>
 <li>Postfix only reports for destination domains that publish a TLSRPT record <strong>and</strong> are checked with <a href="../mta-sts/">MTA-STS</a> or DANE. Opportunistic TLS to other domains is not reported.</li>
-<li>DMS only uses TLS for outbound mail when <a href="../../security/ssl/">TLS is configured</a> (<code>SSL_TYPE</code>), otherwise <code>smtp_tls_security_level</code> is <code>none</code>.</li>
+<li>DMS only uses TLS for outbound mail when <a href="../../security/ssl/">TLS is configured</a> (<code>DMS_SSL_TYPE</code>), otherwise <code>smtp_tls_security_level</code> is <code>none</code>.</li>
 </ul>
 </div>
 <p>The reporter is <a href="https://github.com/sys4/tlsrpt-reporter"><code>tlsrpt-reporter</code></a> from the TLSRPT authors. It is not packaged for Debian, and no prebuilt image is published, so the example builds the image from a pinned release tag using the Dockerfile in the project's <code>contrib/docker</code> directory.</p>
@@ -2985,7 +2985,7 @@
 <span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.com</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_TRUSTED_NETWORKS=172.28.250.2/32</span><span class="w"> </span><span class="c1"># (1)</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SSL_TYPE=letsencrypt</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SSL_TYPE=letsencrypt</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./docker-data/dms/config/:/tmp/docker-mailserver/</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tlsrpt-socket:/run/tlsrpt</span><span class="w"> </span><span class="c1"># (2)</span>
@@ -3042,14 +3042,14 @@
 smtp_tlsrpt_socket_name = /run/tlsrpt/collectd.socket
 </code></pre></div>
 <p><a href="https://www.postfix.org/postconf.5.html#smtp_tlsrpt_skip_reused_handshakes"><code>smtp_tlsrpt_skip_reused_handshakes</code></a> keeps its default (<code>yes</code> as of Postfix 3.10), which only counts new TLS handshakes.</p>
-<p>With <a href="../../environment/#enable_mta_sts"><code>ENABLE_MTA_STS=1</code></a>, DMS configures the MTA-STS resolver to return the extra attributes Postfix needs for TLSRPT. Nothing else is required.</p>
+<p>With <a href="../../environment/#dms_enable_mta_sts"><code>DMS_ENABLE_MTA_STS=1</code></a>, DMS configures the MTA-STS resolver to return the extra attributes Postfix needs for TLSRPT. Nothing else is required.</p>
 <h3 id="delivering-reports">Delivering Reports</h3>
 <p><code>tlsrpt-reportd</code> needs outbound DNS (<em>and HTTPS, if a <code>rua</code> uses <code>https:</code></em>). It hands each report to <code>SSMTP_MAILHUB</code>. Reports sent by email must carry a valid DKIM signature of the sending domain, or receivers ignore them (RFC 8460, section 3). Reports are also sent with <code>TLS-Required: no</code>, so they are not held back by TLS failures.</p>
 <p>Sending them through DMS provides the DKIM signature, but needs <code>tlsrpt-reportd</code> to be a trusted client:</p>
 <ul>
 <li><a href="../../environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a> lists the networks that may relay without authenticating. The example trusts only the address of <code>tlsrpt-reportd</code> (<em><code>/32</code></em>), not the whole <code>tlsrpt</code> network: that would include its gateway, which the Docker host and some forwarded connections use as their source address.</li>
 <li><strong>Rspamd</strong> (default) does not sign mail from trusted (<em>local</em>) networks. Create a <a href="../dkim_dmarc_spf/#generating-keys">DKIM key for the sender domain</a>, then set <code>sign_local = true;</code> in the generated <code>docker-data/dms/config/rspamd/override.d/dkim_signing.conf</code>.</li>
-<li><strong>OpenDKIM</strong> (<code>ENABLE_OPENDKIM=1</code>) signs mail from trusted networks when a DKIM key exists for the sender domain.</li>
+<li><strong>OpenDKIM</strong> (<code>DMS_ENABLE_OPENDKIM=1</code>) signs mail from trusted networks when a DKIM key exists for the sender domain.</li>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">Trust only what you must</p>

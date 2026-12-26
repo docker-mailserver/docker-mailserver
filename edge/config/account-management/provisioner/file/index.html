@@ -3154,7 +3154,7 @@ alias2@example.com external-account@gmail.com
 <p class="admonition-title">Info</p>
 <p><strong>Config file:</strong> <code>docker-data/dms/config/postfix-senders.cf</code></p>
 <hr />
-<p>With <a href="../../../environment/#spoof_protection"><code>SPOOF_PROTECTION=1</code></a>, an account may only send from its own address and its aliases (<em>a wildcard alias like <code>@example.com</code> does not count, add the domain to this file instead</em>). This file allows additional sender addresses. It has no effect with <code>SPOOF_PROTECTION=0</code>, where accounts may use any sender address.</p>
+<p>With <a href="../../../environment/#dms_spoof_protection"><code>DMS_SPOOF_PROTECTION=1</code></a>, an account may only send from its own address and its aliases (<em>a wildcard alias like <code>@example.com</code> does not count, add the domain to this file instead</em>). This file allows additional sender addresses. It has no effect with <code>DMS_SPOOF_PROTECTION=0</code>, where accounts may use any sender address.</p>
 <p>The config format is line-based with key value pairs (<strong>sender address</strong> --&gt; <strong>account</strong>), with white-space as a delimiter:</p>
 <ul>
 <li><strong>Sender address:</strong> A full address, or <code>@example.com</code> for every address of that domain (<em>without its subdomains</em>).</li>
@@ -3180,7 +3180,7 @@ support@example.com hello@example.com, jane@example.com
 <li><strong>Whole domains include other accounts:</strong> With <code>@example.com</code>, an account may also send from the addresses of all other accounts on that domain.</li>
 <li><strong>One line per sender address:</strong> If an address is listed more than once, Postfix only uses the first line. List all accounts on the same line instead.</li>
 <li><strong>Do not indent entries:</strong> Postfix treats a line that starts with white-space as part of the previous line. Its accounts would get the permission of that line instead.</li>
-<li><strong>Only the envelope sender is checked:</strong> <code>SPOOF_PROTECTION=1</code> compares the account with the address in <code>MAIL FROM</code>, not with the <code>From:</code> header.</li>
+<li><strong>Only the envelope sender is checked:</strong> <code>DMS_SPOOF_PROTECTION=1</code> compares the account with the address in <code>MAIL FROM</code>, not with the <code>From:</code> header.</li>
 <li><strong>Entries are not removed with the account:</strong> <code>setup email del</code> does not modify this file. To withdraw a permission, remove its line. Do not delete the whole file, as <a href="../../../advanced/change-detection/">change detection</a> would not apply that.</li>
 </ul>
 </div>

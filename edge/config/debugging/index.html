@@ -3155,7 +3155,7 @@
 </ul>
 </div>
 <h3 id="mail-sent-from-dms-does-not-arrive-at-destination">Mail sent from DMS does not arrive at destination</h3>
-<p>Find the test message's Postfix queue ID in the <a href="#logs">mail logs</a>. If Amavis is enabled (<code>ENABLE_AMAVIS=1</code>), look for the <code>postfix/smtp-amavis</code> entry with the original queue ID. A successful handoff to Amavis is not outbound delivery. Use the new ID shown after <code>queued as</code> in the SMTP response to trace the message after Amavis passes it back to Postfix.</p>
+<p>Find the test message's Postfix queue ID in the <a href="#logs">mail logs</a>. If Amavis is enabled (<code>DMS_ENABLE_AMAVIS=1</code>), look for the <code>postfix/smtp-amavis</code> entry with the original queue ID. A successful handoff to Amavis is not outbound delivery. Use the new ID shown after <code>queued as</code> in the SMTP response to trace the message after Amavis passes it back to Postfix.</p>
 <p>For each expected recipient, look for a <code>postfix/smtp</code> entry with the resulting queue ID and the matching <code>to=&lt;...&gt;</code>. Check the latest delivery attempt for that recipient:</p>
 <ul>
 <li><code>status=deferred</code>: Postfix will retry. Read the reason in parentheses and look for a later attempt.</li>
@@ -3179,7 +3179,7 @@
 <p>It is also possible that <a href="https://github.com/docker-mailserver/docker-mailserver/issues/3679#issuecomment-1848083358">DMS services are temporarily unavailable</a> when configuration changes are detected, producing the 2nd error. Certificate updates may be a less obvious trigger.</p>
 <h2 id="steps-for-debugging-dms">Steps for Debugging DMS</h2>
 <ol>
-<li><strong>Increase log verbosity</strong>: Very helpful for troubleshooting problems during container startup. Set the environment variable <a href=".././environment/#log_level"><code>LOG_LEVEL</code></a> to <code>debug</code> or <code>trace</code>.</li>
+<li><strong>Increase log verbosity</strong>: Very helpful for troubleshooting problems during container startup. Set the environment variable <a href=".././environment/#dms_log_level"><code>DMS_LOG_LEVEL</code></a> to <code>debug</code> or <code>trace</code>.</li>
 <li><strong>Use error logs as a search query</strong>: Try <a href="https://github.com/docker-mailserver/docker-mailserver/issues">finding an <em>existing issue</em></a> or <em>search engine result</em> from any errors in your container log output. Often you'll find answers or more insights. If you still need to open an issue, sharing links from your search may help us assist you. The mail server log can be acquired by running <code>docker logs &lt;CONTAINER NAME&gt;</code> (<em>or <code>docker logs -f &lt;CONTAINER NAME&gt;</code> if you want to follow the log</em>).</li>
 <li><strong>Inspect the logs of the service that is failing</strong>: We provide a dedicated paragraph on this topic <a href="#logs">further down below</a>.</li>
 <li><strong>Understand the basics of mail servers</strong>: Especially for beginners, make sure you read our <a href="../../introduction/">Introduction</a> and <a href="../../usage/">Usage</a> articles.</li>

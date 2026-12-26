@@ -3023,13 +3023,13 @@
 <li><code>dovecot-masters.cf</code></li>
 <li><code>dovecot-shares.cf</code></li>
 <li><code>*.dovecot.sieve</code> (<em>the global <code>before.dovecot.sieve</code> / <code>after.dovecot.sieve</code> and the per-account <code>&lt;LOGIN&gt;.dovecot.sieve</code> <a href=".././mail-sieve/">Sieve scripts</a></em>)</li>
-<li>Every file in the <code>rspamd/</code> directory (<em>only with <code>ENABLE_RSPAMD=1</code></em>)</li>
+<li>Every file in the <code>rspamd/</code> directory (<em>only with <code>DMS_ENABLE_RSPAMD=1</code></em>)</li>
 </ul>
 <p>A file that does not exist is skipped. When it is created later, that counts as a change.</p>
 <h3 id="tls-certificates">TLS Certificates</h3>
 <ul>
-<li>With <code>SSL_TYPE=manual</code>: the files that <code>SSL_CERT_PATH</code>, <code>SSL_KEY_PATH</code>, <code>SSL_ALT_CERT_PATH</code> and <code>SSL_ALT_KEY_PATH</code> point to.</li>
-<li>With <code>SSL_TYPE=letsencrypt</code>: <code>/etc/letsencrypt/acme.json</code> (<em>the certificate store of Traefik</em>) and the <code>*.pem</code> files in <code>/etc/letsencrypt/live/&lt;NAME&gt;/</code>, where <code>&lt;NAME&gt;</code> is each of <code>SSL_DOMAIN</code> (<em>without a wildcard prefix <code>*.</code></em>), the FQDN of the container (<em><code>mail.example.com</code></em>) and its domain name (<em><code>example.com</code></em>).</li>
+<li>With <code>DMS_SSL_TYPE=manual</code>: the files that <code>DMS_SSL_CERT_PATH</code>, <code>DMS_SSL_KEY_PATH</code>, <code>DMS_SSL_ALT_CERT_PATH</code> and <code>DMS_SSL_ALT_KEY_PATH</code> point to.</li>
+<li>With <code>DMS_SSL_TYPE=letsencrypt</code>: <code>/etc/letsencrypt/acme.json</code> (<em>the certificate store of Traefik</em>) and the <code>*.pem</code> files in <code>/etc/letsencrypt/live/&lt;NAME&gt;/</code>, where <code>&lt;NAME&gt;</code> is each of <code>DMS_SSL_DOMAIN</code> (<em>without a wildcard prefix <code>*.</code></em>), the FQDN of the container (<em><code>mail.example.com</code></em>) and its domain name (<em><code>example.com</code></em>).</li>
 </ul>
 <h2 id="what-happens-on-a-change">What Happens on a Change</h2>
 <p>At the end of the container setup, DMS stores the hash of each monitored file. A change is detected when a hash differs from the stored one (<em>or is new</em>). Then the service logs <code>Change detected</code>, applies the changes below, and stores the new hashes.</p>
@@ -3055,7 +3055,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>postfix-senders.cf</code></td>
-<td style="text-align: left;">The additional sender addresses of accounts (<em><code>SPOOF_PROTECTION=1</code></em>)</td>
+<td style="text-align: left;">The additional sender addresses of accounts (<em><code>DMS_SPOOF_PROTECTION=1</code></em>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>dovecot-quotas.cf</code></td>
@@ -3067,7 +3067,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>before.dovecot.sieve</code>, <code>after.dovecot.sieve</code></td>
-<td style="text-align: left;">The global Sieve scripts are compiled and put into place (<em>unless <code>SMTP_ONLY=1</code></em>). <a href=".././mail-sieve/">A script with errors</a> does not replace the previous one</td>
+<td style="text-align: left;">The global Sieve scripts are compiled and put into place (<em>unless <code>DMS_SMTP_ONLY=1</code></em>). <a href=".././mail-sieve/">A script with errors</a> does not replace the previous one</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>&lt;LOGIN&gt;.dovecot.sieve</code></td>
@@ -3075,7 +3075,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>dovecot-shares.cf</code></td>
-<td style="text-align: left;">The shared mailbox rights (<em><code>ENABLE_SHARED_MAILBOXES=1</code></em>)</td>
+<td style="text-align: left;">The shared mailbox rights (<em><code>DMS_ENABLE_SHARED_MAILBOXES=1</code></em>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>postfix-relaymap.cf</code>, <code>postfix-sasl-password.cf</code></td>
@@ -3086,7 +3086,7 @@
 <td style="text-align: left;">A change in <code>override.d/</code> or to <code>custom-commands.conf</code> rebuilds <code>/etc/rspamd/override.d/</code>: its contents are replaced with <code>override.d/</code>, and <code>custom-commands.conf</code> is applied on top. Then Rspamd is reloaded</td>
 </tr>
 <tr>
-<td style="text-align: left;">Certificate files of <code>SSL_TYPE=manual</code></td>
+<td style="text-align: left;">Certificate files of <code>DMS_SSL_TYPE=manual</code></td>
 <td style="text-align: left;">The certificates are copied to the directory that Postfix and Dovecot use</td>
 </tr>
 <tr>
@@ -3095,9 +3095,9 @@
 </tr>
 </tbody>
 </table>
-<p>Every other detected change ends with a reload of Postfix and (<em>unless <code>SMTP_ONLY=1</code></em>) Dovecot. With <code>ENABLE_AMAVIS=1</code>, Amavis is reloaded too when the managed domains changed. Changed <code>.pem</code> files in <code>/etc/letsencrypt/live/</code> (<em>without <code>acme.json</code></em>) only trigger these reloads.</p>
+<p>Every other detected change ends with a reload of Postfix and (<em>unless <code>DMS_SMTP_ONLY=1</code></em>) Dovecot. With <code>DMS_ENABLE_AMAVIS=1</code>, Amavis is reloaded too when the managed domains changed. Changed <code>.pem</code> files in <code>/etc/letsencrypt/live/</code> (<em>without <code>acme.json</code></em>) only trigger these reloads.</p>
 <div class="admonition note">
-<p class="admonition-title"><code>ACCOUNT_PROVISIONER=LDAP</code></p>
+<p class="admonition-title"><code>DMS_ACCOUNT_PROVISIONER=LDAP</code></p>
 <p>With the LDAP provisioner only the TLS certificates, <code>dovecot-masters.cf</code>, the global Sieve scripts and the <code>rspamd/</code> files are handled (<em>plus the reloads</em>). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.</p>
 </div>
 <h2 id="other-files">Other Files</h2>
@@ -3107,9 +3107,9 @@
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>tail<span class="w"> </span>-f<span class="w"> </span>/var/log/supervisor/changedetector.log
 </code></pre></div>
 <ul>
-<li><code>Change detected</code> is logged at the default <code>LOG_LEVEL=info</code>.</li>
-<li><code>LOG_LEVEL=debug</code> also logs when the services are reloaded and when the handling of the change completed.</li>
-<li><code>LOG_LEVEL=trace</code> also logs which parts of the config are regenerated, like <code>Regenerating accounts (Dovecot + Postfix)</code>.</li>
+<li><code>Change detected</code> is logged at the default <code>DMS_LOG_LEVEL=info</code>.</li>
+<li><code>DMS_LOG_LEVEL=debug</code> also logs when the services are reloaded and when the handling of the change completed.</li>
+<li><code>DMS_LOG_LEVEL=trace</code> also logs which parts of the config are regenerated, like <code>Regenerating accounts (Dovecot + Postfix)</code>.</li>
 </ul>
 <h2 id="limitations">Limitations</h2>
 <ul>

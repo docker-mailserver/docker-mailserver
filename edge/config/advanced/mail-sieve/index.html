@@ -3094,7 +3094,7 @@ postconf<span class="w"> </span>-F<span class="w"> </span><span class="s1">'lmtp
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Not with Amavis</p>
-<p>With <code>ENABLE_AMAVIS=1</code>, <code>X-Original-To</code> contains the address of the mailbox again, as Amavis hands the mail back to Postfix after the alias was resolved.</p>
+<p>With <code>DMS_ENABLE_AMAVIS=1</code>, <code>X-Original-To</code> contains the address of the mailbox again, as Amavis hands the mail back to Postfix after the alias was resolved.</p>
 </div>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <p>A script with an error is skipped and the mail is delivered to the inbox. The reason is logged next to a user script, in <code>.dovecot.sieve.log</code>:</p>
@@ -3105,13 +3105,13 @@ postconf<span class="w"> </span>-F<span class="w"> </span><span class="s1">'lmtp
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>sievec<span class="w"> </span>/tmp/docker-mailserver/user@example.com.dovecot.sieve<span class="w"> </span>/tmp/check.svbin
 </code></pre></div>
 <h2 id="manage-sieve">Manage Sieve</h2>
-<p>The <a href="https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.html">Manage Sieve</a> extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port <code>4190</code> and needs to be enabled using the <code>ENABLE_MANAGESIEVE=1</code> environment variable.</p>
+<p>The <a href="https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.html">Manage Sieve</a> extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port <code>4190</code> and needs to be enabled using the <code>DMS_ENABLE_MANAGESIEVE=1</code> environment variable.</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">ports</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"4190:4190"</span>
 <span class="nt">environment</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ENABLE_MANAGESIEVE=1</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_ENABLE_MANAGESIEVE=1</span>
 </code></pre></div>
 </div>
 <p>All user defined sieve scripts that are managed by ManageSieve are stored in the user's home folder in <code>/var/mail/example.com/user1/home/sieve</code>. Just one Sieve script might be active for a user and is sym-linked to <code>/var/mail/example.com/user1/home/.dovecot.sieve</code> automatically.</p>

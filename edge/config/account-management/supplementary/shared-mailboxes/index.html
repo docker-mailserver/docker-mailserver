@@ -2928,10 +2928,10 @@
 <div class="admonition info">
 <p class="admonition-title">Info</p>
 <p>A <em>team mailbox</em> is a regular DMS account (<code>team@example.com</code>) that other users get rights on. Mail sent to it lands in its <code>INBOX</code>, quota and Sieve work as for any account.</p>
-<p>This feature is supported with <code>ACCOUNT_PROVISIONER=FILE</code> and <code>LDAP</code> (<a href="#ldap">see below</a>).</p>
+<p>This feature is supported with <code>DMS_ACCOUNT_PROVISIONER=FILE</code> and <code>LDAP</code> (<a href="#ldap">see below</a>).</p>
 </div>
 <h2 id="configuration">Configuration</h2>
-<p>Set <a href="../../../environment/#enable_shared_mailboxes"><code>ENABLE_SHARED_MAILBOXES=1</code></a>. The shared mailboxes of other users then appear below the prefix <code>shared/&lt;owner&gt;/</code>.</p>
+<p>Set <a href="../../../environment/#dms_enable_shared_mailboxes"><code>DMS_ENABLE_SHARED_MAILBOXES=1</code></a>. The shared mailboxes of other users then appear below the prefix <code>shared/&lt;owner&gt;/</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Folder separator</p>
 <p>DMS then uses <code>/</code> as the hierarchy separator for all folders, whereas Dovecot defaults to <code>.</code> for the <code>maildir</code> format. Before enabling this on an existing installation, update nested folder references in mail clients, Sieve scripts (for example, <code>fileinto "Archive.2024"</code> becomes <code>fileinto "Archive/2024"</code>), and <code>dovecot.cf</code> overrides.</p>
@@ -3009,7 +3009,7 @@ team@example.com|Projects/2026|authenticated|lookup read
 </ul>
 </div>
 <h2 id="ldap">LDAP</h2>
-<p>With <code>ACCOUNT_PROVISIONER=LDAP</code>, the shared namespace uses the home of the owner from the userdb (<code>mailHomeDirectory</code> by default) as its mail location, so the mail storage of each account must be its home (<code>mailStorageDirectory</code> equal to <code>mailHomeDirectory</code>). Otherwise, override <code>mail_path</code> of <code>namespace shared</code> in <a href="../../../advanced/override-defaults/dovecot/"><code>dovecot.cf</code></a>. For example, when the usernames are addresses and the mail is stored in the default location:</p>
+<p>With <code>DMS_ACCOUNT_PROVISIONER=LDAP</code>, the shared namespace uses the home of the owner from the userdb (<code>mailHomeDirectory</code> by default) as its mail location, so the mail storage of each account must be its home (<code>mailStorageDirectory</code> equal to <code>mailHomeDirectory</code>). Otherwise, override <code>mail_path</code> of <code>namespace shared</code> in <a href="../../../advanced/override-defaults/dovecot/"><code>dovecot.cf</code></a>. For example, when the usernames are addresses and the mail is stored in the default location:</p>
 <div class="highlight"><span class="filename">dovecot.cf</span><pre><span></span><code>namespace shared {
   mail_path = /var/mail/%{owner_user | domain}/%{owner_user | username}
 }
@@ -3018,7 +3018,7 @@ team@example.com|Projects/2026|authenticated|lookup read
 <div class="admonition warning">
 <p class="admonition-title">Usernames must be lower case</p>
 <p><code>setup share</code> and <code>dovecot-shares.cf</code> use lower case names, and Dovecot compares the user of a grant case-sensitively. If the directory returns <code>John.Doe</code> as the username, a grant to <code>john.doe</code> has no effect for that login. Use lower case values in the directory, or convert the username at login:</p>
-<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DOVECOT_PASS_ATTRS==user=%{ldap:uniqueIdentifier | lower},userPassword=password</span>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_PASS_ATTRS==user=%{ldap:uniqueIdentifier | lower},userPassword=password</span>
 </code></pre></div>
 </div>
 <div class="admonition warning">

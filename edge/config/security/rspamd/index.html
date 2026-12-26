@@ -3433,49 +3433,49 @@
 <div class="admonition example">
 <p class="admonition-title">Switch to Rspamd</p>
 <p>These ENV values are the defaults. Set them explicitly if you keep your configuration from before v18 (<em><code>mailserver.env</code> and <code>compose.yaml</code> of older releases enable the legacy services</em>):</p>
-<div class="highlight"><pre><span></span><code><span class="na">ENABLE_RSPAMD</span><span class="o">=</span><span class="s">1</span>
+<div class="highlight"><pre><span></span><code><span class="na">DMS_ENABLE_RSPAMD</span><span class="o">=</span><span class="s">1</span>
 
 <span class="c1"># Rspamd replaces the functionality of all these anti-spam services, disable them:</span>
-<span class="na">ENABLE_OPENDKIM</span><span class="o">=</span><span class="s">0</span>
-<span class="na">ENABLE_OPENDMARC</span><span class="o">=</span><span class="s">0</span>
-<span class="na">ENABLE_POLICYD_SPF</span><span class="o">=</span><span class="s">0</span>
-<span class="na">ENABLE_AMAVIS</span><span class="o">=</span><span class="s">0</span>
-<span class="na">ENABLE_SPAMASSASSIN</span><span class="o">=</span><span class="s">0</span>
+<span class="na">DMS_ENABLE_OPENDKIM</span><span class="o">=</span><span class="s">0</span>
+<span class="na">DMS_ENABLE_OPENDMARC</span><span class="o">=</span><span class="s">0</span>
+<span class="na">DMS_ENABLE_POLICYD_SPF</span><span class="o">=</span><span class="s">0</span>
+<span class="na">DMS_ENABLE_AMAVIS</span><span class="o">=</span><span class="s">0</span>
+<span class="na">DMS_ENABLE_SPAMASSASSIN</span><span class="o">=</span><span class="s">0</span>
 <span class="c1"># Greylisting is opt-in, if you had enabled Postgrey switch to the Rspamd equivalent:</span>
-<span class="na">ENABLE_POSTGREY</span><span class="o">=</span><span class="s">0</span>
-<span class="na">RSPAMD_GREYLISTING</span><span class="o">=</span><span class="s">1</span>
+<span class="na">DMS_ENABLE_POSTGREY</span><span class="o">=</span><span class="s">0</span>
+<span class="na">DMS_RSPAMD_GREYLISTING</span><span class="o">=</span><span class="s">1</span>
 
 <span class="c1"># Optional: Add anti-virus support with ClamAV (compatible with Rspamd):</span>
-<span class="na">ENABLE_CLAMAV</span><span class="o">=</span><span class="s">1</span>
+<span class="na">DMS_ENABLE_CLAMAV</span><span class="o">=</span><span class="s">1</span>
 </code></pre></div>
 </div>
 <div class="admonition example">
 <p class="admonition-title">Keep using the legacy services</p>
 <p>The legacy services are disabled by default, enable each of them explicitly:</p>
-<div class="highlight"><pre><span></span><code><span class="na">ENABLE_RSPAMD</span><span class="o">=</span><span class="s">0</span>
+<div class="highlight"><pre><span></span><code><span class="na">DMS_ENABLE_RSPAMD</span><span class="o">=</span><span class="s">0</span>
 
-<span class="na">ENABLE_AMAVIS</span><span class="o">=</span><span class="s">1</span>
-<span class="na">ENABLE_OPENDKIM</span><span class="o">=</span><span class="s">1</span>
-<span class="na">ENABLE_OPENDMARC</span><span class="o">=</span><span class="s">1</span>
-<span class="na">ENABLE_POLICYD_SPF</span><span class="o">=</span><span class="s">1</span>
-<span class="c1"># Optional, requires ENABLE_AMAVIS=1:</span>
-<span class="na">ENABLE_SPAMASSASSIN</span><span class="o">=</span><span class="s">1</span>
+<span class="na">DMS_ENABLE_AMAVIS</span><span class="o">=</span><span class="s">1</span>
+<span class="na">DMS_ENABLE_OPENDKIM</span><span class="o">=</span><span class="s">1</span>
+<span class="na">DMS_ENABLE_OPENDMARC</span><span class="o">=</span><span class="s">1</span>
+<span class="na">DMS_ENABLE_POLICYD_SPF</span><span class="o">=</span><span class="s">1</span>
+<span class="c1"># Optional, requires DMS_ENABLE_AMAVIS=1:</span>
+<span class="na">DMS_ENABLE_SPAMASSASSIN</span><span class="o">=</span><span class="s">1</span>
 </code></pre></div>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Relevant Environment Variables</p>
 <p>The following environment variables are related to Rspamd:</p>
 <ol>
-<li><a href="../../environment/#enable_rspamd"><code>ENABLE_RSPAMD</code></a></li>
-<li><a href="../../environment/#enable_rspamd_valkey"><code>ENABLE_RSPAMD_VALKEY</code></a></li>
-<li><a href="../../environment/#rspamd_check_authenticated"><code>RSPAMD_CHECK_AUTHENTICATED</code></a></li>
-<li><a href="../../environment/#rspamd_greylisting"><code>RSPAMD_GREYLISTING</code></a></li>
-<li><a href="../../environment/#rspamd_hfilter"><code>RSPAMD_HFILTER</code></a></li>
-<li><a href="../../environment/#rspamd_hfilter_hostname_unknown_score"><code>RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE</code></a></li>
-<li><a href="../../environment/#rspamd_learn"><code>RSPAMD_LEARN</code></a></li>
-<li><a href="../../environment/#spam_subject"><code>SPAM_SUBJECT</code></a></li>
-<li><a href="../../environment/#move_spam_to_junk"><code>MOVE_SPAM_TO_JUNK</code></a></li>
-<li><a href="../../environment/#mark_spam_as_read"><code>MARK_SPAM_AS_READ</code></a></li>
+<li><a href="../../environment/#dms_enable_rspamd"><code>DMS_ENABLE_RSPAMD</code></a></li>
+<li><a href="../../environment/#dms_enable_rspamd_valkey"><code>DMS_ENABLE_RSPAMD_VALKEY</code></a></li>
+<li><a href="../../environment/#dms_rspamd_check_authenticated"><code>DMS_RSPAMD_CHECK_AUTHENTICATED</code></a></li>
+<li><a href="../../environment/#dms_rspamd_greylisting"><code>DMS_RSPAMD_GREYLISTING</code></a></li>
+<li><a href="../../environment/#dms_rspamd_hfilter"><code>DMS_RSPAMD_HFILTER</code></a></li>
+<li><a href="../../environment/#dms_rspamd_hfilter_hostname_unknown_score"><code>DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE</code></a></li>
+<li><a href="../../environment/#dms_rspamd_learn"><code>DMS_RSPAMD_LEARN</code></a></li>
+<li><a href="../../environment/#dms_spam_subject"><code>DMS_SPAM_SUBJECT</code></a></li>
+<li><a href="../../environment/#dms_move_spam_to_junk"><code>DMS_MOVE_SPAM_TO_JUNK</code></a></li>
+<li><a href="../../environment/#dms_mark_spam_as_read"><code>DMS_MARK_SPAM_AS_READ</code></a></li>
 </ol>
 </div>
 <h2 id="overview-of-rspamd-support">Overview of Rspamd support</h2>
@@ -3503,7 +3503,7 @@
 <li>At a score of 11, the e-mail is outright <em>rejected</em>.</li>
 </ol>
 <hr />
-<p>There is more to spam analysis than meets the eye: we have not covered the <a href="https://docs.rspamd.com/configuration/statistic/">Bayes training and filters</a> here, nor have we discussed <a href="../../environment/#move_spam_to_junk">Sieve rules for e-mails that are marked as spam</a>.</p>
+<p>There is more to spam analysis than meets the eye: we have not covered the <a href="https://docs.rspamd.com/configuration/statistic/">Bayes training and filters</a> here, nor have we discussed <a href="../../environment/#dms_move_spam_to_junk">Sieve rules for e-mails that are marked as spam</a>.</p>
 <p>Even the calculation of the score with the individual symbols has been presented to you in a simplified manner. But with the knowledge from above, you're equipped to read on and use Rspamd confidently. Keep on reading to understand the integration even better - you will want to know about your anti-spam software, not only to keep the bad e-mail out, but also to make sure the good e-mail arrive properly!</p>
 <h3 id="workers">Workers</h3>
 <p>The proxy worker operates in <a href="https://docs.rspamd.com/workers/rspamd_proxy/#self-scan-mode">self-scan mode</a>. This simplifies the setup as we do not require a normal worker. You can easily change this though by <a href="#providing-custom-settings-overriding-settings">overriding the configuration by DMS</a>.</p>
@@ -3519,7 +3519,7 @@
 <p>Valkey uses <code>/etc/valkey/valkey.conf</code> for configuration:</p>
 <ul>
 <li>We adjust this file when enabling the internal Valkey service.</li>
-<li>If you have an external instance of Valkey (or Redis) to use, the internal Valkey service can be opt-out via setting the ENV <a href="../../environment/#enable_rspamd_valkey"><code>ENABLE_RSPAMD_VALKEY=0</code></a> (<em>link also details required changes to the DMS Rspamd config</em>).</li>
+<li>If you have an external instance of Valkey (or Redis) to use, the internal Valkey service can be opt-out via setting the ENV <a href="../../environment/#dms_enable_rspamd_valkey"><code>DMS_ENABLE_RSPAMD_VALKEY=0</code></a> (<em>link also details required changes to the DMS Rspamd config</em>).</li>
 </ul>
 <h3 id="web-interface">Web Interface</h3>
 <p>Rspamd provides a <a href="https://rspamd.com/webui/">web interface</a>, which contains statistics and data Rspamd collects. The interface is enabled by default and reachable on port 11334.</p>
@@ -3605,7 +3605,7 @@
 <h4 id="disabled-by-default">Disabled By Default</h4>
 <p>DMS disables certain modules (<code>clickhouse</code>, <code>elastic</code>, <code>neural</code>, <code>reputation</code>, <code>spamassassin</code>, <code>url_redirector</code>, <code>metric_exporter</code>) by default. We believe these are not required in a standard setup, and they would otherwise needlessly use system resources.</p>
 <h4 id="anti-virus-clamav">Anti-Virus (ClamAV)</h4>
-<p>You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable <code>ENABLE_CLAMAV=1</code>.</p>
+<p>You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable <code>DMS_ENABLE_CLAMAV=1</code>.</p>
 <h4 id="rspamd-module-rbl">RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists)</h4>
 <p>The <a href="https://docs.rspamd.com/modules/rbl/">RBL module</a> is enabled by default. As a consequence, Rspamd will perform DNS lookups to various blacklists. Whether an RBL or a DNSBL is queried depends on where the domain name was obtained: RBL servers are queried with IP addresses extracted from message headers, DNSBL server are queried with domains and IP addresses extracted from the message body (<a href="https://forum.eset.com/topic/25277-dnsbl-vs-rbl-mail-security/#comment-119818">source</a>).</p>
 <details class="warning">
@@ -3768,7 +3768,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <p>An SMTP client on loopback is not trusted for that, as every client appears as loopback in some setups (<em>e.g. rootless Podman</em>), and Fetchmail delivers to loopback as well. Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore passes <code>sendmail</code> mail through its own Postfix <code>cleanup</code> service (<code>pickup-cleanup</code> in <code>master.cf</code>) with the milter macro <code>daemon_name=PICKUP</code>, which no client can set. For mail from loopback, <code>/etc/rspamd/lua.local.d/dms_dkim_signing.lua</code> disables signing, except for:</p>
 <ul>
 <li>Mail from <code>sendmail</code>, unless it was redirected by a Sieve <code>redirect</code> (it carries the header <code>X-Sieve-Redirected-From</code> and keeps the signature it had).</li>
-<li>DMARC reports: their Postfix service on loopback sets <code>daemon_name=DMARC_REPORT</code>. It accepts only <code>POSTMASTER_ADDRESS</code> as envelope sender, and mail is only signed if <code>From</code> has the same address.</li>
+<li>DMARC reports: their Postfix service on loopback sets <code>daemon_name=DMARC_REPORT</code>. It accepts only <code>DMS_POSTMASTER_ADDRESS</code> as envelope sender, and mail is only signed if <code>From</code> has the same address.</li>
 <li>Mail from authenticated users.</li>
 </ul>
 <p>Mail from <code>sendmail</code> is only signed, not checked for spam: a <a href="https://docs.rspamd.com/configuration/settings/">settings</a> rule named <code>sendmail</code> with low priority limits it to the <code>dkim</code> group, so that a cron report which quotes spam is not rejected.</p>
@@ -3823,17 +3823,17 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <ul>
 <li>A user above the limit gets a temporary error at the end of the <code>DATA</code> command (<code>451 4.7.1 Ratelimit "user" exceeded</code>). Mail clients usually show this error to the user, who can send the mail again later. Other mail servers or applications that relay through the account typically queue the mail and retry.</li>
 <li>The override replaces the whole <code>authenticated</code> block of DMS, so keep <code>groups_enabled = [dkim]</code> or DKIM signing of outgoing mail stops.</li>
-<li>With <a href="../../environment/#rspamd_check_authenticated"><code>RSPAMD_CHECK_AUTHENTICATED=1</code></a> DMS drops that block from its own <code>settings.conf</code>, so only <code>ratelimit.conf</code> is needed. Remove the <code>settings.conf</code> override in this case: DMS does not change your file, and with <code>groups_enabled = [dkim]</code> in it the ENV has no effect.</li>
+<li>With <a href="../../environment/#dms_rspamd_check_authenticated"><code>DMS_RSPAMD_CHECK_AUTHENTICATED=1</code></a> DMS drops that block from its own <code>settings.conf</code>, so only <code>ratelimit.conf</code> is needed. Remove the <code>settings.conf</code> override in this case: DMS does not change your file, and with <code>groups_enabled = [dkim]</code> in it the ENV has no effect.</li>
 <li>Other selectors such as <code>to</code> or <code>bounce_to</code> and the bucket options are described in the <a href="https://docs.rspamd.com/modules/ratelimit/">module documentation</a>.</li>
 </ul>
 <h3 id="dmarc-aggregate-reports">DMARC Aggregate Reports</h3>
-<p>Domains that publish a DMARC record with an <code>rua</code> address can receive <a href="https://docs.rspamd.com/modules/dmarc/#reporting">aggregate reports</a> about the mail you received that claims to be from them. Enable this with <a href="../../environment/#rspamd_dmarc_reports"><code>RSPAMD_DMARC_REPORTS=1</code></a>:</p>
+<p>Domains that publish a DMARC record with an <code>rua</code> address can receive <a href="https://docs.rspamd.com/modules/dmarc/#reporting">aggregate reports</a> about the mail you received that claims to be from them. Enable this with <a href="../../environment/#dms_rspamd_dmarc_reports"><code>DMS_RSPAMD_DMARC_REPORTS=1</code></a>:</p>
 <ul>
-<li>Rspamd stores the data in Valkey. With <a href="../../environment/#enable_rspamd_valkey"><code>ENABLE_RSPAMD_VALKEY=0</code></a> you need to configure an external instance, otherwise a warning is logged at startup and no reports are sent.</li>
+<li>Rspamd stores the data in Valkey. With <a href="../../environment/#dms_enable_rspamd_valkey"><code>DMS_ENABLE_RSPAMD_VALKEY=0</code></a> you need to configure an external instance, otherwise a warning is logged at startup and no reports are sent.</li>
 <li>A cron job runs <code>rspamadm dmarc_report</code> daily at 00:30 and sends the reports of the previous day. Data that has not been sent yet is lost when the Valkey data is lost (<em>see <a href="#persistence-with-valkey">Persistence with Valkey</a></em>). The output of the job is written to the mail log, errors with the priority <code>mail.err</code>. If Valkey is unreachable, the job only logs <code>No reports for &lt;date&gt;</code>; send the reports of that day with <code>rspamadm dmarc_report &lt;YYYYMMDD&gt;</code> within about one day, as Rspamd deletes the data after 48 hours by default.</li>
-<li>Reports are submitted to a Postfix service that only listens on <code>127.0.0.1:10026</code> (port 25 does not relay for local clients by default) and are delivered like other outgoing mail. This service relays without authentication for everything that can reach it on loopback, but only for mail with the sender address below. With <code>network_mode: host</code> that includes all processes on the host, and containers that share the network namespace (e.g. other containers in a Kubernetes pod) can use it too. Reports are signed like other <a href="#dkim-signing">mail created inside the container</a>, if there is a DKIM key for the domain of the sender address. This also applies to other mail submitted to the service, if <code>From</code> has that address. The sender address is <a href="../../environment/#postmaster_address"><code>POSTMASTER_ADDRESS</code></a> (the domain of this address should have a DKIM key on this server or authorize it via SPF), and the organization name is the domain name of the DMS hostname. Mail from <a href="#local-networks">local networks</a> is not evaluated and hence not reported.</li>
+<li>Reports are submitted to a Postfix service that only listens on <code>127.0.0.1:10026</code> (port 25 does not relay for local clients by default) and are delivered like other outgoing mail. This service relays without authentication for everything that can reach it on loopback, but only for mail with the sender address below. With <code>network_mode: host</code> that includes all processes on the host, and containers that share the network namespace (e.g. other containers in a Kubernetes pod) can use it too. Reports are signed like other <a href="#dkim-signing">mail created inside the container</a>, if there is a DKIM key for the domain of the sender address. This also applies to other mail submitted to the service, if <code>From</code> has that address. The sender address is <a href="../../environment/#dms_postmaster_address"><code>DMS_POSTMASTER_ADDRESS</code></a> (the domain of this address should have a DKIM key on this server or authorize it via SPF), and the organization name is the domain name of the DMS hostname. Mail from <a href="#local-networks">local networks</a> is not evaluated and hence not reported.</li>
 </ul>
-<p>A <code>local.d/dmarc.conf</code> that DMS did not write (e.g. a bind mount) is kept as is, then set <code>reporting</code> there yourself (with <code>smtp_port = 10026</code>). <code>POSTMASTER_ADDRESS</code> must be a plain address (letters, digits and <code>._+-</code>), otherwise a warning is logged and the reports are not set up.</p>
+<p>A <code>local.d/dmarc.conf</code> that DMS did not write (e.g. a bind mount) is kept as is, then set <code>reporting</code> there yourself (with <code>smtp_port = 10026</code>). <code>DMS_POSTMASTER_ADDRESS</code> must be a plain address (letters, digits and <code>._+-</code>), otherwise a warning is logged and the reports are not set up.</p>
 <p>To change a setting, such as the organization name or the sender, or to exclude domains, add a <code>reporting</code> section to <code>rspamd/override.d/dmarc.conf</code>. It replaces the whole <code>reporting</code> section that DMS writes (<em>the two are not merged</em>), so it must be complete:</p>
 <div class="highlight"><span class="filename">rspamd/override.d/dmarc.conf</span><pre><span></span><code><span class="n">reporting</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
@@ -3846,7 +3846,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <span class="w">  </span><span class="n">smtp_port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10026</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>The report service only accepts <code>POSTMASTER_ADDRESS</code> as sender. If you change <code>email</code>, set <code>POSTMASTER_ADDRESS</code> to the same address (<code>postfix-master.cf</code> cannot adjust the restriction, as <code>postconf -P</code> does not accept whitespace in values).</p>
+<p>The report service only accepts <code>DMS_POSTMASTER_ADDRESS</code> as sender. If you change <code>email</code>, set <code>DMS_POSTMASTER_ADDRESS</code> to the same address (<code>postfix-master.cf</code> cannot adjust the restriction, as <code>postconf -P</code> does not accept whitespace in values).</p>
 <p>To test, run <code>rspamadm dmarc_report -n</code> in the container (<em><code>-n</code> keeps the data and does not send</em>), or <code>rspamadm dmarc_report -v &lt;YYYYMMDD&gt;</code> for a specific day.</p>
 <p>If you configured reporting manually before, without this ENV, nothing changes.</p>
 <h3 id="abusix-integration"><em>Abusix</em> Integration</h3>

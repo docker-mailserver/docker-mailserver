@@ -3022,7 +3022,7 @@
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DOVECOT_MAILBOX_FORMAT=sdbox</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_MAILBOX_FORMAT=sdbox</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./docker-data/dms/mail-attachments/:/var/mail-attachments/</span>
 </code></pre></div>
@@ -3046,7 +3046,7 @@ sudo<span class="w"> </span>chown<span class="w"> </span><span class="m">5000</s
 <ul>
 <li>Back up this directory together with the mail data, one is incomplete without the other.</li>
 <li>Do not change the path once attachments are stored there.</li>
-<li>Changing <code>DOVECOT_MAILBOX_FORMAT</code> does not convert existing mail.</li>
+<li>Changing <code>DMS_DOVECOT_MAILBOX_FORMAT</code> does not convert existing mail.</li>
 <li>Dovecot 2.3 named these settings <code>mail_attachment_dir</code>, <code>mail_attachment_min_size</code> and <code>mail_attachment_fs</code>.</li>
 </ul>
 </div>

@@ -3064,11 +3064,11 @@
 <p>Cloudflare has written an <a href="https://www.cloudflare.com/learning/email-security/dmarc-dkim-spf/">article about DKIM, DMARC and SPF</a> that we highly recommend you to read to get acquainted with the topic.</p>
 <div class="admonition note">
 <p class="admonition-title">Rspamd vs Individual validators</p>
-<p>Since v18, Rspamd is the default for these validations. It performs validations for DKIM, DMARC and SPF as part of the <code>spam-score-calculation</code> for an email. DMS provides individual alternatives for each validation that can be used instead of deferring to Rspamd (<em>they are disabled by default, and require <code>ENABLE_RSPAMD=0</code></em>):</p>
+<p>Since v18, Rspamd is the default for these validations. It performs validations for DKIM, DMARC and SPF as part of the <code>spam-score-calculation</code> for an email. DMS provides individual alternatives for each validation that can be used instead of deferring to Rspamd (<em>they are disabled by default, and require <code>DMS_ENABLE_RSPAMD=0</code></em>):</p>
 <ul>
-<li>DKIM: <code>opendkim</code> (<code>ENABLE_OPENDKIM=1</code>) is used as a milter (like Rspamd)</li>
-<li>DMARC: <code>opendmarc</code> (<code>ENABLE_OPENDMARC=1</code>) is used as a milter (like Rspamd)</li>
-<li>SPF: <code>policyd-spf</code> (<code>ENABLE_POLICYD_SPF=1</code>) is used in Postfix's <code>smtpd_recipient_restrictions</code></li>
+<li>DKIM: <code>opendkim</code> (<code>DMS_ENABLE_OPENDKIM=1</code>) is used as a milter (like Rspamd)</li>
+<li>DMARC: <code>opendmarc</code> (<code>DMS_ENABLE_OPENDMARC=1</code>) is used as a milter (like Rspamd)</li>
+<li>SPF: <code>policyd-spf</code> (<code>DMS_ENABLE_POLICYD_SPF=1</code>) is used in Postfix's <code>smtpd_recipient_restrictions</code></li>
 </ul>
 <p>These alternatives are legacy services. A deprecation notice will be issued prior to their removal.</p>
 </div>
@@ -3134,15 +3134,15 @@
 <p><code>setup config dkim</code> will generate DKIM keys for what is assumed as the primary mail domain (<em>derived from the FQDN assigned to DMS, minus any subdomain</em>).</p>
 <p>When the DMS FQDN is <code>mail.example.com</code> or <code>example.com</code>, by default this command will generate DKIM keys for <code>example.com</code> as the primary domain for your users mail accounts (eg: <code>hello@example.com</code>).</p>
 <p>The DKIM generation does not have support to query LDAP for additional mail domains it should know about. If the primary mail domain is not sufficient, then you must explicitly specify any extra domains via the <code>domain</code> option:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># ENABLE_RSPAMD=1 (default):</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># DMS_ENABLE_RSPAMD=1 (default):</span>
 setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> </span>domain<span class="w"> </span>example.com
 setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> </span>domain<span class="w"> </span>another-example.com
 
-<span class="c1"># ENABLE_RSPAMD=0 + ENABLE_OPENDKIM=1:</span>
+<span class="c1"># DMS_ENABLE_RSPAMD=0 + DMS_ENABLE_OPENDKIM=1:</span>
 setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> </span>domain<span class="w"> </span><span class="s1">'example.com,another-example.com'</span>
 </code></pre></div>
 <div class="admonition info">
-<p class="admonition-title">OpenDKIM with <code>ACCOUNT_PROVISIONER=FILE</code></p>
+<p class="admonition-title">OpenDKIM with <code>DMS_ACCOUNT_PROVISIONER=FILE</code></p>
 <p>When DMS uses this configuration, it will by default also detect mail domains (<em>from accounts added via <code>setup email add</code></em>), generating additional DKIM keys.</p>
 </div>
 </details>
@@ -3151,7 +3151,7 @@ setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> 
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="rspamd" name="__tabbed_1" type="radio" /><input id="opendkim" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="rspamd">Rspamd</label><label for="opendkim">OpenDKIM</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p>Enabled by default via <a href="../../environment/#enable_rspamd"><code>ENABLE_RSPAMD=1</code></a> (<em>OpenDKIM is disabled by default: <code>ENABLE_OPENDKIM=0</code></em>).</p>
+<p>Enabled by default via <a href="../../environment/#dms_enable_rspamd"><code>DMS_ENABLE_RSPAMD=1</code></a> (<em>OpenDKIM is disabled by default: <code>DMS_ENABLE_OPENDKIM=0</code></em>).</p>
 <p>Rspamd provides DKIM support through two separate modules:</p>
 <ol>
 <li><a href="https://docs.rspamd.com/modules/dkim/">Verifying DKIM signatures from inbound mail</a> is enabled by default.</li>
@@ -3163,10 +3163,10 @@ setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> 
 <p>To migrate keys from OpenDKIM, copy <code>/tmp/docker-mailserver/opendkim/keys/&lt;domain&gt;/&lt;selector&gt;.private</code> to <code>/tmp/docker-mailserver/rspamd/dkim/&lt;domain&gt;-&lt;selector&gt;.private</code>. Keys generated by earlier DMS Rspamd releases were named <code>&lt;keytype&gt;-&lt;keysize&gt;-&lt;selector&gt;-&lt;domain&gt;.private.txt</code> (for example <code>rsa-2048-mail-example.com.private.txt</code>) and must be renamed to the new layout.</p>
 <div class="admonition warning">
 <p class="admonition-title">Upgrading with existing OpenDKIM keys</p>
-<p>DMS refuses to start when OpenDKIM keys exist in <code>docker-data/dms/config/opendkim/</code> and <code>ENABLE_OPENDKIM</code> is not set, as they would silently stop being used. Set the variable explicitly:</p>
+<p>DMS does not use keys in <code>docker-data/dms/config/opendkim/</code> unless you enable OpenDKIM. Outbound mail is not signed until you do one of the following:</p>
 <ul>
-<li>To keep OpenDKIM, set <code>ENABLE_OPENDKIM=1</code> and <code>ENABLE_RSPAMD=0</code> (<em>plus any other <a href="../../security/rspamd/#rspamd-and-the-legacy-services">legacy service</a> you use</em>).</li>
-<li>To switch to Rspamd, set <code>ENABLE_OPENDKIM=0</code> and migrate your keys as described above.</li>
+<li>To keep OpenDKIM, set <code>DMS_ENABLE_OPENDKIM=1</code> and <code>DMS_ENABLE_RSPAMD=0</code> (<em>plus any other <a href="../../security/rspamd/#rspamd-and-the-legacy-services">legacy service</a> you use</em>).</li>
+<li>To switch to Rspamd, migrate your keys as described above.</li>
 </ul>
 <p>Rspamd needs a signing configuration, which <code>setup config dkim</code> creates. The command does not overwrite existing key files, so run it before copying an OpenDKIM key to the target location, or choose a different selector.</p>
 </div>
@@ -3195,7 +3195,7 @@ setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> 
 </details>
 </div>
 <div class="tabbed-block">
-<p>OpenDKIM is disabled by default. It requires <a href="../../environment/#enable_opendkim"><code>ENABLE_OPENDKIM=1</code></a> and <code>ENABLE_RSPAMD=0</code>.</p>
+<p>OpenDKIM is disabled by default. It requires <a href="../../environment/#dms_enable_opendkim"><code>DMS_ENABLE_OPENDKIM=1</code></a> and <code>DMS_ENABLE_RSPAMD=0</code>.</p>
 <p>After running <code>setup config dkim</code>, your new DKIM key files (<em>and OpenDKIM config</em>) have been added to <code>/tmp/docker-mailserver/opendkim/</code>.</p>
 <p>Existing keys are kept. To replace them, run <code>setup config dkim --force domain &lt;DOMAIN&gt;</code> (<em><code>--force</code> is rejected without the <code>domain</code> option</em>). Existing lines in <code>SigningTable</code> are not changed either: when you add a new selector, the old one stays in use until you remove its line.</p>
 <div class="admonition info">
@@ -3287,7 +3287,7 @@ setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> 
 <p><code>force_mime_input_conversion = yes</code> converts every mail that declares 8-bit content, received mail included, to <code>quoted-printable</code> before Rspamd checks it. That breaks the signatures of incoming 8-bit mail, even without long lines. It also leaves long lines in 7-bit mail as they are.</p>
 </div>
 <h2 id="dmarc">DMARC</h2>
-<p>With DMS, DMARC is pre-configured out of the box, Rspamd performs the DMARC checks. The legacy OpenDMARC service is disabled by default (<a href="../../environment/#enable_opendmarc"><code>ENABLE_OPENDMARC=0</code></a>).</p>
+<p>With DMS, DMARC is pre-configured out of the box, Rspamd performs the DMARC checks. The legacy OpenDMARC service is disabled by default (<a href="../../environment/#dms_enable_opendmarc"><code>DMS_ENABLE_OPENDMARC=0</code></a>).</p>
 <p>The only thing you need to do in order to enable DMARC on a "DNS-level" is to add new <code>TXT</code>. In contrast to <a href="#dkim">DKIM</a>, DMARC DNS entries do not require any keys, but merely setting the <a href="https://github.com/internetstandards/toolbox-wiki/blob/master/DMARC-how-to.md#overview-of-dmarc-configuration-tags">configuration values</a>. You can either handcraft the entry by yourself or use one of available generators (like <a href="https://globalcyberalliance.org/domain-security-checker/">this one</a>).</p>
 <p>Typically something like this should be good to start with:</p>
 <div class="highlight"><pre><span></span><code>_dmarc.example.com. IN TXT "v=DMARC1; p=none; sp=none; fo=0; adkim=r; aspf=r; pct=100; rf=afrf; ri=86400; rua=mailto:dmarc.report@example.com; ruf=mailto:dmarc.report@example.com"
@@ -3304,7 +3304,7 @@ setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> 
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Using the legacy SPF service <code>policyd-spf</code></p>
-<p>Rspamd handles SPF by default. Set <a href="../../environment/#enable_policyd_spf"><code>ENABLE_POLICYD_SPF=1</code></a> (<em>and <code>ENABLE_RSPAMD=0</code></em>) to use the legacy SPF service instead.</p>
+<p>Rspamd handles SPF by default. Set <a href="../../environment/#dms_enable_policyd_spf"><code>DMS_ENABLE_POLICYD_SPF=1</code></a> (<em>and <code>DMS_ENABLE_RSPAMD=0</code></em>) to use the legacy SPF service instead.</p>
 </div>
 <h3 id="adding-an-spf-record">Adding an SPF Record</h3>
 <p>To add a SPF record in your DNS, insert the following line in your DNS zone:</p>
@@ -3314,7 +3314,7 @@ setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> 
 <p>After verification, you <em>might</em> want to change your SPF record to <code>v=spf1 mx -all</code> so as to enforce the <em>HardFail</em> policy. See <a href="https://datatracker.ietf.org/doc/html/rfc7208#section-2.6">RFC 7208</a> for more details about the possible SPF results.</p>
 <p>In any case, increment the SPF record's TTL to its final value.</p>
 <h3 id="backup-mx-secondary-mx-for-policyd-spf">Backup MX &amp; Secondary MX for <code>policyd-spf</code></h3>
-<p>When using the legacy SPF service (<code>ENABLE_POLICYD_SPF=1</code>), for whitelisting an IP Address from the SPF test, you can create a config file (see <a href="https://manpages.debian.org/trixie/postfix-policyd-spf-python/policyd-spf.conf.5.en.html"><code>policyd-spf.conf</code></a>) and mount that file into <code>/etc/postfix-policyd-spf-python/policyd-spf.conf</code>.</p>
+<p>When using the legacy SPF service (<code>DMS_ENABLE_POLICYD_SPF=1</code>), for whitelisting an IP Address from the SPF test, you can create a config file (see <a href="https://manpages.debian.org/trixie/postfix-policyd-spf-python/policyd-spf.conf.5.en.html"><code>policyd-spf.conf</code></a>) and mount that file into <code>/etc/postfix-policyd-spf-python/policyd-spf.conf</code>.</p>
 <p><strong>Example:</strong> Create and edit a <code>policyd-spf.conf</code> file at <code>docker-data/dms/config/postfix-policyd-spf.conf</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="na">debugLevel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1</span>
 <span class="c1">#0(only errors)-4(complete data received)</span>

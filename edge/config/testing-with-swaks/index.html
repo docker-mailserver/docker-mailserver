@@ -2915,7 +2915,7 @@
 <span class="w">  </span>--body<span class="w"> </span><span class="s1">'XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X'</span>
 </code></pre></div>
 <h2 id="test-virus-scanning">Test Virus Scanning</h2>
-<p>The <a href="https://www.eicar.org/download-anti-malware-testfile/">EICAR</a> test file is detected as a virus. This requires <code>ENABLE_CLAMAV=1</code>, Rspamd then rejects the mail:</p>
+<p>The <a href="https://www.eicar.org/download-anti-malware-testfile/">EICAR</a> test file is detected as a virus. This requires <code>DMS_ENABLE_CLAMAV=1</code>, Rspamd then rejects the mail:</p>
 <div class="highlight"><pre><span></span><code>swaks<span class="w"> </span>--server<span class="w"> </span>localhost<span class="w"> </span>--to<span class="w"> </span>john.doe@example.com<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--attach<span class="w"> </span><span class="s1">'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'</span>
 </code></pre></div>

@@ -2986,7 +2986,7 @@
 <p>This page provides a technical reference for account management in DMS.</p>
 <div class="admonition note">
 <p class="admonition-title">Account provisioners and alternative authentication support</p>
-<p>Each <a href="../../environment/#account_provisioner"><code>ACCOUNT_PROVISIONER</code></a> has a separate page for configuration guidance and caveats:</p>
+<p>Each <a href="../../environment/#dms_account_provisioner"><code>DMS_ACCOUNT_PROVISIONER</code></a> has a separate page for configuration guidance and caveats:</p>
 <ul>
 <li><a href=".././provisioner/file/"><code>FILE</code> provisioner docs</a></li>
 <li><a href=".././provisioner/ldap/"><code>LDAP</code> provisioner docs</a></li>
@@ -3016,8 +3016,8 @@
 <ul>
 <li>When DMS <strong>receives mail</strong> for that address as the recipient (<em>or an alias that resolves to it</em>), to identify which mailbox to deliver into.</li>
 <li>With <strong>mail submission</strong>:<ul>
-<li><code>SPOOF_PROTECTION=1</code> <strong>restricts the sender address</strong> to the DMS account email address (<em>unless additional sender addresses have been permitted via <a href=".././provisioner/file/#additional-sender-addresses">supported config</a></em>).</li>
-<li><code>SPOOF_PROTECTION=0</code> allows DMS accounts to <strong>use any sender address</strong> (<em>only a single DMS account is necessary to send mail with different sender addresses</em>).</li>
+<li><code>DMS_SPOOF_PROTECTION=1</code> <strong>restricts the sender address</strong> to the DMS account email address (<em>unless additional sender addresses have been permitted via <a href=".././provisioner/file/#additional-sender-addresses">supported config</a></em>).</li>
+<li><code>DMS_SPOOF_PROTECTION=0</code> allows DMS accounts to <strong>use any sender address</strong> (<em>only a single DMS account is necessary to send mail with different sender addresses</em>).</li>
 </ul>
 </li>
 </ul>
@@ -3073,23 +3073,23 @@
 <p>For the <code>FILE</code> provisioner, an example would be: <code>postmap -q alias1@example.com /etc/postfix/virtual</code>. For the <code>LDAP</code> provisioner you'd need to adjust the table path.</p>
 </div>
 <div class="admonition info">
-<p class="admonition-title">Side effect - Dovecot Quotas (<code>ENABLE_QUOTAS=1</code>)</p>
+<p class="admonition-title">Side effect - Dovecot Quotas (<code>DMS_ENABLE_QUOTAS=1</code>)</p>
 <p>As a side effect of the alias workaround for the <code>FILE</code> provisioner with this feature, aliases can be used for account login. This is not intentional.</p>
 </div>
 </details>
 <h3 id="mail-from-services-in-dms">Mail from Services in DMS</h3>
 <p>Cron jobs and other services in DMS send mail to local system accounts: cron mails any output of a job to the user that runs it (<em>e.g. <code>root</code>, <code>clamav</code> or <code>amavis</code></em>), unless the crontab sets <code>MAILTO</code>. This mail is submitted with the <code>sendmail</code> command, not over port 25.</p>
 <ul>
-<li><code>root</code> is a <a href="#aliases">local alias</a> for <a href="../../environment/#postmaster_address"><code>POSTMASTER_ADDRESS</code></a>. An entry for <code>root</code> in <code>postfix-aliases.cf</code> has no effect.</li>
+<li><code>root</code> is a <a href="#aliases">local alias</a> for <a href="../../environment/#dms_postmaster_address"><code>DMS_POSTMASTER_ADDRESS</code></a>. An entry for <code>root</code> in <code>postfix-aliases.cf</code> has no effect.</li>
 <li><code>postmaster</code>, <code>amavis</code> and <code>clamav</code> are local aliases for <code>root</code>. To send their mail elsewhere, add an entry like <code>clamav: admin@example.com</code> to <code>docker-data/dms/config/postfix-aliases.cf</code>.</li>
 <li>Without an alias, mail for any other system account is written to <code>/var/mail/&lt;name&gt;</code>, which you cannot read with a mail client. Once the container was restarted, delivery to that file fails and the mail bounces.</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">LDAP and custom <code>mydestination</code></p>
-<p>Local aliases only apply when the DMS FQDN is listed in the Postfix setting <code>mydestination</code>. It is not with <code>ACCOUNT_PROVISIONER=LDAP</code>, or when you removed <code>$myhostname</code> (<em>e.g. for a <a href="../../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a></em>). Mail for <code>root@&lt;DMS FQDN&gt;</code> and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.</p>
+<p>Local aliases only apply when the DMS FQDN is listed in the Postfix setting <code>mydestination</code>. It is not with <code>DMS_ACCOUNT_PROVISIONER=LDAP</code>, or when you removed <code>$myhostname</code> (<em>e.g. for a <a href="../../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a></em>). Mail for <code>root@&lt;DMS FQDN&gt;</code> and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title"><code>POSTMASTER_ADDRESS</code> must be able to receive mail</p>
+<p class="admonition-title"><code>DMS_POSTMASTER_ADDRESS</code> must be able to receive mail</p>
 <p>Use an account or alias in DMS, or an address on another server. DMS does not create it: if it does not exist, mail for <code>root</code> bounces back to <code>root</code> and is discarded, with only the mail log telling you about it.</p>
 <p>The default is <code>postmaster@</code> followed by the domain name of DMS. If DMS does not manage that domain, the mail is sent to the MX server of that domain.</p>
 <p>If that domain is also the FQDN of DMS (<em><a href="../../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a></em>) and still listed in <code>mydestination</code>, the address is a local recipient: mail for <code>root</code> is then discarded.</p>
@@ -3106,8 +3106,8 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <p class="admonition-title">Info</p>
 <p>Enables mail clients with the capability to query a mailbox for disk-space used and capacity limit.</p>
 <ul>
-<li>This feature is enabled by default with the <code>FILE</code> provisioner, opt-out via <a href="../../environment/#enable_quotas"><code>ENABLE_QUOTAS=0</code></a>. With the LDAP provisioner it is disabled by default, opt-in via <a href="../../environment/#enable_quotas"><code>ENABLE_QUOTAS=1</code></a>.</li>
-<li>With the LDAP provisioner and <code>ENABLE_QUOTAS=1</code> no limit applies unless configured: a default limit for all accounts via <a href="../../environment/#postfix_mailbox_size_limit"><code>POSTFIX_MAILBOX_SIZE_LIMIT</code></a>, or a limit per account <a href=".././provisioner/ldap/#quotas">read from an LDAP attribute</a>. <code>setup quota</code> only supports the <code>FILE</code> provisioner.</li>
+<li>This feature is enabled by default with the <code>FILE</code> provisioner, opt-out via <a href="../../environment/#dms_enable_quotas"><code>DMS_ENABLE_QUOTAS=0</code></a>. With the LDAP provisioner it is disabled by default, opt-in via <a href="../../environment/#dms_enable_quotas"><code>DMS_ENABLE_QUOTAS=1</code></a>.</li>
+<li>With the LDAP provisioner and <code>DMS_ENABLE_QUOTAS=1</code> no limit applies unless configured: a default limit for all accounts via <a href="../../environment/#dms_postfix_mailbox_size_limit"><code>DMS_POSTFIX_MAILBOX_SIZE_LIMIT</code></a>, or a limit per account <a href=".././provisioner/ldap/#quotas">read from an LDAP attribute</a>. <code>setup quota</code> only supports the <code>FILE</code> provisioner.</li>
 </ul>
 </div>
 <details class="tip">
@@ -3128,7 +3128,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <li><code>dovecot: auth: passwd-file(alias@example.com): unknown user</code> is logged, Postfix is then informed that the recipient mailbox is not full even if it actually was (<em>since no such user exists in the Dovecot UserDB</em>).</li>
 <li>However, when the real mailbox address that the alias would later resolve into does have a quota that exceeded the configured limit, Dovecot will refuse the mail delivery from Postfix which introduces a backscatter source for spammers.</li>
 </ol>
-<p>As a <a href="https://github.com/docker-mailserver/docker-mailserver/pull/2248#issuecomment-955088677">workaround to this problem with the <code>ENABLE_QUOTAS=1</code> feature</a>, DMS will add aliases as fake users into Dovecot UserDB (<em>that are configured with the same data as the real address the alias would resolve to, thus sharing the same mailbox location and quota limit</em>). This allows Postfix to properly be aware of an aliased mailbox having exceeded the allowed quota.</p>
+<p>As a <a href="https://github.com/docker-mailserver/docker-mailserver/pull/2248#issuecomment-955088677">workaround to this problem with the <code>DMS_ENABLE_QUOTAS=1</code> feature</a>, DMS will add aliases as fake users into Dovecot UserDB (<em>that are configured with the same data as the real address the alias would resolve to, thus sharing the same mailbox location and quota limit</em>). This allows Postfix to properly be aware of an aliased mailbox having exceeded the allowed quota.</p>
 <p><strong>NOTE:</strong> This workaround <strong>only supports</strong> aliases to a single target recipient of a real account address / mailbox.</p>
 <ul>
 <li>Additionally, aliases that resolve to another alias or to an external address would both fail the UserDB lookup, unable to determine if enough storage is available.</li>
@@ -3174,7 +3174,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <details class="warning">
 <summary>Only for receiving, not sending</summary>
 <p>Do not attempt to send mail from these tagged addresses, they are not equivalent to aliases.</p>
-<p>This feature is only intended to be used when a mail client sends to a DMS managed recipient address. While DMS does not restrict the sender address you choose to send mail from (<em>provided <code>SPOOF_PROTECTION</code> has not been enabled</em>), it is often <a href="https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online#using-plus-addresses">forbidden by mail services</a>.</p>
+<p>This feature is only intended to be used when a mail client sends to a DMS managed recipient address. While DMS does not restrict the sender address you choose to send mail from (<em>provided <code>DMS_SPOOF_PROTECTION</code> has not been enabled</em>), it is often <a href="https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online#using-plus-addresses">forbidden by mail services</a>.</p>
 </details>
 <details class="abstract">
 <summary>Technical Details</summary>
@@ -3209,7 +3209,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </div>
 <div class="tabbed-block">
 <ul>
-<li>When <code>SPOOF_PROTECTION=1</code>, how should DMS restrict the sender address? (<em>eg: Users may only send mail from their associated mailbox address</em>)</li>
+<li>When <code>DMS_SPOOF_PROTECTION=1</code>, how should DMS restrict the sender address? (<em>eg: Users may only send mail from their associated mailbox address</em>)</li>
 </ul>
 </div>
 </div>

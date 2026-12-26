@@ -2789,17 +2789,17 @@
 <p class="admonition-title">Configuration via ENV</p>
 <p><a href=".././relay-hosts/">Configure a relay host in DMS</a> to forward all your mail through AWS SES:</p>
 <ul>
-<li><code>RELAY_HOST</code> should match your <a href="https://docs.aws.amazon.com/general/latest/gr/ses.html">AWS SES region</a>.</li>
-<li><code>RELAY_PORT</code> should be set to <a href="https://docs.aws.amazon.com/ses/latest/dg/smtp-connect.html">one of the supported AWS SES SMTP ports</a> (<em>eg: 587 for STARTTLS</em>).</li>
-<li><code>RELAY_USER</code> and <code>RELAY_PASSWORD</code> should be set to your <a href="https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html">Amazon SES SMTP credentials</a>.</li>
+<li><code>DMS_RELAY_HOST</code> should match your <a href="https://docs.aws.amazon.com/general/latest/gr/ses.html">AWS SES region</a>.</li>
+<li><code>DMS_RELAY_PORT</code> should be set to <a href="https://docs.aws.amazon.com/ses/latest/dg/smtp-connect.html">one of the supported AWS SES SMTP ports</a> (<em>eg: 587 for STARTTLS</em>).</li>
+<li><code>DMS_RELAY_USER</code> and <code>DMS_RELAY_PASSWORD</code> should be set to your <a href="https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html">Amazon SES SMTP credentials</a>.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="na">RELAY_HOST</span><span class="o">=</span><span class="s">email-smtp.us-west-2.amazonaws.com</span>
-<span class="na">RELAY_PORT</span><span class="o">=</span><span class="s">587</span>
-<span class="c1"># Alternative to RELAY_HOST + RELAY_PORT which is compatible with LDAP:</span>
-<span class="na">DEFAULT_RELAY_HOST</span><span class="o">=</span><span class="s">[email-smtp.us-west-2.amazonaws.com]:587</span>
+<div class="highlight"><pre><span></span><code><span class="na">DMS_RELAY_HOST</span><span class="o">=</span><span class="s">email-smtp.us-west-2.amazonaws.com</span>
+<span class="na">DMS_RELAY_PORT</span><span class="o">=</span><span class="s">587</span>
+<span class="c1"># Alternative to DMS_RELAY_HOST + DMS_RELAY_PORT which is compatible with LDAP:</span>
+<span class="na">DMS_DEFAULT_RELAY_HOST</span><span class="o">=</span><span class="s">[email-smtp.us-west-2.amazonaws.com]:587</span>
 
-<span class="na">RELAY_USER</span><span class="o">=</span><span class="s">aws-user</span>
-<span class="na">RELAY_PASSWORD</span><span class="o">=</span><span class="s">secret</span>
+<span class="na">DMS_RELAY_USER</span><span class="o">=</span><span class="s">aws-user</span>
+<span class="na">DMS_RELAY_PASSWORD</span><span class="o">=</span><span class="s">secret</span>
 </code></pre></div>
 </div>
 <div class="admonition tip">

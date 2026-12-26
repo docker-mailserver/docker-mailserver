@@ -2934,24 +2934,24 @@
 
 <span class="nt">data</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">DMS_TLS_LEVEL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">modern</span>
-<span class="w">  </span><span class="nt">POSTSCREEN_ACTION</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">drop</span>
-<span class="w">  </span><span class="nt">OVERRIDE_HOSTNAME</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.com</span>
-<span class="w">  </span><span class="nt">FAIL2BAN_BLOCKTYPE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">drop</span>
-<span class="w">  </span><span class="nt">POSTMASTER_ADDRESS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postmaster@example.com</span>
-<span class="w">  </span><span class="nt">UPDATE_CHECK_INTERVAL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10d</span>
-<span class="w">  </span><span class="nt">POSTFIX_INET_PROTOCOLS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ipv4</span>
-<span class="w">  </span><span class="nt">ENABLE_CLAMAV</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
-<span class="w">  </span><span class="nt">ENABLE_POSTGREY</span><span class="p">:</span><span class="w"> </span><span class="s">'0'</span>
-<span class="w">  </span><span class="nt">ENABLE_FAIL2BAN</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
-<span class="w">  </span><span class="nt">SPOOF_PROTECTION</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
-<span class="w">  </span><span class="nt">MOVE_SPAM_TO_JUNK</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
-<span class="w">  </span><span class="nt">ENABLE_UPDATE_CHECK</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
-<span class="w">  </span><span class="nt">SUPERVISOR_LOGLEVEL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">warn</span>
+<span class="w">  </span><span class="nt">DMS_POSTSCREEN_ACTION</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">drop</span>
+<span class="w">  </span><span class="nt">DMS_FQDN</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.com</span>
+<span class="w">  </span><span class="nt">DMS_FAIL2BAN_BLOCKTYPE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">drop</span>
+<span class="w">  </span><span class="nt">DMS_POSTMASTER_ADDRESS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postmaster@example.com</span>
+<span class="w">  </span><span class="nt">DMS_UPDATE_CHECK_INTERVAL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10d</span>
+<span class="w">  </span><span class="nt">DMS_POSTFIX_INET_PROTOCOLS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ipv4</span>
+<span class="w">  </span><span class="nt">DMS_ENABLE_CLAMAV</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
+<span class="w">  </span><span class="nt">DMS_ENABLE_POSTGREY</span><span class="p">:</span><span class="w"> </span><span class="s">'0'</span>
+<span class="w">  </span><span class="nt">DMS_ENABLE_FAIL2BAN</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
+<span class="w">  </span><span class="nt">DMS_SPOOF_PROTECTION</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
+<span class="w">  </span><span class="nt">DMS_MOVE_SPAM_TO_JUNK</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
+<span class="w">  </span><span class="nt">DMS_ENABLE_UPDATE_CHECK</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span>
+<span class="w">  </span><span class="nt">DMS_SUPERVISOR_LOGLEVEL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">warn</span>
 
 <span class="w">  </span><span class="c1"># here, we provide an example for the SSL configuration</span>
-<span class="w">  </span><span class="nt">SSL_TYPE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">manual</span>
-<span class="w">  </span><span class="nt">SSL_CERT_PATH</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/secrets/ssl/rsa/tls.crt</span>
-<span class="w">  </span><span class="nt">SSL_KEY_PATH</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/secrets/ssl/rsa/tls.key</span>
+<span class="w">  </span><span class="nt">DMS_SSL_TYPE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">manual</span>
+<span class="w">  </span><span class="nt">DMS_SSL_CERT_PATH</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/secrets/ssl/rsa/tls.crt</span>
+<span class="w">  </span><span class="nt">DMS_SSL_KEY_PATH</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/secrets/ssl/rsa/tls.key</span>
 </code></pre></div>
 </div>
 <p>You can also make use of user-provided configuration files (<em>e.g. <code>user-patches.sh</code>, <code>postfix-accounts.cf</code>, etc</em>), to customize DMS to your needs.</p>
@@ -3076,7 +3076,7 @@
 </div>
 <div class="admonition tip">
 <p class="admonition-title">ECDSA + RSA (fallback)</p>
-<p>You could supply RSA certificates as fallback certificates instead, with ECDSA as the primary. DMS supports dual certificates via the ENV <code>SSL_ALT_CERT_PATH</code> and <code>SSL_ALT_KEY_PATH</code>.</p>
+<p>You could supply RSA certificates as fallback certificates instead, with ECDSA as the primary. DMS supports dual certificates via the ENV <code>DMS_SSL_ALT_CERT_PATH</code> and <code>DMS_SSL_ALT_KEY_PATH</code>.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Always provide sensitive information via a <code>Secret</code></p>
@@ -3123,6 +3123,8 @@
 
 <span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail</span>
+<span class="w">      </span><span class="c1"># Otherwise a `Service` called `relay` would set `RELAY_PORT`, an old ENV name with which DMS refuses to start:</span>
+<span class="w">      </span><span class="nt">enableServiceLinks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mailserver</span>
 <span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/docker-mailserver/docker-mailserver:latest</span>
@@ -3600,13 +3602,13 @@
 <li>Internal cluster connections will instead use the original ports configured for the DMS container directly (<em>which are private to the cluster network</em>).</li>
 </ul>
 </div>
-<p>Set <a href="../../environment/#proxy_protocol_trusted_networks"><code>PROXY_PROTOCOL_TRUSTED_NETWORKS</code></a> to add these ports (<em>no config overrides are needed</em>). Each one has the number of the original port incremented by <code>10000</code>, except for port 25 (<code>12525</code>):</p>
+<p>Set <a href="../../environment/#dms_proxy_protocol_trusted_networks"><code>DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS</code></a> to add these ports (<em>no config overrides are needed</em>). Each one has the number of the original port incremented by <code>10000</code>, except for port 25 (<code>12525</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="nt">env</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PROXY_PROTOCOL_TRUSTED_NETWORKS</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS</span>
 <span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;YOUR POD CIDR&gt;</span>
 <span class="w">  </span><span class="c1"># Only uncomment this without the `NET_ADMIN` capability. You then have to restrict access to the</span>
 <span class="w">  </span><span class="c1"># ports 12525, 10587 and 10465 to your ingress controller (e.g. with a `NetworkPolicy`):</span>
-<span class="w">  </span><span class="c1"># - name: PROXY_PROTOCOL_FIREWALL</span>
+<span class="w">  </span><span class="c1"># - name: DMS_PROXY_PROTOCOL_FIREWALL</span>
 <span class="w">  </span><span class="c1">#   value: "0"</span>
 </code></pre></div>
 <div class="admonition danger">
@@ -3633,7 +3635,7 @@
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>POP3 and ManageSieve get such ports too when they are enabled, see <a href="../../environment/#proxy_protocol_trusted_networks">the full list</a>.</p>
+<p>POP3 and ManageSieve get such ports too when they are enabled, see <a href="../../environment/#dms_proxy_protocol_trusted_networks">the full list</a>.</p>
 </div>
 </div>
 </div>
