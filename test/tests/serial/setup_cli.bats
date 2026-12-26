@@ -403,7 +403,7 @@ function teardown_file() { _default_teardown ; }
   local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
   {
     echo 'twice@example.com target1@forward.com,target1@forward.com,target2@forward.com target1@forward.com target1@forward.com'
-    echo 'twice_only@example.com target1@forward.com target1@forward.com'
+    echo 'twice_only@example.com target1@forward.com target1@forward.com,'
     echo 'local@example.com b bb'
   } >>"${DATABASE_VIRTUAL}"
 
