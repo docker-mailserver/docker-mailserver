@@ -10,8 +10,8 @@ function setup_file() {
 
   CONTAINER_NAME=${CONTAINER1_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_FAIL2BAN=1
-    --env POSTSCREEN_ACTION=ignore
+    --env DMS_ENABLE_FAIL2BAN=1
+    --env DMS_POSTSCREEN_ACTION=ignore
     --cap-add=NET_ADMIN
     # NOTE: May no longer be needed with newer F2B:
     --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
@@ -182,7 +182,7 @@ function teardown_file() {
   refute_output --partial '192.0.66.0/24'
 }
 
-@test "FAIL2BAN_BLOCKTYPE is really set to drop" {
+@test "DMS_FAIL2BAN_BLOCKTYPE is really set to drop" {
   # ban IPs here manually so we can be sure something is inside the jails
   for JAIL in dovecot custom; do
     _run_in_container fail2ban-client set "${JAIL}" banip 192.33.44.55

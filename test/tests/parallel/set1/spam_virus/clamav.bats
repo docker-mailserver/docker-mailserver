@@ -10,12 +10,12 @@ function setup_file() {
   # Comment for maintainers about `DMS_TRUSTED_NETWORKS=subnet`:
   # https://github.com/docker-mailserver/docker-mailserver/pull/2815/files#r991087509
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_CLAMAV=1
-    --env ENABLE_AMAVIS=1
+    --env DMS_ENABLE_CLAMAV=1
+    --env DMS_ENABLE_AMAVIS=1
     --env DMS_TRUSTED_NETWORKS=subnet
-    --env AMAVIS_LOGLEVEL=2
-    --env CLAMAV_MESSAGE_SIZE_LIMIT=30M
-    --env LOG_LEVEL=trace
+    --env DMS_AMAVIS_LOGLEVEL=2
+    --env DMS_CLAMAV_MESSAGE_SIZE_LIMIT=30M
+    --env DMS_LOG_LEVEL=trace
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -51,7 +51,7 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
-@test 'env CLAMAV_MESSAGE_SIZE_LIMIT is set correctly' {
+@test 'env DMS_CLAMAV_MESSAGE_SIZE_LIMIT is set correctly' {
   _run_in_container grep -c -E '^(MaxFileSize|MaxScanSize|StreamMaxLength) 30M$' /etc/clamav/clamd.conf
   assert_output '3'
 }

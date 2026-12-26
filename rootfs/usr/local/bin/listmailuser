@@ -3,13 +3,13 @@
 # shellcheck source=../lib/dms/helpers/index.sh
 source /usr/local/lib/dms/helpers/index.sh
 
-# Workaround to support ENABLE_QUOTAS toggling during tests:
+# Workaround to support DMS_ENABLE_QUOTAS toggling during tests:
 # shellcheck source=/dev/null
 source /etc/dms-settings 2>/dev/null
 
 function _main() {
-  if [[ ${ACCOUNT_PROVISIONER:-FILE} != 'FILE' ]]; then
-    _exit_with_error "This command is only compatible with 'ACCOUNT_PROVISIONER=FILE'"
+  if [[ ${DMS_ACCOUNT_PROVISIONER:-FILE} != 'FILE' ]]; then
+    _exit_with_error "This command is only compatible with 'DMS_ACCOUNT_PROVISIONER=FILE'"
   fi
 
   local DATABASE_ACCOUNTS='/tmp/docker-mailserver/postfix-accounts.cf'
@@ -52,8 +52,8 @@ function _format_list_item() {
 function _quota_show_for() {
   local MAIL_ACCOUNT=${1}
 
-  # Dovecot quota is not set up with `SMTP_ONLY=1`, even with `ENABLE_QUOTAS=1`
-  [[ ${ENABLE_QUOTAS} -ne 1 || ${SMTP_ONLY:-0} -eq 1 ]] && return 0
+  # Dovecot quota is not set up with `DMS_SMTP_ONLY=1`, even with `DMS_ENABLE_QUOTAS=1`
+  [[ ${DMS_ENABLE_QUOTAS} -ne 1 || ${DMS_SMTP_ONLY:-0} -eq 1 ]] && return 0
 
   local QUOTA_INFO
   # Matches a line where the 2nd column is `STORAGE` - returning the next three column values

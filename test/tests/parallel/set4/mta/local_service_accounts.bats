@@ -8,7 +8,7 @@ CONTAINER_NAME='dms-test_local-service-accounts'
 function setup_file() {
   _init_with_defaults
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env POSTMASTER_ADDRESS=user1@localhost.localdomain
+    --env DMS_POSTMASTER_ADDRESS=user1@localhost.localdomain
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
@@ -16,7 +16,7 @@ function setup_file() {
 
 function teardown_file() { _default_teardown ; }
 
-@test "delivers mail for 'amavis' and 'clamav' to 'POSTMASTER_ADDRESS'" {
+@test "delivers mail for 'amavis' and 'clamav' to 'DMS_POSTMASTER_ADDRESS'" {
   local SERVICE_ACCOUNT
   for SERVICE_ACCOUNT in amavis clamav; do
     _run_in_container_bash "printf 'Subject: test\n\nx\n' | sendmail -f user1@localhost.localdomain ${SERVICE_ACCOUNT}"

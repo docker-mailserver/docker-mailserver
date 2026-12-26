@@ -37,7 +37,7 @@ function _shares_account_name() {
   local ACCOUNT=${1}
   local USERNAME=
 
-  if [[ ${ACCOUNT_PROVISIONER:-FILE} == 'LDAP' && -n ${ACCOUNT} ]]; then
+  if [[ ${DMS_ACCOUNT_PROVISIONER:-FILE} == 'LDAP' && -n ${ACCOUNT} ]]; then
     USERNAME=$(doveadm auth lookup "${ACCOUNT}" 2>/dev/null | sed -n 's/^ *user *: *//p' | head -n 1)
   fi
 

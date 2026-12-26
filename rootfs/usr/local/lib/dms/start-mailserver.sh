@@ -46,7 +46,7 @@ function _register_functions() {
   _register_setup_function '_setup_vmail_id'
   _register_setup_function '_setup_timezone'
 
-  if [[ ${SMTP_ONLY} -ne 1 ]]; then
+  if [[ ${DMS_SMTP_ONLY} -ne 1 ]]; then
     _register_setup_function '_setup_dovecot'
     _register_setup_function '_setup_dovecot_sieve'
     _register_setup_function '_setup_dovecot_quota'
@@ -55,7 +55,7 @@ function _register_functions() {
     _register_setup_function '_setup_spam_to_junk'
   fi
 
-  case "${ACCOUNT_PROVISIONER}" in
+  case "${DMS_ACCOUNT_PROVISIONER}" in
     ( 'FILE'  )
       _register_setup_function '_setup_dovecot_local_user'
       ;;
@@ -69,12 +69,12 @@ function _register_functions() {
       ;;
 
     ( * )
-      _dms_panic__invalid_value "'${ACCOUNT_PROVISIONER}' is not a valid value for ACCOUNT_PROVISIONER"
+      _dms_panic__invalid_value "'${DMS_ACCOUNT_PROVISIONER}' is not a valid value for DMS_ACCOUNT_PROVISIONER"
       ;;
   esac
 
-  [[ ${ENABLE_OAUTH2} -eq 1 ]] && _register_setup_function '_setup_oauth2'
-  [[ ${ENABLE_SASLAUTHD} -eq 1 ]] && _register_setup_function '_setup_saslauthd'
+  [[ ${DMS_ENABLE_OAUTH2} -eq 1 ]] && _register_setup_function '_setup_oauth2'
+  [[ ${DMS_ENABLE_SASLAUTHD} -eq 1 ]] && _register_setup_function '_setup_saslauthd'
 
   _register_setup_function '_setup_dovecot_inet_protocols'
 
@@ -96,10 +96,10 @@ function _register_functions() {
   # which creates the lookup tables in /etc/postfix/
   _register_setup_function '_setup_spoof_protection'
 
-  [[ -n ${PROXY_PROTOCOL_TRUSTED_NETWORKS} ]] && _register_setup_function '_setup_proxy_protocol' # must come before `_setup_postfix_late` (user overrides)
+  [[ -n ${DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS} ]] && _register_setup_function '_setup_proxy_protocol' # must come before `_setup_postfix_late` (user overrides)
   _register_setup_function '_setup_postfix_late'
 
-  if [[ ${ENABLE_SRS} -eq 1  ]]; then
+  if [[ ${DMS_ENABLE_SRS} -eq 1  ]]; then
     _register_setup_function '_setup_SRS'
     _register_start_daemon '_start_daemon_postsrsd'
   fi
@@ -115,9 +115,9 @@ function _register_functions() {
   _register_setup_function '_setup_save_states'
   _register_setup_function '_setup_adjust_state_permissions'
   # The state directory of the sharing map must exist after `_setup_save_states`
-  [[ ${ENABLE_SHARED_MAILBOXES} -eq 1 && ${SMTP_ONLY} -ne 1 ]] && _register_setup_function '_setup_dovecot_shared_mailboxes'
+  [[ ${DMS_ENABLE_SHARED_MAILBOXES} -eq 1 && ${DMS_SMTP_ONLY} -ne 1 ]] && _register_setup_function '_setup_dovecot_shared_mailboxes'
 
-  if [[ ${ENABLE_MTA_STS} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_MTA_STS} -eq 1 ]]; then
     _register_setup_function '_setup_mta_sts'
     _register_start_daemon '_start_daemon_mta_sts_daemon'
   fi
@@ -133,13 +133,13 @@ function _register_functions() {
   _register_start_daemon '_start_daemon_cron'
   _register_start_daemon '_start_daemon_rsyslog'
 
-  [[ ${SMTP_ONLY} -ne 1 ]] && _register_start_daemon '_start_daemon_dovecot'
+  [[ ${DMS_SMTP_ONLY} -ne 1 ]] && _register_start_daemon '_start_daemon_dovecot'
 
-  if [[ ${ENABLE_UPDATE_CHECK} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_UPDATE_CHECK} -eq 1 ]]; then
     if [[ ${DMS_RELEASE} != 'edge' ]]; then
       _register_start_daemon '_start_daemon_update_check'
     else
-      _log 'warn' "ENABLE_UPDATE_CHECK=1 is configured, but image is not a stable release. Update-Check is disabled."
+      _log 'warn' "DMS_ENABLE_UPDATE_CHECK=1 is configured, but image is not a stable release. Update-Check is disabled."
     fi
   fi
 
@@ -147,30 +147,30 @@ function _register_functions() {
   # A daemon must therefore be registered after a barrier if it depends on a daemon that was registered before that barrier.
 
   # The order here matters: Since Rspamd is using Valkey, Valkey should be started before Rspamd.
-  [[ ${ENABLE_RSPAMD_VALKEY}    -eq 1 ]] && _register_start_daemon '_start_daemon_rspamd_valkey'
+  [[ ${DMS_ENABLE_RSPAMD_VALKEY}    -eq 1 ]] && _register_start_daemon '_start_daemon_rspamd_valkey'
   _register_start_daemon '_wait_for_daemons'
 
-  [[ ${ENABLE_RSPAMD}           -eq 1 ]] && _register_start_daemon '_start_daemon_rspamd'
+  [[ ${DMS_ENABLE_RSPAMD}           -eq 1 ]] && _register_start_daemon '_start_daemon_rspamd'
 
   # needs to be started before SASLauthd
-  [[ ${ENABLE_OPENDKIM}         -eq 1 ]] && _register_start_daemon '_start_daemon_opendkim'
-  [[ ${ENABLE_OPENDMARC}        -eq 1 ]] && _register_start_daemon '_start_daemon_opendmarc'
+  [[ ${DMS_ENABLE_OPENDKIM}         -eq 1 ]] && _register_start_daemon '_start_daemon_opendkim'
+  [[ ${DMS_ENABLE_OPENDMARC}        -eq 1 ]] && _register_start_daemon '_start_daemon_opendmarc'
 
   # needs to be started before postfix
-  [[ ${ENABLE_POSTGREY}         -eq 1 ]] &&	_register_start_daemon '_start_daemon_postgrey'
+  [[ ${DMS_ENABLE_POSTGREY}         -eq 1 ]] &&	_register_start_daemon '_start_daemon_postgrey'
   _register_start_daemon '_wait_for_daemons'
 
-  [[ -n ${PROXY_PROTOCOL_TRUSTED_NETWORKS} ]] && _register_start_daemon '_start_proxy_protocol_firewall'
+  [[ -n ${DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS} ]] && _register_start_daemon '_start_proxy_protocol_firewall'
   _register_start_daemon '_start_daemon_postfix'
   _register_start_daemon '_wait_for_daemons'
 
   # needs to be started after postfix
-  [[ ${ENABLE_SASLAUTHD}        -eq 1 ]] && _register_start_daemon '_start_daemon_saslauthd'
-  [[ ${ENABLE_FAIL2BAN}         -eq 1 ]] &&	_register_start_daemon '_start_daemon_fail2ban'
-  [[ ${ENABLE_FETCHMAIL}        -eq 1 ]] && _register_start_daemon '_start_daemon_fetchmail'
-  [[ ${ENABLE_CLAMAV}           -eq 1 ]] &&	_register_start_daemon '_start_daemon_clamav'
-  [[ ${ENABLE_AMAVIS}           -eq 1 ]] && _register_start_daemon '_start_daemon_amavis'
-  [[ ${ENABLE_GETMAIL}          -eq 1 ]] && _register_start_daemon '_start_daemon_getmail'
+  [[ ${DMS_ENABLE_SASLAUTHD}        -eq 1 ]] && _register_start_daemon '_start_daemon_saslauthd'
+  [[ ${DMS_ENABLE_FAIL2BAN}         -eq 1 ]] &&	_register_start_daemon '_start_daemon_fail2ban'
+  [[ ${DMS_ENABLE_FETCHMAIL}        -eq 1 ]] && _register_start_daemon '_start_daemon_fetchmail'
+  [[ ${DMS_ENABLE_CLAMAV}           -eq 1 ]] &&	_register_start_daemon '_start_daemon_clamav'
+  [[ ${DMS_ENABLE_AMAVIS}           -eq 1 ]] && _register_start_daemon '_start_daemon_amavis'
+  [[ ${DMS_ENABLE_GETMAIL}          -eq 1 ]] && _register_start_daemon '_start_daemon_getmail'
   _register_start_daemon '_start_daemon_changedetector'
 }
 
@@ -219,7 +219,7 @@ touch "${MAIN_LOGFILE}"
 # Ensure `tail` follows the correct position of the log file for this container start (new logs begin once `_start_daemons` is called)
 TAIL_START=$(( $(wc -l < "${MAIN_LOGFILE}") + 1 ))
 
-[[ ${LOG_LEVEL} =~ (debug|trace) ]] && print-environment
+[[ ${DMS_LOG_LEVEL} =~ (debug|trace) ]] && print-environment
 _start_daemons
 
 # Container start-up scripts completed. `tail` will now pipe the log updates to stdout:

@@ -11,7 +11,7 @@
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG DOVECOT_COMMUNITY_REPO=0
-ARG LOG_LEVEL=trace
+ARG DMS_LOG_LEVEL=trace
 
 #
 # base stage installs all packages
@@ -21,7 +21,7 @@ FROM docker.io/debian:13-slim AS stage-base
 
 ARG DEBIAN_FRONTEND
 ARG DOVECOT_COMMUNITY_REPO
-ARG LOG_LEVEL
+ARG DMS_LOG_LEVEL
 
 # -----------------------------------------------
 # --- Packages ----------------------------------
@@ -94,7 +94,7 @@ RUN <<EOF
   adduser --system syslog
   adduser vmail --system --uid 5000 --group
 
-  # Amavis: delete old quarantined virus mails (see `VIRUSMAILS_DELETE_DELAY`)
+  # Amavis: delete old quarantined virus mails (see `DMS_VIRUSMAILS_DELETE_DELAY`)
   echo "0 4 * * * /usr/local/bin/virus-wiper" | crontab -
 
   # postfix-mta-sts-daemon: run directory
@@ -197,12 +197,12 @@ CMD ["supervisord", "-c", "/etc/supervisor/supervisord.conf"]
 # and `rootfs/etc/supervisor/conf.d/saslauth.conf` (SASLAuthd) and must be present when supervisord starts. Introduced by PR:
 # https://github.com/docker-mailserver/docker-mailserver/pull/676
 # The defaults of the Postgrey and Fetchmail ENVs are also set in `rootfs/usr/local/lib/dms/startup/variables-stack.sh`.
-ENV FETCHMAIL_POLL=300
-ENV POSTGREY_AUTO_WHITELIST_CLIENTS=5
-ENV POSTGREY_DELAY=300
-ENV POSTGREY_MAX_AGE=35
-ENV POSTGREY_TEXT="Delayed by Postgrey"
-ENV SASLAUTHD_MECH_OPTIONS=""
+ENV DMS_FETCHMAIL_POLL=300
+ENV DMS_POSTGREY_AUTO_WHITELIST_CLIENTS=5
+ENV DMS_POSTGREY_DELAY=300
+ENV DMS_POSTGREY_MAX_AGE=35
+ENV DMS_POSTGREY_TEXT="Delayed by Postgrey"
+ENV DMS_SASLAUTHD_MECH_OPTIONS=""
 
 # Add metadata to image:
 LABEL org.opencontainers.image.title="docker-mailserver"

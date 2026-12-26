@@ -12,24 +12,24 @@ function setup_file() {
   # Comment for maintainers about `DMS_TRUSTED_NETWORKS=subnet`:
   # https://github.com/docker-mailserver/docker-mailserver/pull/2815/files#r991087509
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=0
-    --env ENABLE_SPAMASSASSIN=0
-    --env ENABLE_CLAMAV=1
-    --env ENABLE_RSPAMD=1
-    --env ENABLE_OPENDKIM=0
-    --env ENABLE_OPENDMARC=0
-    --env ENABLE_POLICYD_SPF=0
-    --env ENABLE_POSTGREY=0
-    --env CLAMAV_MESSAGE_SIZE_LIMIT=42M
+    --env DMS_ENABLE_AMAVIS=0
+    --env DMS_ENABLE_SPAMASSASSIN=0
+    --env DMS_ENABLE_CLAMAV=1
+    --env DMS_ENABLE_RSPAMD=1
+    --env DMS_ENABLE_OPENDKIM=0
+    --env DMS_ENABLE_OPENDMARC=0
+    --env DMS_ENABLE_POLICYD_SPF=0
+    --env DMS_ENABLE_POSTGREY=0
+    --env DMS_CLAMAV_MESSAGE_SIZE_LIMIT=42M
     --env DMS_TRUSTED_NETWORKS=subnet
-    --env LOG_LEVEL=trace
-    --env MOVE_SPAM_TO_JUNK=1
-    --env RSPAMD_LEARN=1
-    --env RSPAMD_CHECK_AUTHENTICATED=0
-    --env RSPAMD_GREYLISTING=1
-    --env RSPAMD_HFILTER=1
-    --env RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE=7
-    --env SPAM_SUBJECT='[POTENTIAL SPAM] '
+    --env DMS_LOG_LEVEL=trace
+    --env DMS_MOVE_SPAM_TO_JUNK=1
+    --env DMS_RSPAMD_LEARN=1
+    --env DMS_RSPAMD_CHECK_AUTHENTICATED=0
+    --env DMS_RSPAMD_GREYLISTING=1
+    --env DMS_RSPAMD_HFILTER=1
+    --env DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE=7
+    --env DMS_SPAM_SUBJECT='[POTENTIAL SPAM] '
   )
 
   cp -R "${TEST_TMP_CONFIG}"/rspamd_full/* "${TEST_TMP_CONFIG}/"
@@ -267,7 +267,7 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
-@test 'MOVE_SPAM_TO_JUNK works for Rspamd' {
+@test 'DMS_MOVE_SPAM_TO_JUNK works for Rspamd' {
   _file_exists_in_container /usr/lib/dovecot/sieve-global/after/70-spam_to_junk.sieve
   _file_exists_in_container /usr/lib/dovecot/sieve-global/after/70-spam_to_junk.svbin
 
@@ -297,7 +297,7 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
-@test 'SPAM_SUBJECT works' {
+@test 'DMS_SPAM_SUBJECT works' {
   _file_exists_in_container /usr/lib/dovecot/sieve-global/before/spam_subject.sieve
   _file_exists_in_container /usr/lib/dovecot/sieve-global/before/spam_subject.svbin
 
@@ -306,7 +306,7 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
-@test 'RSPAMD_LEARN works' {
+@test 'DMS_RSPAMD_LEARN works' {
   for FILE in learn-{ham,spam}.{sieve,svbin}; do
     _file_exists_in_container "/usr/lib/dovecot/sieve-pipe/${FILE}"
   done

@@ -2,7 +2,7 @@ use strict;
 
 # Override options set in earlier files, use 50-user to override these
 
-# With `ENABLE_SPAMASSASSIN=1`, both are adjusted to `SPAMASSASSIN_SPAM_TO_INBOX` during startup
+# With `DMS_ENABLE_SPAMASSASSIN=1`, both are adjusted to `DMS_SPAMASSASSIN_SPAM_TO_INBOX` during startup
 $final_spam_destiny       = D_BOUNCE;
 $final_bad_header_destiny = D_PASS;
 

@@ -33,7 +33,7 @@ services:
       - /etc/localtime:/etc/localtime:ro
     restart: always
     stop_grace_period: 1m
-    # Add NET_ADMIN when using `ENABLE_FAIL2BAN=1`
+    # Add NET_ADMIN when using `DMS_ENABLE_FAIL2BAN=1`
     cap_add: []
     healthcheck:
       test: dms-healthcheck

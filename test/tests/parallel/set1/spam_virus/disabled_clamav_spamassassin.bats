@@ -8,10 +8,10 @@ function setup_file() {
   _init_with_defaults
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_CLAMAV=0
-    --env ENABLE_SPAMASSASSIN=0
-    --env AMAVIS_LOGLEVEL=2
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_CLAMAV=0
+    --env DMS_ENABLE_SPAMASSASSIN=0
+    --env DMS_AMAVIS_LOGLEVEL=2
     --env DMS_TRUSTED_NETWORKS=host
   )
 

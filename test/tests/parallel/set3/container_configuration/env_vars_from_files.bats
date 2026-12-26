@@ -24,7 +24,7 @@ function setup_file() {
   FILE_WITH_VALUE=${TEST_TMP_CONFIG}/test_secret
   echo 1 > "${FILE_WITH_VALUE}"
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_POP3__FILE="${FILEPATH_VALID}"
+    --env DMS_ENABLE_POP3__FILE="${FILEPATH_VALID}"
     -v "${FILE_WITH_VALUE}:${FILEPATH_VALID}"
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -35,8 +35,8 @@ function setup_file() {
   FILE_WITH_VALUE=${TEST_TMP_CONFIG}/test_secret
   echo 1 > "${FILE_WITH_VALUE}"
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_POP3="0"
-    --env ENABLE_POP3__FILE="${FILEPATH_VALID}"
+    --env DMS_ENABLE_POP3="0"
+    --env DMS_ENABLE_POP3__FILE="${FILEPATH_VALID}"
     -v "${FILE_WITH_VALUE}:${FILEPATH_VALID}"
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -45,7 +45,7 @@ function setup_file() {
   CONTAINER_NAME=${CONTAINER3_NAME}
   _init_with_defaults
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_POP3__FILE="${FILEPATH_INVALID}"
+    --env DMS_ENABLE_POP3__FILE="${FILEPATH_INVALID}"
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 }
@@ -61,9 +61,9 @@ function teardown_file() {
   # Relevant log content only available via docker logs:
   run docker logs "${CONTAINER_NAME}"
   assert_success
-  assert_line --partial "Getting secret 'ENABLE_POP3' from '${FILEPATH_VALID}'"
+  assert_line --partial "Getting secret 'DMS_ENABLE_POP3' from '${FILEPATH_VALID}'"
 
-  # Verify ENABLE_POP3 was enabled (disabled by default), by checking this file path is valid:
+  # Verify DMS_ENABLE_POP3 was enabled (disabled by default), by checking this file path is valid:
   _run_in_container doveconf protocols
   assert_success
   assert_line --partial 'pop3'
@@ -76,7 +76,7 @@ function teardown_file() {
   # Relevant log content only available via docker logs:
   run docker logs "${CONTAINER_NAME}"
   assert_success
-  assert_line --partial "ENV value will not be sourced from 'ENABLE_POP3__FILE' since 'ENABLE_POP3' is already set"
+  assert_line --partial "ENV value will not be sourced from 'DMS_ENABLE_POP3__FILE' since 'DMS_ENABLE_POP3' is already set"
 }
 
 @test "Referencing a non-existent file logs an error" {
@@ -86,5 +86,5 @@ function teardown_file() {
   # Relevant log content only available via docker logs:
   run docker logs "${CONTAINER_NAME}"
   assert_success
-  assert_line --partial "File defined for secret 'ENABLE_POP3' with path '${FILEPATH_INVALID}' does not exist"
+  assert_line --partial "File defined for secret 'DMS_ENABLE_POP3' with path '${FILEPATH_INVALID}' does not exist"
 }

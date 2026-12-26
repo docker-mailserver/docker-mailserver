@@ -14,13 +14,13 @@ function _setup_postfix_early() {
   postconf "myhostname = ${HOSTNAME}"
   postconf "mydomain = ${DOMAINNAME}"
 
-  if [[ ${POSTFIX_INET_PROTOCOLS} != 'all' ]]; then
-    __postfix__log 'trace' 'Setting up POSTFIX_INET_PROTOCOLS option'
-    postconf "inet_protocols = ${POSTFIX_INET_PROTOCOLS}"
+  if [[ ${DMS_POSTFIX_INET_PROTOCOLS} != 'all' ]]; then
+    __postfix__log 'trace' 'Setting up DMS_POSTFIX_INET_PROTOCOLS option'
+    postconf "inet_protocols = ${DMS_POSTFIX_INET_PROTOCOLS}"
   fi
 
   __postfix__log 'trace' "Configuring SASLauthd"
-  if [[ ${ENABLE_SASLAUTHD} -eq 1 ]] && [[ ! -f /etc/sasl2/smtpd.conf ]]; then
+  if [[ ${DMS_ENABLE_SASLAUTHD} -eq 1 ]] && [[ ! -f /etc/sasl2/smtpd.conf ]]; then
     mkdir -p /etc/sasl2
     cat >/etc/sasl2/smtpd.conf << EOF
 pwcheck_method: saslauthd
@@ -31,7 +31,7 @@ EOF
   # User has explicitly requested to disable SASL auth:
   # TODO: Additive config by feature would be better. Should only enable SASL auth
   # on submission(s) services in master.cf when SASLAuthd or Dovecot is enabled.
-  if [[ ${ENABLE_SASLAUTHD} -eq 0 ]] && [[ ${SMTP_ONLY} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_SASLAUTHD} -eq 0 ]] && [[ ${DMS_SMTP_ONLY} -eq 1 ]]; then
     # Default for services (eg: Port 25); NOTE: This has since become the default:
     sed -i -E \
       's|^smtpd_sasl_auth_enable =.*|smtpd_sasl_auth_enable = no|g' \
@@ -50,16 +50,16 @@ EOF
   __postfix__log 'trace' 'Setting up Postfix vhost'
   _create_postfix_vhost
 
-  __postfix__log 'trace' "Configuring message size limit to '${POSTFIX_MESSAGE_SIZE_LIMIT}'"
-  postconf "message_size_limit = ${POSTFIX_MESSAGE_SIZE_LIMIT}"
+  __postfix__log 'trace' "Configuring message size limit to '${DMS_POSTFIX_MESSAGE_SIZE_LIMIT}'"
+  postconf "message_size_limit = ${DMS_POSTFIX_MESSAGE_SIZE_LIMIT}"
 
-  __postfix__log 'trace' "Configuring mailbox size limit to '${POSTFIX_MAILBOX_SIZE_LIMIT}'"
-  postconf "mailbox_size_limit = ${POSTFIX_MAILBOX_SIZE_LIMIT}"
+  __postfix__log 'trace' "Configuring mailbox size limit to '${DMS_POSTFIX_MAILBOX_SIZE_LIMIT}'"
+  postconf "mailbox_size_limit = ${DMS_POSTFIX_MAILBOX_SIZE_LIMIT}"
 
-  __postfix__log 'trace' "Configuring virtual mailbox size limit to '${POSTFIX_MAILBOX_SIZE_LIMIT}'"
-  postconf "virtual_mailbox_limit = ${POSTFIX_MAILBOX_SIZE_LIMIT}"
+  __postfix__log 'trace' "Configuring virtual mailbox size limit to '${DMS_POSTFIX_MAILBOX_SIZE_LIMIT}'"
+  postconf "virtual_mailbox_limit = ${DMS_POSTFIX_MAILBOX_SIZE_LIMIT}"
 
-  if [[ ${POSTFIX_REJECT_UNKNOWN_CLIENT_HOSTNAME} -eq 1 ]]; then
+  if [[ ${DMS_POSTFIX_REJECT_UNKNOWN_CLIENT_HOSTNAME} -eq 1 ]]; then
     __postfix__log 'trace' 'Enabling reject_unknown_client_hostname to dms_smtpd_sender_restrictions'
     sedfile -i -E \
       's|^(dms_smtpd_sender_restrictions = .*)|\1, reject_unknown_client_hostname|' \
@@ -67,14 +67,14 @@ EOF
   fi
 
   # Dovecot feature integration
-  # TODO: Alias SMTP_ONLY=0 to DOVECOT_ENABLED=1?
-  if [[ ${SMTP_ONLY} -ne 1 ]]; then
+  # TODO: Alias DMS_SMTP_ONLY=0 to DOVECOT_ENABLED=1?
+  if [[ ${DMS_SMTP_ONLY} -ne 1 ]]; then
     __postfix__log 'trace' 'Configuring Postfix with Dovecot integration'
 
     # /etc/postfix/vmailbox is created by: rootfs/usr/local/lib/dms/helpers/accounts.sh:_create_accounts()
     # This file config is for Postfix to verify a mail account exists before accepting
     # mail arriving and delivering it to Dovecot over LMTP.
-    if [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]]; then
+    if [[ ${DMS_ACCOUNT_PROVISIONER} == 'FILE' ]]; then
       postconf 'virtual_mailbox_maps = texthash:/etc/postfix/vmailbox'
     fi
     # Historical context regarding decision to use LMTP instead of LDA (do not change this):
@@ -82,10 +82,10 @@ EOF
     postconf 'virtual_transport = lmtp:unix:/var/run/dovecot/lmtp'
   fi
 
-  if [[ -n ${POSTFIX_DAGENT} ]]; then
-    __postfix__log 'trace' "Changing virtual transport to '${POSTFIX_DAGENT}'"
-    postconf "virtual_transport = ${POSTFIX_DAGENT}"
-  elif [[ ${SMTP_ONLY} -eq 1 ]]; then
+  if [[ -n ${DMS_POSTFIX_DAGENT} ]]; then
+    __postfix__log 'trace' "Changing virtual transport to '${DMS_POSTFIX_DAGENT}'"
+    postconf "virtual_transport = ${DMS_POSTFIX_DAGENT}"
+  elif [[ ${DMS_SMTP_ONLY} -eq 1 ]]; then
     __postfix__log 'trace' 'Configuring managed domains as virtual alias domains'
 
     # Preserve the LDAP domain lookup, if it was added by _setup_ldap.
@@ -158,17 +158,17 @@ function __postfix__setup_override_configuration() {
   fi
 }
 
-# DMS does not create `POSTMASTER_ADDRESS`. If DMS manages its domain, but the address does not exist, system mail bounces:
+# DMS does not create `DMS_POSTMASTER_ADDRESS`. If DMS manages its domain, but the address does not exist, system mail bounces:
 # https://github.com/docker-mailserver/docker-mailserver/issues/3769
 #
-# Silent whenever DMS cannot tell: accounts are not managed by DMS (LDAP, `SMTP_ONLY=1`, `POSTFIX_DAGENT`), the domain
+# Silent whenever DMS cannot tell: accounts are not managed by DMS (LDAP, `DMS_SMTP_ONLY=1`, `DMS_POSTFIX_DAGENT`), the domain
 # belongs to another server or to local delivery (`mydestination`), or a lookup table is not a local file or
 # reports an error.
 function _check_postmaster_address() {
-  [[ ${ACCOUNT_PROVISIONER} == 'FILE' && ${SMTP_ONLY} -ne 1 && -z ${POSTFIX_DAGENT} ]] || return 0
-  __postfix__log 'debug' 'Checking that POSTMASTER_ADDRESS can receive mail'
+  [[ ${DMS_ACCOUNT_PROVISIONER} == 'FILE' && ${DMS_SMTP_ONLY} -ne 1 && -z ${DMS_POSTFIX_DAGENT} ]] || return 0
+  __postfix__log 'debug' 'Checking that DMS_POSTMASTER_ADDRESS can receive mail'
 
-  local ADDRESS=${POSTMASTER_ADDRESS,,}
+  local ADDRESS=${DMS_POSTMASTER_ADDRESS,,}
   local DOMAIN=${ADDRESS##*@}
   grep -qixF -- "${DOMAIN}" /etc/postfix/vhost || return 0
 
@@ -198,14 +198,14 @@ function _check_postmaster_address() {
     done
   done
 
-  __postfix__log 'warn' "There is no account or alias for POSTMASTER_ADDRESS ('${POSTMASTER_ADDRESS}'), mail to it (e.g. reports and update notifications) will bounce - add one (e.g. 'setup alias add ${POSTMASTER_ADDRESS} <RECIPIENT>') or set POSTMASTER_ADDRESS to an address that exists"
+  __postfix__log 'warn' "There is no account or alias for DMS_POSTMASTER_ADDRESS ('${DMS_POSTMASTER_ADDRESS}'), mail to it (e.g. reports and update notifications) will bounce - add one (e.g. 'setup alias add ${DMS_POSTMASTER_ADDRESS} <RECIPIENT>') or set DMS_POSTMASTER_ADDRESS to an address that exists"
 }
 
 function _setup_SRS() {
   _log 'debug' 'Setting up SRS'
 
   postconf 'sender_canonical_maps = tcp:localhost:10001'
-  postconf "sender_canonical_classes = ${SRS_SENDER_CLASSES}"
+  postconf "sender_canonical_classes = ${DMS_SRS_SENDER_CLASSES}"
   postconf 'recipient_canonical_maps = tcp:localhost:10002'
   postconf 'recipient_canonical_classes = envelope_recipient,header_recipient'
 
@@ -222,14 +222,14 @@ function _setup_SRS() {
 
   local POSTSRSD_SECRET_FILE
 
-  sedfile -i "s/localdomain/${SRS_DOMAINNAME}/g" /etc/default/postsrsd
+  sedfile -i "s/localdomain/${DMS_SRS_DOMAINNAME}/g" /etc/default/postsrsd
 
   POSTSRSD_SECRET_FILE='/etc/postsrsd.secret'
 
-  if [[ -n ${SRS_SECRET} ]]; then
+  if [[ -n ${DMS_SRS_SECRET} ]]; then
     (
       umask 0077
-      echo "${SRS_SECRET}" | tr ',' '\n' >"${POSTSRSD_SECRET_FILE}"
+      echo "${DMS_SRS_SECRET}" | tr ',' '\n' >"${POSTSRSD_SECRET_FILE}"
     )
   else
     if [[ ! -f ${POSTSRSD_SECRET_FILE} ]]; then
@@ -237,9 +237,9 @@ function _setup_SRS() {
     fi
   fi
 
-  if [[ -n ${SRS_EXCLUDE_DOMAINS} ]]; then
+  if [[ -n ${DMS_SRS_EXCLUDE_DOMAINS} ]]; then
     sedfile -i -E \
-      "s|^#?(SRS_EXCLUDE_DOMAINS=).*|\1${SRS_EXCLUDE_DOMAINS}|" \
+      "s|^#?(SRS_EXCLUDE_DOMAINS=).*|\1${DMS_SRS_EXCLUDE_DOMAINS}|" \
       /etc/default/postsrsd
   fi
 }

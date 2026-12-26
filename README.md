@@ -24,7 +24,7 @@ select the correct version.
 - [Postfix](http://www.postfix.org)
 - [Dovecot](https://www.dovecot.org) with IMAP, SASL, POP3, LDAP, [Sieve](https://docker-mailserver.github.io/docker-mailserver/latest/config/advanced/mail-sieve) and [quotas](https://docker-mailserver.github.io/docker-mailserver/latest/config/account-management/overview/#quotas)
 - [Rspamd](https://rspamd.com/)
-- [Flexible certificate support](https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#ssl_type)
+- [Flexible certificate support](https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#dms_ssl_type)
 - [Amavis](https://www.amavis.org/)
 - [SpamAssassin](http://spamassassin.apache.org/)
 - [ClamAV](https://www.clamav.net/) with automatic updates

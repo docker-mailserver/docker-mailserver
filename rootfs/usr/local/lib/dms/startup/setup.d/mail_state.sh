@@ -23,21 +23,21 @@ function _setup_save_states() {
 
   # Only consolidate state for services that are enabled
   # Notably avoids copying over 200MB for the ClamAV database
-  [[ ${ENABLE_AMAVIS}       -eq 1 ]] && SERVICEDIRS+=('lib/amavis')
-  [[ ${ENABLE_CLAMAV}       -eq 1 ]] && SERVICEDIRS+=('lib/clamav')
-  [[ ${ENABLE_FAIL2BAN}     -eq 1 ]] && SERVICEDIRS+=('lib/fail2ban')
-  [[ ${ENABLE_FETCHMAIL}    -eq 1 ]] && SERVICEDIRS+=('lib/fetchmail')
-  [[ ${ENABLE_GETMAIL}      -eq 1 ]] && SERVICEDIRS+=('lib/getmail')
-  [[ ${ENABLE_MTA_STS}      -eq 1 ]] && SERVICEDIRS+=('lib/mta-sts')
-  [[ ${ENABLE_POSTGREY}     -eq 1 ]] && SERVICEDIRS+=('lib/postgrey')
-  [[ ${ENABLE_RSPAMD}       -eq 1 ]] && SERVICEDIRS+=('lib/rspamd')
-  [[ ${ENABLE_RSPAMD_VALKEY} -eq 1 ]] && SERVICEDIRS+=('lib/valkey')
-  [[ ${ENABLE_SPAMASSASSIN} -eq 1 ]] && SERVICEDIRS+=('lib/spamassassin')
-  [[ ${ENABLE_SRS}          -eq 1 ]] && SERVICEDIRS+=('lib/postsrsd')
-  [[ ${SMTP_ONLY}           -ne 1 ]] && SERVICEDIRS+=('lib/dovecot')
+  [[ ${DMS_ENABLE_AMAVIS}       -eq 1 ]] && SERVICEDIRS+=('lib/amavis')
+  [[ ${DMS_ENABLE_CLAMAV}       -eq 1 ]] && SERVICEDIRS+=('lib/clamav')
+  [[ ${DMS_ENABLE_FAIL2BAN}     -eq 1 ]] && SERVICEDIRS+=('lib/fail2ban')
+  [[ ${DMS_ENABLE_FETCHMAIL}    -eq 1 ]] && SERVICEDIRS+=('lib/fetchmail')
+  [[ ${DMS_ENABLE_GETMAIL}      -eq 1 ]] && SERVICEDIRS+=('lib/getmail')
+  [[ ${DMS_ENABLE_MTA_STS}      -eq 1 ]] && SERVICEDIRS+=('lib/mta-sts')
+  [[ ${DMS_ENABLE_POSTGREY}     -eq 1 ]] && SERVICEDIRS+=('lib/postgrey')
+  [[ ${DMS_ENABLE_RSPAMD}       -eq 1 ]] && SERVICEDIRS+=('lib/rspamd')
+  [[ ${DMS_ENABLE_RSPAMD_VALKEY} -eq 1 ]] && SERVICEDIRS+=('lib/valkey')
+  [[ ${DMS_ENABLE_SPAMASSASSIN} -eq 1 ]] && SERVICEDIRS+=('lib/spamassassin')
+  [[ ${DMS_ENABLE_SRS}          -eq 1 ]] && SERVICEDIRS+=('lib/postsrsd')
+  [[ ${DMS_SMTP_ONLY}           -ne 1 ]] && SERVICEDIRS+=('lib/dovecot')
 
   # Single service files
-  [[ ${ENABLE_SRS}          -eq 1 ]] && SERVICEFILES+=('/etc/postsrsd.secret')
+  [[ ${DMS_ENABLE_SRS}          -eq 1 ]] && SERVICEFILES+=('/etc/postsrsd.secret')
 
   for SERVICEFILE in "${SERVICEFILES[@]}"; do
     DEST="${DMS_STATE_DIR}/${SERVICEFILE}"
@@ -117,16 +117,16 @@ function _setup_adjust_state_permissions() {
   # NOTE: More details about users and groups added during image builds are documented here:
   # https://github.com/docker-mailserver/docker-mailserver/pull/3011#issuecomment-1399120252
   _log 'trace' "Ensuring correct ownership + permissions for DMS state dir: '${DMS_STATE_DIR}'"
-  [[ ${ENABLE_AMAVIS}        -eq 1 ]] && chown -R amavis:amavis             "${DMS_STATE_DIR}/lib-amavis"
-  [[ ${ENABLE_CLAMAV}        -eq 1 ]] && chown -R clamav:clamav             "${DMS_STATE_DIR}/lib-clamav"
-  [[ ${ENABLE_FETCHMAIL}     -eq 1 ]] && chown -R fetchmail:nogroup         "${DMS_STATE_DIR}/lib-fetchmail"
-  [[ ${ENABLE_MTA_STS}       -eq 1 ]] && chown -R _mta-sts:_mta-sts         "${DMS_STATE_DIR}/lib-mta-sts"
-  [[ ${ENABLE_POSTGREY}      -eq 1 ]] && chown -R postgrey:postgrey         "${DMS_STATE_DIR}/lib-postgrey"
-  [[ ${ENABLE_RSPAMD}        -eq 1 ]] && chown -R _rspamd:_rspamd           "${DMS_STATE_DIR}/lib-rspamd"
-  [[ ${ENABLE_RSPAMD_VALKEY} -eq 1 ]] && chown -R valkey:valkey               "${DMS_STATE_DIR}/lib-valkey"
-  [[ ${ENABLE_SPAMASSASSIN}  -eq 1 ]] && chown -R debian-spamd:debian-spamd "${DMS_STATE_DIR}/lib-spamassassin"
+  [[ ${DMS_ENABLE_AMAVIS}        -eq 1 ]] && chown -R amavis:amavis             "${DMS_STATE_DIR}/lib-amavis"
+  [[ ${DMS_ENABLE_CLAMAV}        -eq 1 ]] && chown -R clamav:clamav             "${DMS_STATE_DIR}/lib-clamav"
+  [[ ${DMS_ENABLE_FETCHMAIL}     -eq 1 ]] && chown -R fetchmail:nogroup         "${DMS_STATE_DIR}/lib-fetchmail"
+  [[ ${DMS_ENABLE_MTA_STS}       -eq 1 ]] && chown -R _mta-sts:_mta-sts         "${DMS_STATE_DIR}/lib-mta-sts"
+  [[ ${DMS_ENABLE_POSTGREY}      -eq 1 ]] && chown -R postgrey:postgrey         "${DMS_STATE_DIR}/lib-postgrey"
+  [[ ${DMS_ENABLE_RSPAMD}        -eq 1 ]] && chown -R _rspamd:_rspamd           "${DMS_STATE_DIR}/lib-rspamd"
+  [[ ${DMS_ENABLE_RSPAMD_VALKEY} -eq 1 ]] && chown -R valkey:valkey               "${DMS_STATE_DIR}/lib-valkey"
+  [[ ${DMS_ENABLE_SPAMASSASSIN}  -eq 1 ]] && chown -R debian-spamd:debian-spamd "${DMS_STATE_DIR}/lib-spamassassin"
 
-  if [[ ${ENABLE_SHARED_MAILBOXES} -eq 1 && ${SMTP_ONLY} -ne 1 && ${ACCOUNT_PROVISIONER} =~ ^(FILE|LDAP)$ && -d ${DMS_STATE_DIR}/lib-dovecot/shared-mailboxes ]]; then
+  if [[ ${DMS_ENABLE_SHARED_MAILBOXES} -eq 1 && ${DMS_SMTP_ONLY} -ne 1 && ${DMS_ACCOUNT_PROVISIONER} =~ ^(FILE|LDAP)$ && -d ${DMS_STATE_DIR}/lib-dovecot/shared-mailboxes ]]; then
     chown -R vmail:vmail "${DMS_STATE_DIR}/lib-dovecot/shared-mailboxes"
   fi
 

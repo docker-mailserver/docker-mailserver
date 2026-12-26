@@ -12,7 +12,7 @@ function setup_file() {
   echo 'user3@localhost.localdomain|INBOX|user1@localhost.localdomain|lookup read' >"${TEST_TMP_CONFIG}/dovecot-shares.cf"
 
   local CONTAINER_ARGS_ENV_CUSTOM=(
-    --env ENABLE_SHARED_MAILBOXES=1
+    --env DMS_ENABLE_SHARED_MAILBOXES=1
     --env DMS_TRUSTED_NETWORKS=host
   )
   _common_container_setup 'CONTAINER_ARGS_ENV_CUSTOM'

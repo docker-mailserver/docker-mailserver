@@ -34,7 +34,7 @@ function __add_identity_aliases_for_catch_all_domains() {
   local DATABASE_VIRTUAL='/tmp/docker-mailserver/postfix-virtual.cf'
 
   # LDAP does not use `postfix-accounts.cf`, a stale file must not change how its catch-all behaves:
-  [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] || return 0
+  [[ ${DMS_ACCOUNT_PROVISIONER} == 'FILE' ]] || return 0
   [[ -f ${DATABASE_ACCOUNTS} ]] || return 0
 
   # The copy might lack a final newline, which would merge the first appended line into the last one:
@@ -63,7 +63,7 @@ function _handle_postfix_regexp_config() {
   fi
 }
 
-# Additional sender addresses that accounts may use with `SPOOF_PROTECTION=1` (`setup.d/security/spoofing.sh`).
+# Additional sender addresses that accounts may use with `DMS_SPOOF_PROTECTION=1` (`setup.d/security/spoofing.sh`).
 function _handle_postfix_senders_config() {
   : >/etc/postfix/senders
 
@@ -76,7 +76,7 @@ function _handle_postfix_senders_config() {
 function _handle_postfix_aliases_config() {
   _log 'trace' 'Configuring root alias'
 
-  echo "root: ${POSTMASTER_ADDRESS}" >/etc/aliases
+  echo "root: ${DMS_POSTMASTER_ADDRESS}" >/etc/aliases
 
   local DATABASE_ALIASES='/tmp/docker-mailserver/postfix-aliases.cf'
 
@@ -95,7 +95,7 @@ function __add_default_aliases_for_root() {
   local ALIAS_NAME
 
   # The address that the `root` alias points to, and its domain (none => local):
-  local TARGET=${POSTMASTER_ADDRESS,,}
+  local TARGET=${DMS_POSTMASTER_ADDRESS,,}
   local TARGET_DOMAIN=localhost
   [[ ${TARGET} == *@* ]] && TARGET_DOMAIN=${TARGET##*@}
 

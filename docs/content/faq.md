@@ -171,7 +171,7 @@ To use a bare domain (_where the host name is `example.com` and the domain is al
 - From: `mydestination = $myhostname, localhost.$mydomain, localhost`
 - To: `mydestination = localhost.$mydomain, localhost`
 
-Add the latter line to `docker-data/dms/config/postfix-main.cf`. If that doesn't work, make sure that [`OVERRIDE_HOSTNAME` is blank in your `mailserver.env` file][github-comment-override-hostname]. Without these changes there will be warnings in the logs like:
+Add the latter line to `docker-data/dms/config/postfix-main.cf`. If that doesn't work, make sure that [`DMS_FQDN` is blank in your `mailserver.env` file][github-comment-override-hostname]. Without these changes there will be warnings in the logs like:
 
 ```txt
 warning: do not list domain example.com in BOTH mydestination and virtual_mailbox_domains
@@ -220,7 +220,7 @@ user@example.com copy@example.org
 
 Recreate the container to apply the settings.
 
-With `recipient_bcc_maps`, mail is delivered to a mailbox and a copy is forwarded to another server, which `setup alias add` does not support for the address of an account. The copy is forwarded mail, so consider [`ENABLE_SRS=1`][docs::env::enable-srs].
+With `recipient_bcc_maps`, mail is delivered to a mailbox and a copy is forwarded to another server, which `setup alias add` does not support for the address of an account. The copy is forwarded mail, so consider [`DMS_ENABLE_SRS=1`][docs::env::enable-srs].
 
 ### How can I delete all the emails for a specific user?
 
@@ -249,7 +249,7 @@ devnull@mail.example.com devnull
 
 ### What kind of SSL certificates can I use?
 
-Both RSA and ECDSA certs are supported. You can provide your own cert files manually, or mount a `letsencrypt` generated directory (_with alternative support for Traefik's `acme.json`_). Check out the [`SSL_TYPE` documentation](./config/environment.md#ssl_type) for more details.
+Both RSA and ECDSA certs are supported. You can provide your own cert files manually, or mount a `letsencrypt` generated directory (_with alternative support for Traefik's `acme.json`_). Check out the [`DMS_SSL_TYPE` documentation](./config/environment.md#dms_ssl_type) for more details.
 
 ### I just moved from my old mail server to DMS, but "it doesn't work"?
 
@@ -278,12 +278,12 @@ docker exec <CONTAINER NAME> setup fail2ban unban <YOUR IP>
 
 to unban the IP address.
 
-### How can I authenticate users with `SMTP_ONLY=1`?
+### How can I authenticate users with `DMS_SMTP_ONLY=1`?
 
-With `SMTP_ONLY=1`, Dovecot does not run. To authenticate on the submission ports (465 or 587), set [`ENABLE_SASLAUTHD=1`][docs::env::enable-saslauthd] and choose a backend:
+With `DMS_SMTP_ONLY=1`, Dovecot does not run. To authenticate on the submission ports (465 or 587), set [`DMS_ENABLE_SASLAUTHD=1`][docs::env::enable-saslauthd] and choose a backend:
 
-- `SASLAUTHD_MECHANISMS=ldap`: authenticate against an LDAP directory. See the [LDAP forwarding example][docs::examples::smtp-only-ldap].
-- `SASLAUTHD_MECHANISMS=rimap`: authenticate against an existing IMAP server. Configure its address with [`SASLAUTHD_MECH_OPTIONS`][docs::env::saslauthd-mech-options].
+- `DMS_SASLAUTHD_MECHANISMS=ldap`: authenticate against an LDAP directory. See the [LDAP forwarding example][docs::examples::smtp-only-ldap].
+- `DMS_SASLAUTHD_MECHANISMS=rimap`: authenticate against an existing IMAP server. Configure its address with [`DMS_SASLAUTHD_MECH_OPTIONS`][docs::env::saslauthd-mech-options].
 
 Accounts created with `setup email add` (stored in `postfix-accounts.cf`) cannot authenticate in this mode. See [#1247][github-issue-1247] for background and [#3477][github-issue-3477] for work on send-only setups.
 
@@ -299,10 +299,10 @@ services:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     hostname: mail.example.com
     environment:
-      - SMTP_ONLY=1
-      - DEFAULT_RELAY_HOST=[smtp.relay-service.example]:587
-      - RELAY_USER=your-username
-      - RELAY_PASSWORD=your-password
+      - DMS_SMTP_ONLY=1
+      - DMS_DEFAULT_RELAY_HOST=[smtp.relay-service.example]:587
+      - DMS_RELAY_USER=your-username
+      - DMS_RELAY_PASSWORD=your-password
       # Clients in this network can send mail without authentication:
       - DMS_TRUSTED_NETWORKS=10.123.45.0/24
     networks:
@@ -476,7 +476,7 @@ The default bantime is 180 days. This value can be [customized][fail2ban-customi
 
 ### What to do in case of SPF/Forwarding problems
 
-If you got any problems with SPF and/or forwarding mails, give [SRS](https://github.com/roehling/postsrsd/blob/main/README.rst) a try. You enable SRS by setting `ENABLE_SRS=1`. See the variable description for further information.
+If you got any problems with SPF and/or forwarding mails, give [SRS](https://github.com/roehling/postsrsd/blob/main/README.rst) a try. You enable SRS by setting `DMS_ENABLE_SRS=1`. See the variable description for further information.
 
 ### Why are my emails not being delivered?
 
@@ -499,11 +499,11 @@ Anti-spam rules are managed in `docker-data/dms/config/spamassassin-rules.cf`.
 
 #### Why are SpamAssassin `x-headers` not inserted into my `subdomain.example.com` subdomain emails?
 
-Amavis only adds these headers to mail for local domains. DMS configures them with `@local_domains_maps`, which has all domains of your accounts and aliases (`/etc/postfix/vhost`). A subdomain is included as soon as it has an account or alias. With `ACCOUNT_PROVISIONER=LDAP`, only the domain of DMS itself is included.
+Amavis only adds these headers to mail for local domains. DMS configures them with `@local_domains_maps`, which has all domains of your accounts and aliases (`/etc/postfix/vhost`). A subdomain is included as soon as it has an account or alias. With `DMS_ACCOUNT_PROVISIONER=LDAP`, only the domain of DMS itself is included.
 
 #### How can I make SpamAssassin better recognize spam?
 
-Put received spams in `.Junk/` imap folder using `SPAMASSASSIN_SPAM_TO_INBOX=1` and `MOVE_SPAM_TO_JUNK=1` and add a _user_ cron like the following:
+Put received spams in `.Junk/` imap folder using `DMS_SPAMASSASSIN_SPAM_TO_INBOX=1` and `DMS_MOVE_SPAM_TO_JUNK=1` and add a _user_ cron like the following:
 
 /// example
 
@@ -600,9 +600,9 @@ This is related to Amavis processing the mail after SpamAssassin has analyzed it
 
 #### How can I exempt an address from Amavis checks?
 
-These options apply to Amavis (`ENABLE_AMAVIS=1`), not to Rspamd. Recreate the DMS container after changing the files.
+These options apply to Amavis (`DMS_ENABLE_AMAVIS=1`), not to Rspamd. Recreate the DMS container after changing the files.
 
-- **A sender, spam score only** (_requires `ENABLE_SPAMASSASSIN=1`_): add `welcomelist_from jane@example.org` to `docker-data/dms/config/spamassassin-rules.cf`.
+- **A sender, spam score only** (_requires `DMS_ENABLE_SPAMASSASSIN=1`_): add `welcomelist_from jane@example.org` to `docker-data/dms/config/spamassassin-rules.cf`.
 - **A recipient**: add the check to skip to `docker-data/dms/config/amavis.cf`:
 
     ```perl
@@ -647,7 +647,7 @@ swaks --server mail.example.com --from jane@example.org --to john@example.com \
 
 #### How can I send quarantined mail to a mailbox?
 
-SPAM and INFECTED emails that [reach the `SA_KILL` threshold are archived into quarantine][docs::env::sa_kill].
+SPAM and INFECTED emails that [reach the `DMS_SA_KILL` threshold are archived into quarantine][docs::env::sa_kill].
 
 Instead of a quarantine folder, you can use a dedicated mailbox instead. Create an account like `quarantine@example.com` and create `docker-data/dms/config/amavis.cf`:
 
@@ -667,13 +667,13 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [docs-maintenance]: ./config/advanced/maintenance/update-and-cleanup.md
 [docs-override-postfix]: ./config/advanced/override-defaults/postfix.md
 [docs-userpatches]: ./config/advanced/override-defaults/user-patches.md
-[docs::env::enable-srs]: ./config/environment.md#enable_srs
+[docs::env::enable-srs]: ./config/environment.md#dms_enable_srs
 [docs::env::dms-trusted-networks]: ./config/environment.md#dms_trusted_networks
-[docs::env::enable-saslauthd]: ./config/environment.md#enable_saslauthd
+[docs::env::enable-saslauthd]: ./config/environment.md#dms_enable_saslauthd
 [docs::relay-hosts]: ./config/advanced/mail-forwarding/relay-hosts.md
 [docs::env::sa_env]: ./config/environment.md#spamassassin
-[docs::env::sa_kill]: ./config/environment.md#sa_kill
-[docs::env::saslauthd-mech-options]: ./config/environment.md#saslauthd_mech_options
+[docs::env::sa_kill]: ./config/environment.md#dms_sa_kill
+[docs::env::saslauthd-mech-options]: ./config/environment.md#dms_saslauthd_mech_options
 [docs::examples::reverse-proxy]: ./examples/tutorials/mailserver-behind-proxy.md
 [docs::examples::smtp-only-ldap]: ./examples/use-cases/forward-only-mailserver-with-ldap-authentication.md#authenticating-with-ldap
 [github-comment-baredomain]: https://github.com/docker-mailserver/docker-mailserver/issues/3048#issuecomment-1432358353

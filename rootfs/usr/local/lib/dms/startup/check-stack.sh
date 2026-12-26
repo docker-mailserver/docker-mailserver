@@ -27,18 +27,18 @@ function _check_hostname() {
 }
 
 function _check_spam_prefix() {
-  # This check should be independent of ENABLE_POP3 and ENABLE_IMAP
-  if [[ ${MOVE_SPAM_TO_JUNK} -eq 0 ]] \
-  && [[ -z ${SPAM_SUBJECT} ]]; then
-    _log 'warn' "'MOVE_SPAM_TO_JUNK=0' and 'SPAM_SUBJECT' is empty - make sure this is intended: spam e-mails might not be immediately recognizable in this configuration"
+  # This check should be independent of DMS_ENABLE_POP3 and DMS_ENABLE_IMAP
+  if [[ ${DMS_MOVE_SPAM_TO_JUNK} -eq 0 ]] \
+  && [[ -z ${DMS_SPAM_SUBJECT} ]]; then
+    _log 'warn' "'DMS_MOVE_SPAM_TO_JUNK=0' and 'DMS_SPAM_SUBJECT' is empty - make sure this is intended: spam e-mails might not be immediately recognizable in this configuration"
   fi
 }
 
 function _check_pop3_spam_to_junk() {
   # POP3 only retrieves the inbox, without IMAP nothing else can access the Junk folder
-  if [[ ${ENABLE_POP3} -eq 1 ]] \
-  && [[ ${ENABLE_IMAP} -eq 0 ]] \
-  && [[ ${MOVE_SPAM_TO_JUNK} -eq 1 ]]; then
-    _log 'warn' "'ENABLE_IMAP=0' and 'MOVE_SPAM_TO_JUNK=1' - POP3 clients cannot retrieve spam from the Junk folder, set 'MOVE_SPAM_TO_JUNK=0' to deliver it to the inbox"
+  if [[ ${DMS_ENABLE_POP3} -eq 1 ]] \
+  && [[ ${DMS_ENABLE_IMAP} -eq 0 ]] \
+  && [[ ${DMS_MOVE_SPAM_TO_JUNK} -eq 1 ]]; then
+    _log 'warn' "'DMS_ENABLE_IMAP=0' and 'DMS_MOVE_SPAM_TO_JUNK=1' - POP3 clients cannot retrieve spam from the Junk folder, set 'DMS_MOVE_SPAM_TO_JUNK=0' to deliver it to the inbox"
   fi
 }

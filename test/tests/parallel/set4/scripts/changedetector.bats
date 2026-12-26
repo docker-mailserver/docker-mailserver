@@ -11,7 +11,7 @@ function setup_file() {
   export CONTAINER_NAME
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env LOG_LEVEL=trace
+    --env DMS_LOG_LEVEL=trace
   )
 
   CONTAINER_NAME=${CONTAINER1_NAME}

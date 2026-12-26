@@ -31,8 +31,8 @@ function setup_file() {
 
   # Add OAuth2 configuration so that Dovecot can query our mocked identity provider (CONTAINER2)
   local ENV_OAUTH2_CONFIG=(
-    --env ENABLE_OAUTH2=1
-    --env OAUTH2_INTROSPECTION_URL=http://auth.example.test/userinfo
+    --env DMS_ENABLE_OAUTH2=1
+    --env DMS_OAUTH2_INTROSPECTION_URL=http://auth.example.test/userinfo
   )
 
   export CONTAINER_NAME=${CONTAINER1_NAME}
@@ -68,7 +68,7 @@ oauth2 {
 EOF
 
   local CUSTOM_SETUP_ARGUMENTS_INTROSPECT=(
-    --env ENABLE_OAUTH2=1
+    --env DMS_ENABLE_OAUTH2=1
 
     --hostname "${FQDN_MAIL}"
     --network "${DMS_TEST_NETWORK}"
@@ -128,7 +128,7 @@ function __verify_auth_with_imap() {
 }
 
 # Postfix delegates by default to Dovecot via SASL:
-# NOTE: This won't be compatible with LDAP if `ENABLE_SASLAUTHD=1` with `ldap` SASL mechanism:
+# NOTE: This won't be compatible with LDAP if `DMS_ENABLE_SASLAUTHD=1` with `ldap` SASL mechanism:
 function __verify_auth_with_smtp() {
   # NOTE: `--upload-file` with some mail content seems required for using curl to test OAuth2 authentication.
   # TODO: Replace with swaks and early exit option when it supports XOAUTH2 + OAUTHBEARER:

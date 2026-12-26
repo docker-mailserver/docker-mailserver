@@ -12,16 +12,13 @@ function _obtain_hostname_and_domainname() {
   # Normally this value would match the output of `hostname` which mirrors `/proc/sys/kernel/hostname`,
   # However for legacy reasons, the system ENV `HOSTNAME` was replaced here with `hostname -f` instead.
   #
-  # TODO: Consider changing to `DMS_FQDN`; a more accurate name, and removing the `export`, assuming no
+  # TODO: Consider using `DMS_FQDN` everywhere instead (a more accurate name), and removing the `export`, assuming no
   # subprocess like postconf would be called that would need access to the same value via `$HOSTNAME` ENV.
   #
-  # ! There is already a stub in variables.sh which contains DMS_FQDN. One will just need to uncomment the
-  # ! correct lines in variables.sh.
-  #
-  # TODO: `OVERRIDE_HOSTNAME` was introduced for non-Docker runtimes that could not configure an explicit hostname.
+  # TODO: `DMS_FQDN` was introduced for non-Docker runtimes that could not configure an explicit hostname.
   # Kubernetes was the particular runtime in 2017. This does not update `/etc/hosts` or other locations, thus risking
   # inconsistency with expected behaviour. Investigate if it's safe to remove support. (--net=host also uses this as a workaround)
-  export HOSTNAME="${OVERRIDE_HOSTNAME:-$(hostname -f)}"
+  export HOSTNAME="${DMS_FQDN:-$(hostname -f)}"
 
   # If the container is misconfigured.. `hostname -f` (which derives it's return value from `/etc/hosts` or DNS query),
   # will result in an error that returns an empty value. This warrants a panic.
@@ -37,7 +34,7 @@ function _obtain_hostname_and_domainname() {
   # Needs further investigation for relevance, and if `/etc/hosts` is important for consumers
   # of this variable or if a more deterministic approach with `cut` should be relied on.
   if [[ $(_get_label_count "${HOSTNAME}") -gt 2 ]]; then
-    if [[ -n ${OVERRIDE_HOSTNAME:-} ]]; then
+    if [[ -n ${DMS_FQDN:-} ]]; then
       # Emulates the intended behaviour of `hostname -d`:
       # Assign the HOSTNAME value minus everything up to and including the first `.`
       DOMAINNAME=${HOSTNAME#*.}

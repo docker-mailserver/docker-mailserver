@@ -22,20 +22,20 @@ While you could configure Rspamd to only replace some of the legacy services, it
 These ENV values are the defaults. Set them explicitly if you keep your configuration from before v18 (_`mailserver.env` and `compose.yaml` of older releases enable the legacy services_):
 
 ```env
-ENABLE_RSPAMD=1
+DMS_ENABLE_RSPAMD=1
 
 # Rspamd replaces the functionality of all these anti-spam services, disable them:
-ENABLE_OPENDKIM=0
-ENABLE_OPENDMARC=0
-ENABLE_POLICYD_SPF=0
-ENABLE_AMAVIS=0
-ENABLE_SPAMASSASSIN=0
+DMS_ENABLE_OPENDKIM=0
+DMS_ENABLE_OPENDMARC=0
+DMS_ENABLE_POLICYD_SPF=0
+DMS_ENABLE_AMAVIS=0
+DMS_ENABLE_SPAMASSASSIN=0
 # Greylisting is opt-in, if you had enabled Postgrey switch to the Rspamd equivalent:
-ENABLE_POSTGREY=0
-RSPAMD_GREYLISTING=1
+DMS_ENABLE_POSTGREY=0
+DMS_RSPAMD_GREYLISTING=1
 
 # Optional: Add anti-virus support with ClamAV (compatible with Rspamd):
-ENABLE_CLAMAV=1
+DMS_ENABLE_CLAMAV=1
 ```
 ///
 
@@ -44,14 +44,14 @@ ENABLE_CLAMAV=1
 The legacy services are disabled by default, enable each of them explicitly:
 
 ```env
-ENABLE_RSPAMD=0
+DMS_ENABLE_RSPAMD=0
 
-ENABLE_AMAVIS=1
-ENABLE_OPENDKIM=1
-ENABLE_OPENDMARC=1
-ENABLE_POLICYD_SPF=1
-# Optional, requires ENABLE_AMAVIS=1:
-ENABLE_SPAMASSASSIN=1
+DMS_ENABLE_AMAVIS=1
+DMS_ENABLE_OPENDKIM=1
+DMS_ENABLE_OPENDMARC=1
+DMS_ENABLE_POLICYD_SPF=1
+# Optional, requires DMS_ENABLE_AMAVIS=1:
+DMS_ENABLE_SPAMASSASSIN=1
 ```
 ///
 
@@ -59,16 +59,16 @@ ENABLE_SPAMASSASSIN=1
 
 The following environment variables are related to Rspamd:
 
-1. [`ENABLE_RSPAMD`](../environment.md#enable_rspamd)
-2. [`ENABLE_RSPAMD_VALKEY`](../environment.md#enable_rspamd_valkey)
-3. [`RSPAMD_CHECK_AUTHENTICATED`](../environment.md#rspamd_check_authenticated)
-4. [`RSPAMD_GREYLISTING`](../environment.md#rspamd_greylisting)
-5. [`RSPAMD_HFILTER`](../environment.md#rspamd_hfilter)
-6. [`RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE`](../environment.md#rspamd_hfilter_hostname_unknown_score)
-7. [`RSPAMD_LEARN`](../environment.md#rspamd_learn)
-8. [`SPAM_SUBJECT`](../environment.md#spam_subject)
-9. [`MOVE_SPAM_TO_JUNK`][docs::spam-to-junk]
-10. [`MARK_SPAM_AS_READ`](../environment.md#mark_spam_as_read)
+1. [`DMS_ENABLE_RSPAMD`](../environment.md#dms_enable_rspamd)
+2. [`DMS_ENABLE_RSPAMD_VALKEY`](../environment.md#dms_enable_rspamd_valkey)
+3. [`DMS_RSPAMD_CHECK_AUTHENTICATED`](../environment.md#dms_rspamd_check_authenticated)
+4. [`DMS_RSPAMD_GREYLISTING`](../environment.md#dms_rspamd_greylisting)
+5. [`DMS_RSPAMD_HFILTER`](../environment.md#dms_rspamd_hfilter)
+6. [`DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE`](../environment.md#dms_rspamd_hfilter_hostname_unknown_score)
+7. [`DMS_RSPAMD_LEARN`](../environment.md#dms_rspamd_learn)
+8. [`DMS_SPAM_SUBJECT`](../environment.md#dms_spam_subject)
+9. [`DMS_MOVE_SPAM_TO_JUNK`][docs::spam-to-junk]
+10. [`DMS_MARK_SPAM_AS_READ`](../environment.md#dms_mark_spam_as_read)
 ///
 
 ## Overview of Rspamd support
@@ -129,7 +129,7 @@ When Rspamd is enabled, we implicitly also start an instance of Valkey in the co
 Valkey uses `/etc/valkey/valkey.conf` for configuration:
 
 - We adjust this file when enabling the internal Valkey service.
-- If you have an external instance of Valkey (or Redis) to use, the internal Valkey service can be opt-out via setting the ENV [`ENABLE_RSPAMD_VALKEY=0`][docs::env::enable-valkey] (_link also details required changes to the DMS Rspamd config_).
+- If you have an external instance of Valkey (or Redis) to use, the internal Valkey service can be opt-out via setting the ENV [`DMS_ENABLE_RSPAMD_VALKEY=0`][docs::env::enable-valkey] (_link also details required changes to the DMS Rspamd config_).
 
 ### Web Interface
 
@@ -252,7 +252,7 @@ DMS disables certain modules (`clickhouse`, `elastic`, `neural`, `reputation`, `
 
 #### Anti-Virus (ClamAV)
 
-You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable `ENABLE_CLAMAV=1`.
+You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable `DMS_ENABLE_CLAMAV=1`.
 
 #### RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists) { #rspamd-module-rbl }
 
@@ -460,7 +460,7 @@ Mail from authenticated users is signed (`sign_authenticated`). So is mail that 
 An SMTP client on loopback is not trusted for that, as every client appears as loopback in some setups (_e.g. rootless Podman_), and Fetchmail delivers to loopback as well. Mail that comes from elsewhere but is sent on from inside the container must not get a signature, or a forged sender address of your domain would leave with a valid one. DMS therefore passes `sendmail` mail through its own Postfix `cleanup` service (`pickup-cleanup` in `master.cf`) with the milter macro `daemon_name=PICKUP`, which no client can set. For mail from loopback, `/etc/rspamd/lua.local.d/dms_dkim_signing.lua` disables signing, except for:
 
 - Mail from `sendmail`, unless it was redirected by a Sieve `redirect` (it carries the header `X-Sieve-Redirected-From` and keeps the signature it had).
-- DMARC reports: their Postfix service on loopback sets `daemon_name=DMARC_REPORT`. It accepts only `POSTMASTER_ADDRESS` as envelope sender, and mail is only signed if `From` has the same address.
+- DMARC reports: their Postfix service on loopback sets `daemon_name=DMARC_REPORT`. It accepts only `DMS_POSTMASTER_ADDRESS` as envelope sender, and mail is only signed if `From` has the same address.
 - Mail from authenticated users.
 
 Mail from `sendmail` is only signed, not checked for spam: a [settings][rspamd-docs::settings] rule named `sendmail` with low priority limits it to the `dkim` group, so that a cron report which quotes spam is not rejected.
@@ -534,18 +534,18 @@ authenticated {
 
 - A user above the limit gets a temporary error at the end of the `DATA` command (`451 4.7.1 Ratelimit "user" exceeded`). Mail clients usually show this error to the user, who can send the mail again later. Other mail servers or applications that relay through the account typically queue the mail and retry.
 - The override replaces the whole `authenticated` block of DMS, so keep `groups_enabled = [dkim]` or DKIM signing of outgoing mail stops.
-- With [`RSPAMD_CHECK_AUTHENTICATED=1`][docs::env::rspamd-check-authenticated] DMS drops that block from its own `settings.conf`, so only `ratelimit.conf` is needed. Remove the `settings.conf` override in this case: DMS does not change your file, and with `groups_enabled = [dkim]` in it the ENV has no effect.
+- With [`DMS_RSPAMD_CHECK_AUTHENTICATED=1`][docs::env::rspamd-check-authenticated] DMS drops that block from its own `settings.conf`, so only `ratelimit.conf` is needed. Remove the `settings.conf` override in this case: DMS does not change your file, and with `groups_enabled = [dkim]` in it the ENV has no effect.
 - Other selectors such as `to` or `bounce_to` and the bucket options are described in the [module documentation][rspamd-docs::ratelimit].
 
 ### DMARC Aggregate Reports { #dmarc-aggregate-reports }
 
-Domains that publish a DMARC record with an `rua` address can receive [aggregate reports][rspamd-docs::dmarc-reporting] about the mail you received that claims to be from them. Enable this with [`RSPAMD_DMARC_REPORTS=1`][docs::env::rspamd-dmarc-reports]:
+Domains that publish a DMARC record with an `rua` address can receive [aggregate reports][rspamd-docs::dmarc-reporting] about the mail you received that claims to be from them. Enable this with [`DMS_RSPAMD_DMARC_REPORTS=1`][docs::env::rspamd-dmarc-reports]:
 
-- Rspamd stores the data in Valkey. With [`ENABLE_RSPAMD_VALKEY=0`][docs::env::enable-valkey] you need to configure an external instance, otherwise a warning is logged at startup and no reports are sent.
+- Rspamd stores the data in Valkey. With [`DMS_ENABLE_RSPAMD_VALKEY=0`][docs::env::enable-valkey] you need to configure an external instance, otherwise a warning is logged at startup and no reports are sent.
 - A cron job runs `rspamadm dmarc_report` daily at 00:30 and sends the reports of the previous day. Data that has not been sent yet is lost when the Valkey data is lost (_see [Persistence with Valkey](#persistence-with-valkey)_). The output of the job is written to the mail log, errors with the priority `mail.err`. If Valkey is unreachable, the job only logs `No reports for <date>`; send the reports of that day with `rspamadm dmarc_report <YYYYMMDD>` within about one day, as Rspamd deletes the data after 48 hours by default.
-- Reports are submitted to a Postfix service that only listens on `127.0.0.1:10026` (port 25 does not relay for local clients by default) and are delivered like other outgoing mail. This service relays without authentication for everything that can reach it on loopback, but only for mail with the sender address below. With `network_mode: host` that includes all processes on the host, and containers that share the network namespace (e.g. other containers in a Kubernetes pod) can use it too. Reports are signed like other [mail created inside the container](#dkim-signing), if there is a DKIM key for the domain of the sender address. This also applies to other mail submitted to the service, if `From` has that address. The sender address is [`POSTMASTER_ADDRESS`][docs::env::postmaster-address] (the domain of this address should have a DKIM key on this server or authorize it via SPF), and the organization name is the domain name of the DMS hostname. Mail from [local networks](#local-networks) is not evaluated and hence not reported.
+- Reports are submitted to a Postfix service that only listens on `127.0.0.1:10026` (port 25 does not relay for local clients by default) and are delivered like other outgoing mail. This service relays without authentication for everything that can reach it on loopback, but only for mail with the sender address below. With `network_mode: host` that includes all processes on the host, and containers that share the network namespace (e.g. other containers in a Kubernetes pod) can use it too. Reports are signed like other [mail created inside the container](#dkim-signing), if there is a DKIM key for the domain of the sender address. This also applies to other mail submitted to the service, if `From` has that address. The sender address is [`DMS_POSTMASTER_ADDRESS`][docs::env::postmaster-address] (the domain of this address should have a DKIM key on this server or authorize it via SPF), and the organization name is the domain name of the DMS hostname. Mail from [local networks](#local-networks) is not evaluated and hence not reported.
 
-A `local.d/dmarc.conf` that DMS did not write (e.g. a bind mount) is kept as is, then set `reporting` there yourself (with `smtp_port = 10026`). `POSTMASTER_ADDRESS` must be a plain address (letters, digits and `._+-`), otherwise a warning is logged and the reports are not set up.
+A `local.d/dmarc.conf` that DMS did not write (e.g. a bind mount) is kept as is, then set `reporting` there yourself (with `smtp_port = 10026`). `DMS_POSTMASTER_ADDRESS` must be a plain address (letters, digits and `._+-`), otherwise a warning is logged and the reports are not set up.
 
 To change a setting, such as the organization name or the sender, or to exclude domains, add a `reporting` section to `rspamd/override.d/dmarc.conf`. It replaces the whole `reporting` section that DMS writes (_the two are not merged_), so it must be complete:
 
@@ -562,7 +562,7 @@ reporting {
 }
 ```
 
-The report service only accepts `POSTMASTER_ADDRESS` as sender. If you change `email`, set `POSTMASTER_ADDRESS` to the same address (`postfix-master.cf` cannot adjust the restriction, as `postconf -P` does not accept whitespace in values).
+The report service only accepts `DMS_POSTMASTER_ADDRESS` as sender. If you change `email`, set `DMS_POSTMASTER_ADDRESS` to the same address (`postfix-master.cf` cannot adjust the restriction, as `postconf -P` does not accept whitespace in values).
 
 To test, run `rspamadm dmarc_report -n` in the container (_`-n` keeps the data and does not send_), or `rspamadm dmarc_report -v <YYYYMMDD>` for a specific day.
 
@@ -616,13 +616,13 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [dms-repo::default-rspamd-configuration]: https://github.com/docker-mailserver/docker-mailserver/tree/v18.0.0/rootfs/etc/rspamd
 [gh-dms::guide::rspamd-web]: https://github.com/orgs/docker-mailserver/discussions/4269#discussioncomment-11329588
 
-[docs::env::enable-valkey]: ../environment.md#enable_rspamd_valkey
-[docs::env::rspamd-check-authenticated]: ../environment.md#rspamd_check_authenticated
-[docs::env::rspamd-dmarc-reports]: ../environment.md#rspamd_dmarc_reports
-[docs::env::postmaster-address]: ../environment.md#postmaster_address
+[docs::env::enable-valkey]: ../environment.md#dms_enable_rspamd_valkey
+[docs::env::rspamd-check-authenticated]: ../environment.md#dms_rspamd_check_authenticated
+[docs::env::rspamd-dmarc-reports]: ../environment.md#dms_rspamd_dmarc_reports
+[docs::env::postmaster-address]: ../environment.md#dms_postmaster_address
 [rspamd-docs::dmarc-reporting]: https://docs.rspamd.com/modules/dmarc/#reporting
 [docs::env::trusted-networks]: ../environment.md#dms_trusted_networks
-[docs::spam-to-junk]: ../environment.md#move_spam_to_junk
+[docs::spam-to-junk]: ../environment.md#dms_move_spam_to_junk
 [docs::dkim-dmarc-spf]: ../best-practices/dkim_dmarc_spf.md
 [docs::dkim-with-rspamd]: ../best-practices/dkim_dmarc_spf.md#dkim
 [docs::dkim-long-lines]: ../best-practices/dkim_dmarc_spf.md#dkim-long-lines

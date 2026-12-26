@@ -57,7 +57,7 @@ postconf "transport_maps = texthash:${TRANSPORT_MAP}"
 postconf 'minimal_backoff_time = 1s' 'queue_run_delay = 1s'
 USER_PATCHES
 
-  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_TLS_LEVEL=hyper-modern --env SSL_TYPE=snakeoil)
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_TLS_LEVEL=hyper-modern --env DMS_SSL_TYPE=snakeoil)
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 }
 

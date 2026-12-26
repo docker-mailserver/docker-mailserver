@@ -17,7 +17,7 @@
 #   The only other type in use by `docker-mailserver` is the hash type for /etc/aliases, which `postalias` handles.
 
 function _create_postfix_vhost() {
-  # Used by `virtual_mailbox_domains`, or `virtual_alias_domains` with `SMTP_ONLY=1` and no `POSTFIX_DAGENT`.
+  # Used by `virtual_mailbox_domains`, or `virtual_alias_domains` with `DMS_SMTP_ONLY=1` and no `DMS_POSTFIX_DAGENT`.
   # NOTE: Amavis also consumes this file.
   local DATABASE_VHOST='/etc/postfix/vhost'
   local TMP_VHOST='/tmp/vhost.postfix.tmp'
@@ -77,7 +77,7 @@ function _vhost_collect_postfix_domains() {
 # - `main.cf:virtual_mailbox_domains` uses `/etc/postfix/vhost`, but may
 #   conditionally include a 2nd table (ldap:/etc/postfix/ldap/domains.cf).
 function _vhost_ldap_support() {
-  [[ ${ACCOUNT_PROVISIONER} == 'LDAP' ]] && echo "${DOMAINNAME}" >>"${TMP_VHOST}"
+  [[ ${DMS_ACCOUNT_PROVISIONER} == 'LDAP' ]] && echo "${DOMAINNAME}" >>"${TMP_VHOST}"
 }
 
 # Docs - Postfix lookup table files:

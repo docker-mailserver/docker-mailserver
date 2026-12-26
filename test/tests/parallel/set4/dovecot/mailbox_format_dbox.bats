@@ -1,7 +1,7 @@
 load "${REPOSITORY_ROOT}/test/helper/common"
 load "${REPOSITORY_ROOT}/test/helper/setup"
 
-# Feature (ENV DOVECOT_MAILBOX_FORMAT) - Logic in `setup-stack:_setup_dovecot()`
+# Feature (ENV DMS_DOVECOT_MAILBOX_FORMAT) - Logic in `setup-stack:_setup_dovecot()`
 # - Configures mail_location in dovecot.conf to a supported dbox type
 # - Then adds a cron task to purge dbox for freeing disk space (see upstream docs)
 
@@ -15,10 +15,10 @@ CONTAINER2_NAME='dms-test_dovecot-dbox_mdbox'
 
 function teardown() { _default_teardown ; }
 
-@test "(ENV DOVECOT_MAILBOX_FORMAT=sdbox) should store received mail at expected location" {
+@test "(ENV DMS_DOVECOT_MAILBOX_FORMAT=sdbox) should store received mail at expected location" {
   export CONTAINER_NAME=${CONTAINER1_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env DOVECOT_MAILBOX_FORMAT=sdbox
+    --env DMS_DOVECOT_MAILBOX_FORMAT=sdbox
     --env DMS_TRUSTED_NETWORKS=host
   )
 
@@ -41,10 +41,10 @@ function teardown() { _default_teardown ; }
   assert_output '/var/mail/%{user | domain}/%{user | username}'
 }
 
-@test "(ENV DOVECOT_MAILBOX_FORMAT=mdbox) should store received mail at expected location" {
+@test "(ENV DMS_DOVECOT_MAILBOX_FORMAT=mdbox) should store received mail at expected location" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env DOVECOT_MAILBOX_FORMAT=mdbox
+    --env DMS_DOVECOT_MAILBOX_FORMAT=mdbox
     --env DMS_TRUSTED_NETWORKS=host
   )
 

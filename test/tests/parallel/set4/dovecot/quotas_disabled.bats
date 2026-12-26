@@ -6,7 +6,7 @@ CONTAINER_NAME='dms-test_quotas-disabled'
 
 function setup_file() {
   _init_with_defaults
-  local CUSTOM_SETUP_ARGUMENTS=(--env ENABLE_QUOTAS=0)
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_ENABLE_QUOTAS=0)
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 }
 

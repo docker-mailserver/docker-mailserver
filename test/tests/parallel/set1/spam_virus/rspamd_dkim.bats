@@ -14,12 +14,12 @@ function setup_file() {
   # Comment for maintainers about `DMS_TRUSTED_NETWORKS=subnet`:
   # https://github.com/docker-mailserver/docker-mailserver/pull/2815/files#r991087509
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_RSPAMD=1
-    --env ENABLE_OPENDKIM=0
-    --env ENABLE_OPENDMARC=0
-    --env ENABLE_POLICYD_SPF=0
-    --env LOG_LEVEL=trace
-    --env OVERRIDE_HOSTNAME="mail.${DOMAIN_NAME}"
+    --env DMS_ENABLE_RSPAMD=1
+    --env DMS_ENABLE_OPENDKIM=0
+    --env DMS_ENABLE_OPENDMARC=0
+    --env DMS_ENABLE_POLICYD_SPF=0
+    --env DMS_LOG_LEVEL=trace
+    --env DMS_FQDN="mail.${DOMAIN_NAME}"
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -333,10 +333,10 @@ function teardown_file() { _default_teardown ; }
 }
 
 # The same without the settings rule for authenticated users.
-@test 'mail from an authenticated user is signed with RSPAMD_CHECK_AUTHENTICATED=1' {
+@test 'mail from an authenticated user is signed with DMS_RSPAMD_CHECK_AUTHENTICATED=1' {
   __prepare_local_mail_signing
 
-  # The same as what DMS does for `RSPAMD_CHECK_AUTHENTICATED=1`:
+  # The same as what DMS does for `DMS_RSPAMD_CHECK_AUTHENTICATED=1`:
   _exec_in_container sed -i -E '/DMS::SED_TAG::1::START/,/DMS::SED_TAG::1::END/d' /etc/rspamd/local.d/settings.conf
   _repeat_until_success_or_timeout 30 _exec_in_container supervisorctl restart rspamd
   _wait_for_service rspamd

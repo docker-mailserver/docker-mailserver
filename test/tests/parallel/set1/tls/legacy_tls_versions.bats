@@ -35,7 +35,7 @@ sedfile -i \
   /etc/dovecot/dovecot.conf
 USER_PATCHES
 
-  local CUSTOM_SETUP_ARGUMENTS=(--env SSL_TYPE=snakeoil)
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_SSL_TYPE=snakeoil)
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 }
 

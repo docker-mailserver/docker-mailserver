@@ -35,13 +35,13 @@ function _setup_post() {
 }
 
 function _early_supervisor_setup() {
-  SUPERVISOR_LOGLEVEL="${SUPERVISOR_LOGLEVEL:-warn}"
+  DMS_SUPERVISOR_LOGLEVEL="${DMS_SUPERVISOR_LOGLEVEL:-warn}"
 
-  if ! grep -q "loglevel = ${SUPERVISOR_LOGLEVEL}" /etc/supervisor/supervisord.conf; then
-    case "${SUPERVISOR_LOGLEVEL}" in
+  if ! grep -q "loglevel = ${DMS_SUPERVISOR_LOGLEVEL}" /etc/supervisor/supervisord.conf; then
+    case "${DMS_SUPERVISOR_LOGLEVEL}" in
       ( 'critical' | 'error' | 'info' | 'debug' )
         sedfile -i -E \
-          "s|(loglevel).*|\1 = ${SUPERVISOR_LOGLEVEL}|g" \
+          "s|(loglevel).*|\1 = ${DMS_SUPERVISOR_LOGLEVEL}|g" \
           /etc/supervisor/supervisord.conf
 
         supervisorctl reload
@@ -52,7 +52,7 @@ function _early_supervisor_setup() {
 
       ( * )
         _log 'warn' \
-          "SUPERVISOR_LOGLEVEL '${SUPERVISOR_LOGLEVEL}' unknown. Using default 'warn'"
+          "DMS_SUPERVISOR_LOGLEVEL '${DMS_SUPERVISOR_LOGLEVEL}' unknown. Using default 'warn'"
         ;;
 
     esac
@@ -136,7 +136,7 @@ function __log_fixes() {
   # https://github.com/docker-mailserver/docker-mailserver/pull/4370#issuecomment-2661762043
   chown syslog:root /var/log/mail
 
-  if [[ ${ENABLE_CLAMAV} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_CLAMAV} -eq 1 ]]; then
     # TODO: Consider assigning /var/log/mail a writable non-root group for other processes like ClamAV?
     # - Check if ClamAV is capable of creating files itself when they're missing?
     # - Alternatively a symlink to /var/log/mail from the original intended location would allow write access

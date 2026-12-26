@@ -45,24 +45,24 @@ immutable: false
 
 data:
   DMS_TLS_LEVEL: modern
-  POSTSCREEN_ACTION: drop
-  OVERRIDE_HOSTNAME: mail.example.com
-  FAIL2BAN_BLOCKTYPE: drop
-  POSTMASTER_ADDRESS: postmaster@example.com
-  UPDATE_CHECK_INTERVAL: 10d
-  POSTFIX_INET_PROTOCOLS: ipv4
-  ENABLE_CLAMAV: '1'
-  ENABLE_POSTGREY: '0'
-  ENABLE_FAIL2BAN: '1'
-  SPOOF_PROTECTION: '1'
-  MOVE_SPAM_TO_JUNK: '1'
-  ENABLE_UPDATE_CHECK: '1'
-  SUPERVISOR_LOGLEVEL: warn
+  DMS_POSTSCREEN_ACTION: drop
+  DMS_FQDN: mail.example.com
+  DMS_FAIL2BAN_BLOCKTYPE: drop
+  DMS_POSTMASTER_ADDRESS: postmaster@example.com
+  DMS_UPDATE_CHECK_INTERVAL: 10d
+  DMS_POSTFIX_INET_PROTOCOLS: ipv4
+  DMS_ENABLE_CLAMAV: '1'
+  DMS_ENABLE_POSTGREY: '0'
+  DMS_ENABLE_FAIL2BAN: '1'
+  DMS_SPOOF_PROTECTION: '1'
+  DMS_MOVE_SPAM_TO_JUNK: '1'
+  DMS_ENABLE_UPDATE_CHECK: '1'
+  DMS_SUPERVISOR_LOGLEVEL: warn
 
   # here, we provide an example for the SSL configuration
-  SSL_TYPE: manual
-  SSL_CERT_PATH: /secrets/ssl/rsa/tls.crt
-  SSL_KEY_PATH: /secrets/ssl/rsa/tls.key
+  DMS_SSL_TYPE: manual
+  DMS_SSL_CERT_PATH: /secrets/ssl/rsa/tls.crt
+  DMS_SSL_KEY_PATH: /secrets/ssl/rsa/tls.key
 ```
 ///
 
@@ -210,7 +210,7 @@ The [TLS docs page][docs-tls] provides guidance when it comes to certificates an
 
 /// tip | ECDSA + RSA (fallback)
 
-You could supply RSA certificates as fallback certificates instead, with ECDSA as the primary. DMS supports dual certificates via the ENV `SSL_ALT_CERT_PATH` and `SSL_ALT_KEY_PATH`.
+You could supply RSA certificates as fallback certificates instead, with ECDSA as the primary. DMS supports dual certificates via the ENV `DMS_SSL_ALT_CERT_PATH` and `DMS_SSL_ALT_KEY_PATH`.
 ///
 
 /// warning | Always provide sensitive information via a `Secret`
@@ -264,6 +264,8 @@ spec:
 
     spec:
       hostname: mail
+      # Otherwise a `Service` called `relay` would set `RELAY_PORT`, an old ENV name with which DMS refuses to start:
+      enableServiceLinks: false
       containers:
         - name: mailserver
           image: ghcr.io/docker-mailserver/docker-mailserver:latest
@@ -780,15 +782,15 @@ Supporting internal cluster connections to DMS without using PROXY protocol requ
 - Internal cluster connections will instead use the original ports configured for the DMS container directly (_which are private to the cluster network_).
 ///
 
-Set [`PROXY_PROTOCOL_TRUSTED_NETWORKS`][docs-env::proxy-protocol] to add these ports (_no config overrides are needed_). Each one has the number of the original port incremented by `10000`, except for port 25 (`12525`):
+Set [`DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS`][docs-env::proxy-protocol] to add these ports (_no config overrides are needed_). Each one has the number of the original port incremented by `10000`, except for port 25 (`12525`):
 
 ```yaml
 env:
-  - name: PROXY_PROTOCOL_TRUSTED_NETWORKS
+  - name: DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS
     value: <YOUR POD CIDR>
   # Only uncomment this without the `NET_ADMIN` capability. You then have to restrict access to the
   # ports 12525, 10587 and 10465 to your ingress controller (e.g. with a `NetworkPolicy`):
-  # - name: PROXY_PROTOCOL_FIREWALL
+  # - name: DMS_PROXY_PROTOCOL_FIREWALL
   #   value: "0"
 ```
 
@@ -828,7 +830,7 @@ POP3 and ManageSieve get such ports too when they are enabled, see [the full lis
 ///////
 
 [docs::k8s::config-deployment]: #deployment
-[docs-env::proxy-protocol]: ../environment.md#proxy_protocol_trusted_networks
+[docs-env::proxy-protocol]: ../environment.md#dms_proxy_protocol_trusted_networks
 [docs-tls]: ../security/ssl.md
 [docs-dovecot]: ./override-defaults/dovecot.md
 [docs-postfix]: ./override-defaults/postfix.md

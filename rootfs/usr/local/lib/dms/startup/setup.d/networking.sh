@@ -18,8 +18,8 @@ print(ipaddress.ip_network(sys.argv[1], strict=False))
 
 # Makes the OpenDKIM and OpenDMARC milters treat clients in the network `${1}` (CIDR, no brackets) as trusted.
 function __trusted_networks__add_to_milters() {
-  if [[ ${ENABLE_OPENDMARC} -eq 1 ]]; then echo "${1}" >>/etc/opendmarc/ignore.hosts; fi
-  if [[ ${ENABLE_OPENDKIM} -eq 1 ]]; then echo "${1}" >>/etc/opendkim/TrustedHosts; fi
+  if [[ ${DMS_ENABLE_OPENDMARC} -eq 1 ]]; then echo "${1}" >>/etc/opendmarc/ignore.hosts; fi
+  if [[ ${DMS_ENABLE_OPENDKIM} -eq 1 ]]; then echo "${1}" >>/etc/opendkim/TrustedHosts; fi
 }
 
 # Postfix `mynetworks` defines the clients that are allowed to relay without authentication.
@@ -88,7 +88,7 @@ function _setup_trusted_networks() {
     fi
   done
 
-  if [[ ${ENABLE_RSPAMD} -eq 1 && -n ${RSPAMD_NETWORKS} ]]; then
+  if [[ ${DMS_ENABLE_RSPAMD} -eq 1 && -n ${RSPAMD_NETWORKS} ]]; then
     sedfile -i -E "s|^(local_networks = \".*)\";$|\1${RSPAMD_NETWORKS}\";|" "${RSPAMD_LOCAL_D}/options.inc"
   fi
 }

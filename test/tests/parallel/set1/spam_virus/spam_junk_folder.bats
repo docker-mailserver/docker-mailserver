@@ -2,9 +2,9 @@ load "${REPOSITORY_ROOT}/test/helper/setup"
 load "${REPOSITORY_ROOT}/test/helper/common"
 
 # Tests originally contributed in PR: https://github.com/docker-mailserver/docker-mailserver/pull/1485
-# That introduced both ENV: SPAMASSASSIN_SPAM_TO_INBOX and MOVE_SPAM_TO_JUNK
+# That introduced both ENV: DMS_SPAMASSASSIN_SPAM_TO_INBOX and DMS_MOVE_SPAM_TO_JUNK
 
-BATS_TEST_NAME_PREFIX='[Spam - Amavis] ENV SPAMASSASSIN_SPAM_TO_INBOX '
+BATS_TEST_NAME_PREFIX='[Spam - Amavis] ENV DMS_SPAMASSASSIN_SPAM_TO_INBOX '
 CONTAINER1_NAME='dms-test_spam-amavis_bounced'
 CONTAINER2_NAME='dms-test_spam-amavis_env-move-spam-to-junk-0'
 CONTAINER3_NAME='dms-test_spam-amavis_env-move-spam-to-junk-1'
@@ -16,9 +16,9 @@ function teardown() { _default_teardown ; }
   export CONTAINER_NAME=${CONTAINER1_NAME}
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_SPAMASSASSIN=1
-    --env SPAMASSASSIN_SPAM_TO_INBOX=0
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_SPAMASSASSIN=1
+    --env DMS_SPAMASSASSIN_SPAM_TO_INBOX=0
     --env DMS_TRUSTED_NETWORKS=host
   )
   _init_with_defaults
@@ -33,15 +33,15 @@ function teardown() { _default_teardown ; }
   assert_success
 }
 
-@test "(enabled + MOVE_SPAM_TO_JUNK=0) should deliver spam message into INBOX" {
+@test "(enabled + DMS_MOVE_SPAM_TO_JUNK=0) should deliver spam message into INBOX" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_SPAMASSASSIN=1
-    --env SPAM_SUBJECT="SPAM: "
-    --env SPAMASSASSIN_SPAM_TO_INBOX=1
-    --env MOVE_SPAM_TO_JUNK=0
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_SPAMASSASSIN=1
+    --env DMS_SPAM_SUBJECT="SPAM: "
+    --env DMS_SPAMASSASSIN_SPAM_TO_INBOX=1
+    --env DMS_MOVE_SPAM_TO_JUNK=0
     --env DMS_TRUSTED_NETWORKS=host
   )
   _init_with_defaults
@@ -54,17 +54,17 @@ function teardown() { _default_teardown ; }
   _should_receive_spam_at '/var/mail/localhost.localdomain/user1/new/'
 }
 
-@test "(enabled + MOVE_SPAM_TO_JUNK=1) should deliver spam message into Junk mailbox" {
+@test "(enabled + DMS_MOVE_SPAM_TO_JUNK=1) should deliver spam message into Junk mailbox" {
   export CONTAINER_NAME=${CONTAINER3_NAME}
 
   _init_with_defaults
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_SPAMASSASSIN=1
-    --env SPAM_SUBJECT="SPAM: "
-    --env SPAMASSASSIN_SPAM_TO_INBOX=1
-    --env MOVE_SPAM_TO_JUNK=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_SPAMASSASSIN=1
+    --env DMS_SPAM_SUBJECT="SPAM: "
+    --env DMS_SPAMASSASSIN_SPAM_TO_INBOX=1
+    --env DMS_MOVE_SPAM_TO_JUNK=1
     --env DMS_TRUSTED_NETWORKS=host
   )
 
@@ -80,16 +80,16 @@ function teardown() { _default_teardown ; }
   _should_receive_spam_at '/var/mail/localhost.localdomain/user1/.Spam/new/'
 }
 
-# NOTE: Same as test for `CONTAINER3_NAME`, only differing by ENV `MARK_SPAM_AS_READ=1` + `_should_receive_spam_at` location
-@test "(enabled + MARK_SPAM_AS_READ=1) should mark spam message as read" {
+# NOTE: Same as test for `CONTAINER3_NAME`, only differing by ENV `DMS_MARK_SPAM_AS_READ=1` + `_should_receive_spam_at` location
+@test "(enabled + DMS_MARK_SPAM_AS_READ=1) should mark spam message as read" {
   export CONTAINER_NAME=${CONTAINER4_NAME}
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_SPAMASSASSIN=1
-    --env SPAM_SUBJECT="SPAM: "
-    --env SPAMASSASSIN_SPAM_TO_INBOX=1
-    --env MARK_SPAM_AS_READ=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_SPAMASSASSIN=1
+    --env DMS_SPAM_SUBJECT="SPAM: "
+    --env DMS_SPAMASSASSIN_SPAM_TO_INBOX=1
+    --env DMS_MARK_SPAM_AS_READ=1
     --env DMS_TRUSTED_NETWORKS=host
   )
   _init_with_defaults

@@ -14,9 +14,9 @@ function setup_file() {
   _init_with_defaults
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_RSPAMD=1
-    --env RSPAMD_DMARC_REPORTS=1
-    --env POSTMASTER_ADDRESS=postmaster@example.test
+    --env DMS_ENABLE_RSPAMD=1
+    --env DMS_RSPAMD_DMARC_REPORTS=1
+    --env DMS_POSTMASTER_ADDRESS=postmaster@example.test
   )
 
   # User overrides are applied after the setup of the report service
@@ -40,15 +40,15 @@ function setup_file() {
     --name "${CONTAINER_NAME_NO_VALKEY}" \
     --hostname mail.example.test \
     --volume "${TEST_TMP_CONFIG_NO_VALKEY}:/tmp/docker-mailserver" \
-    --env ENABLE_RSPAMD=1 \
-    --env ENABLE_RSPAMD_VALKEY=0 \
-    --env RSPAMD_DMARC_REPORTS=1 \
-    --env ENABLE_CLAMAV=0 \
-    --env ENABLE_FAIL2BAN=0 \
-    --env ENABLE_UPDATE_CHECK=0 \
-    --env POSTFIX_INET_PROTOCOLS=ipv4 \
-    --env DOVECOT_INET_PROTOCOLS=ipv4 \
-    --env LOG_LEVEL=debug \
+    --env DMS_ENABLE_RSPAMD=1 \
+    --env DMS_ENABLE_RSPAMD_VALKEY=0 \
+    --env DMS_RSPAMD_DMARC_REPORTS=1 \
+    --env DMS_ENABLE_CLAMAV=0 \
+    --env DMS_ENABLE_FAIL2BAN=0 \
+    --env DMS_ENABLE_UPDATE_CHECK=0 \
+    --env DMS_POSTFIX_INET_PROTOCOLS=ipv4 \
+    --env DMS_DOVECOT_INET_PROTOCOLS=ipv4 \
+    --env DMS_LOG_LEVEL=debug \
     "${IMAGE_NAME}"
   _wait_for_finished_setup_in_container "${CONTAINER_NAME_NO_VALKEY}"
 }
@@ -76,11 +76,11 @@ function teardown_file() {
 @test 'a warning is logged when Valkey is disabled' {
   run docker logs "${CONTAINER_NAME_NO_VALKEY}"
   assert_success
-  assert_output --partial "'RSPAMD_DMARC_REPORTS=1' requires Valkey (or Redis)"
+  assert_output --partial "'DMS_RSPAMD_DMARC_REPORTS=1' requires Valkey (or Redis)"
 
   run docker logs "${CONTAINER_NAME}"
   assert_success
-  refute_output --partial "'RSPAMD_DMARC_REPORTS=1' requires Valkey (or Redis)"
+  refute_output --partial "'DMS_RSPAMD_DMARC_REPORTS=1' requires Valkey (or Redis)"
 }
 
 @test 'a user provided dmarc.conf is kept and startup succeeds' {

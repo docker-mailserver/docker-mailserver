@@ -17,7 +17,7 @@ source "${DMS_SETTINGS}"
 
 SERVICE_LIST=$(supervisorctl status | awk '{print $1}')
 
-# Support for `IMAP IDLE` (via ENV `FETCHMAIL_PARALLEL` / `GETMAIL_PARALLEL`):
+# Support for `IMAP IDLE` (via ENV `DMS_FETCHMAIL_PARALLEL` / `DMS_GETMAIL_PARALLEL`):
 # This feature requires multiple instances of a service managed by supervisord.
 # Filter the service list for a numbered suffix of the service name.
 function _get_services_for() {
@@ -40,27 +40,27 @@ declare -a SERVICES=(
 )
 
 # Conditional services based on enabled features:
-[[ ${SMTP_ONLY}            -ne 1 ]] && SERVICES+=('dovecot')
-[[ ${ENABLE_OPENDKIM}      -eq 1 ]] && SERVICES+=('opendkim')
-[[ ${ENABLE_OPENDMARC}     -eq 1 ]] && SERVICES+=('opendmarc')
-[[ ${ENABLE_AMAVIS}        -eq 1 ]] && SERVICES+=('amavis')
-[[ ${ENABLE_CLAMAV}        -eq 1 ]] && SERVICES+=('clamav')
-[[ ${ENABLE_FAIL2BAN}      -eq 1 ]] && SERVICES+=('fail2ban')
-[[ ${ENABLE_POSTGREY}      -eq 1 ]] && SERVICES+=('postgrey')
-[[ ${ENABLE_SRS}           -eq 1 ]] && SERVICES+=('postsrsd')
-[[ ${ENABLE_RSPAMD_VALKEY} -eq 1 ]] && SERVICES+=('rspamd-valkey')
-[[ ${ENABLE_RSPAMD}        -eq 1 ]] && SERVICES+=('rspamd')
-[[ ${ENABLE_MTA_STS}       -eq 1 ]] && SERVICES+=('mta-sts-daemon')
-[[ ${ENABLE_SASLAUTHD}     -eq 1 ]] && SERVICES+=("saslauthd_${SASLAUTHD_MECHANISMS}")
+[[ ${DMS_SMTP_ONLY}            -ne 1 ]] && SERVICES+=('dovecot')
+[[ ${DMS_ENABLE_OPENDKIM}      -eq 1 ]] && SERVICES+=('opendkim')
+[[ ${DMS_ENABLE_OPENDMARC}     -eq 1 ]] && SERVICES+=('opendmarc')
+[[ ${DMS_ENABLE_AMAVIS}        -eq 1 ]] && SERVICES+=('amavis')
+[[ ${DMS_ENABLE_CLAMAV}        -eq 1 ]] && SERVICES+=('clamav')
+[[ ${DMS_ENABLE_FAIL2BAN}      -eq 1 ]] && SERVICES+=('fail2ban')
+[[ ${DMS_ENABLE_POSTGREY}      -eq 1 ]] && SERVICES+=('postgrey')
+[[ ${DMS_ENABLE_SRS}           -eq 1 ]] && SERVICES+=('postsrsd')
+[[ ${DMS_ENABLE_RSPAMD_VALKEY} -eq 1 ]] && SERVICES+=('rspamd-valkey')
+[[ ${DMS_ENABLE_RSPAMD}        -eq 1 ]] && SERVICES+=('rspamd')
+[[ ${DMS_ENABLE_MTA_STS}       -eq 1 ]] && SERVICES+=('mta-sts-daemon')
+[[ ${DMS_ENABLE_SASLAUTHD}     -eq 1 ]] && SERVICES+=("saslauthd_${DMS_SASLAUTHD_MECHANISMS}")
 
 # shellcheck disable=SC2207
-[[ ${ENABLE_FETCHMAIL}    -eq 1 ]] && SERVICES+=(
-  $(_get_services_for 'fetchmail' "${FETCHMAIL_PARALLEL}")
+[[ ${DMS_ENABLE_FETCHMAIL}    -eq 1 ]] && SERVICES+=(
+  $(_get_services_for 'fetchmail' "${DMS_FETCHMAIL_PARALLEL}")
 )
 
 # shellcheck disable=SC2207
-[[ ${ENABLE_GETMAIL}      -eq 1 ]] && SERVICES+=(
-  $(_get_services_for 'getmail' "${GETMAIL_PARALLEL}")
+[[ ${DMS_ENABLE_GETMAIL}      -eq 1 ]] && SERVICES+=(
+  $(_get_services_for 'getmail' "${DMS_GETMAIL_PARALLEL}")
 )
 
 # Ensure all enabled services report a 'RUNNING' status.

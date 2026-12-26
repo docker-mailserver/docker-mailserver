@@ -44,7 +44,7 @@ function setup_file() {
 
   # LDAP filter queries explained.
   # NOTE: All LDAP configs for Postfix (with the exception of `ldap/senders.cf`), return the `mail` attribute value of matched results.
-  # This is through the config key `result_attribute`, which can be changed per config via ENV (e.g. `POSTFIX_GROUPS_RESULT_ATTRIBUTE`).
+  # This is through the config key `result_attribute`, which can be changed per config via ENV (e.g. `DMS_POSTFIX_GROUPS_RESULT_ATTRIBUTE`).
   # NOTE: The queries below rely specifically upon attributes and classes defined by the schema `postfix-book.ldif`. These are not compatible with all LDAP setups.
 
   # `mailAlias`` is supported by both classes provided from the schema `postfix-book.ldif`, but `mailEnabled` is only available to `PostfixBookMailAccount` class:
@@ -88,40 +88,40 @@ function setup_file() {
 
   # Dovecot is configured to lookup a user account by their login name (`userID` in this case, but it could be any attribute like `mail`).
   # Dovecot syntax token `%{user | username}` is the local-part of the full email address supplied as the login name. There must be a unique match on `userID` (which there will be as each account is configured via LDIF to use it in their DN)
-  # NOTE: We already have a constraint on the LDAP tree to search (`LDAP_SEARCH_BASE`), if all objects in that subtree use `PostfixBookMailAccount` class then there is no benefit in the extra constraint.
+  # NOTE: We already have a constraint on the LDAP tree to search (`DMS_LDAP_SEARCH_BASE`), if all objects in that subtree use `PostfixBookMailAccount` class then there is no benefit in the extra constraint.
   # TODO: For tests, that additional constraint is meaningless. We can detail it in our docs instead and just use `userID=%{user | username}`.
   local DOVECOT_QUERY_PASS='(&(userID=%{user | username})(objectClass=PostfixBookMailAccount))'
   local DOVECOT_QUERY_USER='(&(userID=%{user | username})(objectClass=PostfixBookMailAccount))'
 
   local ENV_LDAP_CONFIG=(
-    --env ACCOUNT_PROVISIONER=LDAP
+    --env DMS_ACCOUNT_PROVISIONER=LDAP
 
     # Common LDAP ENV:
     # NOTE: `rootfs/usr/local/lib/dms/startup/setup.d/ldap.sh:_setup_ldap()` uses `_replace_by_env_in_file()` to configure settings (stripping `DOVECOT_` / `LDAP_` prefixes):
-    --env LDAP_SERVER_HOST="ldap://${FQDN_LDAP}"
-    --env LDAP_SEARCH_BASE='ou=users,dc=example,dc=test'
-    --env LDAP_START_TLS=no
-    # Credentials needed for read access to LDAP_SEARCH_BASE:
-    --env LDAP_BIND_DN='cn=admin,dc=example,dc=test'
-    --env LDAP_BIND_PW='secret'
+    --env DMS_LDAP_SERVER_HOST="ldap://${FQDN_LDAP}"
+    --env DMS_LDAP_SEARCH_BASE='ou=users,dc=example,dc=test'
+    --env DMS_LDAP_START_TLS=no
+    # Credentials needed for read access to DMS_LDAP_SEARCH_BASE:
+    --env DMS_LDAP_BIND_DN='cn=admin,dc=example,dc=test'
+    --env DMS_LDAP_BIND_PW='secret'
 
     # Postfix SASL auth provider (SASLAuthd instead of default Dovecot provider):
-    --env ENABLE_SASLAUTHD=1
-    --env SASLAUTHD_MECHANISMS=ldap
-    --env SASLAUTHD_LDAP_FILTER="${SASLAUTHD_QUERY}"
+    --env DMS_ENABLE_SASLAUTHD=1
+    --env DMS_SASLAUTHD_MECHANISMS=ldap
+    --env DMS_SASLAUTHD_LDAP_FILTER="${SASLAUTHD_QUERY}"
 
     # ENV to configure LDAP configs for Dovecot + Postfix:
     # Dovecot:
-    --env DOVECOT_PASS_FILTER="${DOVECOT_QUERY_PASS}"
-    --env DOVECOT_USER_FILTER="${DOVECOT_QUERY_USER}"
-    --env DOVECOT_TLS=no
+    --env DMS_DOVECOT_PASSDB_LDAP_FILTER="${DOVECOT_QUERY_PASS}"
+    --env DMS_DOVECOT_USERDB_LDAP_FILTER="${DOVECOT_QUERY_USER}"
+    --env DMS_DOVECOT_TLS=no
 
     # Postfix:
-    --env POSTFIX_ALIASES_QUERY_FILTER="${QUERY_ALIASES}"
-    --env POSTFIX_DOMAINS_QUERY_FILTER="${QUERY_DOMAINS}"
-    --env POSTFIX_GROUPS_QUERY_FILTER="${QUERY_GROUPS}"
-    --env POSTFIX_SENDERS_QUERY_FILTER="${QUERY_SENDERS}"
-    --env POSTFIX_USERS_QUERY_FILTER="${QUERY_USERS}"
+    --env DMS_POSTFIX_ALIASES_QUERY_FILTER="${QUERY_ALIASES}"
+    --env DMS_POSTFIX_DOMAINS_QUERY_FILTER="${QUERY_DOMAINS}"
+    --env DMS_POSTFIX_GROUPS_QUERY_FILTER="${QUERY_GROUPS}"
+    --env DMS_POSTFIX_SENDERS_QUERY_FILTER="${QUERY_SENDERS}"
+    --env DMS_POSTFIX_USERS_QUERY_FILTER="${QUERY_USERS}"
   )
 
   # Extra ENV needed to support specific test-cases:
@@ -129,25 +129,25 @@ function setup_file() {
     # Required for openssl commands to be successful:
     # NOTE: snakeoil cert is created (for `docker-mailserver.invalid`) via Debian post-install script for Postfix package.
     # TODO: Use proper TLS cert
-    --env SSL_TYPE='snakeoil'
+    --env DMS_SSL_TYPE='snakeoil'
 
     # TODO; All below are questionable value to LDAP tests?
-    --env POSTMASTER_ADDRESS="postmaster@${FQDN_LOCALHOST_A}" # TODO: Only required because LDAP accounts use unrelated domain part. FQDN_LOCALHOST_A / ldif files can be adjusted to FQDN_MAIL
-    --env PFLOGSUMM_TRIGGER=logrotate
-    --env REPORT_RECIPIENT=1 # TODO: Invalid value, should be a recipient address (if not default postmaster), remove?
-    --env SPOOF_PROTECTION=1
+    --env DMS_POSTMASTER_ADDRESS="postmaster@${FQDN_LOCALHOST_A}" # TODO: Only required because LDAP accounts use unrelated domain part. FQDN_LOCALHOST_A / ldif files can be adjusted to FQDN_MAIL
+    --env DMS_PFLOGSUMM_TRIGGER=logrotate
+    --env DMS_REPORT_RECIPIENT=1 # TODO: Invalid value, should be a recipient address (if not default postmaster), remove?
+    --env DMS_SPOOF_PROTECTION=1
   )
 
   export CONTAINER_NAME=${CONTAINER1_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
     "${ENV_LDAP_CONFIG[@]}"
     "${ENV_SUPPORT[@]}"
-    --env ENABLE_SHARED_MAILBOXES=1
+    --env DMS_ENABLE_SHARED_MAILBOXES=1
     # Quotas are opt-in with LDAP:
-    --env ENABLE_QUOTAS=1
-    --env DOVECOT_PASS_ATTRS='uid=user,userPassword=password'
+    --env DMS_ENABLE_QUOTAS=1
+    --env DMS_DOVECOT_PASS_ATTRS='uid=user,userPassword=password'
     # The default mapping extended with the per-account quota (`mailQuota` is in kibibytes) and a smaller grace:
-    --env DOVECOT_USER_ATTRS='mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k,=quota_storage_grace=1M'
+    --env DMS_DOVECOT_USER_ATTRS='mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k,=quota_storage_grace=1M'
 
     --hostname "${FQDN_MAIL}"
     --network "${DMS_TEST_NETWORK}"
@@ -168,14 +168,14 @@ function setup_file() {
     "${ENV_LDAP_CONFIG[@]}"
 
     # Overrides the credentials above, the password is defined in `05_service-account.ldif`:
-    --env LDAP_BIND_DN='cn=mail-service,dc=example,dc=test'
-    --env LDAP_BIND_PW='p#ss "w'\''r\d %{x} $y'
+    --env DMS_LDAP_BIND_DN='cn=mail-service,dc=example,dc=test'
+    --env DMS_LDAP_BIND_PW='p#ss "w'\''r\d %{x} $y'
 
-    --env DOVECOT_AUTH_BIND=yes
-    --env DOVECOT_PASS_ATTRS='userID=user,userPassword=password'
-    --env DOVECOT_USER_ATTRS='=uid=5000,=gid=5000,=home=/var/mail/%{user | domain | lower}/%{user | username | lower},=mail=maildir:~/Maildir'
+    --env DMS_DOVECOT_PASSDB_LDAP_BIND=yes
+    --env DMS_DOVECOT_PASS_ATTRS='userID=user,userPassword=password'
+    --env DMS_DOVECOT_USER_ATTRS='=uid=5000,=gid=5000,=home=/var/mail/%{user | domain | lower}/%{user | username | lower},=mail=maildir:~/Maildir'
     # An empty `query_filter` disables the Postfix LDAP lookup table:
-    --env POSTFIX_DOMAINS_QUERY_FILTER=
+    --env DMS_POSTFIX_DOMAINS_QUERY_FILTER=
 
     # `hostname` should be unique when connecting containers via network:
     --hostname "custom-config.${DMS_DOMAIN}"
@@ -255,7 +255,7 @@ EOF
     /etc/postfix/ldap/aliases.cf
   )
 
-  # The custom config takes precedence over `LDAP_*` ENV, `POSTFIX_<KIND>_*` ENV takes precedence over the custom config:
+  # The custom config takes precedence over `DMS_LDAP_*` ENV, `DMS_POSTFIX_<KIND>_*` ENV takes precedence over the custom config:
   for LDAP_CONFIG in "${LDAP_CONFIGS_POSTFIX[@]}"; do
     _run_in_container grep -x 'server_host = mail.example.test' "${LDAP_CONFIG}"
     assert_success
@@ -314,7 +314,7 @@ EOF
   _run_in_container doveadm user "some.user@${FQDN_LOCALHOST_A}"
   assert_success
 
-  # `senders.cf` has no custom config in this container, hence it uses `LDAP_BIND_PW`:
+  # `senders.cf` has no custom config in this container, hence it uses `DMS_LDAP_BIND_PW`:
   _run_in_container postmap -q "some.user@${FQDN_LOCALHOST_A}" ldap:/etc/postfix/ldap/senders.cf
   assert_success
   assert_output --partial 'some.user'
@@ -324,7 +324,7 @@ EOF
 
   # Scripts source this file:
   # shellcheck disable=SC2016
-  _run_in_container_bash 'source /etc/dms-settings && [[ ${LDAP_BIND_PW} == "$(printenv LDAP_BIND_PW)" ]]'
+  _run_in_container_bash 'source /etc/dms-settings && [[ ${DMS_LDAP_BIND_PW} == "$(printenv DMS_LDAP_BIND_PW)" ]]'
   assert_success
 }
 
@@ -488,14 +488,14 @@ EOF
   assert_output --partial 'auth succeeded'
 }
 
-# Requires ENV `POSTMASTER_ADDRESS`
+# Requires ENV `DMS_POSTMASTER_ADDRESS`
 # NOTE: Not important to LDAP feature tests?
 @test "dovecot: postmaster address" {
   _run_in_container grep "postmaster_address = postmaster@${FQDN_LOCALHOST_A}" /etc/dovecot/dovecot.conf
   assert_success
 }
 
-# Quotas are opt-in with LDAP (`ENABLE_QUOTAS=1`), and only enforce a limit when one is configured (default: unlimited).
+# Quotas are opt-in with LDAP (`DMS_ENABLE_QUOTAS=1`), and only enforce a limit when one is configured (default: unlimited).
 @test "dovecot: quota feature is enabled" {
   _file_exists_in_container /etc/dovecot/features.d/quota.conf
 
@@ -505,7 +505,7 @@ EOF
   # `setup quota` only applies to the FILE provisioner, there is no quota database for LDAP:
   _run_in_container setup quota set some.user@localhost.localdomain 10M
   assert_failure
-  assert_output --partial "only compatible with 'ACCOUNT_PROVISIONER=FILE'"
+  assert_output --partial "only compatible with 'DMS_ACCOUNT_PROVISIONER=FILE'"
   _file_does_not_exist_in_container /tmp/docker-mailserver/dovecot-quotas.cf
 }
 
@@ -531,15 +531,15 @@ EOF
   export CONTAINER_NAME=${CONTAINER3_NAME}
 
   _file_does_not_exist_in_container /etc/dovecot/features.d/quota.conf
-  _run_in_container grep '^ENABLE_QUOTAS=' /etc/dms-settings
+  _run_in_container grep '^DMS_ENABLE_QUOTAS=' /etc/dms-settings
   assert_success
-  assert_output --partial "ENABLE_QUOTAS='0'"
+  assert_output --partial "DMS_ENABLE_QUOTAS='0'"
 
-  # Only the explicit ENV enables it (the container with `ENABLE_QUOTAS=1` has the quota setup):
+  # Only the explicit ENV enables it (the container with `DMS_ENABLE_QUOTAS=1` has the quota setup):
   export CONTAINER_NAME=${CONTAINER1_NAME}
   _file_exists_in_container /etc/dovecot/features.d/quota.conf
-  _run_in_container grep '^ENABLE_QUOTAS=' /etc/dms-settings
-  assert_output --partial "ENABLE_QUOTAS='1'"
+  _run_in_container grep '^DMS_ENABLE_QUOTAS=' /etc/dms-settings
+  assert_output --partial "DMS_ENABLE_QUOTAS='1'"
 }
 
 @test "postfix: quota policy service rejects mail exceeding the LDAP quota" {
@@ -577,14 +577,14 @@ EOF
   assert_success
 }
 
-# Requires ENV `PFLOGSUMM_TRIGGER=logrotate`
+# Requires ENV `DMS_PFLOGSUMM_TRIGGER=logrotate`
 @test "pflogsumm delivery" {
-  # Verify default sender is `mailserver-report` when ENV `PFLOGSUMM_SENDER` + `REPORT_SENDER` are unset:
+  # Verify default sender is `mailserver-report` when ENV `DMS_PFLOGSUMM_SENDER` + `DMS_REPORT_SENDER` are unset:
   # NOTE: Mail is sent from Postfix (configured hostname used as domain part)
   _run_in_container grep "mailserver-report@${FQDN_MAIL}" /etc/logrotate.d/maillog
   assert_success
 
-  # When `LOGROTATE_INTERVAL` is unset, the default should be configured as `weekly`:
+  # When `DMS_LOGROTATE_INTERVAL` is unset, the default should be configured as `weekly`:
   _run_in_container grep 'weekly' /etc/logrotate.d/maillog
   assert_success
 }
@@ -592,7 +592,7 @@ EOF
 # ATTENTION: Remaining tests must come after "dovecot: ldap mail delivery works" since the below tests would affect the expected count (by delivering extra mail),
 # Thus not friendly for running testcases in this file in parallel
 
-# Requires ENV `SPOOF_PROTECTION=1` for the expected assert_output
+# Requires ENV `DMS_SPOOF_PROTECTION=1` for the expected assert_output
 @test "spoofing (with LDAP): rejects sender forging" {
   _wait_for_smtp_port_in_container_to_respond dms-test_ldap
 

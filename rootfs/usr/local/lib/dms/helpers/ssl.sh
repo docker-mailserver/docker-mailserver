@@ -125,7 +125,7 @@ function _setup_ssl() {
   # https://github.com/docker-mailserver/docker-mailserver/pull/1553
   # Extracts files `key.pem` and `fullchain.pem`.
   # `_extract_certs_from_acme` is located in `helpers/ssl.sh`
-  # NOTE: See the `SSL_TYPE=letsencrypt` case below for more details.
+  # NOTE: See the `DMS_SSL_TYPE=letsencrypt` case below for more details.
   function _traefik_support() {
     if [[ -f /etc/letsencrypt/acme.json ]]; then
       # Variable only intended for troubleshooting via debug output
@@ -134,8 +134,8 @@ function _setup_ssl() {
       # Conditional handling depends on the success of `_extract_certs_from_acme`,
       # Failure tries the next fallback FQDN to try extract a certificate from.
       # Subshell not used in conditional to ensure extraction log output is still captured
-      if [[ -n ${SSL_DOMAIN} ]] && _extract_certs_from_acme "${SSL_DOMAIN}"; then
-        EXTRACTED_DOMAIN=('SSL_DOMAIN' "${SSL_DOMAIN}")
+      if [[ -n ${DMS_SSL_DOMAIN} ]] && _extract_certs_from_acme "${DMS_SSL_DOMAIN}"; then
+        EXTRACTED_DOMAIN=('DMS_SSL_DOMAIN' "${DMS_SSL_DOMAIN}")
       elif _extract_certs_from_acme "${HOSTNAME}"; then
         EXTRACTED_DOMAIN=('HOSTNAME' "${HOSTNAME}")
       elif _extract_certs_from_acme "${DOMAINNAME}"; then
@@ -151,25 +151,25 @@ function _setup_ssl() {
     fi
   }
 
-  local SCOPE_SSL_TYPE="TLS Setup [SSL_TYPE=${SSL_TYPE}]"
+  local SCOPE_SSL_TYPE="TLS Setup [DMS_SSL_TYPE=${DMS_SSL_TYPE}]"
   # SSL certificate Configuration
   # TODO: Refactor this feature, it's been extended multiple times for specific inputs/providers unnecessarily.
-  # NOTE: Some `SSL_TYPE` logic uses mounted certs/keys directly, some make an internal copy either retaining filename or renaming.
-  case "${SSL_TYPE}" in
+  # NOTE: Some `DMS_SSL_TYPE` logic uses mounted certs/keys directly, some make an internal copy either retaining filename or renaming.
+  case "${DMS_SSL_TYPE}" in
     ( "letsencrypt" )
       _log 'debug' "Configuring SSL using 'letsencrypt'"
 
       # `docker-mailserver` will only use one certificate from an FQDN folder in `/etc/letsencrypt/live/`.
-      # We iterate the sequence [SSL_DOMAIN, HOSTNAME, DOMAINNAME] to find a matching FQDN folder.
+      # We iterate the sequence [DMS_SSL_DOMAIN, HOSTNAME, DOMAINNAME] to find a matching FQDN folder.
       # This same sequence is used for the Traefik `acme.json` certificate extraction process, which outputs the FQDN folder.
       #
       # eg: If HOSTNAME (mail.example.test) doesn't exist, try DOMAINNAME (example.test).
-      # SSL_DOMAIN if set will take priority and is generally expected to have a wildcard prefix.
-      # SSL_DOMAIN will have any wildcard prefix stripped for the output FQDN folder it is stored in.
+      # DMS_SSL_DOMAIN if set will take priority and is generally expected to have a wildcard prefix.
+      # DMS_SSL_DOMAIN will have any wildcard prefix stripped for the output FQDN folder it is stored in.
       # TODO: A wildcard cert needs to be provisioned via Traefik to validate if acme.json contains any other value for `main` or `sans` beyond the wildcard.
       #
       # NOTE: HOSTNAME is set via `helpers/dns.sh`, it is not the original system HOSTNAME ENV anymore.
-      # TODO: SSL_DOMAIN is Traefik specific, it no longer seems relevant and should be considered for removal.
+      # TODO: DMS_SSL_DOMAIN is Traefik specific, it no longer seems relevant and should be considered for removal.
 
       _traefik_support
 
@@ -214,37 +214,37 @@ function _setup_ssl() {
       ;;
 
     ( "manual" ) # (dynamic path via ENV) Use separate private key and cert/chain files (should be PEM encoded)
-      _log 'debug' "Configuring certificates using key ${SSL_KEY_PATH} and cert ${SSL_CERT_PATH}"
+      _log 'debug' "Configuring certificates using key ${DMS_SSL_KEY_PATH} and cert ${DMS_SSL_CERT_PATH}"
 
       # Source files are copied internally to these destinations:
       local PRIVATE_KEY="${DMS_TLS_PATH}/key"
       local CERT_CHAIN="${DMS_TLS_PATH}/cert"
 
       # Fail early:
-      if [[ -z ${SSL_KEY_PATH} ]] && [[ -z ${SSL_CERT_PATH} ]]; then
-        _dms_panic__no_env 'SSL_KEY_PATH or SSL_CERT_PATH' "${SCOPE_SSL_TYPE}"
+      if [[ -z ${DMS_SSL_KEY_PATH} ]] && [[ -z ${DMS_SSL_CERT_PATH} ]]; then
+        _dms_panic__no_env 'DMS_SSL_KEY_PATH or DMS_SSL_CERT_PATH' "${SCOPE_SSL_TYPE}"
       fi
 
-      if [[ -n ${SSL_ALT_KEY_PATH} ]] \
-      && [[ -n ${SSL_ALT_CERT_PATH} ]] \
-      && [[ ! -f ${SSL_ALT_KEY_PATH} || ! -f ${SSL_ALT_CERT_PATH} ]]
+      if [[ -n ${DMS_SSL_ALT_KEY_PATH} ]] \
+      && [[ -n ${DMS_SSL_ALT_CERT_PATH} ]] \
+      && [[ ! -f ${DMS_SSL_ALT_KEY_PATH} || ! -f ${DMS_SSL_ALT_CERT_PATH} ]]
       then
-        _dms_panic__no_file "(ALT) ${SSL_ALT_KEY_PATH} or ${SSL_ALT_CERT_PATH}" "${SCOPE_SSL_TYPE}"
+        _dms_panic__no_file "(ALT) ${DMS_SSL_ALT_KEY_PATH} or ${DMS_SSL_ALT_CERT_PATH}" "${SCOPE_SSL_TYPE}"
       fi
 
-      if [[ -f ${SSL_KEY_PATH} ]] && [[ -f ${SSL_CERT_PATH} ]]; then
-        cp "${SSL_KEY_PATH}" "${PRIVATE_KEY}"
-        cp "${SSL_CERT_PATH}" "${CERT_CHAIN}"
+      if [[ -f ${DMS_SSL_KEY_PATH} ]] && [[ -f ${DMS_SSL_CERT_PATH} ]]; then
+        cp "${DMS_SSL_KEY_PATH}" "${PRIVATE_KEY}"
+        cp "${DMS_SSL_CERT_PATH}" "${CERT_CHAIN}"
         chmod 600 "${PRIVATE_KEY}"
         chmod 644 "${CERT_CHAIN}"
 
         _set_certificate "${PRIVATE_KEY}" "${CERT_CHAIN}"
 
         # Support for a fallback certificate, useful for hybrid/dual ECDSA + RSA certs
-        if [[ -n ${SSL_ALT_KEY_PATH} ]] && [[ -n ${SSL_ALT_CERT_PATH} ]]; then
-          _log 'trace' "Configuring fallback certificates using key ${SSL_ALT_KEY_PATH} and cert ${SSL_ALT_CERT_PATH}"
+        if [[ -n ${DMS_SSL_ALT_KEY_PATH} ]] && [[ -n ${DMS_SSL_ALT_CERT_PATH} ]]; then
+          _log 'trace' "Configuring fallback certificates using key ${DMS_SSL_ALT_KEY_PATH} and cert ${DMS_SSL_ALT_CERT_PATH}"
 
-          _set_alt_certificate "${SSL_ALT_KEY_PATH}" "${SSL_ALT_CERT_PATH}"
+          _set_alt_certificate "${DMS_SSL_ALT_KEY_PATH}" "${DMS_SSL_ALT_CERT_PATH}"
         else
           # If the Dovecot settings for alt cert has been enabled (doesn't start with `#`),
           # but required ENV var is missing, reset to disabled state:
@@ -256,7 +256,7 @@ function _setup_ssl() {
 
         _log 'trace' "SSL configured with 'Manual' certificates"
       else
-        _dms_panic__no_file "${SSL_KEY_PATH} or ${SSL_CERT_PATH}" "${SCOPE_SSL_TYPE}"
+        _dms_panic__no_file "${DMS_SSL_KEY_PATH} or ${DMS_SSL_CERT_PATH}" "${SCOPE_SSL_TYPE}"
       fi
       ;;
 
@@ -368,7 +368,7 @@ function _setup_ssl() {
       ;;
 
     ( * ) # Unknown option, panic.
-      _dms_panic__invalid_value 'SSL_TYPE' "${SCOPE_SSL_TYPE}"
+      _dms_panic__invalid_value 'DMS_SSL_TYPE' "${SCOPE_SSL_TYPE}"
       ;;
 
   esac
@@ -379,14 +379,14 @@ function _setup_ssl() {
 function _find_letsencrypt_domain() {
   local LETSENCRYPT_DOMAIN
 
-  if [[ -n ${SSL_DOMAIN} ]] && [[ -e /etc/letsencrypt/live/$(_strip_wildcard_prefix "${SSL_DOMAIN}")/fullchain.pem ]]; then
-    LETSENCRYPT_DOMAIN=$(_strip_wildcard_prefix "${SSL_DOMAIN}")
+  if [[ -n ${DMS_SSL_DOMAIN} ]] && [[ -e /etc/letsencrypt/live/$(_strip_wildcard_prefix "${DMS_SSL_DOMAIN}")/fullchain.pem ]]; then
+    LETSENCRYPT_DOMAIN=$(_strip_wildcard_prefix "${DMS_SSL_DOMAIN}")
   elif [[ -e /etc/letsencrypt/live/${HOSTNAME}/fullchain.pem ]]; then
     LETSENCRYPT_DOMAIN=${HOSTNAME}
   elif [[ -e /etc/letsencrypt/live/${DOMAINNAME}/fullchain.pem ]]; then
     LETSENCRYPT_DOMAIN=${DOMAINNAME}
   else
-    _log 'error' "Cannot find a valid DOMAIN for '/etc/letsencrypt/live/<DOMAIN>/', tried: '${SSL_DOMAIN}', '${HOSTNAME}', '${DOMAINNAME}'"
+    _log 'error' "Cannot find a valid DOMAIN for '/etc/letsencrypt/live/<DOMAIN>/', tried: '${DMS_SSL_DOMAIN}', '${HOSTNAME}', '${DOMAINNAME}'"
     _dms_panic__misconfigured 'LETSENCRYPT_DOMAIN' '_find_letsencrypt_domain'
   fi
 

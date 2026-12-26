@@ -14,9 +14,9 @@ Most setups only need these three ENV:
 services:
   mailserver:
     environment:
-      - DEFAULT_RELAY_HOST=[smtp.relay-service.example]:587
-      - RELAY_USER=your-username
-      - RELAY_PASSWORD=your-password
+      - DMS_DEFAULT_RELAY_HOST=[smtp.relay-service.example]:587
+      - DMS_RELAY_USER=your-username
+      - DMS_RELAY_PASSWORD=your-password
 ```
 
 - All outbound mail is now sent through the relay host, whatever the sender domain. Incoming mail for your own domains is not affected.
@@ -26,12 +26,12 @@ services:
 
 /// tip
 
-To keep the password out of your ENV, use `RELAY_PASSWORD__FILE` with the path of a file (_inside the container_) that contains the password.
+To keep the password out of your ENV, use `DMS_RELAY_PASSWORD__FILE` with the path of a file (_inside the container_) that contains the password.
 ///
 
 ### Implicit TLS (port 465)
 
-If your relay host requires implicit TLS, set its port in `DEFAULT_RELAY_HOST` (_eg: `[smtp.relay-service.example]:465`_) and add this line:
+If your relay host requires implicit TLS, set its port in `DMS_DEFAULT_RELAY_HOST` (_eg: `[smtp.relay-service.example]:465`_) and add this line:
 
 ```ini-extra title="docker-data/dms/config/postfix-master.cf"
 smtp/unix/smtp_tls_wrappermode=yes
@@ -50,7 +50,7 @@ setup relay add-domain <domain> <host> [<port>]
 # Relay host credentials for a sender domain:
 setup relay add-auth <domain> <username> [<password>]
 
-# Do not relay mail from this sender domain (not with the `DEFAULT_RELAY_HOST` ENV):
+# Do not relay mail from this sender domain (not with the `DMS_DEFAULT_RELAY_HOST` ENV):
 setup relay exclude-domain <domain>
 
 # Remove the relay host (or the opt-out) and the credentials of a sender domain:
@@ -66,7 +66,7 @@ They manage two files in your config volume, which you can also edit yourself:
 @domain1.com        [smtp.mailgun.org]:587
 @domain2.com        [smtp.sendgrid.net]:2525
 
-# Opt-out (not with the `DEFAULT_RELAY_HOST` ENV):
+# Opt-out (not with the `DMS_DEFAULT_RELAY_HOST` ENV):
 @domain3.com
 ```
 
@@ -83,7 +83,7 @@ With credentials configured, TLS is mandatory for outbound mail. The exception i
 
 /// note | Other mail that does not go through a relay host
 
-Without `DEFAULT_RELAY_HOST`, mail from senders that have neither a relay host nor an opt-out is delivered directly too, such as bounces or mail that an alias forwards from an external sender. TLS stays mandatory for this mail, so it is not delivered to servers without TLS support.
+Without `DMS_DEFAULT_RELAY_HOST`, mail from senders that have neither a relay host nor an opt-out is delivered directly too, such as bounces or mail that an alias forwards from an external sender. TLS stays mandatory for this mail, so it is not delivered to servers without TLS support.
 ///
 
 /// note | Overrides for excluded domains
@@ -97,10 +97,10 @@ Both are merged into the same Postfix tables, which can be surprising:
 
 | Configured | Result |
 | :--------- | :----- |
-| `setup relay add-auth` for a sender domain, plus `RELAY_USER` and `RELAY_PASSWORD` | Mail from that domain uses the credentials of `add-auth`. |
-| `setup relay add-domain` with a host other than `DEFAULT_RELAY_HOST` | Mail from that domain goes to the host of `add-domain`. `RELAY_USER` is not used for it, add credentials with `add-auth`. |
-| `RELAY_HOST` and `DEFAULT_RELAY_HOST` | Do not combine them. Mail from your domains goes to `RELAY_HOST`, but `RELAY_USER` is only used for `DEFAULT_RELAY_HOST`. |
-| `setup relay exclude-domain` with `DEFAULT_RELAY_HOST` | No effect, the mail is still relayed through `DEFAULT_RELAY_HOST`. |
+| `setup relay add-auth` for a sender domain, plus `DMS_RELAY_USER` and `DMS_RELAY_PASSWORD` | Mail from that domain uses the credentials of `add-auth`. |
+| `setup relay add-domain` with a host other than `DMS_DEFAULT_RELAY_HOST` | Mail from that domain goes to the host of `add-domain`. `DMS_RELAY_USER` is not used for it, add credentials with `add-auth`. |
+| `DMS_RELAY_HOST` and `DMS_DEFAULT_RELAY_HOST` | Do not combine them. Mail from your domains goes to `DMS_RELAY_HOST`, but `DMS_RELAY_USER` is only used for `DMS_DEFAULT_RELAY_HOST`. |
+| `setup relay exclude-domain` with `DMS_DEFAULT_RELAY_HOST` | No effect, the mail is still relayed through `DMS_DEFAULT_RELAY_HOST`. |
 
 If in doubt, use only the ENV: remove `postfix-relaymap.cf` and `postfix-sasl-password.cf` from your config volume and create a new container.
 
@@ -117,9 +117,9 @@ services:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     hostname: mail.example.test
     environment:
-      - DEFAULT_RELAY_HOST=[smtp.relay-service.test]:587
-      - RELAY_USER=relay-user@relay-service.test
-      - RELAY_PASSWORD=secret
+      - DMS_DEFAULT_RELAY_HOST=[smtp.relay-service.test]:587
+      - DMS_RELAY_USER=relay-user@relay-service.test
+      - DMS_RELAY_PASSWORD=secret
     configs:
       - source: sender-accounts
         target: /tmp/docker-mailserver/postfix-accounts.cf
@@ -167,9 +167,9 @@ docker compose logs | grep -E 'relay=smtp|stored mail'
 This feature is implemented by [`relay.sh`][dms-repo::helpers-relay], which configures these Postfix settings:
 
 ```ini-extra
-# `DEFAULT_RELAY_HOST`:
+# `DMS_DEFAULT_RELAY_HOST`:
 relayhost = [smtp.relay-service.example]:587
-# Sender dependent relay hosts (`postfix-relaymap.cf` and `RELAY_HOST`):
+# Sender dependent relay hosts (`postfix-relaymap.cf` and `DMS_RELAY_HOST`):
 sender_dependent_relayhost_maps = texthash:/etc/postfix/relayhost_map
 
 # Only when credentials are configured:
@@ -178,7 +178,7 @@ smtp_sasl_auth_enable = yes
 smtp_sasl_security_options = noanonymous
 # `encrypt`, or `may` for the service `smtp-direct`:
 smtp_tls_security_level = ${{$smtp_sasl_auth_enable} == {no} ? {may} : {encrypt}}
-# Excluded domains use the service `smtp-direct` (not with `DEFAULT_RELAY_HOST`):
+# Excluded domains use the service `smtp-direct` (not with `DMS_DEFAULT_RELAY_HOST`):
 sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map
 # Only with `postfix-sasl-password.cf`:
 smtp_sender_dependent_authentication = yes

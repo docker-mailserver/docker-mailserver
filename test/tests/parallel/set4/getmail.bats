@@ -11,32 +11,32 @@ function setup_file() {
   export CONTAINER_NAME
 
   CONTAINER_NAME=${CONTAINER1_NAME}
-  local CUSTOM_SETUP_ARGUMENTS=(--env 'ENABLE_GETMAIL=1')
+  local CUSTOM_SETUP_ARGUMENTS=(--env 'DMS_ENABLE_GETMAIL=1')
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
   CONTAINER_NAME=${CONTAINER2_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_GETMAIL=1
-    --env GETMAIL_PARALLEL=1
-    --env GETMAIL_IDLE='auto'
+    --env DMS_ENABLE_GETMAIL=1
+    --env DMS_GETMAIL_PARALLEL=1
+    --env DMS_GETMAIL_IDLE='auto'
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
   CONTAINER_NAME=${CONTAINER3_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_GETMAIL=1
-    --env GETMAIL_PARALLEL=1
-    --env GETMAIL_IDLE='user,user3:,user4:MYINBOX'
+    --env DMS_ENABLE_GETMAIL=1
+    --env DMS_GETMAIL_PARALLEL=1
+    --env DMS_GETMAIL_IDLE='user,user3:,user4:MYINBOX'
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
   CONTAINER_NAME=${CONTAINER4_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_GETMAIL=1
-    --env GETMAIL_PARALLEL=1
+    --env DMS_ENABLE_GETMAIL=1
+    --env DMS_GETMAIL_PARALLEL=1
   )
   _init_with_defaults
   # Custom general config that lacks a final newline:
@@ -127,7 +127,7 @@ function teardown_file() {
   assert_line '[retriever]'
 }
 
-@test "(ENV GETMAIL_PARALLEL=1, GETMAIL_IDLE=auto) should create separate services and start idle on all IMAP configs" {
+@test "(ENV DMS_GETMAIL_PARALLEL=1, DMS_GETMAIL_IDLE=auto) should create separate services and start idle on all IMAP configs" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
 
   _wait_for_service getmail-1
@@ -176,7 +176,7 @@ function teardown_file() {
 }
 
 
-@test "(ENV GETMAIL_PARALLEL=1, GETMAIL_IDLE=user,user3:,user4:MYINBOX) should create separate services and only start idle on 2 configs" {
+@test "(ENV DMS_GETMAIL_PARALLEL=1, DMS_GETMAIL_IDLE=user,user3:,user4:MYINBOX) should create separate services and only start idle on 2 configs" {
   export CONTAINER_NAME=${CONTAINER3_NAME}
 
   _wait_for_service getmail-1
@@ -218,7 +218,7 @@ function teardown_file() {
   _container_service_log_should_not_contain_string "getmail-4" "user5"
 }
 
-@test "(ENV GETMAIL_PARALLEL=1, GETMAIL_IDLE=) should create separate services and not start idle on any IMAP config" {
+@test "(ENV DMS_GETMAIL_PARALLEL=1, DMS_GETMAIL_IDLE=) should create separate services and not start idle on any IMAP config" {
   export CONTAINER_NAME=${CONTAINER4_NAME}
 
   _wait_for_service getmail-1

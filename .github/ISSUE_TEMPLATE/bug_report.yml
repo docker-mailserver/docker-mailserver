@@ -24,7 +24,7 @@ body:
     attributes:
       label: 👀 What Happened?
       description: How did this differ from your expectations?
-      placeholder: Although `LOG_LEVEL=debug` is set, the logs are missing debug output.
+      placeholder: Although `DMS_LOG_LEVEL=debug` is set, the logs are missing debug output.
     validations:
       required: true
   - type: textarea
@@ -69,5 +69,5 @@ body:
       description: |
         Show us relevant log output here.
         - This field expects only plain text (_rendered as a fenced code block_).
-        - You can enable debug output by setting the environment variable `LOG_LEVEL` to `debug` or `trace`.
+        - You can enable debug output by setting the environment variable `DMS_LOG_LEVEL` to `debug` or `trace`.
       render: Text

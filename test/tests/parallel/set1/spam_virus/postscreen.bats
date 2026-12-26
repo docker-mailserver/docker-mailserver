@@ -14,7 +14,7 @@ function setup_file() {
 
   CONTAINER_NAME=${CONTAINER1_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env POSTSCREEN_ACTION=enforce
+    --env DMS_POSTSCREEN_ACTION=enforce
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -37,7 +37,7 @@ function teardown_file() {
   docker rm -f "${CONTAINER1_NAME}" "${CONTAINER2_NAME}"
 }
 
-# `POSTSCREEN_ACTION=enforce` (DMS default) should reject delivery with a 550 SMTP reply
+# `DMS_POSTSCREEN_ACTION=enforce` (DMS default) should reject delivery with a 550 SMTP reply
 # A legitimate mail client should speak SMTP by waiting it's turn, which postscreen defaults enforce (only on port 25)
 # https://www.postfix.org/postconf.5.html#postscreen_greet_wait
 #

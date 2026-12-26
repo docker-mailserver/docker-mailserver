@@ -1,10 +1,10 @@
 #!/bin/bash
 
 function _setup_spoof_protection() {
-  if [[ ${SPOOF_PROTECTION} -eq 1 ]]; then
+  if [[ ${DMS_SPOOF_PROTECTION} -eq 1 ]]; then
     _log 'trace' 'Enabling and configuring spoof protection'
 
-    if [[ ${ACCOUNT_PROVISIONER} == 'LDAP' ]]; then
+    if [[ ${DMS_ACCOUNT_PROVISIONER} == 'LDAP' ]]; then
       # Only LDAP configs with a `query_filter` exist (`setup.d/ldap.sh:_create_config_postfix()`):
       local QUERY_KIND SENDER_LOGIN_MAPS=()
       if [[ -f /etc/postfix/ldap/senders.cf ]]; then

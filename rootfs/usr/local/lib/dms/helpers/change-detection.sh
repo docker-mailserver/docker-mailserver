@@ -45,28 +45,28 @@ function _monitored_files_checksums() {
     )
 
     # Check whether Rspamd is used and if so, monitor it's changes as well
-    if [[ ${ENABLE_RSPAMD} -eq 1 ]] && [[ -d ${RSPAMD_DMS_D} ]]; then
+    if [[ ${DMS_ENABLE_RSPAMD} -eq 1 ]] && [[ -d ${RSPAMD_DMS_D} ]]; then
       readarray -d '' STAGING_FILES_RSPAMD < <(find "${RSPAMD_DMS_D}" -type f -print0)
       STAGING_FILES+=("${STAGING_FILES_RSPAMD[@]}")
     fi
   fi
 
   # SSL certs:
-  if [[ ${SSL_TYPE:-} == 'manual' ]]; then
+  if [[ ${DMS_SSL_TYPE:-} == 'manual' ]]; then
     # When using "manual" as the SSL type,
     # the following variables may contain the certificate files
     STAGING_FILES+=(
-      "${SSL_CERT_PATH:-}"
-      "${SSL_KEY_PATH:-}"
-      "${SSL_ALT_CERT_PATH:-}"
-      "${SSL_ALT_KEY_PATH:-}"
+      "${DMS_SSL_CERT_PATH:-}"
+      "${DMS_SSL_KEY_PATH:-}"
+      "${DMS_SSL_ALT_CERT_PATH:-}"
+      "${DMS_SSL_ALT_KEY_PATH:-}"
     )
-  elif [[ ${SSL_TYPE:-} == 'letsencrypt' ]]; then
+  elif [[ ${DMS_SSL_TYPE:-} == 'letsencrypt' ]]; then
     # React to any cert changes within the following LetsEncrypt locations
-    # (the cert of a wildcard `SSL_DOMAIN` is stored in a folder without the wildcard prefix):
+    # (the cert of a wildcard `DMS_SSL_DOMAIN` is stored in a folder without the wildcard prefix):
     STAGING_FILES+=(
       /etc/letsencrypt/acme.json
-      /etc/letsencrypt/live/"$(_strip_wildcard_prefix "${SSL_DOMAIN}")"/*.pem
+      /etc/letsencrypt/live/"$(_strip_wildcard_prefix "${DMS_SSL_DOMAIN}")"/*.pem
       /etc/letsencrypt/live/"${HOSTNAME}"/*.pem
       /etc/letsencrypt/live/"${DOMAINNAME}"/*.pem
     )
@@ -79,7 +79,7 @@ function _monitored_files_checksums() {
   done
 
   if [[ -n ${CHANGED_FILES:-} ]]; then
-    # Sorted and without duplicates (e.g. `SSL_DOMAIN` and `HOSTNAME` with the same value),
+    # Sorted and without duplicates (e.g. `DMS_SSL_DOMAIN` and `HOSTNAME` with the same value),
     # as `check-for-changes.sh` updates the entries of the certificates extracted from `acme.json`:
     sha512sum -- "${CHANGED_FILES[@]}" | LC_ALL=C sort --unique
   fi

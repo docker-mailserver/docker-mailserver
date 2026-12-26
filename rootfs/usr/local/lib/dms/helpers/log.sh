@@ -109,16 +109,16 @@ function _log() {
   echo -e "${MESSAGE}" >&2
 }
 
-# Get the value of the environment variable LOG_LEVEL if
+# Get the value of the environment variable DMS_LOG_LEVEL if
 # it is set. Otherwise, try to query the common environment
 # variables file. If this does not yield a value either,
 # use the default log level. The file is only readable by root,
 # other users (e.g. `vmail` for `quota-warning`) get the default.
 function _get_log_level_or_default() {
-  if [[ -n ${LOG_LEVEL:-} ]]; then
-    echo "${LOG_LEVEL}"
-  elif [[ -r /etc/dms-settings ]] && grep -q -E "^LOG_LEVEL='[a-z]+'" /etc/dms-settings; then
-    grep '^LOG_LEVEL=' /etc/dms-settings | cut -d "'" -f 2
+  if [[ -n ${DMS_LOG_LEVEL:-} ]]; then
+    echo "${DMS_LOG_LEVEL}"
+  elif [[ -r /etc/dms-settings ]] && grep -q -E "^DMS_LOG_LEVEL='[a-z]+'" /etc/dms-settings; then
+    grep '^DMS_LOG_LEVEL=' /etc/dms-settings | cut -d "'" -f 2
   else
     echo 'info'
   fi

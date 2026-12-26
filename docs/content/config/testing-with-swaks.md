@@ -33,7 +33,7 @@ swaks --server localhost --to john.doe@example.com \
 
 ## Test Virus Scanning
 
-The [EICAR][eicar] test file is detected as a virus. This requires `ENABLE_CLAMAV=1`, Rspamd then rejects the mail:
+The [EICAR][eicar] test file is detected as a virus. This requires `DMS_ENABLE_CLAMAV=1`, Rspamd then rejects the mail:
 
 ```bash
 swaks --server localhost --to john.doe@example.com \

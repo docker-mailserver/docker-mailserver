@@ -28,13 +28,13 @@ function setup_file() {
   _init_with_defaults
   local CUSTOM_SETUP_ARGUMENTS=(
     --cap-add=NET_ADMIN
-    --env SSL_TYPE=manual
-    --env SSL_CERT_PATH="${TEST_FIXTURES_CONTAINER_PATH}/tls/example.test/with_ca/ecdsa/cert.ecdsa.pem"
-    --env SSL_KEY_PATH="${TEST_FIXTURES_CONTAINER_PATH}/tls/example.test/with_ca/ecdsa/key.ecdsa.pem"
-    --env ENABLE_IMAP=1
-    --env ENABLE_POP3=1
-    --env ENABLE_MANAGESIEVE=1
-    --env PROXY_PROTOCOL_TRUSTED_NETWORKS="${CLIENT_TRUSTED_IP}/32"
+    --env DMS_SSL_TYPE=manual
+    --env DMS_SSL_CERT_PATH="${TEST_FIXTURES_CONTAINER_PATH}/tls/example.test/with_ca/ecdsa/cert.ecdsa.pem"
+    --env DMS_SSL_KEY_PATH="${TEST_FIXTURES_CONTAINER_PATH}/tls/example.test/with_ca/ecdsa/key.ecdsa.pem"
+    --env DMS_ENABLE_IMAP=1
+    --env DMS_ENABLE_POP3=1
+    --env DMS_ENABLE_MANAGESIEVE=1
+    --env DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS="${CLIENT_TRUSTED_IP}/32"
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
@@ -138,12 +138,12 @@ function __send_proxy_header() {
 @test "should refuse to start when the value is not a CIDR range" {
   export CONTAINER_NAME='dms-test_proxy-protocol_invalid-value'
 
-  local CUSTOM_SETUP_ARGUMENTS=(--env PROXY_PROTOCOL_TRUSTED_NETWORKS='any')
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS='any')
   _init_with_defaults
   _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
   _common_container_start
 
-  _repeat_until_success_or_timeout 60 bash -c "docker logs ${CONTAINER_NAME} 2>&1 | grep -F \"Invalid value for PROXY_PROTOCOL_TRUSTED_NETWORKS ('any' is not a CIDR range)\""
+  _repeat_until_success_or_timeout 60 bash -c "docker logs ${CONTAINER_NAME} 2>&1 | grep -F \"Invalid value for DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS ('any' is not a CIDR range)\""
   _repeat_until_success_or_timeout 60 bash -c "[[ \$(docker inspect -f '{{.State.Running}}' ${CONTAINER_NAME}) == 'false' ]]"
   _default_teardown
 }
@@ -152,7 +152,7 @@ function __send_proxy_header() {
   export CONTAINER_NAME='dms-test_proxy-protocol_enabled-protocols'
 
   _init_with_defaults
-  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24, 2001:DB8::/32')
+  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24, 2001:DB8::/32')
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
 
@@ -199,7 +199,7 @@ function __send_proxy_header() {
   export CONTAINER_NAME='dms-test_proxy-protocol_no-net-admin'
 
   _init_with_defaults
-  local CUSTOM_SETUP_ARGUMENTS=(--env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24')
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24')
   _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
   _common_container_start
 
@@ -209,12 +209,12 @@ function __send_proxy_header() {
 
   export CONTAINER_NAME='dms-test_proxy-protocol_no-firewall'
   _init_with_defaults
-  CUSTOM_SETUP_ARGUMENTS+=(--env PROXY_PROTOCOL_FIREWALL=0)
+  CUSTOM_SETUP_ARGUMENTS+=(--env DMS_PROXY_PROTOCOL_FIREWALL=0)
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _repeat_until_success_or_timeout 60 _exec_in_container_bash 'ss -tln | grep -q :12525'
 
   run docker logs "${CONTAINER_NAME}"
-  assert_output --partial 'PROXY_PROTOCOL_FIREWALL=0'
+  assert_output --partial 'DMS_PROXY_PROTOCOL_FIREWALL=0'
   _default_teardown
 }
 
@@ -222,7 +222,7 @@ function __send_proxy_header() {
   export CONTAINER_NAME='dms-test_proxy-protocol_multiple-ranges'
 
   _init_with_defaults
-  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.5, 192.0.2.9, 2001:DB8::/32, 2001:DBA::/32')
+  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.5, 192.0.2.9, 2001:DB8::/32, 2001:DBA::/32')
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
 
@@ -235,15 +235,15 @@ function __send_proxy_header() {
   _default_teardown
 }
 
-@test "should refuse to start when PROXY_PROTOCOL_FIREWALL is not 0 or 1" {
+@test "should refuse to start when DMS_PROXY_PROTOCOL_FIREWALL is not 0 or 1" {
   export CONTAINER_NAME='dms-test_proxy-protocol_invalid-firewall'
 
   _init_with_defaults
-  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24' --env PROXY_PROTOCOL_FIREWALL=true)
+  local CUSTOM_SETUP_ARGUMENTS=(--cap-add=NET_ADMIN --env DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS='192.0.2.0/24' --env DMS_PROXY_PROTOCOL_FIREWALL=true)
   _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
   _common_container_start
 
-  _repeat_until_success_or_timeout 60 bash -c "docker logs ${CONTAINER_NAME} 2>&1 | grep -F \"Invalid value for PROXY_PROTOCOL_FIREWALL ('true' is not 0 or 1)\""
+  _repeat_until_success_or_timeout 60 bash -c "docker logs ${CONTAINER_NAME} 2>&1 | grep -F \"Invalid value for DMS_PROXY_PROTOCOL_FIREWALL ('true' is not 0 or 1)\""
   _repeat_until_success_or_timeout 60 bash -c "[[ \$(docker inspect -f '{{.State.Running}}' ${CONTAINER_NAME}) == 'false' ]]"
   _default_teardown
 }

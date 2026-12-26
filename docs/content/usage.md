@@ -137,7 +137,7 @@ wget "${DMS_GITHUB_URL}/mailserver.env"
 2. Then configure the environment specific to the mail server by editing [`mailserver.env`][docs-environment], but keep in mind that:
     - only [basic `VAR=VAL`][docker-compose-env-file] is supported
     - do not quote your values
-    - variable substitution is not supported, e.g. `OVERRIDE_HOSTNAME=$HOSTNAME.$DOMAINNAME` does not work
+    - variable substitution is not supported, e.g. `DMS_FQDN=$HOSTNAME.$DOMAINNAME` does not work
 
 [docs-environment]: ./config/environment.md
 [docker-compose-env-file]: https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/
@@ -193,7 +193,7 @@ You definitely want to setup TLS. Please refer to [our documentation about TLS][
 You should add at least one [alias][docs-aliases], the [_postmaster alias_][docs-env-postmaster]. This is a common convention, but not strictly required.
 
 [docs-aliases]: ./config/account-management/overview.md#aliases
-[docs-env-postmaster]: ./config/environment.md#postmaster_address
+[docs-env-postmaster]: ./config/environment.md#dms_postmaster_address
 
 ```bash
 docker exec -ti <CONTAINER NAME> setup alias add postmaster@example.com user@example.com

@@ -15,15 +15,15 @@ function setup_file() {
   mv "${TEST_TMP_CONFIG}/user-patches/user-patches.sh" "${TEST_TMP_CONFIG}/user-patches.sh"
 
   local CONTAINER_ARGS_ENV_CUSTOM=(
-    --env ENABLE_AMAVIS=1
-    --env AMAVIS_LOGLEVEL=2
-    --env ENABLE_SRS=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_AMAVIS_LOGLEVEL=2
+    --env DMS_ENABLE_SRS=1
     --env DMS_TRUSTED_NETWORKS=subnet
-    --env PFLOGSUMM_TRIGGER=logrotate
-    --env REPORT_RECIPIENT=user1@localhost.localdomain
-    --env REPORT_SENDER=report1@mail.example.test
-    --env SPOOF_PROTECTION=1
-    --env SSL_TYPE='snakeoil'
+    --env DMS_PFLOGSUMM_TRIGGER=logrotate
+    --env DMS_REPORT_RECIPIENT=user1@localhost.localdomain
+    --env DMS_REPORT_SENDER=report1@mail.example.test
+    --env DMS_SPOOF_PROTECTION=1
+    --env DMS_SSL_TYPE='snakeoil'
     --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
     --health-cmd "ss --listening --ipv4 --tcp | grep --silent ':smtp' || exit 1"
   )
@@ -171,9 +171,9 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
-@test "amavis: VIRUSMAILS_DELETE_DELAY override works as expected" {
+@test "amavis: DMS_VIRUSMAILS_DELETE_DELAY override works as expected" {
   # shellcheck disable=SC2016
-  run docker run --rm -e VIRUSMAILS_DELETE_DELAY=2 "${IMAGE_NAME:?}" /bin/bash -c 'echo "${VIRUSMAILS_DELETE_DELAY}"'
+  run docker run --rm -e DMS_VIRUSMAILS_DELETE_DELAY=2 "${IMAGE_NAME:?}" /bin/bash -c 'echo "${DMS_VIRUSMAILS_DELETE_DELAY}"'
   assert_output 2
 }
 
@@ -320,7 +320,7 @@ EOF
   _exec_in_container logrotate --force /etc/logrotate.d/maillog
   _repeat_in_container_until_success_or_timeout 30 "${CONTAINER_NAME}" \
     grep -R 'Subject: Postfix Summary for ' /var/mail/localhost.localdomain/user1/new/
-  # check sender is the one specified in REPORT_SENDER
+  # check sender is the one specified in DMS_REPORT_SENDER
   _run_in_container grep "From: report1@mail.example.test" /var/mail/localhost.localdomain/user1/new/ -R
   assert_success
   # check sender is not the default one.

@@ -6,12 +6,12 @@ CONTAINER_NAME='dms-test_postgrey_enabled'
 
 function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_POSTGREY=1
+    --env DMS_ENABLE_POSTGREY=1
     --env DMS_TRUSTED_NETWORKS=host
-    --env POSTGREY_AUTO_WHITELIST_CLIENTS=5
-    --env POSTGREY_DELAY=3
-    --env POSTGREY_MAX_AGE=35
-    --env POSTGREY_TEXT="Delayed by Postgrey"
+    --env DMS_POSTGREY_AUTO_WHITELIST_CLIENTS=5
+    --env DMS_POSTGREY_DELAY=3
+    --env DMS_POSTGREY_MAX_AGE=35
+    --env DMS_POSTGREY_TEXT="Delayed by Postgrey"
   )
 
   _init_with_defaults
@@ -63,8 +63,8 @@ function teardown_file() { _default_teardown ; }
 }
 
 # NOTE: This test case depends on the previous one
-@test "should accept mail from 'user@external.tld' after POSTGREY_DELAY duration" {
-  # Wait until `$POSTGREY_DELAY` seconds pass before trying again:
+@test "should accept mail from 'user@external.tld' after DMS_POSTGREY_DELAY duration" {
+  # Wait until `$DMS_POSTGREY_DELAY` seconds pass before trying again:
   sleep 3
   # Retry delivering test mail (it should be trusted this time):
   _send_email --from 'user@external.tld' --port 25 --data 'postgrey.txt'

@@ -13,7 +13,7 @@ function _create_accounts() {
   : >/etc/postfix/vmailbox
   : >"${DOVECOT_USERDB_FILE}"
 
-  [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] || return 0
+  [[ ${DMS_ACCOUNT_PROVISIONER} == 'FILE' ]] || return 0
 
   local DATABASE_ACCOUNTS='/tmp/docker-mailserver/postfix-accounts.cf'
 
@@ -90,7 +90,7 @@ function _create_dovecot_alias_dummy_accounts() {
 
   # Add aliases associated to DMS mailbox accounts as dummy entries into Dovecot's userdb,
   # These will share the same storage as a real account for the `quota-status` check to query.
-  if [[ -f ${DATABASE_VIRTUAL} ]] && [[ ${ENABLE_QUOTAS} -eq 1 ]]; then
+  if [[ -f ${DATABASE_VIRTUAL} ]] && [[ ${DMS_ENABLE_QUOTAS} -eq 1 ]]; then
     local ALIAS ALIASED DOVECOT_USERDB_LINE
     while read -r ALIAS ALIASED; do
       # Skip any alias lacking `@` (aka local-part only) or is a catch-all domain (starts with `@`):

@@ -12,7 +12,7 @@ MTA-STS is an optional mechanism for a domain to signal support for STARTTLS.
 
 ## Supporting MTA-STS for outbound mail
 
-Enable this feature via the ENV setting [`ENABLE_MTA_STS=1`](../environment.md#enable_mta_sts).
+Enable this feature via the ENV setting [`DMS_ENABLE_MTA_STS=1`](../environment.md#dms_enable_mta_sts).
 
 /// warning | If you have configured DANE
 

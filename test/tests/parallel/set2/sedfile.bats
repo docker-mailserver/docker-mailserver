@@ -80,13 +80,13 @@ function setup() {
   assert_output 'foo bar'
 }
 
-# `MaxScanSize` is shipped with `100M`, setting `CLAMAV_MESSAGE_SIZE_LIMIT` to that value must not be reported
+# `MaxScanSize` is shipped with `100M`, setting `DMS_CLAMAV_MESSAGE_SIZE_LIMIT` to that value must not be reported
 @test 'no error when the ClamAV size limit equals the shipped MaxScanSize' {
   # shellcheck disable=SC2016
   _run_in_container_bash 'rm /CONTAINER_START
     source /usr/local/lib/dms/helpers/index.sh
     source /usr/local/lib/dms/startup/setup.d/security/misc.sh
-    ENABLE_CLAMAV=1 CLAMAV_MESSAGE_SIZE_LIMIT=100M __setup__security__clamav
+    DMS_ENABLE_CLAMAV=1 DMS_CLAMAV_MESSAGE_SIZE_LIMIT=100M __setup__security__clamav
     STATUS=${?}
     touch /CONTAINER_START
     exit "${STATUS}"'

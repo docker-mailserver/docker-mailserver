@@ -3,13 +3,13 @@
 # shellcheck source=../lib/dms/helpers/index.sh
 source /usr/local/lib/dms/helpers/index.sh
 
-# Workaround to support ENABLE_QUOTAS toggling during tests:
+# Workaround to support DMS_ENABLE_QUOTAS toggling during tests:
 # shellcheck source=/dev/null
 source /etc/dms-settings 2>/dev/null
 
 function _main() {
-  if [[ ${ACCOUNT_PROVISIONER:-FILE} != 'FILE' ]]; then
-    _exit_with_error "This command is only compatible with 'ACCOUNT_PROVISIONER=FILE' (with LDAP, set quotas via 'DOVECOT_USER_ATTRS')"
+  if [[ ${DMS_ACCOUNT_PROVISIONER:-FILE} != 'FILE' ]]; then
+    _exit_with_error "This command is only compatible with 'DMS_ACCOUNT_PROVISIONER=FILE' (with LDAP, set quotas via 'DMS_DOVECOT_USER_ATTRS')"
   fi
 
   _require_n_parameters_or_print_usage 1 "${@}"

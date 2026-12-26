@@ -1,7 +1,7 @@
 #!/bin/bash
 
 function _setup_getmail() {
-  if [[ ${ENABLE_GETMAIL} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_GETMAIL} -eq 1 ]]; then
     _log 'trace' 'Preparing Getmail configuration'
 
     local FILE GETMAIL_RC ID GETMAIL_DIR INSTANCE=0
@@ -28,8 +28,8 @@ function _setup_getmail() {
       ID=$(basename "${FILE}" .cf)
 
       # The ID is embedded into a supervisord `command=` line, where quotes, spaces and `%` break parsing.
-      if [[ ${GETMAIL_PARALLEL} -eq 1 ]] && [[ ! ${ID} =~ ^[A-Za-z0-9._-]+$ ]]; then
-        _log 'warn' "Skipping getmail config '${ID}': with GETMAIL_PARALLEL=1, names may only contain 'A-Z', 'a-z', '0-9', '.', '_' and '-'"
+      if [[ ${DMS_GETMAIL_PARALLEL} -eq 1 ]] && [[ ! ${ID} =~ ^[A-Za-z0-9._-]+$ ]]; then
+        _log 'warn' "Skipping getmail config '${ID}': with DMS_GETMAIL_PARALLEL=1, names may only contain 'A-Z', 'a-z', '0-9', '.', '_' and '-'"
         continue
       fi
 
@@ -39,7 +39,7 @@ function _setup_getmail() {
       cat "${GETMAIL_RC_GENERAL}" "${FILE}" >"${GETMAIL_RC}"
 
       # A separate service for each config enables the use of the "IMAP IDLE" extension for the immediate download of new mail.
-      if [[ ${GETMAIL_PARALLEL} -eq 1 ]]; then
+      if [[ ${DMS_GETMAIL_PARALLEL} -eq 1 ]]; then
         INSTANCE=$(( INSTANCE + 1 ))
         _create_service_instance 'getmail' "${INSTANCE}" "${GETMAIL_RC}"
       fi
@@ -48,10 +48,10 @@ function _setup_getmail() {
     # Strip read access from non-root due to files containing secrets:
     chmod -R 600 "${GETMAIL_RC_DIR}"
 
-    if [[ ${GETMAIL_PARALLEL} -eq 1 ]]; then
+    if [[ ${DMS_GETMAIL_PARALLEL} -eq 1 ]]; then
       supervisorctl update
-    elif [[ -n ${GETMAIL_IDLE} ]]; then
-      _log 'warn' "GETMAIL_IDLE is set but has no effect unless GETMAIL_PARALLEL=1"
+    elif [[ -n ${DMS_GETMAIL_IDLE} ]]; then
+      _log 'warn' "DMS_GETMAIL_IDLE is set but has no effect unless DMS_GETMAIL_PARALLEL=1"
     fi
 
     # Directory, where "oldmail" files are stored.

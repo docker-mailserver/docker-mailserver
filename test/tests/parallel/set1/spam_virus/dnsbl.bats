@@ -8,7 +8,7 @@ CONTAINER2_NAME='dms-test_dnsbl_disabled'
 function setup_file() {
   local CONTAINER_NAME=${CONTAINER1_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_DNSBL=1
+    --env DMS_ENABLE_DNSBL=1
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -16,7 +16,7 @@ function setup_file() {
 
   local CONTAINER_NAME=${CONTAINER2_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_DNSBL=0
+    --env DMS_ENABLE_DNSBL=0
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'

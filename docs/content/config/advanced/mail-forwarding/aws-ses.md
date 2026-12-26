@@ -8,18 +8,18 @@ title: 'Mail Forwarding | AWS SES'
 
 [Configure a relay host in DMS][docs::relay] to forward all your mail through AWS SES:
 
-- `RELAY_HOST` should match your [AWS SES region][aws-ses::region].
-- `RELAY_PORT` should be set to [one of the supported AWS SES SMTP ports][aws-ses::smtp-ports] (_eg: 587 for STARTTLS_).
-- `RELAY_USER` and `RELAY_PASSWORD` should be set to your [Amazon SES SMTP credentials][aws-ses::credentials].
+- `DMS_RELAY_HOST` should match your [AWS SES region][aws-ses::region].
+- `DMS_RELAY_PORT` should be set to [one of the supported AWS SES SMTP ports][aws-ses::smtp-ports] (_eg: 587 for STARTTLS_).
+- `DMS_RELAY_USER` and `DMS_RELAY_PASSWORD` should be set to your [Amazon SES SMTP credentials][aws-ses::credentials].
 
 ```env
-RELAY_HOST=email-smtp.us-west-2.amazonaws.com
-RELAY_PORT=587
-# Alternative to RELAY_HOST + RELAY_PORT which is compatible with LDAP:
-DEFAULT_RELAY_HOST=[email-smtp.us-west-2.amazonaws.com]:587
+DMS_RELAY_HOST=email-smtp.us-west-2.amazonaws.com
+DMS_RELAY_PORT=587
+# Alternative to DMS_RELAY_HOST + DMS_RELAY_PORT which is compatible with LDAP:
+DMS_DEFAULT_RELAY_HOST=[email-smtp.us-west-2.amazonaws.com]:587
 
-RELAY_USER=aws-user
-RELAY_PASSWORD=secret
+DMS_RELAY_USER=aws-user
+DMS_RELAY_PASSWORD=secret
 ```
 ///
 

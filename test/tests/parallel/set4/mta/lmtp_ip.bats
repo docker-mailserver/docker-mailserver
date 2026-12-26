@@ -11,7 +11,7 @@ load "${REPOSITORY_ROOT}/test/helper/setup"
 # TODO: A more appropriate test if keeping this feature would be to run Dovecot via a
 # separate container to deliver mail to, and verify it was stored in the expected mail dir.
 
-BATS_TEST_NAME_PREFIX='[ENV] (POSTFIX_DAGENT) '
+BATS_TEST_NAME_PREFIX='[ENV] (DMS_POSTFIX_DAGENT) '
 CONTAINER_NAME='dms-test_env_postfix-dagent'
 
 function setup_file() {
@@ -20,7 +20,7 @@ function setup_file() {
 
   local CONTAINER_ARGS_ENV_CUSTOM=(
     --env DMS_TRUSTED_NETWORKS='host'
-    --env POSTFIX_DAGENT="${LMTP_URI}"
+    --env DMS_POSTFIX_DAGENT="${LMTP_URI}"
   )
 
   # Add a TCP listener on port 24 to the LMTP service, via a Dovecot config drop-in (`/etc/dovecot/conf.d/`):

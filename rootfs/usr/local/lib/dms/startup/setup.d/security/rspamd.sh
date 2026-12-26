@@ -6,7 +6,7 @@
 # Function called during global setup to handle the complete setup of Rspamd. Functions
 # with a single `_` prefix are sourced from the `rspamd.sh` helper.
 function _setup_rspamd() {
-  if _env_var_expect_zero_or_one 'ENABLE_RSPAMD' && [[ ${ENABLE_RSPAMD} -eq 1 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_ENABLE_RSPAMD' && [[ ${DMS_ENABLE_RSPAMD} -eq 1 ]]; then
     _log 'debug' 'Enabling and configuring Rspamd'
     __rspamd__log 'trace' '----------  Setup started  ----------'
 
@@ -32,8 +32,8 @@ function _setup_rspamd() {
     __rspamd__log 'trace' '----------  Setup finished  ----------'
   else
     _log 'debug' 'Rspamd is disabled'
-    if [[ ${RSPAMD_DMARC_REPORTS:-0} -eq 1 ]]; then
-      _log 'warn' "'RSPAMD_DMARC_REPORTS=1' has no effect, because Rspamd is disabled"
+    if [[ ${DMS_RSPAMD_DMARC_REPORTS:-0} -eq 1 ]]; then
+      _log 'warn' "'DMS_RSPAMD_DMARC_REPORTS=1' has no effect, because Rspamd is disabled"
     fi
   fi
 }
@@ -49,23 +49,23 @@ function __rspamd__run_early_setup_and_checks() {
     cp "${RSPAMD_DMS_OVERRIDE_D}/"* "${RSPAMD_OVERRIDE_D}"
   fi
 
-  if [[ ${ENABLE_AMAVIS} -eq 1 ]] || [[ ${ENABLE_SPAMASSASSIN} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_AMAVIS} -eq 1 ]] || [[ ${DMS_ENABLE_SPAMASSASSIN} -eq 1 ]]; then
     __rspamd__log 'warn' 'Running Amavis/SA & Rspamd at the same time is discouraged'
   fi
 
-  if [[ ${ENABLE_OPENDKIM} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_OPENDKIM} -eq 1 ]]; then
     __rspamd__log 'warn' 'Running OpenDKIM & Rspamd at the same time is discouraged - we recommend Rspamd for DKIM checks (enabled with Rspamd by default) & signing'
   fi
 
-  if [[ ${ENABLE_OPENDMARC} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_OPENDMARC} -eq 1 ]]; then
     __rspamd__log 'warn' 'Running OpenDMARC & Rspamd at the same time is discouraged - we recommend Rspamd for DMARC checks (enabled with Rspamd by default)'
   fi
 
-  if [[ ${ENABLE_POLICYD_SPF} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_POLICYD_SPF} -eq 1 ]]; then
     __rspamd__log 'warn' 'Running policyd-spf & Rspamd at the same time is discouraged - we recommend Rspamd for SPF checks (enabled with Rspamd by default)'
   fi
 
-  if [[ ${ENABLE_POSTGREY} -eq 1 ]] && [[ ${RSPAMD_GREYLISTING} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_POSTGREY} -eq 1 ]] && [[ ${DMS_RSPAMD_GREYLISTING} -eq 1 ]]; then
     __rspamd__log 'warn' 'Running Postgrey & Rspamd at the same time is discouraged - we recommend Rspamd for greylisting'
   fi
 }
@@ -78,8 +78,8 @@ function __rspamd__setup_logfile() {
   compress
   copytruncate
   delaycompress
-  rotate ${LOGROTATE_COUNT}
-  ${LOGROTATE_INTERVAL}
+  rotate ${DMS_LOGROTATE_COUNT}
+  ${DMS_LOGROTATE_INTERVAL}
 }
 EOF
 }
@@ -87,7 +87,7 @@ EOF
 # Sets up Valkey. In case the user does not use a dedicated Valkey instance, we
 # supply a configuration for our local Valkey instance which is started later.
 function __rspamd__setup_valkey() {
-  if _env_var_expect_zero_or_one 'ENABLE_RSPAMD_VALKEY' && [[ ${ENABLE_RSPAMD_VALKEY} -eq 1 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_ENABLE_RSPAMD_VALKEY' && [[ ${DMS_ENABLE_RSPAMD_VALKEY} -eq 1 ]]; then
     __rspamd__log 'debug' 'Internal Valkey is enabled, adding configuration'
     cat >"${RSPAMD_LOCAL_D}/redis.conf" << "EOF"
 # documentation: https://rspamd.com/doc/configuration/redis.html
@@ -139,16 +139,16 @@ function __rspamd__setup_postfix() {
 
 # If ClamAV is enabled, we will integrate it into Rspamd.
 function __rspamd__setup_clamav() {
-  if _env_var_expect_zero_or_one 'ENABLE_CLAMAV' && [[ ${ENABLE_CLAMAV} -eq 1 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_ENABLE_CLAMAV' && [[ ${DMS_ENABLE_CLAMAV} -eq 1 ]]; then
     __rspamd__log 'debug' 'Enabling ClamAV integration'
     sedfile -i -E 's|^(enabled).*|\1 = true;|g' "${RSPAMD_LOCAL_D}/antivirus.conf"
     # Rspamd uses ClamAV's UNIX socket, and to be able to read it, it must be in the same group
     usermod -a -G clamav _rspamd
 
-    if [[ ${CLAMAV_MESSAGE_SIZE_LIMIT} != '25M' ]]; then
+    if [[ ${DMS_CLAMAV_MESSAGE_SIZE_LIMIT} != '25M' ]]; then
       local SIZE_IN_BYTES
-      SIZE_IN_BYTES=$(numfmt --from=si "${CLAMAV_MESSAGE_SIZE_LIMIT}")
-      __rspamd__log 'trace' "Adjusting maximum size for ClamAV to ${SIZE_IN_BYTES} bytes (${CLAMAV_MESSAGE_SIZE_LIMIT})"
+      SIZE_IN_BYTES=$(numfmt --from=si "${DMS_CLAMAV_MESSAGE_SIZE_LIMIT}")
+      __rspamd__log 'trace' "Adjusting maximum size for ClamAV to ${SIZE_IN_BYTES} bytes (${DMS_CLAMAV_MESSAGE_SIZE_LIMIT})"
       sedfile -i -E "s|(.*max_size =).*|\1 ${SIZE_IN_BYTES};|" "${RSPAMD_LOCAL_D}/antivirus.conf"
     fi
   else
@@ -188,7 +188,7 @@ function __rspamd__setup_default_modules() {
 # 2. setting up sieve scripts that detect when a user is moving e-mail
 #    from or to the "Junk" folder, and learning them as ham or spam.
 function __rspamd__setup_learning() {
-  if _env_var_expect_zero_or_one 'RSPAMD_LEARN' && [[ ${RSPAMD_LEARN} -eq 1 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_RSPAMD_LEARN' && [[ ${DMS_RSPAMD_LEARN} -eq 1 ]]; then
     __rspamd__log 'debug' 'Setting up intelligent learning of spam and ham'
 
     local SIEVE_PIPE_BIN_DIR='/usr/lib/dovecot/sieve-pipe'
@@ -230,7 +230,7 @@ EOF
 # Sets up greylisting with the greylisting module (see
 # https://rspamd.com/doc/modules/greylisting.html).
 function __rspamd__setup_greylisting() {
-  if _env_var_expect_zero_or_one 'RSPAMD_GREYLISTING' && [[ ${RSPAMD_GREYLISTING} -eq 1 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_RSPAMD_GREYLISTING' && [[ ${DMS_RSPAMD_GREYLISTING} -eq 1 ]]; then
     __rspamd__log 'debug' 'Enabling greylisting'
     sedfile -i -E "s|(enabled =).*|\1 true;|g" "${RSPAMD_LOCAL_D}/greylist.conf"
   else
@@ -245,14 +245,14 @@ function __rspamd__setup_greylisting() {
 function __rspamd__setup_hfilter_group() {
   local MODULE_FILE="${RSPAMD_LOCAL_D}/hfilter_group.conf"
   readonly MODULE_FILE
-  if _env_var_expect_zero_or_one 'RSPAMD_HFILTER' && [[ ${RSPAMD_HFILTER} -eq 1 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_RSPAMD_HFILTER' && [[ ${DMS_RSPAMD_HFILTER} -eq 1 ]]; then
     __rspamd__log 'debug' 'Hfilter (group) module is enabled'
     # Check if we received a number first
-    if _env_var_expect_integer 'RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE' \
-    && [[ ${RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE} -ne 6 ]]; then
-      __rspamd__log 'trace' "Adjusting score for 'HFILTER_HOSTNAME_UNKNOWN' in Hfilter group module to ${RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE}"
+    if _env_var_expect_integer 'DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE' \
+    && [[ ${DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE} -ne 6 ]]; then
+      __rspamd__log 'trace' "Adjusting score for 'HFILTER_HOSTNAME_UNKNOWN' in Hfilter group module to ${DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE}"
       sedfile -i -E \
-        "s|(.*score =).*(# __TAG__HFILTER_HOSTNAME_UNKNOWN)|\1 ${RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE}; \2|g" \
+        "s|(.*score =).*(# __TAG__HFILTER_HOSTNAME_UNKNOWN)|\1 ${DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE}; \2|g" \
         "${MODULE_FILE}"
     else
       __rspamd__log 'trace' "Not adjusting score for 'HFILTER_HOSTNAME_UNKNOWN' in Hfilter group module"
@@ -268,7 +268,7 @@ function __rspamd__setup_hfilter_group() {
 # https://www.rspamd.com/doc/modules/neural.html). This module is experimental
 # but can enhance anti-spam scoring possibly.
 function __rspamd__setup_neural() {
-  if _env_var_expect_zero_or_one 'RSPAMD_NEURAL' && [[ ${RSPAMD_NEURAL} -eq 1 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_RSPAMD_NEURAL' && [[ ${DMS_RSPAMD_NEURAL} -eq 1 ]]; then
     __rspamd__log 'debug' 'Enabling Neural module'
     __rspamd__log 'warn' 'The Neural module is still experimental (in Rspamd) and hence not tested in DMS'
   else
@@ -280,7 +280,7 @@ function __rspamd__setup_neural() {
 }
 
 
-# If 'RSPAMD_CHECK_AUTHENTICATED' is enabled, then content checks for all users, i.e.
+# If 'DMS_RSPAMD_CHECK_AUTHENTICATED' is enabled, then content checks for all users, i.e.
 # also for authenticated users, are performed.
 #
 # The default that DMS ships does not check authenticated users. In case the checks are
@@ -289,8 +289,8 @@ function __rspamd__setup_neural() {
 function __rspamd__setup_check_authenticated() {
   local MODULE_FILE="${RSPAMD_LOCAL_D}/settings.conf"
   readonly MODULE_FILE
-  if _env_var_expect_zero_or_one 'RSPAMD_CHECK_AUTHENTICATED' \
-  && [[ ${RSPAMD_CHECK_AUTHENTICATED} -eq 0 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_RSPAMD_CHECK_AUTHENTICATED' \
+  && [[ ${DMS_RSPAMD_CHECK_AUTHENTICATED} -eq 0 ]]; then
     __rspamd__log 'debug' 'Content checks for authenticated users are disabled'
   else
     __rspamd__log 'debug' 'Enabling content checks for authenticated users'
@@ -298,14 +298,14 @@ function __rspamd__setup_check_authenticated() {
   fi
 }
 
-# If 'RSPAMD_DMARC_REPORTS' is enabled, Rspamd stores the data for DMARC aggregate reports and a daily
+# If 'DMS_RSPAMD_DMARC_REPORTS' is enabled, Rspamd stores the data for DMARC aggregate reports and a daily
 # cron job sends them through a Postfix service on loopback. Values from the user's own config win.
 function __rspamd__setup_dmarc_reporting() {
-  if _env_var_expect_zero_or_one 'RSPAMD_DMARC_REPORTS' && [[ ${RSPAMD_DMARC_REPORTS} -eq 1 ]]; then
+  if _env_var_expect_zero_or_one 'DMS_RSPAMD_DMARC_REPORTS' && [[ ${DMS_RSPAMD_DMARC_REPORTS} -eq 1 ]]; then
     __rspamd__log 'debug' 'Enabling DMARC aggregate reports'
     # The address is written to the Postfix service and to Rspamd's config, so it must not need quoting
-    if [[ ! ${POSTMASTER_ADDRESS} =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$ ]]; then
-      __rspamd__log 'warn' "'RSPAMD_DMARC_REPORTS=1' requires 'POSTMASTER_ADDRESS' to be a plain address (letters, digits and '._+-'); no DMARC reports will be sent"
+    if [[ ! ${DMS_POSTMASTER_ADDRESS} =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$ ]]; then
+      __rspamd__log 'warn' "'DMS_RSPAMD_DMARC_REPORTS=1' requires 'DMS_POSTMASTER_ADDRESS' to be a plain address (letters, digits and '._+-'); no DMARC reports will be sent"
       return 0
     fi
 
@@ -319,7 +319,7 @@ function __rspamd__setup_dmarc_reporting() {
 
 reporting {
   enabled = true;
-  email = "${POSTMASTER_ADDRESS}";
+  email = "${DMS_POSTMASTER_ADDRESS}";
   domain = "${DOMAINNAME}";
   org_name = "${DOMAINNAME}";
   smtp = "127.0.0.1";
@@ -339,7 +339,7 @@ EOF
   -o mynetworks=127.0.0.0/8
   -o smtpd_client_restrictions=permit_mynetworks,reject
   -o smtpd_helo_restrictions=
-  -o { smtpd_sender_restrictions = check_sender_access inline:{ ${POSTMASTER_ADDRESS}=OK }, reject }
+  -o { smtpd_sender_restrictions = check_sender_access inline:{ ${DMS_POSTMASTER_ADDRESS}=OK }, reject }
   -o smtpd_relay_restrictions=permit_mynetworks,reject
   -o smtpd_recipient_restrictions=
   -o smtpd_data_restrictions=
@@ -356,10 +356,10 @@ EOF
 
 # The collected report data is stored in Valkey (or Redis), without it no reports can be sent.
 function __rspamd__check_dmarc_reporting() {
-  [[ ${RSPAMD_DMARC_REPORTS} -eq 1 ]] || return 0
+  [[ ${DMS_RSPAMD_DMARC_REPORTS} -eq 1 ]] || return 0
 
   if ! rspamadm configdump redis | grep -q 'servers ='; then
-    __rspamd__log 'warn' "'RSPAMD_DMARC_REPORTS=1' requires Valkey (or Redis), but no server is configured (see 'ENABLE_RSPAMD_VALKEY'); no DMARC reports will be sent"
+    __rspamd__log 'warn' "'DMS_RSPAMD_DMARC_REPORTS=1' requires Valkey (or Redis), but no server is configured (see 'DMS_ENABLE_RSPAMD_VALKEY'); no DMARC reports will be sent"
   fi
 }
 

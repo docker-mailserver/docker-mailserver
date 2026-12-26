@@ -2,12 +2,12 @@
 title: 'Advanced | Email Gathering with Fetchmail'
 ---
 
-To enable the [fetchmail][fetchmail-website] service to retrieve e-mails, set the environment variable `ENABLE_FETCHMAIL` to `1`. Your `compose.yaml` file should look like following snippet:
+To enable the [fetchmail][fetchmail-website] service to retrieve e-mails, set the environment variable `DMS_ENABLE_FETCHMAIL` to `1`. Your `compose.yaml` file should look like following snippet:
 
 ```yaml
 environment:
-  - ENABLE_FETCHMAIL=1
-  - FETCHMAIL_POLL=300
+  - DMS_ENABLE_FETCHMAIL=1
+  - DMS_FETCHMAIL_POLL=300
 ```
 
 Generate a file called `fetchmail.cf` and place it in the `docker-data/dms/config/` folder. Your DMS folder should look like this example:
@@ -89,22 +89,22 @@ poll 'mail.somewhere-else.com' with proto pop3 wants:
 ///
 ////
 
-/// tip | `FETCHMAIL_POLL` ENV: Override default polling interval
+/// tip | `DMS_FETCHMAIL_POLL` ENV: Override default polling interval
 
 By default the fetchmail service will check every 5 minutes for new mail at the configured mail accounts.
 
 ```yaml
 environment:
   # The fetchmail polling interval in seconds:
-  FETCHMAIL_POLL: 60
+  DMS_FETCHMAIL_POLL: 60
 ```
 ///
 
-## IMAP IDLE And `FETCHMAIL_PARALLEL`
+## IMAP IDLE And `DMS_FETCHMAIL_PARALLEL`
 
-With the [`idle`][fetchmail-docs-idle] option, `fetchmail` waits for the IMAP server to announce new mail instead of only checking every `FETCHMAIL_POLL` seconds. A single `fetchmail` instance can only do this for one account and folder, otherwise it fails with `idle mode does not work for multiple folders or accounts!` and DMS does not start.
+With the [`idle`][fetchmail-docs-idle] option, `fetchmail` waits for the IMAP server to announce new mail instead of only checking every `DMS_FETCHMAIL_POLL` seconds. A single `fetchmail` instance can only do this for one account and folder, otherwise it fails with `idle mode does not work for multiple folders or accounts!` and DMS does not start.
 
-To use `idle` with more than one account, set [`FETCHMAIL_PARALLEL=1`][docs-environment-fetchmail-parallel]. DMS then runs a separate instance for each `poll` entry, so give every account its own `poll` line:
+To use `idle` with more than one account, set [`DMS_FETCHMAIL_PARALLEL=1`][docs-environment-fetchmail-parallel]. DMS then runs a separate instance for each `poll` entry, so give every account its own `poll` line:
 
 ```txt
 poll 'mail.somewhere.com' proto imap
@@ -116,7 +116,7 @@ poll 'mail.somewhere.com' proto imap
 
 ## The Container Hostname
 
-`fetchmail` delivers mail to Postfix and introduces itself with the hostname of the container. Set a fully qualified `hostname` (_eg: `hostname: mail.example.com`_) in your `compose.yaml`. `OVERRIDE_HOSTNAME` is not enough, as `fetchmail` does not use it: Postfix then rejects the delivery with `Helo command rejected: need fully-qualified hostname`.
+`fetchmail` delivers mail to Postfix and introduces itself with the hostname of the container. Set a fully qualified `hostname` (_eg: `hostname: mail.example.com`_) in your `compose.yaml`. `DMS_FQDN` is not enough, as `fetchmail` does not use it: Postfix then rejects the delivery with `Helo command rejected: need fully-qualified hostname`.
 
 ## Debugging
 
@@ -181,9 +181,9 @@ services:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     hostname: mail.example.test
     environment:
-      ENABLE_FETCHMAIL: 1
+      DMS_ENABLE_FETCHMAIL: 1
       # Shortened for quicker testing:
-      FETCHMAIL_POLL: 10
+      DMS_FETCHMAIL_POLL: 10
     # Resolve `remote.test` (the domain of the `@remote.test` address) to the `dms-remote` container.
     # This is a Docker internal DNS feature, only needed because no real DNS service is configured:
     links:
@@ -241,7 +241,7 @@ docker compose exec dms-remote swaks --server localhost \
   --from sender@remote.test --to jane.doe@remote.test
 ```
 
-Within `FETCHMAIL_POLL` seconds, `dms-fetch` retrieves the mail and delivers it to `john.doe@example.test`:
+Within `DMS_FETCHMAIL_POLL` seconds, `dms-fetch` retrieves the mail and delivers it to `john.doe@example.test`:
 
 ```sh
 docker compose logs dms-fetch | grep 'fetchmail\['
@@ -251,7 +251,7 @@ docker compose exec dms-fetch find /var/mail/example.test/john.doe -type f -path
 Polls that happen before `dms-remote` is ready log connection errors, which is expected.
 ///
 
-[docs-environment-fetchmail-parallel]: ../environment.md#fetchmail_parallel
+[docs-environment-fetchmail-parallel]: ../environment.md#dms_fetchmail_parallel
 [fetchmail-docs-idle]: https://www.fetchmail.info/fetchmail-man.html#keyword-option-summary
 [fetchmail-website]: https://www.fetchmail.info
 [fetchmail-docs-config]: https://www.fetchmail.info/fetchmail-man.html#the-run-control-file

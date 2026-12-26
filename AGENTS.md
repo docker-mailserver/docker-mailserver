@@ -56,15 +56,15 @@ ShellCheck runs with `enable=all` (see `.shellcheckrc`), and the code base is de
 
 ## Adding or Changing an Environment Variable
 
-A complete change touches all of these:
+The names of all environment variables start with `DMS_`. A complete change touches all of these:
 
-1. default value in `rootfs/usr/local/lib/dms/startup/variables-stack.sh` (`VARS[NAME]="${NAME:=default}"`), plus validation if needed
+1. default value in `rootfs/usr/local/lib/dms/startup/variables-stack.sh` (`VARS[DMS_NAME]="${DMS_NAME:=default}"`), plus validation if needed
 2. documented entry in `mailserver.env`
 3. entry in `docs/content/config/environment.md`
 4. `CHANGELOG.md` under `Unreleased`
 5. a test covering the new behavior
 
-When renaming or removing a variable, add an error to `__environment_variables_backwards_compatibility` and list it under `Breaking` in the changelog.
+When renaming or removing a variable, add the old name to `__environment_variables_reject_old_names`, which makes the startup fail, and list it under `Breaking` in the changelog.
 
 ## Tests
 

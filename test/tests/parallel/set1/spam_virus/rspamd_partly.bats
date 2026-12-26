@@ -12,21 +12,21 @@ function setup_file() {
   # Comment for maintainers about `DMS_TRUSTED_NETWORKS=subnet`:
   # https://github.com/docker-mailserver/docker-mailserver/pull/2815/files#r991087509
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_SPAMASSASSIN=1
-    --env ENABLE_CLAMAV=0
-    --env ENABLE_RSPAMD=1
-    --env ENABLE_OPENDKIM=1
-    --env ENABLE_OPENDMARC=1
-    --env ENABLE_POLICYD_SPF=1
-    --env ENABLE_POSTGREY=0
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_SPAMASSASSIN=1
+    --env DMS_ENABLE_CLAMAV=0
+    --env DMS_ENABLE_RSPAMD=1
+    --env DMS_ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDMARC=1
+    --env DMS_ENABLE_POLICYD_SPF=1
+    --env DMS_ENABLE_POSTGREY=0
     --env DMS_TRUSTED_NETWORKS=subnet
-    --env LOG_LEVEL=trace
-    --env MOVE_SPAM_TO_JUNK=0
-    --env RSPAMD_LEARN=0
-    --env RSPAMD_CHECK_AUTHENTICATED=1
-    --env RSPAMD_GREYLISTING=0
-    --env RSPAMD_HFILTER=0
+    --env DMS_LOG_LEVEL=trace
+    --env DMS_MOVE_SPAM_TO_JUNK=0
+    --env DMS_RSPAMD_LEARN=0
+    --env DMS_RSPAMD_CHECK_AUTHENTICATED=1
+    --env DMS_RSPAMD_GREYLISTING=0
+    --env DMS_RSPAMD_HFILTER=0
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'

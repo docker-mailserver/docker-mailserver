@@ -57,11 +57,11 @@ The `Dockerfile` includes several build [`ARG`][docker-docs::builder-arg] instru
 
 /// note
 
-- `DMS_RELEASE` (_when not `edge`_) will be used to check for updates from our GH releases page at runtime due to the default feature [`ENABLE_UPDATE_CHECK=1`][docs::env-update-check].
+- `DMS_RELEASE` (_when not `edge`_) will be used to check for updates from our GH releases page at runtime due to the default feature [`DMS_ENABLE_UPDATE_CHECK=1`][docs::env-update-check].
 - Both `DMS_RELEASE` and `VCS_REVISION` are also used with `opencontainers` metadata [`LABEL`][docker-docs::builder-label] instructions.
 ///
 
-[docs::env-update-check]: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#enable_update_check
+[docs::env-update-check]: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#dms_enable_update_check
 [docker-docs::dockerfile-inline]: https://docs.docker.com/reference/compose-file/build/#dockerfile_inline
 [docker-docs::builder-arg]: https://docs.docker.com/reference/dockerfile/#using-arg-variables
 [docker-docs::builder-label]: https://docs.docker.com/reference/dockerfile/#label

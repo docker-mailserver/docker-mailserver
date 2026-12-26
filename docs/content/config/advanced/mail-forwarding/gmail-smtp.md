@@ -8,28 +8,28 @@ This page provides a guide for configuring DMS to use [GMAIL as an SMTP relay ho
 
 [Configure a relay host in DMS][docs::relay]. This example shows how the related ENV settings map to the Gmail service config:
 
-- `RELAY_HOST` should be configured as [advised by Gmail][gmail-smtp::relay-host], there are two SMTP endpoints to choose:
+- `DMS_RELAY_HOST` should be configured as [advised by Gmail][gmail-smtp::relay-host], there are two SMTP endpoints to choose:
     - `smtp.gmail.com` (_for a personal Gmail account_)
     - `smtp-relay.gmail.com` (_when using Google Workspace_)
-- `RELAY_PORT` should be set to [one of the supported Gmail SMTP ports][gmail-smtp::relay-port] (_eg: 587 for STARTTLS_).
-- `RELAY_USER` should be your gmail address (`user@gmail.com`).
-- `RELAY_PASSWORD` should be your [App Password][gmail-smtp::app-password], **not** your personal gmail account password.
+- `DMS_RELAY_PORT` should be set to [one of the supported Gmail SMTP ports][gmail-smtp::relay-port] (_eg: 587 for STARTTLS_).
+- `DMS_RELAY_USER` should be your gmail address (`user@gmail.com`).
+- `DMS_RELAY_PASSWORD` should be your [App Password][gmail-smtp::app-password], **not** your personal gmail account password.
 
 ```env
-RELAY_HOST=smtp.gmail.com
-RELAY_PORT=587
-# Alternative to RELAY_HOST + RELAY_PORT which is compatible with LDAP:
-DEFAULT_RELAY_HOST=[smtp.gmail.com]:587
+DMS_RELAY_HOST=smtp.gmail.com
+DMS_RELAY_PORT=587
+# Alternative to DMS_RELAY_HOST + DMS_RELAY_PORT which is compatible with LDAP:
+DMS_DEFAULT_RELAY_HOST=[smtp.gmail.com]:587
 
-RELAY_USER=username@gmail.com
-RELAY_PASSWORD=secret
+DMS_RELAY_USER=username@gmail.com
+DMS_RELAY_PASSWORD=secret
 ```
 ///
 
 /// tip
 
-- As per our main [relay host docs page][docs::relay], you may prefer to configure your credentials via `setup relay add-auth` instead of the `RELAY_USER` + `RELAY_PASSWORD` ENV.
-- If you configure for `smtp-relay.gmail.com`, the `DEFAULT_RELAY_HOST` ENV should be all you need as shown in the above example. Credentials can be optional when using Google Workspace (`smtp-relay.gmail.com`), which supports restricting connections to trusted IP addresses.
+- As per our main [relay host docs page][docs::relay], you may prefer to configure your credentials via `setup relay add-auth` instead of the `DMS_RELAY_USER` + `DMS_RELAY_PASSWORD` ENV.
+- If you configure for `smtp-relay.gmail.com`, the `DMS_DEFAULT_RELAY_HOST` ENV should be all you need as shown in the above example. Credentials can be optional when using Google Workspace (`smtp-relay.gmail.com`), which supports restricting connections to trusted IP addresses.
 ///
 
 /// note | Verify the relay host is configured correctly

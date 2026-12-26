@@ -8,9 +8,9 @@ function setup_file() {
   _init_with_defaults
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_SASLAUTHD=1
-    --env SASLAUTHD_MECH_OPTIONS=127.0.0.1
-    --env SASLAUTHD_MECHANISMS=rimap
+    --env DMS_ENABLE_SASLAUTHD=1
+    --env DMS_SASLAUTHD_MECH_OPTIONS=127.0.0.1
+    --env DMS_SASLAUTHD_MECHANISMS=rimap
     --env DMS_TRUSTED_NETWORKS=host
   )
 

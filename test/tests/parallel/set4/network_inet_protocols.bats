@@ -3,8 +3,8 @@ load "${REPOSITORY_ROOT}/test/helper/common"
 
 # ENV support for restricting network types that Dovecot and Postfix listen on/
 # PRs:
-# DOVECOT_INET_PROTOCOLS: https://github.com/docker-mailserver/docker-mailserver/pull/2358
-# POSTFIX_INET_PROTOCOLS: https://github.com/docker-mailserver/docker-mailserver/pull/1505
+# DMS_DOVECOT_INET_PROTOCOLS: https://github.com/docker-mailserver/docker-mailserver/pull/2358
+# DMS_POSTFIX_INET_PROTOCOLS: https://github.com/docker-mailserver/docker-mailserver/pull/1505
 
 # Docs (upstream):
 # https://doc.dovecot.org/2.4.1/core/summaries/settings.html#listen
@@ -21,8 +21,8 @@ function teardown() { _default_teardown ; }
   export CONTAINER_NAME=${CONTAINER1_NAME}
   # Unset (default) should be equivalent to 'all':
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env DOVECOT_INET_PROTOCOLS=''
-    --env POSTFIX_INET_PROTOCOLS=''
+    --env DMS_DOVECOT_INET_PROTOCOLS=''
+    --env DMS_POSTFIX_INET_PROTOCOLS=''
   )
 
   _init_with_defaults
@@ -40,8 +40,8 @@ function teardown() { _default_teardown ; }
 @test "should configure for IPv4-only" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env DOVECOT_INET_PROTOCOLS='ipv4'
-    --env POSTFIX_INET_PROTOCOLS='ipv4'
+    --env DMS_DOVECOT_INET_PROTOCOLS='ipv4'
+    --env DMS_POSTFIX_INET_PROTOCOLS='ipv4'
   )
 
   _init_with_defaults
@@ -59,8 +59,8 @@ function teardown() { _default_teardown ; }
 @test "should configure for IPv6-only networks" {
   export CONTAINER_NAME=${CONTAINER3_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env DOVECOT_INET_PROTOCOLS='ipv6'
-    --env POSTFIX_INET_PROTOCOLS='ipv6'
+    --env DMS_DOVECOT_INET_PROTOCOLS='ipv6'
+    --env DMS_POSTFIX_INET_PROTOCOLS='ipv6'
   )
 
   _init_with_defaults

@@ -155,9 +155,9 @@ AutoUpdate=registry
 # NOTE: Should the host modify the system TZ, neither approach will sync the change to the `/etc/localtime` inside the running container.
 Timezone=local
 
-Environment=SSL_TYPE=letsencrypt
+Environment=DMS_SSL_TYPE=letsencrypt
 
-# Required for `ENABLE_FAIL2BAN=1`:
+# Required for `DMS_ENABLE_FAIL2BAN=1`:
 # AddCapability=NET_ADMIN
 ```
 ///

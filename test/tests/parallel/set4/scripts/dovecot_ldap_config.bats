@@ -54,11 +54,9 @@ function teardown() {
 }
 
 @test "configures authentication binds without custom passdb attributes" {
-  export DOVECOT_AUTH_BIND=yes
-  unset DOVECOT_PASSDB_LDAP_BIND DOVECOT_PASS_ATTRS
-  export DOVECOT_PASSDB_LDAP_BIND="${DOVECOT_PASSDB_LDAP_BIND:=${DOVECOT_AUTH_BIND:=no}}"
+  export DMS_DOVECOT_PASSDB_LDAP_BIND=yes
 
-  run _replace_by_env_in_file 'DOVECOT_' "${TMP_CONFIG_FILE}"
+  run _replace_by_env_in_file 'DMS_DOVECOT_' "${TMP_CONFIG_FILE}"
   assert_success
 
   run sed -i '/^    password = /d' "${TMP_CONFIG_FILE}"
@@ -73,10 +71,10 @@ function teardown() {
 }
 
 @test "quotes literal values" {
-  export DOVECOT_LDAP_AUTH_DN_PASSWORD
-  DOVECOT_LDAP_AUTH_DN_PASSWORD=$(_quote_for_dovecot ' a#b "c" \d %{e} %f & ')
+  export DMS_DOVECOT_LDAP_AUTH_DN_PASSWORD
+  DMS_DOVECOT_LDAP_AUTH_DN_PASSWORD=$(_quote_for_dovecot ' a#b "c" \d %{e} %f & ')
 
-  run _replace_by_env_in_file 'DOVECOT_' "${TMP_CONFIG_FILE}"
+  run _replace_by_env_in_file 'DMS_DOVECOT_' "${TMP_CONFIG_FILE}"
   assert_success
 
   run grep '^ldap_auth_dn_password ' "${TMP_CONFIG_FILE}"
@@ -104,7 +102,7 @@ function teardown() {
   DMS_VMAIL_GID=9042
   run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
   assert_success
-  assert_output --partial "'DOVECOT_USER_ATTRS' sets 'uid' or 'gid' to other values than 'DMS_VMAIL_UID' and 'DMS_VMAIL_GID' (5000:9042)"
+  assert_output --partial "'DMS_DOVECOT_USER_ATTRS' sets 'uid' or 'gid' to other values than 'DMS_VMAIL_UID' and 'DMS_VMAIL_GID' (5000:9042)"
   DMS_VMAIL_GID=5000
 
   cp "${REPOSITORY_ROOT}/rootfs/etc/dovecot/features/auth-ldap.conf" "${TMP_CONFIG_FILE}"
@@ -112,5 +110,5 @@ function teardown() {
   assert_success
   run _dovecot_ldap_check_userdb_ids "${TMP_CONFIG_FILE}"
   assert_success
-  assert_output --partial "'DOVECOT_USER_ATTRS' sets 'uid' or 'gid'"
+  assert_output --partial "'DMS_DOVECOT_USER_ATTRS' sets 'uid' or 'gid'"
 }

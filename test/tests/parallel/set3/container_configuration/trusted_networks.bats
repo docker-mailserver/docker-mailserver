@@ -18,8 +18,8 @@ function teardown() { _default_teardown ; }
   # Without a network, Docker does not add the hostname to `/etc/hosts`, so `hostname -f` could not resolve it.
   local CUSTOM_SETUP_ARGUMENTS=(
     --network none
-    --env ENABLE_RSPAMD=1
-    --env OVERRIDE_HOSTNAME=mail.example.test
+    --env DMS_ENABLE_RSPAMD=1
+    --env DMS_FQDN=mail.example.test
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -39,9 +39,9 @@ function teardown() { _default_teardown ; }
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --env DMS_TRUSTED_NETWORKS=host
-    --env ENABLE_OPENDKIM=1
-    --env ENABLE_OPENDMARC=1
-    --env ENABLE_RSPAMD=1
+    --env DMS_ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDMARC=1
+    --env DMS_ENABLE_RSPAMD=1
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -70,9 +70,9 @@ function teardown() { _default_teardown ; }
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --env DMS_TRUSTED_NETWORKS='192.0.2.77/24, 2001:DB8:0::5/32 198.51.100.0/24'
-    --env ENABLE_OPENDKIM=1
-    --env ENABLE_OPENDMARC=1
-    --env ENABLE_RSPAMD=1
+    --env DMS_ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDMARC=1
+    --env DMS_ENABLE_RSPAMD=1
   )
   _init_with_defaults
   # A config of the user, the networks are appended after the last line (lacks a newline):
@@ -120,24 +120,4 @@ function teardown() { _default_teardown ; }
 
   _repeat_until_success_or_timeout 60 bash -c "docker logs ${CONTAINER_NAME} 2>&1 | grep -F \"Invalid value for DMS_TRUSTED_NETWORKS ('static:all'\""
   _repeat_until_success_or_timeout 60 bash -c "[[ \$(docker inspect -f '{{.State.Running}}' ${CONTAINER_NAME}) == 'false' ]]"
-}
-
-@test "should log an error for the replaced ENV 'PERMIT_DOCKER' and the removed ENV 'NETWORK_INTERFACE'" {
-  export CONTAINER_NAME='dms-test_trusted-networks_legacy-env'
-
-  local CUSTOM_SETUP_ARGUMENTS=(
-    --env PERMIT_DOCKER=container
-    --env NETWORK_INTERFACE=eth0
-  )
-  _init_with_defaults
-  _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
-
-  run docker logs "${CONTAINER_NAME}"
-  assert_output --partial "'PERMIT_DOCKER' has been replaced by 'DMS_TRUSTED_NETWORKS'"
-  assert_output --partial "'NETWORK_INTERFACE' has been removed"
-
-  # The old values are ignored and the default applies:
-  _run_in_container postconf -h mynetworks
-  assert_success
-  assert_output ''
 }

@@ -6,6 +6,22 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Breaking
+
+- **Environment Variables**
+  - The names of all environment variables now start with `DMS_`, except for `TZ`. For most of them, this only adds the prefix (_e.g. `ENABLE_CLAMAV` is now `DMS_ENABLE_CLAMAV`, and `RELAY_PASSWORD__FILE` is now `DMS_RELAY_PASSWORD__FILE`_). Names that already had the prefix do not change. These variables have a different new name ([#4893](https://github.com/docker-mailserver/docker-mailserver/issues/4893), [#5013](https://github.com/docker-mailserver/docker-mailserver/pull/5013)):
+    - `OVERRIDE_HOSTNAME` => `DMS_FQDN` ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520))
+    - `DOVECOT_USER_FILTER` => `DMS_DOVECOT_USERDB_LDAP_FILTER` ([#5003](https://github.com/docker-mailserver/docker-mailserver/issues/5003))
+    - `DOVECOT_PASS_FILTER` => `DMS_DOVECOT_PASSDB_LDAP_FILTER` ([#5003](https://github.com/docker-mailserver/docker-mailserver/issues/5003))
+    - `DOVECOT_AUTH_BIND` => `DMS_DOVECOT_PASSDB_LDAP_BIND` ([#5003](https://github.com/docker-mailserver/docker-mailserver/issues/5003))
+  - DMS refuses to start when a variable with an old name is set (_even to an empty value_), and logs the new name of each. This includes names that were replaced before v19 and only logged an error until now. `PERMIT_DOCKER` also needs a [different value](https://docker-mailserver.github.io/docker-mailserver/edge/config/environment/#dms_trusted_networks) in `DMS_TRUSTED_NETWORKS` (_`container` => `host`, `host` and `connected-networks` => `subnet`, `network` => `172.16.0.0/12`_) ([#4893](https://github.com/docker-mailserver/docker-mailserver/issues/4893), [#5013](https://github.com/docker-mailserver/docker-mailserver/pull/5013))
+  - The names in `/etc/dms-settings` changed too. Adjust `user-patches.sh` and other custom scripts that read this file or the variables ([#4893](https://github.com/docker-mailserver/docker-mailserver/issues/4893), [#5013](https://github.com/docker-mailserver/docker-mailserver/pull/5013))
+
+### Removed
+
+- **OpenDKIM**
+  - DMS no longer refuses to start when OpenDKIM keys exist, but `ENABLE_OPENDKIM` is not set. If you upgrade from v17 or earlier and use OpenDKIM, set `DMS_ENABLE_OPENDKIM=1` or [migrate your keys to Rspamd](https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/dkim_dmarc_spf/). Otherwise outbound mail is not signed ([#4893](https://github.com/docker-mailserver/docker-mailserver/issues/4893), [#5013](https://github.com/docker-mailserver/docker-mailserver/pull/5013))
+
 ## [v18.1.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.1)
 
 > [!note]

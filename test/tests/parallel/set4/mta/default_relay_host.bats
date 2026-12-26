@@ -8,9 +8,9 @@ function setup_file() {
   _init_with_defaults
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env DEFAULT_RELAY_HOST=default.relay.host.invalid:25
-    --env RELAY_USER=smtp_user
-    --env RELAY_PASSWORD=smtp_password
+    --env DMS_DEFAULT_RELAY_HOST=default.relay.host.invalid:25
+    --env DMS_RELAY_USER=smtp_user
+    --env DMS_RELAY_PASSWORD=smtp_password
     --env DMS_TRUSTED_NETWORKS=subnet
   )
 
@@ -19,12 +19,12 @@ function setup_file() {
 
 function teardown_file() { _default_teardown ; }
 
-@test "'DEFAULT_RELAY_HOST' should configure 'main.cf:relayhost'" {
+@test "'DMS_DEFAULT_RELAY_HOST' should configure 'main.cf:relayhost'" {
   _run_in_container_bash 'grep -e "^relayhost =" /etc/postfix/main.cf'
   assert_output 'relayhost = default.relay.host.invalid:25'
 }
 
-@test "'DEFAULT_RELAY_HOST' with credentials should not use the transport for direct delivery" {
+@test "'DMS_DEFAULT_RELAY_HOST' with credentials should not use the transport for direct delivery" {
   _run_in_container postconf -hx smtp_tls_security_level
   assert_success
   assert_output 'encrypt'

@@ -67,23 +67,23 @@ ENV_PROCESS_LIST=(
 @test "(disabled ENV) should only run expected processes" {
   export CONTAINER_NAME=${CONTAINER1_NAME}
   local CONTAINER_ARGS_ENV_CUSTOM=(
-    --env ENABLE_AMAVIS=0
-    --env ENABLE_CLAMAV=0
-    --env ENABLE_FAIL2BAN=0
-    --env ENABLE_FETCHMAIL=0
-    --env ENABLE_GETMAIL=0
-    --env ENABLE_MTA_STS=0
-    --env ENABLE_OPENDKIM=0
-    --env ENABLE_OPENDMARC=0
-    --env ENABLE_POSTGREY=0
-    --env ENABLE_RSPAMD=0
-    --env ENABLE_SASLAUTHD=0
-    --env ENABLE_SRS=0
-    --env ENABLE_UPDATE_CHECK=0
-    # The update check never runs for `edge` images, regardless of `ENABLE_UPDATE_CHECK`:
+    --env DMS_ENABLE_AMAVIS=0
+    --env DMS_ENABLE_CLAMAV=0
+    --env DMS_ENABLE_FAIL2BAN=0
+    --env DMS_ENABLE_FETCHMAIL=0
+    --env DMS_ENABLE_GETMAIL=0
+    --env DMS_ENABLE_MTA_STS=0
+    --env DMS_ENABLE_OPENDKIM=0
+    --env DMS_ENABLE_OPENDMARC=0
+    --env DMS_ENABLE_POSTGREY=0
+    --env DMS_ENABLE_RSPAMD=0
+    --env DMS_ENABLE_SASLAUTHD=0
+    --env DMS_ENABLE_SRS=0
+    --env DMS_ENABLE_UPDATE_CHECK=0
+    # The update check never runs for `edge` images, regardless of `DMS_ENABLE_UPDATE_CHECK`:
     --env DMS_RELEASE=v999.0.0
     # Disable Dovecot:
-    --env SMTP_ONLY=1
+    --env DMS_SMTP_ONLY=1
   )
   _init_with_defaults
   _common_container_setup 'CONTAINER_ARGS_ENV_CUSTOM'
@@ -109,24 +109,24 @@ ENV_PROCESS_LIST=(
 @test "(enabled ENV) should restart processes when killed" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
   local CONTAINER_ARGS_ENV_CUSTOM=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_FAIL2BAN=1
-    --env ENABLE_FETCHMAIL=1
-    --env ENABLE_GETMAIL=1
-    --env ENABLE_MTA_STS=1
-    --env ENABLE_OPENDKIM=1
-    --env ENABLE_OPENDMARC=1
-    --env FETCHMAIL_PARALLEL=1
-    --env ENABLE_POSTGREY=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_FAIL2BAN=1
+    --env DMS_ENABLE_FETCHMAIL=1
+    --env DMS_ENABLE_GETMAIL=1
+    --env DMS_ENABLE_MTA_STS=1
+    --env DMS_ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDMARC=1
+    --env DMS_FETCHMAIL_PARALLEL=1
+    --env DMS_ENABLE_POSTGREY=1
     # Also enables Valkey:
-    --env ENABLE_RSPAMD=1
-    --env ENABLE_SASLAUTHD=1
-    --env ENABLE_SRS=1
-    --env ENABLE_UPDATE_CHECK=1
+    --env DMS_ENABLE_RSPAMD=1
+    --env DMS_ENABLE_SASLAUTHD=1
+    --env DMS_ENABLE_SRS=1
+    --env DMS_ENABLE_UPDATE_CHECK=1
     # The update check does not run for `edge` images, and exits once it found a newer release:
     --env DMS_RELEASE=v999.0.0
-    --env SMTP_ONLY=0
-    # Required workaround for some environments when using ENABLE_SRS=1:
+    --env DMS_SMTP_ONLY=0
+    # Required workaround for some environments when using DMS_ENABLE_SRS=1:
     # PR 2730: https://github.com/docker-mailserver/docker-mailserver/commit/672e9cf19a3bb1da309e8cea6ee728e58f905366
     --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
   )
@@ -151,7 +151,7 @@ ENV_PROCESS_LIST=(
   done
 
   # By this point the fetchmail processes have been verified to exist and restart,
-  # For FETCHMAIL_PARALLEL=1 coverage, match full commandline for COUNTER values:
+  # For DMS_FETCHMAIL_PARALLEL=1 coverage, match full commandline for COUNTER values:
   _run_in_container pgrep --full 'fetchmail-1.rc'
   assert_success
   _run_in_container pgrep --full 'fetchmail-2.rc'
@@ -165,7 +165,7 @@ ENV_PROCESS_LIST=(
 @test "(enabled ENV) should restart clamd when killed" {
   export CONTAINER_NAME=${CONTAINER3_NAME}
   local CONTAINER_ARGS_ENV_CUSTOM=(
-    --env ENABLE_CLAMAV=1
+    --env DMS_ENABLE_CLAMAV=1
   )
   _init_with_defaults
   _common_container_setup 'CONTAINER_ARGS_ENV_CUSTOM'
