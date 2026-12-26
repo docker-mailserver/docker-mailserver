@@ -7,7 +7,7 @@ function _early_variables_setup() {
   __ensure_valid_log_level
   __environment_variables_reject_old_names
   __environment_variables_from_files
-  _obtain_hostname_and_domainname
+  _obtain_domainname
   __environment_variables_general_setup
 
   [[ ${DMS_ACCOUNT_PROVISIONER} == 'LDAP' ]] && __environment_variables_ldap
@@ -120,7 +120,7 @@ function __environment_variables_general_setup() {
 
   VARS[DMS_POSTMASTER_ADDRESS]="${DMS_POSTMASTER_ADDRESS:=postmaster@${DOMAINNAME}}"
   VARS[DMS_REPORT_RECIPIENT]="${DMS_REPORT_RECIPIENT:=${DMS_POSTMASTER_ADDRESS}}"
-  VARS[DMS_REPORT_SENDER]="${DMS_REPORT_SENDER:=mailserver-report@${HOSTNAME}}"
+  VARS[DMS_REPORT_SENDER]="${DMS_REPORT_SENDER:=mailserver-report@${DMS_FQDN}}"
   VARS[DMS_VMAIL_UID]="${DMS_VMAIL_UID:=5000}"
   VARS[DMS_VMAIL_GID]="${DMS_VMAIL_GID:=5000}"
 

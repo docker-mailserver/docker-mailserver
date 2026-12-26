@@ -32,12 +32,12 @@ function _initial_setup() {
   _copy_to_letsencrypt_storage 'example.test/with_ca/ecdsa/key.rsa.pem' 'example.test/privkey.pem'
 }
 
-# Should detect and choose the cert for FQDN `mail.example.test` (HOSTNAME):
-@test "Should default to HOSTNAME (${TEST_FQDN})" {
+# Should detect and choose the cert for FQDN `mail.example.test` (DMS_FQDN):
+@test "Should default to DMS_FQDN (${TEST_FQDN})" {
   export CONTAINER_NAME=${CONTAINER1_NAME}
   _initial_setup
 
-  # A cert in `acme.json` that does not cover HOSTNAME must not be preferred:
+  # A cert in `acme.json` that does not cover DMS_FQDN must not be preferred:
   local CERT_PATH="${TEST_TMP_CONFIG}/letsencrypt/example.test"
   jq --null-input --arg key "$(base64 -w 0 "${CERT_PATH}/privkey.pem")" --arg cert "$(base64 -w 0 "${CERT_PATH}/fullchain.pem")" \
     '{ le: { Certificates: [{ domain: { main: "example.test" }, certificate: $cert, key: $key }] } }' \
@@ -52,14 +52,14 @@ function _initial_setup() {
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
-  # Test that certificate files exist for the configured `hostname`:
+  # Test that certificate files exist for the configured `DMS_FQDN`:
   _should_have_valid_config "${TARGET_DOMAIN}" 'privkey.pem' 'fullchain.pem'
   _should_successfully_negotiate_tls "${TARGET_DOMAIN}"
   _should_not_support_fqdn_in_cert 'example.test'
 }
 
 # Should detect and choose cert for FQDN `example.test` (DOMAINNAME),
-# as fallback when no cert for FQDN `mail.example.test` (HOSTNAME) exists:
+# as fallback when no cert for FQDN `mail.example.test` (DMS_FQDN) exists:
 @test "Should fallback to DOMAINNAME (example.test)" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
   _initial_setup
@@ -79,7 +79,7 @@ function _initial_setup() {
 }
 
 # When `acme.json` (Traefik) changes to a wildcard cert `*.example.test`, it should be extracted
-# and be chosen over the outdated cert that was extracted before for `mail.example.test` (HOSTNAME):
+# and be chosen over the outdated cert that was extracted before for `mail.example.test` (DMS_FQDN):
 #
 # NOTE: Currently all of the `acme.json` configs have the FQDN match a SAN value,
 # all Subject CN (`main` in acme.json) are `Smallstep Leaf` which is not an FQDN.
@@ -143,7 +143,7 @@ EOF
   }
 
   # Test that `acme.json` also works with wildcard certificates:
-  # Additionally tests that it is prioritized when `letsencrypt/live/` already has a HOSTNAME dir available.
+  # Additionally tests that it is prioritized when `letsencrypt/live/` already has a DMS_FQDN dir available.
   # Wildcard `*.example.test` should extract to `example.test/` in `letsencrypt/live/`:
   function _acme_wildcard() {
     _should_extract_on_changes 'example.test' "${LOCAL_BASE_PATH}/wildcard/rsa.acme.json"
@@ -196,8 +196,8 @@ EOF
   local LOCAL_BASE_PATH="${PWD}/test/fixtures/tls/example.test/with_ca/rsa/wildcard"
 
   mkdir -p "${TEST_TMP_CONFIG}/letsencrypt"
-  # The only SAN of the wildcard cert is `*.example.test`, matching neither HOSTNAME nor DOMAINNAME exactly.
-  # The separate cert for DOMAINNAME does not cover HOSTNAME, and must not be used:
+  # The only SAN of the wildcard cert is `*.example.test`, matching neither DMS_FQDN nor DOMAINNAME exactly.
+  # The separate cert for DOMAINNAME does not cover DMS_FQDN, and must not be used:
   local CERT_PATH="${PWD}/test/fixtures/tls/example.test/with_ca/ecdsa"
   jq --arg key "$(base64 -w 0 "${CERT_PATH}/key.rsa.pem")" --arg cert "$(base64 -w 0 "${CERT_PATH}/cert.rsa.pem")" \
     '.le.Certificates = [{ domain: { main: "example.test" }, certificate: $cert, key: $key }] + .le.Certificates' \
@@ -228,10 +228,10 @@ EOF
   mkdir -p "${TEST_TMP_CONFIG}/letsencrypt"
   cp "${LOCAL_BASE_PATH}/ecdsa.acme.json" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
 
-  # Without a subdomain, HOSTNAME and DOMAINNAME have the same value, and the extracted cert files are monitored twice:
+  # Without a subdomain, DMS_FQDN and DOMAINNAME have the same value, and the extracted cert files are monitored twice:
   local CUSTOM_SETUP_ARGUMENTS=(
     --volume "${TEST_TMP_CONFIG}/letsencrypt/acme.json:/etc/letsencrypt/acme.json:ro"
-    --hostname 'example.test'
+    --env DMS_FQDN='example.test'
     --env DMS_LOG_LEVEL='debug'
     --env DMS_TRUSTED_NETWORKS='host'
     --env DMS_SSL_TYPE='letsencrypt'

@@ -47,11 +47,6 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial "Default user-patches.sh successfully executed"
 }
 
-@test "configuration: hostname/domainname" {
-  run docker run "${IMAGE_NAME:?}"
-  assert_success
-}
-
 #
 # healthcheck
 #
@@ -142,7 +137,7 @@ function teardown_file() { _default_teardown ; }
   assert_output 'tcp:localhost:10002'
 }
 
-@test "SRS: fallback to hostname is handled correctly" {
+@test "SRS: fallback to the domain of DMS_FQDN is handled correctly" {
   _run_in_container grep "SRS_DOMAIN=example.test" /etc/default/postsrsd
   assert_success
 }

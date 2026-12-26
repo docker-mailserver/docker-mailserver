@@ -39,7 +39,7 @@ function _setup_mail_summary() {
       cat >/etc/cron.daily/postfix-summary << EOF
 #!/bin/bash
 
-/usr/local/bin/report-pflogsumm-yesterday ${HOSTNAME} ${DMS_REPORT_RECIPIENT} ${DMS_REPORT_SENDER}
+/usr/local/bin/report-pflogsumm-yesterday ${DMS_FQDN} ${DMS_REPORT_RECIPIENT} ${DMS_REPORT_SENDER}
 EOF
 
       chmod +x /etc/cron.daily/postfix-summary
@@ -49,7 +49,7 @@ EOF
       _log 'debug' "${ENABLED_MESSAGE}"
       _log 'trace' 'Add postrotate action for pflogsumm report'
       sed -i \
-        "s|}|  postrotate\n    /usr/local/bin/postfix-summary ${HOSTNAME} ${DMS_REPORT_RECIPIENT} ${DMS_REPORT_SENDER}\n  endscript\n}\n|" \
+        "s|}|  postrotate\n    /usr/local/bin/postfix-summary ${DMS_FQDN} ${DMS_REPORT_RECIPIENT} ${DMS_REPORT_SENDER}\n  endscript\n}\n|" \
         /etc/logrotate.d/maillog
       ;;
 
@@ -86,7 +86,7 @@ function _setup_logwatch() {
       cat >"${LOGWATCH_FILE}" << EOF
 #!/bin/bash
 
-/usr/sbin/logwatch ${INTERVAL} --hostname ${HOSTNAME} --mailto ${DMS_REPORT_RECIPIENT}
+/usr/sbin/logwatch ${INTERVAL} --hostname ${DMS_FQDN} --mailto ${DMS_REPORT_RECIPIENT}
 EOF
       chmod 744 "${LOGWATCH_FILE}"
       ;;

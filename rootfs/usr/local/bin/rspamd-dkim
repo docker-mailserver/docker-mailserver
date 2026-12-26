@@ -354,7 +354,7 @@ function _final_steps() {
   _log 'trace' 'Finished DKIM key creation'
 }
 
-_obtain_hostname_and_domainname
+_obtain_domainname
 _require_n_parameters_or_print_usage 0 "${@}"
 _parse_arguments "${@}"
 _preflight_checks

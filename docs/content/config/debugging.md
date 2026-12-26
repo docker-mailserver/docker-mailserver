@@ -63,7 +63,7 @@ Common logs related to this are:
 - `warning: do not list domain domain.fr in BOTH mydestination and virtual_mailbox_domains`
 - `Recipient address rejected: User unknown in local recipient table`
 
-If your logs look like this, you likely have [assigned the same FQDN to the DMS `hostname` and your mail accounts][gh-issues::dms-fqdn-misconfigured] which is not supported by default. You can either adjust your DMS `hostname` or follow [this FAQ advice][docs::faq-bare-domain]
+If your logs look like this, you likely have [assigned the same FQDN to `DMS_FQDN` and your mail accounts][gh-issues::dms-fqdn-misconfigured] which is not supported by default. You can either adjust `DMS_FQDN` or follow [this FAQ advice][docs::faq-bare-domain]
 
 It is also possible that [DMS services are temporarily unavailable][gh-issues::dms-services-unavailable] when configuration changes are detected, producing the 2nd error. Certificate updates may be a less obvious trigger.
 

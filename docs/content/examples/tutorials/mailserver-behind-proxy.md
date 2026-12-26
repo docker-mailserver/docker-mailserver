@@ -133,7 +133,8 @@ networks:
 services:
   dms:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.com
+    environment:
+      - DMS_FQDN=mail.example.com
     labels:
       - traefik.enable=true
 

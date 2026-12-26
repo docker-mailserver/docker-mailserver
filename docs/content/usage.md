@@ -132,12 +132,12 @@ wget "${DMS_GITHUB_URL}/mailserver.env"
 ### Configuration Steps
 
 1. First edit `compose.yaml` to your liking
-    - Substitute `mail.example.com` according to your FQDN.
+    - Substitute `mail.example.com` in [`DMS_FQDN`](./config/environment.md#dms_fqdn) according to your FQDN.
     - If you want to use SELinux for the `./docker-data/dms/config/:/tmp/docker-mailserver/` mount, append `:z` or `:Z`.
 2. Then configure the environment specific to the mail server by editing [`mailserver.env`][docs-environment], but keep in mind that:
     - only [basic `VAR=VAL`][docker-compose-env-file] is supported
     - do not quote your values
-    - variable substitution is not supported, e.g. `DMS_FQDN=$HOSTNAME.$DOMAINNAME` does not work
+    - variable substitution is not supported, e.g. `DMS_POSTMASTER_ADDRESS=postmaster@$DOMAIN` does not work
 3. Set up TLS: choose a value for `DMS_SSL_TYPE` in `mailserver.env` and provide a certificate, see [our documentation about TLS][docs-tls]. DMS does not start without this setting.
 
 [docs-environment]: ./config/environment.md

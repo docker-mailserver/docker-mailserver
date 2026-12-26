@@ -65,7 +65,7 @@ function _monitored_files_checksums() {
     # React to any cert changes within the following LetsEncrypt locations:
     STAGING_FILES+=(
       /etc/letsencrypt/acme.json
-      /etc/letsencrypt/live/"${HOSTNAME}"/*.pem
+      /etc/letsencrypt/live/"${DMS_FQDN}"/*.pem
       /etc/letsencrypt/live/"${DOMAINNAME}"/*.pem
     )
   fi
@@ -77,7 +77,7 @@ function _monitored_files_checksums() {
   done
 
   if [[ -n ${CHANGED_FILES:-} ]]; then
-    # Sorted and without duplicates (e.g. `HOSTNAME` and `DOMAINNAME` with the same value),
+    # Sorted and without duplicates (e.g. `DMS_FQDN` and `DOMAINNAME` with the same value),
     # as `check-for-changes.sh` updates the entries of the certificates extracted from `acme.json`:
     sha512sum -- "${CHANGED_FILES[@]}" | LC_ALL=C sort --unique
   fi

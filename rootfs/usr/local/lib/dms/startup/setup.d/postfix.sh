@@ -11,7 +11,7 @@ function _setup_postfix_early() {
   _log 'debug' 'Configuring Postfix (early setup)'
 
   __postfix__log 'trace' 'Applying hostname and domainname'
-  postconf "myhostname = ${HOSTNAME}"
+  postconf "myhostname = ${DMS_FQDN}"
   postconf "mydomain = ${DOMAINNAME}"
 
   if [[ ${DMS_POSTFIX_INET_PROTOCOLS} != 'all' ]]; then

@@ -114,10 +114,6 @@ poll 'mail.somewhere.com' proto imap
   user 'jane.doe' pass 'secret' is 'jane@example.com' idle
 ```
 
-## The Container Hostname
-
-`fetchmail` delivers mail to Postfix and introduces itself with the hostname of the container. Set a fully qualified `hostname` (_eg: `hostname: mail.example.com`_) in your `compose.yaml`. `DMS_FQDN` is not enough, as `fetchmail` does not use it: Postfix then rejects the delivery with `Helo command rejected: need fully-qualified hostname`.
-
 ## Debugging
 
 To debug your `fetchmail.cf` configuration run this `setup debug` command:
@@ -179,8 +175,8 @@ This `compose.yaml` runs two instances of DMS locally. `dms-fetch` is configured
 services:
   dms-fetch:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.test
     environment:
+      DMS_FQDN: mail.example.test
       DMS_ENABLE_FETCHMAIL: 1
       # Shortened for quicker testing:
       DMS_FETCHMAIL_POLL: 10
@@ -203,8 +199,8 @@ services:
 
   dms-remote:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.remote.test
     environment:
+      DMS_FQDN: mail.remote.test
       # Trust any mail client run within this container (`swaks`), to send a test mail easily:
       DMS_TRUSTED_NETWORKS: host
       DMS_SSL_TYPE: none

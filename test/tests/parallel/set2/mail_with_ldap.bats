@@ -143,7 +143,7 @@ function setup_file() {
     # The default mapping extended with the per-account quota (`mailQuota` is in kibibytes) and a smaller grace:
     --env DMS_DOVECOT_USER_ATTRS='mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k,=quota_storage_grace=1M'
 
-    --hostname "${FQDN_MAIL}"
+    --env DMS_FQDN="${FQDN_MAIL}"
     --network "${DMS_TEST_NETWORK}"
   )
 
@@ -171,8 +171,7 @@ function setup_file() {
     # An empty `query_filter` disables the Postfix LDAP lookup table:
     --env DMS_POSTFIX_DOMAINS_QUERY_FILTER=
 
-    # `hostname` should be unique when connecting containers via network:
-    --hostname "custom-config.${DMS_DOMAIN}"
+    --env DMS_FQDN="custom-config.${DMS_DOMAIN}"
     --network "${DMS_TEST_NETWORK}"
   )
   _init_with_defaults
@@ -601,7 +600,7 @@ EOF
 # Requires ENV `DMS_PFLOGSUMM_TRIGGER=logrotate`
 @test "pflogsumm delivery" {
   # Verify default sender is `mailserver-report` when ENV `DMS_REPORT_SENDER` is unset:
-  # NOTE: Mail is sent from Postfix (configured hostname used as domain part)
+  # NOTE: Mail is sent from Postfix (`DMS_FQDN` used as domain part)
   _run_in_container grep "mailserver-report@${FQDN_MAIL}" /etc/logrotate.d/maillog
   assert_success
 

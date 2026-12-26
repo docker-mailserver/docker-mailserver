@@ -48,8 +48,8 @@ With [Compose `configs`][docs::compose-configs], the script can be part of your 
 services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.com
     environment:
+      - DMS_FQDN=mail.example.com
       # Without TLS, only for testing:
       - DMS_SSL_TYPE=none
     configs:

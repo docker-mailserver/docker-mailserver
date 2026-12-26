@@ -171,7 +171,7 @@ To use a bare domain (_where the host name is `example.com` and the domain is al
 - From: `mydestination = $myhostname, localhost.$mydomain, localhost`
 - To: `mydestination = localhost.$mydomain, localhost`
 
-Add the latter line to `docker-data/dms/config/postfix-main.cf`. If that doesn't work, make sure that [`DMS_FQDN` is blank in your `mailserver.env` file][github-comment-override-hostname]. Without these changes there will be warnings in the logs like:
+Add the latter line to `docker-data/dms/config/postfix-main.cf`. Without these changes there will be warnings in the logs like:
 
 ```txt
 warning: do not list domain example.com in BOTH mydestination and virtual_mailbox_domains
@@ -179,14 +179,14 @@ warning: do not list domain example.com in BOTH mydestination and virtual_mailbo
 
 Plus of course mail delivery fails.
 
-Also you need to define `hostname: example.com` in your `compose.yaml`.
+Also you need to set `DMS_FQDN=example.com` in your `compose.yaml`.
 
 /// tip | You might not want a bare domain
 
 We encourage you to consider using a subdomain where possible.
 
 - There are [benefits][github-comment-baredomain] to preferring a subdomain.
-- A bare domain is not required to have `user@example.com`, that is distinct from your hostname which is identified by a DNS MX record.
+- A bare domain is not required to have `user@example.com`, that is distinct from your `DMS_FQDN` which is identified by a DNS MX record.
 ///
 
 ### How can I configure a catch-all?
@@ -297,8 +297,8 @@ DMS can accept mail from applications on port 25 without a login and forward it 
 services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.com
     environment:
+      - DMS_FQDN=mail.example.com
       - DMS_SMTP_ONLY=1
       # Only disables TLS for your applications, the connection to the relay host is encrypted:
       - DMS_SSL_TYPE=none
@@ -348,9 +348,9 @@ The other server receives this mail from the IP of DMS, so it should not reject 
 
 ### Common Errors
 
-#### Creating an alias or account with an address for `hostname`
+#### Creating an alias or account with an address for `DMS_FQDN`
 
-Normally you will assign DMS a `hostname` such as `mail.example.com`. If you instead use a bare domain (_such as `example.com`_) or add an alias / account with the same value as your `hostname`, this can cause a conflict for mail addressed to `@hostname` as Postfix gets confused where to deliver the mail (_`hostname` is configured for only system accounts via the Postfix `main.cf` setting `mydestination`_).
+Normally you will set `DMS_FQDN` to an FQDN such as `mail.example.com`. If you instead use a bare domain (_such as `example.com`_) or add an alias / account with the same value as `DMS_FQDN`, this can cause a conflict for mail addressed to that domain as Postfix gets confused where to deliver the mail (_`DMS_FQDN` is configured for only system accounts via the Postfix `main.cf` setting `mydestination`_).
 
 When this conflict is detected you'll find logs similar to this:
 
@@ -679,7 +679,6 @@ $spam_quarantine_to       = "quarantine\@example.com";
 [docs::examples::reverse-proxy]: ./examples/tutorials/mailserver-behind-proxy.md
 [docs::examples::smtp-only-ldap]: ./examples/use-cases/forward-only-mailserver-with-ldap-authentication.md#authenticating-with-ldap
 [github-comment-baredomain]: https://github.com/docker-mailserver/docker-mailserver/issues/3048#issuecomment-1432358353
-[github-comment-override-hostname]: https://github.com/docker-mailserver/docker-mailserver/issues/1731#issuecomment-753968425
 [github-issue-95]: https://github.com/docker-mailserver/docker-mailserver/issues/95
 [github-issue-97]: https://github.com/docker-mailserver/docker-mailserver/issues/97
 [github-issue-1247]: https://github.com/docker-mailserver/docker-mailserver/issues/1247
