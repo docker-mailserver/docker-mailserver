@@ -4,7 +4,7 @@ title: Environment Variables
 
 /// info
 
-Default values are in **bold** and marked with "(default)". If an option doesn't work as documented here, check if you are running the latest image. The current `master` branch corresponds to the image `ghcr.io/docker-mailserver/docker-mailserver:edge`.
+In lists, the default value is in **bold** and marked with "(default)". If an option doesn't work as documented here, check if you are running the latest image. The current `master` branch corresponds to the image `ghcr.io/docker-mailserver/docker-mailserver:edge`.
 ///
 
 /// tip
@@ -294,7 +294,7 @@ Amavis content filter (used for ClamAV & SpamAssassin). [Rspamd][docs-rspamd] (`
 
 - -1/-2/-3 => Only show errors
 - **0** (default) => Show warnings
-- 1/2 => Show default informational output
+- 1/2 => Show informational output
 - 3/4/5 => log debug information (very verbose)
 
 ##### DMS_ENABLE_DNSBL
@@ -486,7 +486,7 @@ Provide any valid URI. Examples:
 
 ##### DMS_POSTFIX_MAILBOX_SIZE_LIMIT
 
-Set the mailbox size limit for all users. If set to zero, the size will be unlimited (default). Size is in bytes.
+Set the mailbox size limit for all users. If set to zero, the size will be unlimited. Size is in bytes.
 
 - **empty** (default) => 0 (no limit)
 
@@ -1213,12 +1213,12 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 
 ##### DMS_DOVECOT_BASE
 
-- **empty** (default) =>  same as `DMS_LDAP_SEARCH_BASE`
+- **empty** (default) => same as `DMS_LDAP_SEARCH_BASE`
 - => Tell Dovecot to search only below this base entry. (e.g. `ou=people,dc=domain,dc=com`)
 
 ##### DMS_DOVECOT_DEFAULT_PASS_SCHEME
 
-- **empty** (default) =>  `SSHA`
+- **empty** (default) => `SSHA`
 - => Sets Dovecot's `passdb_default_password_scheme` for the LDAP passdb.
 - => Select one crypt scheme for password hashing from this list of [password schemes](https://doc.dovecot.org/2.4.1/core/config/auth/schemes.html).
 
