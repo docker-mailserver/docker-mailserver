@@ -3029,7 +3029,7 @@
 <h3 id="tls-certificates">TLS Certificates</h3>
 <ul>
 <li>With <code>SSL_TYPE=manual</code>: the files that <code>SSL_CERT_PATH</code>, <code>SSL_KEY_PATH</code>, <code>SSL_ALT_CERT_PATH</code> and <code>SSL_ALT_KEY_PATH</code> point to.</li>
-<li>With <code>SSL_TYPE=letsencrypt</code>: <code>/etc/letsencrypt/acme.json</code> (<em>the certificate store of Traefik</em>) and the <code>*.pem</code> files in <code>/etc/letsencrypt/live/&lt;NAME&gt;/</code>, where <code>&lt;NAME&gt;</code> is each of <code>SSL_DOMAIN</code>, the FQDN of the container (<em><code>mail.example.com</code></em>) and its domain name (<em><code>example.com</code></em>).</li>
+<li>With <code>SSL_TYPE=letsencrypt</code>: <code>/etc/letsencrypt/acme.json</code> (<em>the certificate store of Traefik</em>) and the <code>*.pem</code> files in <code>/etc/letsencrypt/live/&lt;NAME&gt;/</code>, where <code>&lt;NAME&gt;</code> is each of <code>SSL_DOMAIN</code> (<em>without a wildcard prefix <code>*.</code></em>), the FQDN of the container (<em><code>mail.example.com</code></em>) and its domain name (<em><code>example.com</code></em>).</li>
 </ul>
 <h2 id="what-happens-on-a-change">What Happens on a Change</h2>
 <p>At the end of the container setup, DMS stores the hash of each monitored file. A change is detected when a hash differs from the stored one (<em>or is new</em>). Then the service logs <code>Change detected</code>, applies the changes below, and stores the new hashes.</p>
@@ -3091,11 +3091,11 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>acme.json</code></td>
-<td style="text-align: left;">The certificate is extracted from it</td>
+<td style="text-align: left;">The certificate is extracted from it. Nothing else is done (<em>no reload</em>) when it is the same as before, e.g. after Traefik renewed the certificate of another service</td>
 </tr>
 </tbody>
 </table>
-<p>Every detected change ends with a reload of Postfix and (<em>unless <code>SMTP_ONLY=1</code></em>) Dovecot. With <code>ENABLE_AMAVIS=1</code>, Amavis is reloaded too when the managed domains changed. Changed <code>.pem</code> files in <code>/etc/letsencrypt/live/</code> (<em>without <code>acme.json</code></em>) only trigger these reloads.</p>
+<p>Every other detected change ends with a reload of Postfix and (<em>unless <code>SMTP_ONLY=1</code></em>) Dovecot. With <code>ENABLE_AMAVIS=1</code>, Amavis is reloaded too when the managed domains changed. Changed <code>.pem</code> files in <code>/etc/letsencrypt/live/</code> (<em>without <code>acme.json</code></em>) only trigger these reloads.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>ACCOUNT_PROVISIONER=LDAP</code></p>
 <p>With the LDAP provisioner only the TLS certificates, <code>dovecot-masters.cf</code>, the global Sieve scripts and the <code>rspamd/</code> files are handled (<em>plus the reloads</em>). The accounts, aliases and relay config of the table above are not processed, as the accounts are not managed through these files.</p>
