@@ -6,7 +6,11 @@ services:
     environment:
       # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
       - DMS_FQDN=mail.example.com
-    env_file: mailserver.env
+      # Required: choose how to provide a certificate, DMS does not start with an empty value
+      # > https://docker-mailserver.github.io/docker-mailserver/latest/config/security/ssl/
+      - DMS_SSL_TYPE=
+      # Add other variables only if you want to change their default:
+      # > https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/
     # > https://docker-mailserver.github.io/docker-mailserver/latest/config/security/understanding-the-ports/
     # ! Quote the mapping when using the short `<HOST>:<CONTAINER>`
     #   syntax to avoid conflicts with YAML base-60 float

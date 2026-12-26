@@ -119,14 +119,13 @@ Release rebuilds (_`X.Y.Z-rN` with `N` > 0_) run from `master`, so their attesta
 [dockerhub-image]: https://hub.docker.com/r/mailserver/docker-mailserver
 [ghcr-image]: https://github.com/docker-mailserver/docker-mailserver/pkgs/container/docker-mailserver
 
-### Get All Files
+### Get `compose.yaml`
 
-Issue the following commands to acquire the necessary files:
+Issue the following commands to download our example:
 
 ``` BASH
 DMS_GITHUB_URL="https://raw.githubusercontent.com/docker-mailserver/docker-mailserver/master"
 wget "${DMS_GITHUB_URL}/compose.yaml"
-wget "${DMS_GITHUB_URL}/mailserver.env"
 ```
 
 ### Configuration Steps
@@ -134,15 +133,16 @@ wget "${DMS_GITHUB_URL}/mailserver.env"
 1. First edit `compose.yaml` to your liking
     - Substitute `mail.example.com` in [`DMS_FQDN`](./config/environment.md#dms_fqdn) according to your FQDN.
     - If you want to use SELinux for the `./docker-data/dms/config/:/tmp/docker-mailserver/` mount, append `:z` or `:Z`.
-2. Then configure the environment specific to the mail server by editing [`mailserver.env`][docs-environment], but keep in mind that:
-    - only [basic `VAR=VAL`][docker-compose-env-file] is supported
-    - do not quote your values
-    - variable substitution is not supported, e.g. `DMS_POSTMASTER_ADDRESS=postmaster@$DOMAIN` does not work
-3. Set up TLS: choose a value for `DMS_SSL_TYPE` in `mailserver.env` and provide a certificate, see [our documentation about TLS][docs-tls]. DMS does not start without this setting.
+2. Then configure DMS with [environment variables][docs-environment] in the section `environment` of `compose.yaml`. Only add those whose default you want to change, and keep in mind that:
+    - a literal `$` must be written as `$$`, otherwise Docker Compose [substitutes a variable][docker-compose-interpolation]
+    - a value that contains a `#` after a space or a `:` before a space, or ends with white-space, needs quotes around the whole entry (_not only the value_): `- 'DMS_SPAM_SUBJECT=[SPAM] '`
+    - you can move the variables to a file of your own with [`env_file`][docker-compose-env-file]. Its syntax differs, and `environment` takes precedence: remove a variable there when you move it, even if it is empty
+3. Set up TLS: choose a value for `DMS_SSL_TYPE` in `compose.yaml` and provide a certificate, see [our documentation about TLS][docs-tls]. DMS does not start without this setting.
 
 [docs-environment]: ./config/environment.md
 [docs-tls]: ./config/security/ssl.md
-[docker-compose-env-file]: https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/
+[docker-compose-env-file]: https://docs.docker.com/reference/compose-file/services/#env_file
+[docker-compose-interpolation]: https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/
 
 ### Get Up and Running
 
