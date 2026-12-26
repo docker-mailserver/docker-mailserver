@@ -25,7 +25,7 @@ Enabling Fail2Ban support can be done via ENV, but also requires granting at lea
 services:
   mailserver:
     environment:
-      - ENABLE_FAIL2BAN=1
+      - DMS_ENABLE_FAIL2BAN=1
     cap_add:
       - NET_ADMIN
 ```
@@ -36,7 +36,7 @@ services:
 ```bash
 docker run --rm -it \
   --cap-add=NET_ADMIN \
-  --env ENABLE_FAIL2BAN=1
+  --env DMS_ENABLE_FAIL2BAN=1
 ```
 ///
 ////
@@ -69,7 +69,7 @@ update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
 banaction = iptables-allports
 ```
 
-Banned connections are then rejected, `FAIL2BAN_BLOCKTYPE` has no effect.
+Banned connections are then rejected, `DMS_FAIL2BAN_BLOCKTYPE` has no effect.
 ///
 
 [docs::user-patches]: ../advanced/override-defaults/user-patches.md
@@ -234,7 +234,7 @@ services:
   mailserver:
     network_mode: pasta
     environment:
-      - ENABLE_FAIL2BAN=1
+      - DMS_ENABLE_FAIL2BAN=1
       ...
 ```
 ///

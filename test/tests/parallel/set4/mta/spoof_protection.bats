@@ -18,8 +18,8 @@ single@wildcard.test  user2@otherdomain.tld
 EOF
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env SPOOF_PROTECTION=1
-    --env SSL_TYPE='snakeoil'
+    --env DMS_SPOOF_PROTECTION=1
+    --env DMS_SSL_TYPE='snakeoil'
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_service changedetector

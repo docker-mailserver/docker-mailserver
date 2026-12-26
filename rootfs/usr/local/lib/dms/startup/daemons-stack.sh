@@ -84,7 +84,7 @@ function _start_daemon_rsyslog        { _default_start_daemon 'rsyslog'        ;
 function _start_daemon_update_check   { _default_start_daemon 'update-check'   ; }
 
 function _start_daemon_saslauthd() {
-  _default_start_daemon "saslauthd_${SASLAUTHD_MECHANISMS}"
+  _default_start_daemon "saslauthd_${DMS_SASLAUTHD_MECHANISMS}"
 }
 
 function _start_daemon_postfix() {
@@ -93,7 +93,7 @@ function _start_daemon_postfix() {
 }
 
 # The UIDL cache stores which mail was already fetched (only used for POP3 with the `uidl` option).
-# An instance (`FETCHMAIL_PARALLEL=1`) only updates the entries of its own accounts, but its number changes when `poll`
+# An instance (`DMS_FETCHMAIL_PARALLEL=1`) only updates the entries of its own accounts, but its number changes when `poll`
 # entries are added, removed or moved. Hence, every instance starts with the entries of all of them.
 #
 # Runs as the user `fetchmail`, because root must not follow symlinks in a directory that this user controls.
@@ -110,7 +110,7 @@ function _merge_fetchmail_uidl_caches() {
     rm -f "${CACHE}"-*
 
     for RC in /etc/fetchmailrc.d/fetchmail-*.rc; do
-      [[ -f ${RC} ]] || continue # `FETCHMAIL_PARALLEL=0`
+      [[ -f ${RC} ]] || continue # `DMS_FETCHMAIL_PARALLEL=0`
       cp "${CACHE}" "${CACHE}-${RC//[!0-9]/}" || exit 1
     done
   '
@@ -119,9 +119,9 @@ function _merge_fetchmail_uidl_caches() {
 function _start_daemon_fetchmail() {
   _merge_fetchmail_uidl_caches || _log 'warn' 'Could not merge the UIDL caches of Fetchmail'
 
-  if [[ ${FETCHMAIL_PARALLEL} -eq 1 ]]; then
+  if [[ ${DMS_FETCHMAIL_PARALLEL} -eq 1 ]]; then
     if ! compgen -G '/etc/fetchmailrc.d/*' >/dev/null; then
-      _dms_panic__general "FETCHMAIL_PARALLEL=1, but there is no poll entry in '/tmp/docker-mailserver/fetchmail.cf'"
+      _dms_panic__general "DMS_FETCHMAIL_PARALLEL=1, but there is no poll entry in '/tmp/docker-mailserver/fetchmail.cf'"
     fi
 
     _start_service_instances 'fetchmail'
@@ -131,13 +131,13 @@ function _start_daemon_fetchmail() {
 }
 
 function _start_daemon_getmail() {
-  # `_setup_getmail` generates one file per valid configuration, and skips the invalid ones (with `GETMAIL_PARALLEL=1`).
+  # `_setup_getmail` generates one file per valid configuration, and skips the invalid ones (with `DMS_GETMAIL_PARALLEL=1`).
   # Without any, there is nothing to run: the sequential service stops itself, and the parallel mode has no services at all.
   if ! compgen -G '/etc/getmailrc.d/*' >/dev/null; then
-    _dms_panic__general "ENABLE_GETMAIL=1, but there is no valid Getmail configuration in '/tmp/docker-mailserver/getmail/'"
+    _dms_panic__general "DMS_ENABLE_GETMAIL=1, but there is no valid Getmail configuration in '/tmp/docker-mailserver/getmail/'"
   fi
 
-  if [[ ${GETMAIL_PARALLEL} -eq 1 ]]; then
+  if [[ ${DMS_GETMAIL_PARALLEL} -eq 1 ]]; then
     _start_service_instances 'getmail'
   else
     _default_start_daemon 'getmail'

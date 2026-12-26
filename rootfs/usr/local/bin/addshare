@@ -44,7 +44,7 @@ ${ORANGE}DESCRIPTION${RESET}
     inherited by subfolders. Without <RIGHT> arguments 'lookup read write-seen' is used.
     Valid rights: ${VALID_RIGHTS}
 
-    Requires ENABLE_SHARED_MAILBOXES=1 and ACCOUNT_PROVISIONER=FILE or LDAP.
+    Requires DMS_ENABLE_SHARED_MAILBOXES=1 and DMS_ACCOUNT_PROVISIONER=FILE or LDAP.
     With LDAP, <OWNER> and <USER> are Dovecot usernames (the name a login resolves to).
     The share is applied when the change detection picks up the change.
 
@@ -66,7 +66,7 @@ ${ORANGE}EXIT STATUS${RESET}
 function __share_account_name() {
   local MAIL_ACCOUNT=${1}
 
-  if [[ ${ACCOUNT_PROVISIONER:-FILE} == 'LDAP' ]]; then
+  if [[ ${DMS_ACCOUNT_PROVISIONER:-FILE} == 'LDAP' ]]; then
     # LDAP usernames need not be addresses, ask the userdb instead of `postfix-accounts.cf`:
     [[ -z ${MAIL_ACCOUNT} ]] && { __usage >&2 ; _exit_with_error 'No account specified' ; }
     if [[ ${MAIL_ACCOUNT} == -* || ${MAIL_ACCOUNT} == *['*?|']* || ${MAIL_ACCOUNT} == *[$'\n\r']* ]]; then
@@ -92,9 +92,9 @@ function __share_account_name() {
 }
 
 function _validate_parameters() {
-  # Same condition as for applying the shares (not enabled with SMTP_ONLY=1 or another account provisioner):
+  # Same condition as for applying the shares (not enabled with DMS_SMTP_ONLY=1 or another account provisioner):
   if [[ ! -f /etc/dovecot/features.d/shared-mailboxes.conf ]]; then
-    _exit_with_error "Shared mailboxes are not enabled (requires 'ENABLE_SHARED_MAILBOXES=1', 'ACCOUNT_PROVISIONER=FILE' or 'LDAP' and SMTP_ONLY=0)"
+    _exit_with_error "Shared mailboxes are not enabled (requires 'DMS_ENABLE_SHARED_MAILBOXES=1', 'DMS_ACCOUNT_PROVISIONER=FILE' or 'LDAP' and DMS_SMTP_ONLY=0)"
   fi
 
   OWNER=$(__share_account_name "${OWNER}") || exit 1

@@ -40,7 +40,7 @@ Due to this, DMS setup scripts may modify configuration it has already modified 
 
 ### Mail sent from DMS does not arrive at destination
 
-Find the test message's Postfix queue ID in the [mail logs](#logs). If Amavis is enabled (`ENABLE_AMAVIS=1`), look for the `postfix/smtp-amavis` entry with the original queue ID. A successful handoff to Amavis is not outbound delivery. Use the new ID shown after `queued as` in the SMTP response to trace the message after Amavis passes it back to Postfix.
+Find the test message's Postfix queue ID in the [mail logs](#logs). If Amavis is enabled (`DMS_ENABLE_AMAVIS=1`), look for the `postfix/smtp-amavis` entry with the original queue ID. A successful handoff to Amavis is not outbound delivery. Use the new ID shown after `queued as` in the SMTP response to trace the message after Amavis passes it back to Postfix.
 
 For each expected recipient, look for a `postfix/smtp` entry with the resulting queue ID and the matching `to=<...>`. Check the latest delivery attempt for that recipient:
 
@@ -69,7 +69,7 @@ It is also possible that [DMS services are temporarily unavailable][gh-issues::d
 
 ## Steps for Debugging DMS
 
-1. **Increase log verbosity**: Very helpful for troubleshooting problems during container startup. Set the environment variable [`LOG_LEVEL`][docs-environment-log-level] to `debug` or `trace`.
+1. **Increase log verbosity**: Very helpful for troubleshooting problems during container startup. Set the environment variable [`DMS_LOG_LEVEL`][docs-environment-log-level] to `debug` or `trace`.
 2. **Use error logs as a search query**: Try [finding an _existing issue_][gh-issues] or _search engine result_ from any errors in your container log output. Often you'll find answers or more insights. If you still need to open an issue, sharing links from your search may help us assist you. The mail server log can be acquired by running `docker logs <CONTAINER NAME>` (_or `docker logs -f <CONTAINER NAME>` if you want to follow the log_).
 3. **Inspect the logs of the service that is failing**: We provide a dedicated paragraph on this topic [further down below](#logs).
 4. **Understand the basics of mail servers**: Especially for beginners, make sure you read our [Introduction][docs-introduction] and [Usage][docs-usage] articles.
@@ -159,7 +159,7 @@ Otherwise, use storage without such an ACL for `/var/mail-state`.
 [network::kernel-nftables]: https://unix.stackexchange.com/questions/596493/can-nftables-and-iptables-ip6tables-rules-be-applied-at-the-same-time-if-so-wh/596497#596497
 
 [dovecot-docs::nfs]: https://doc.dovecot.org/main/core/config/nfs.html
-[docs-environment-log-level]: ./environment.md#log_level
+[docs-environment-log-level]: ./environment.md#dms_log_level
 [docs-faq]: ../faq.md
 [docs::faq-bare-domain]: ../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname
 [docs-ipv6]: ./advanced/ipv6.md

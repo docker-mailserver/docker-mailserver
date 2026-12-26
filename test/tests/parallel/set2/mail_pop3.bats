@@ -8,7 +8,7 @@ function setup_file() {
   _init_with_defaults
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_POP3=1
+    --env DMS_ENABLE_POP3=1
     --env DMS_TRUSTED_NETWORKS=host
   )
 
@@ -46,8 +46,8 @@ function teardown_file() { _default_teardown ; }
 @test 'warns about spam in the Junk folder when IMAP is disabled' {
   export CONTAINER_NAME='dms-test_pop3_without-imap'
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_POP3=1
-    --env ENABLE_IMAP=0
+    --env DMS_ENABLE_POP3=1
+    --env DMS_ENABLE_IMAP=0
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'

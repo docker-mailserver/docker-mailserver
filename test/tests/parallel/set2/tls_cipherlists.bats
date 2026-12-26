@@ -92,21 +92,21 @@ function _configure_and_run_dms_container() {
     --volume "${TLS_CONFIG_VOLUME}"
     --network "${TEST_NETWORK}"
     --network-alias "${TEST_DOMAIN}"
-    --env ENABLE_POP3=1
-    --env SSL_TYPE="manual"
+    --env DMS_ENABLE_POP3=1
+    --env DMS_SSL_TYPE="manual"
   )
 
   # The remaining args are dependent upon test case vars:
   CUSTOM_SETUP_ARGUMENTS+=(
     --env DMS_TLS_LEVEL="${TLS_PROFILE}"
-    --env SSL_CERT_PATH="/config/ssl/with_ca/ecdsa/cert.${KEY_TYPE}.pem"
-    --env SSL_KEY_PATH="/config/ssl/with_ca/ecdsa/key.${KEY_TYPE}.pem"
+    --env DMS_SSL_CERT_PATH="/config/ssl/with_ca/ecdsa/cert.${KEY_TYPE}.pem"
+    --env DMS_SSL_KEY_PATH="/config/ssl/with_ca/ecdsa/key.${KEY_TYPE}.pem"
   )
 
   if [[ -n ${ALT_KEY_TYPE} ]]; then
     CUSTOM_SETUP_ARGUMENTS+=(
-      --env SSL_ALT_CERT_PATH="/config/ssl/with_ca/ecdsa/cert.${ALT_KEY_TYPE}.pem"
-      --env SSL_ALT_KEY_PATH="/config/ssl/with_ca/ecdsa/key.${ALT_KEY_TYPE}.pem"
+      --env DMS_SSL_ALT_CERT_PATH="/config/ssl/with_ca/ecdsa/cert.${ALT_KEY_TYPE}.pem"
+      --env DMS_SSL_ALT_KEY_PATH="/config/ssl/with_ca/ecdsa/key.${ALT_KEY_TYPE}.pem"
     )
   fi
 

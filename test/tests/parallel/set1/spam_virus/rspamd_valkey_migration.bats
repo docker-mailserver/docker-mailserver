@@ -13,10 +13,10 @@ function setup_file() {
   printf 'REDIS0012' >"${MAIL_STATE}/lib-redis/dms-dump.rdb"
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_RSPAMD=1
-    --env ENABLE_OPENDKIM=0
-    --env ENABLE_OPENDMARC=0
-    --env ENABLE_POLICYD_SPF=0
+    --env DMS_ENABLE_RSPAMD=1
+    --env DMS_ENABLE_OPENDKIM=0
+    --env DMS_ENABLE_OPENDMARC=0
+    --env DMS_ENABLE_POLICYD_SPF=0
     --volume "${MAIL_STATE}:/var/mail-state"
   )
 

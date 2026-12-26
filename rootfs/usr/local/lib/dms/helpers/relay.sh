@@ -51,18 +51,18 @@
 # Either way, plaintext copy is likely accessible if using our supported configs for providing them to the container.
 
 
-# NOTE: Present support has enforced wrapping the `RELAY_HOST` value with `[]` (prevents DNS MX record lookup),
+# NOTE: Present support has enforced wrapping the `DMS_RELAY_HOST` value with `[]` (prevents DNS MX record lookup),
 # shouldn't be an issue as you typically do want to provide the MX host directly? This was presumably for config convenience.
 # NOTE: Present support expects to always append a port (_with an implicit default of `25`_).
-# NOTE: The `DEFAULT_RELAY_HOST` ENV imposes neither restriction.
+# NOTE: The `DMS_DEFAULT_RELAY_HOST` ENV imposes neither restriction.
 #
-# TODO: `RELAY_PORT` should be optional (Postfix would fallback to the transports default port (`postconf smtp_tcp_port`),
+# TODO: `DMS_RELAY_PORT` should be optional (Postfix would fallback to the transports default port (`postconf smtp_tcp_port`),
 # That shouldn't be a breaking change, as long as the mapping is maintained correctly.
-# TODO: `RELAY_HOST` should consider dropping the implicit `[]` and require the user to include that?
+# TODO: `DMS_RELAY_HOST` should consider dropping the implicit `[]` and require the user to include that?
 #
-# A future refactor of `_populate_relayhost_map()` may warrant dropping those two ENV in favor of `DEFAULT_RELAY_HOST`?
+# A future refactor of `_populate_relayhost_map()` may warrant dropping those two ENV in favor of `DMS_DEFAULT_RELAY_HOST`?
 function _env_relay_host() {
-  echo "[${RELAY_HOST}]:${RELAY_PORT:-25}"
+  echo "[${DMS_RELAY_HOST}]:${DMS_RELAY_PORT:-25}"
 }
 
 # Responsible for `postfix-sasl-password.cf` support:
@@ -72,7 +72,7 @@ function _relayhost_sasl() {
 
   # Only relevant when required credential sources are provided:
   if [[ ! -f ${DATABASE_SASL_PASSWD} ]] \
-  && [[ -z ${RELAY_USER} || -z ${RELAY_PASSWORD} ]]; then
+  && [[ -z ${DMS_RELAY_USER} || -z ${DMS_RELAY_PASSWORD} ]]; then
     _log 'warn' "Missing relay-host mapped credentials provided via ENV, or from ${DATABASE_SASL_PASSWD}"
     return 1
   fi
@@ -93,14 +93,14 @@ function _relayhost_sasl() {
   fi
 
   # Support authentication to a primary relayhost (when configured with credentials via ENV):
-  if [[ -n ${DEFAULT_RELAY_HOST} || -n ${RELAY_HOST} ]] \
-  && [[ -n ${RELAY_USER} && -n ${RELAY_PASSWORD} ]]; then
-    local RELAY_HOST_KEY="${DEFAULT_RELAY_HOST:-$(_env_relay_host)}"
+  if [[ -n ${DMS_DEFAULT_RELAY_HOST} || -n ${DMS_RELAY_HOST} ]] \
+  && [[ -n ${DMS_RELAY_USER} && -n ${DMS_RELAY_PASSWORD} ]]; then
+    local RELAY_HOST_KEY="${DMS_DEFAULT_RELAY_HOST:-$(_env_relay_host)}"
     # Postfix fails lookups in a `texthash` table with duplicate keys, the config file takes precedence:
     if ! KEY="${RELAY_HOST_KEY}" awk 'tolower($1) == tolower(ENVIRON["KEY"]) { found = 1 } END { exit !found }' /etc/postfix/sasl_passwd; then
-      echo "${RELAY_HOST_KEY}    ${RELAY_USER}:${RELAY_PASSWORD}" >>/etc/postfix/sasl_passwd
+      echo "${RELAY_HOST_KEY}    ${DMS_RELAY_USER}:${DMS_RELAY_PASSWORD}" >>/etc/postfix/sasl_passwd
     else
-      _log 'warn' "Ignoring 'RELAY_USER' and 'RELAY_PASSWORD': '${DATABASE_SASL_PASSWD}' already has credentials for '${RELAY_HOST_KEY}'"
+      _log 'warn' "Ignoring 'DMS_RELAY_USER' and 'DMS_RELAY_PASSWORD': '${DATABASE_SASL_PASSWD}' already has credentials for '${RELAY_HOST_KEY}'"
     fi
   fi
 
@@ -133,17 +133,17 @@ function _relayhost_sasl() {
 # `/etc/postfix/relayhost_map` example at end of file.
 #
 # `postfix-relaymap.cf` represents table syntax expected for `/etc/postfix/relayhost_map`, except that it adds an opt-out parsing feature.
-# All known mail domains managed by DMS (/etc/postfix/vhost) are implicitly configured to use `RELAY_HOST` + `RELAY_PORT` as the default relay.
+# All known mail domains managed by DMS (/etc/postfix/vhost) are implicitly configured to use `DMS_RELAY_HOST` + `DMS_RELAY_PORT` as the default relay.
 # This approach is effectively equivalent to using `main.cf:relayhost`, but with an excessive workaround to support the explicit opt-out feature.
 #
 # TODO: Refactor this feature support so that in `main.cf`:
 # - Relay all outbound mail through an external MTA by default (works without credentials):
-#   `relayhost = ${DEFAULT_RELAY_HOST}`
+#   `relayhost = ${DMS_DEFAULT_RELAY_HOST}`
 # - Opt-in to relaying - Selectively relay outbound mail by sender/domain to an external MTA (relayhost can vary):
 #   `sender_dependent_relayhost_maps = texthash:/etc/postfix/relayhost_map`
 # - Opt-out from relaying - Selectively prevent outbound mail from relaying via separate transport mappings (where relayhost is not configured):
 #   By sender: `sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map` (see `_populate_sender_transport_map()`)
-#   NOTE: This only selects the transport. Postfix still sends the mail to `relayhost`, so it cannot opt-out from `DEFAULT_RELAY_HOST`.
+#   NOTE: This only selects the transport. Postfix still sends the mail to `relayhost`, so it cannot opt-out from `DMS_DEFAULT_RELAY_HOST`.
 #   By recipient (has precedence): `transport_maps = texthash:/etc/postfix/recipient_transport_map`
 #
 # Support for relaying via port 465 or equivalent requires additional config support (as needed for 465 vs 587 transports extending smtpd)
@@ -183,10 +183,10 @@ function _multiple_relayhosts() {
 function _legacy_support() {
   local DATABASE_VHOST='/etc/postfix/vhost'
 
-  # Only relevant when `RELAY_HOST` is configured:
-  [[ -z ${RELAY_HOST} ]] && return 1
+  # Only relevant when `DMS_RELAY_HOST` is configured:
+  [[ -z ${DMS_RELAY_HOST} ]] && return 1
 
-  # Configures each `SENDER_DOMAIN` to send outbound mail through the default `RELAY_HOST` + `RELAY_PORT`
+  # Configures each `SENDER_DOMAIN` to send outbound mail through the default `DMS_RELAY_HOST` + `DMS_RELAY_PORT`
   # (by adding an entry in `/etc/postfix/relayhost_map`) provided it:
   # - `/etc/postfix/relayhost_map` doesn't already have it as an existing entry.
   # - `postfix-relaymap.cf` has no explicit opt-out (SENDER_DOMAIN key exists, but with no relayhost value assigned)
@@ -198,7 +198,7 @@ function _legacy_support() {
 
     # NOTE: `-E` is required for `\s+` syntax to avoid escaping `+`
     if ! grep -q -E "${MATCH_EXISTING_ENTRY}" /etc/postfix/relayhost_map && ! grep -qs "${MATCH_OPT_OUT_LINE}" "${DATABASE_RELAYHOSTS}"; then
-      _log 'trace' "Configuring '${SENDER_DOMAIN}' for the default relayhost '${RELAY_HOST}'"
+      _log 'trace' "Configuring '${SENDER_DOMAIN}' for the default relayhost '${DMS_RELAY_HOST}'"
       echo "@${SENDER_DOMAIN}    $(_env_relay_host)" >> /etc/postfix/relayhost_map
     fi
   done < <(_get_valid_lines_from_file "${DATABASE_VHOST}")
@@ -227,9 +227,9 @@ function _populate_sender_transport_map() {
 function _setup_relayhost() {
   _log 'debug' 'Setting up Postfix Relay Hosts'
 
-  if [[ -n ${DEFAULT_RELAY_HOST} ]]; then
-    _log 'trace' "Setting default relay host ${DEFAULT_RELAY_HOST}"
-    postconf "relayhost = ${DEFAULT_RELAY_HOST}"
+  if [[ -n ${DMS_DEFAULT_RELAY_HOST} ]]; then
+    _log 'trace' "Setting default relay host ${DMS_DEFAULT_RELAY_HOST}"
+    postconf "relayhost = ${DMS_DEFAULT_RELAY_HOST}"
   fi
 
   _process_relayhost_configs
@@ -241,14 +241,14 @@ function _process_relayhost_configs() {
 
   # One of these must configure a relayhost for the feature to relevant:
   if [[ ! -f ${DATABASE_RELAYHOSTS} ]] \
-  && [[ -z ${DEFAULT_RELAY_HOST} ]] \
-  && [[ -z ${RELAY_HOST} ]]; then
+  && [[ -z ${DMS_DEFAULT_RELAY_HOST} ]] \
+  && [[ -z ${DMS_RELAY_HOST} ]]; then
     return 1
   fi
 
   _populate_relayhost_map
-  # With `DEFAULT_RELAY_HOST`, mail from senders with an opt-out is still relayed, keep using the `smtp` transport:
-  if _relayhost_sasl && [[ -z ${DEFAULT_RELAY_HOST} ]]; then
+  # With `DMS_DEFAULT_RELAY_HOST`, mail from senders with an opt-out is still relayed, keep using the `smtp` transport:
+  if _relayhost_sasl && [[ -z ${DMS_DEFAULT_RELAY_HOST} ]]; then
     _populate_sender_transport_map
   fi
 }

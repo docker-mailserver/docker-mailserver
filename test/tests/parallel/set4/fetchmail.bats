@@ -10,7 +10,7 @@ function setup_file() {
 
   CONTAINER_NAME=${CONTAINER1_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_FETCHMAIL=1
+    --env DMS_ENABLE_FETCHMAIL=1
   )
   _init_with_defaults
   mv "${TEST_TMP_CONFIG}/fetchmail/fetchmail.cf" "${TEST_TMP_CONFIG}/fetchmail.cf"
@@ -18,8 +18,8 @@ function setup_file() {
 
   CONTAINER_NAME=${CONTAINER2_NAME}
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_FETCHMAIL=1
-    --env FETCHMAIL_PARALLEL=1
+    --env DMS_ENABLE_FETCHMAIL=1
+    --env DMS_FETCHMAIL_PARALLEL=1
   )
   _init_with_defaults
   mv "${TEST_TMP_CONFIG}/fetchmail/fetchmail.cf" "${TEST_TMP_CONFIG}/fetchmail.cf"
@@ -31,7 +31,7 @@ function teardown_file() {
 }
 
 # ENV `FETCHMAIL=1` runs `setup-stack.sh:_setup_fetchmail()`:
-@test "(ENV ENABLE_FETCHMAIL=1) should configure /etc/fetchmailrc with fetchmail.cf contents" {
+@test "(ENV DMS_ENABLE_FETCHMAIL=1) should configure /etc/fetchmailrc with fetchmail.cf contents" {
   export CONTAINER_NAME=${CONTAINER1_NAME}
   # /etc/fetchmailrc was created with general options copied from /etc/fetchmailrc_general:
   _should_have_in_config 'set syslog' /etc/fetchmailrc
@@ -44,7 +44,7 @@ function teardown_file() {
 # ENV `FETCHMAIL=1` runs `setup-stack.sh:_setup_fetchmail_parallel()`:
 # fetchmail.cf should be parsed and split into multiple separate fetchmail configs:
 # NOTE: Parallel fetchmail instances are checked in the `process-check-restart.bats` test.
-@test "(ENV FETCHMAIL_PARALLEL=1) should create config fetchmail-1.rc" {
+@test "(ENV DMS_FETCHMAIL_PARALLEL=1) should create config fetchmail-1.rc" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
 
   _should_have_in_config     'set syslog'                /etc/fetchmailrc.d/fetchmail-1.rc
@@ -52,7 +52,7 @@ function teardown_file() {
   _should_not_have_in_config 'imap.remote-service.test.' /etc/fetchmailrc.d/fetchmail-1.rc
 }
 
-@test "(ENV FETCHMAIL_PARALLEL=1) should create config fetchmail-2.rc" {
+@test "(ENV DMS_FETCHMAIL_PARALLEL=1) should create config fetchmail-2.rc" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
 
   _should_have_in_config     'set syslog'                /etc/fetchmailrc.d/fetchmail-2.rc
@@ -60,7 +60,7 @@ function teardown_file() {
   _should_not_have_in_config 'pop3.third-party.test. '   /etc/fetchmailrc.d/fetchmail-2.rc
 }
 
-@test "(ENV FETCHMAIL_PARALLEL=1) should not have logs emitted into fetchmail-x.rc" {
+@test "(ENV DMS_FETCHMAIL_PARALLEL=1) should not have logs emitted into fetchmail-x.rc" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
 
   _should_not_have_in_config      'INFO'                      /etc/fetchmailrc.d/fetchmail-1.rc
@@ -68,7 +68,7 @@ function teardown_file() {
 }
 
 # The word `poll` in the password of the first entry must not start another entry:
-@test "(ENV FETCHMAIL_PARALLEL=1) should only split at poll entries" {
+@test "(ENV DMS_FETCHMAIL_PARALLEL=1) should only split at poll entries" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
 
   _should_have_in_config "is 'local_username' here" /etc/fetchmailrc.d/fetchmail-1.rc
@@ -77,7 +77,7 @@ function teardown_file() {
 }
 
 # The instances would overwrite the entries of each other in a shared UIDL cache:
-@test "(ENV FETCHMAIL_PARALLEL=1) should start each instance with the UIDL cache entries of all instances" {
+@test "(ENV DMS_FETCHMAIL_PARALLEL=1) should start each instance with the UIDL cache entries of all instances" {
   export CONTAINER_NAME=${CONTAINER2_NAME}
   local CACHE='/var/lib/fetchmail/.fetchmail-UIDL-cache'
 

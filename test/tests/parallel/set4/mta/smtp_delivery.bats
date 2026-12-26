@@ -15,30 +15,30 @@ function setup_file() {
     # TODO: Properly test with DNS records configured and separate container for
     #       handling delivery (without nc). This would remove the need for this ENV:
     --env DMS_TRUSTED_NETWORKS=host
-    # NOTE: Authentication is rejected due to default POSTSCREEN_ACTION=enforce and DMS_TRUSTED_NETWORKS=none
+    # NOTE: Authentication is rejected due to default DMS_POSTSCREEN_ACTION=enforce and DMS_TRUSTED_NETWORKS=none
     # Non-issue when DMS_TRUSTED_NETWORKS is not the default `none` for these nc 0.0.0.0 tests:
-    # --env POSTSCREEN_ACTION=ignore
+    # --env DMS_POSTSCREEN_ACTION=ignore
 
     # Required for test 'rejects spam':
-    --env ENABLE_SPAMASSASSIN=1
-    --env SPAMASSASSIN_SPAM_TO_INBOX=0
-    # Either SA_TAG or ENABLE_SRS=1 will pass the spamassassin X-SPAM headers test case:
-    --env SA_TAG=-5.0
+    --env DMS_ENABLE_SPAMASSASSIN=1
+    --env DMS_SPAMASSASSIN_SPAM_TO_INBOX=0
+    # Either DMS_SA_TAG or DMS_ENABLE_SRS=1 will pass the spamassassin X-SPAM headers test case:
+    --env DMS_SA_TAG=-5.0
 
     # Only relevant for tests expecting to match `external.tld=`?:
     # NOTE: Disabling support in tests as it doesn't seem relevant to the test, but misleading..
     # `spam@external.tld` and `user@external.tld` are delivered with with the domain-part changed to `example.test`
     # https://github.com/roehling/postsrsd
-    # --env ENABLE_SRS=1
-    # Required for ENABLE_SRS=1:
+    # --env DMS_ENABLE_SRS=1
+    # Required for DMS_ENABLE_SRS=1:
     # --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
 
     # Required for tests: 'redirects mail to external aliases' + 'rejects spam':
-    --env ENABLE_AMAVIS=1
+    --env DMS_ENABLE_AMAVIS=1
 
     # TODO: Relocate relevant tests to the separated clamav test file:
     # Originally relevant, but tests expecting ClamAV weren't properly implemented and didn't raise a failure.
-    # --env ENABLE_CLAMAV=1
+    # --env DMS_ENABLE_CLAMAV=1
   )
 
   # Required for 'delivers mail to existing alias with recipient delimiter':
@@ -150,7 +150,7 @@ function _successful() {
   _unsuccessful LOGIN added@localhost.localdomain
 }
 
-# TODO: Add a test covering case SPAMASSASSIN_SPAM_TO_INBOX=1 (default)
+# TODO: Add a test covering case DMS_SPAMASSASSIN_SPAM_TO_INBOX=1 (default)
 @test "delivers mail to existing account" {
   # NOTE: Matched log lines should look similar to:
   # postfix/lmtp[1274]: 0EA424ABE7D9: to=<user1@localhost.localdomain>, relay=127.0.0.1[127.0.0.1]:24, delay=0.13, delays=0.07/0.01/0.01/0.05, dsn=2.0.0, status=sent (250 2.0.0 <user1@localhost.localdomain> ixPpB+Zvv2P7BAAAUi6ngw Saved)
@@ -232,16 +232,16 @@ function _successful() {
   # assert_output --partial 'external.tld=user@example.test> -> <external1@otherdomain.tld>'
 }
 
-# TODO: Add a test covering case SPAMASSASSIN_SPAM_TO_INBOX=1 (default)
+# TODO: Add a test covering case DMS_SPAMASSASSIN_SPAM_TO_INBOX=1 (default)
 @test "rejects spam" {
   _service_log_should_contain_string 'mail' 'Blocked SPAM {NoBounceInbound,Quarantined}'
   assert_output --partial '<spam@external.tld> -> <user1@localhost.localdomain>'
   _should_output_number_of_lines 1
 
-  # Amavis log line with SPAMASSASSIN_SPAM_TO_INBOX=0 + grep 'Passed SPAM {RelayedTaggedInbound,Quarantined}' /var/log/mail/mail.log:
-  # Amavis log line with SPAMASSASSIN_SPAM_TO_INBOX=1 + grep 'Blocked SPAM {NoBounceInbound,Quarantined}' /var/log/mail/mail.log:
+  # Amavis log line with DMS_SPAMASSASSIN_SPAM_TO_INBOX=0 + grep 'Passed SPAM {RelayedTaggedInbound,Quarantined}' /var/log/mail/mail.log:
+  # Amavis log line with DMS_SPAMASSASSIN_SPAM_TO_INBOX=1 + grep 'Blocked SPAM {NoBounceInbound,Quarantined}' /var/log/mail/mail.log:
   # <spam@external.tld> -> <user1@localhost.localdomain>
-  # Amavis log line with ENABLE_SRS=1 changes the domain-part to match in a log:
+  # Amavis log line with DMS_ENABLE_SRS=1 changes the domain-part to match in a log:
   # <SRS0=g+ca=5C=external.tld=spam@example.test> -> <user1@localhost.localdomain>
   # assert_output --partial 'external.tld=spam@example.test> -> <user1@localhost.localdomain>'
 }

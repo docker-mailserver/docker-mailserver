@@ -4,11 +4,11 @@ Cloudflare has written an [article about DKIM, DMARC and SPF][cloudflare-dkim-dm
 
 /// note | Rspamd vs Individual validators
 
-Since v18, Rspamd is the default for these validations. It performs validations for DKIM, DMARC and SPF as part of the `spam-score-calculation` for an email. DMS provides individual alternatives for each validation that can be used instead of deferring to Rspamd (_they are disabled by default, and require `ENABLE_RSPAMD=0`_):
+Since v18, Rspamd is the default for these validations. It performs validations for DKIM, DMARC and SPF as part of the `spam-score-calculation` for an email. DMS provides individual alternatives for each validation that can be used instead of deferring to Rspamd (_they are disabled by default, and require `DMS_ENABLE_RSPAMD=0`_):
 
-- DKIM: `opendkim` (`ENABLE_OPENDKIM=1`) is used as a milter (like Rspamd)
-- DMARC: `opendmarc` (`ENABLE_OPENDMARC=1`) is used as a milter (like Rspamd)
-- SPF: `policyd-spf` (`ENABLE_POLICYD_SPF=1`) is used in Postfix's `smtpd_recipient_restrictions`
+- DKIM: `opendkim` (`DMS_ENABLE_OPENDKIM=1`) is used as a milter (like Rspamd)
+- DMARC: `opendmarc` (`DMS_ENABLE_OPENDMARC=1`) is used as a milter (like Rspamd)
+- SPF: `policyd-spf` (`DMS_ENABLE_POLICYD_SPF=1`) is used in Postfix's `smtpd_recipient_restrictions`
 
 These alternatives are legacy services. A deprecation notice will be issued prior to their removal.
 ///
@@ -110,15 +110,15 @@ When the DMS FQDN is `mail.example.com` or `example.com`, by default this comman
 The DKIM generation does not have support to query LDAP for additional mail domains it should know about. If the primary mail domain is not sufficient, then you must explicitly specify any extra domains via the `domain` option:
 
 ```sh
-# ENABLE_RSPAMD=1 (default):
+# DMS_ENABLE_RSPAMD=1 (default):
 setup config dkim domain example.com
 setup config dkim domain another-example.com
 
-# ENABLE_RSPAMD=0 + ENABLE_OPENDKIM=1:
+# DMS_ENABLE_RSPAMD=0 + DMS_ENABLE_OPENDKIM=1:
 setup config dkim domain 'example.com,another-example.com'
 ```
 
-/// info | OpenDKIM with `ACCOUNT_PROVISIONER=FILE`
+/// info | OpenDKIM with `DMS_ACCOUNT_PROVISIONER=FILE`
 
 When DMS uses this configuration, it will by default also detect mail domains (_from accounts added via `setup email add`_), generating additional DKIM keys.
 ///
@@ -130,7 +130,7 @@ DKIM is currently supported by either OpenDKIM or Rspamd:
 
 //// tab | Rspamd
 
-Enabled by default via [`ENABLE_RSPAMD=1`][docs-env-rspamd] (_OpenDKIM is disabled by default: `ENABLE_OPENDKIM=0`_).
+Enabled by default via [`DMS_ENABLE_RSPAMD=1`][docs-env-rspamd] (_OpenDKIM is disabled by default: `DMS_ENABLE_OPENDKIM=0`_).
 
 Rspamd provides DKIM support through two separate modules:
 
@@ -147,10 +147,10 @@ To migrate keys from OpenDKIM, copy `/tmp/docker-mailserver/opendkim/keys/<domai
 
 /// warning | Upgrading with existing OpenDKIM keys
 
-DMS refuses to start when OpenDKIM keys exist in `docker-data/dms/config/opendkim/` and `ENABLE_OPENDKIM` is not set, as they would silently stop being used. Set the variable explicitly:
+DMS does not use keys in `docker-data/dms/config/opendkim/` unless you enable OpenDKIM. Outbound mail is not signed until you do one of the following:
 
-- To keep OpenDKIM, set `ENABLE_OPENDKIM=1` and `ENABLE_RSPAMD=0` (_plus any other [legacy service][docs-rspamd-legacy] you use_).
-- To switch to Rspamd, set `ENABLE_OPENDKIM=0` and migrate your keys as described above.
+- To keep OpenDKIM, set `DMS_ENABLE_OPENDKIM=1` and `DMS_ENABLE_RSPAMD=0` (_plus any other [legacy service][docs-rspamd-legacy] you use_).
+- To switch to Rspamd, migrate your keys as described above.
 
 Rspamd needs a signing configuration, which `setup config dkim` creates. The command does not overwrite existing key files, so run it before copying an OpenDKIM key to the target location, or choose a different selector.
 ///
@@ -188,7 +188,7 @@ domain {
 
 //// tab | OpenDKIM
 
-OpenDKIM is disabled by default. It requires [`ENABLE_OPENDKIM=1`][docs-env-opendkim] and `ENABLE_RSPAMD=0`.
+OpenDKIM is disabled by default. It requires [`DMS_ENABLE_OPENDKIM=1`][docs-env-opendkim] and `DMS_ENABLE_RSPAMD=0`.
 
 After running `setup config dkim`, your new DKIM key files (_and OpenDKIM config_) have been added to `/tmp/docker-mailserver/opendkim/`.
 
@@ -298,7 +298,7 @@ Such mail exceeds the SMTP limit, so a receiving server may refuse it. Delivery 
 
 ## DMARC
 
-With DMS, DMARC is pre-configured out of the box, Rspamd performs the DMARC checks. The legacy OpenDMARC service is disabled by default ([`ENABLE_OPENDMARC=0`][docs-env-opendmarc]).
+With DMS, DMARC is pre-configured out of the box, Rspamd performs the DMARC checks. The legacy OpenDMARC service is disabled by default ([`DMS_ENABLE_OPENDMARC=0`][docs-env-opendmarc]).
 
 The only thing you need to do in order to enable DMARC on a "DNS-level" is to add new `TXT`. In contrast to [DKIM](#dkim), DMARC DNS entries do not require any keys, but merely setting the [configuration values][dmarc-howto-configtags]. You can either handcraft the entry by yourself or use one of available generators (like [this one][dmarc-tool-gca]).
 
@@ -327,7 +327,7 @@ Sender Policy Framework (SPF) is a simple email-validation system designed to de
 
 /// tip | Using the legacy SPF service `policyd-spf`
 
-Rspamd handles SPF by default. Set [`ENABLE_POLICYD_SPF=1`][docs-env-spf-policyd] (_and `ENABLE_RSPAMD=0`_) to use the legacy SPF service instead.
+Rspamd handles SPF by default. Set [`DMS_ENABLE_POLICYD_SPF=1`][docs-env-spf-policyd] (_and `DMS_ENABLE_RSPAMD=0`_) to use the legacy SPF service instead.
 ///
 
 ### Adding an SPF Record
@@ -346,7 +346,7 @@ In any case, increment the SPF record's TTL to its final value.
 
 ### Backup MX & Secondary MX for `policyd-spf`
 
-When using the legacy SPF service (`ENABLE_POLICYD_SPF=1`), for whitelisting an IP Address from the SPF test, you can create a config file (see [`policyd-spf.conf`](https://manpages.debian.org/trixie/postfix-policyd-spf-python/policyd-spf.conf.5.en.html)) and mount that file into `/etc/postfix-policyd-spf-python/policyd-spf.conf`.
+When using the legacy SPF service (`DMS_ENABLE_POLICYD_SPF=1`), for whitelisting an IP Address from the SPF test, you can create a config file (see [`policyd-spf.conf`](https://manpages.debian.org/trixie/postfix-policyd-spf-python/policyd-spf.conf.5.en.html)) and mount that file into `/etc/postfix-policyd-spf-python/policyd-spf.conf`.
 
 **Example:** Create and edit a `policyd-spf.conf` file at `docker-data/dms/config/postfix-policyd-spf.conf`:
 
@@ -370,11 +370,11 @@ volumes:
 
 [docs-accounts]: ../account-management/overview.md#accounts
 [docs-volumes-config]: ../advanced/optional-config.md#volumes-config
-[docs-env-opendkim]: ../environment.md#enable_opendkim
-[docs-env-opendmarc]: ../environment.md#enable_opendmarc
-[docs-env-rspamd]: ../environment.md#enable_rspamd
+[docs-env-opendkim]: ../environment.md#dms_enable_opendkim
+[docs-env-opendmarc]: ../environment.md#dms_enable_opendmarc
+[docs-env-rspamd]: ../environment.md#dms_enable_rspamd
 [docs-rspamd-legacy]: ../security/rspamd.md#rspamd-and-the-legacy-services
-[docs-env-spf-policyd]: ../environment.md#enable_policyd_spf
+[docs-env-spf-policyd]: ../environment.md#dms_enable_policyd_spf
 [cloudflare-dkim-dmarc-spf]: https://www.cloudflare.com/learning/email-security/dmarc-dkim-spf/
 [rfc-8301]: https://datatracker.ietf.org/doc/html/rfc8301#section-3.2
 [gh-discussion::dkim-key-rotation-expiry]: https://github.com/orgs/docker-mailserver/discussions/4068#discussioncomment-9784263

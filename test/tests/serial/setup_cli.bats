@@ -15,10 +15,10 @@ function setup_file() {
   mv "${TEST_TMP_CONFIG}/fetchmail/fetchmail.cf" "${TEST_TMP_CONFIG}/fetchmail.cf"
 
   # Creates and starts the container with additional ENV needed:
-  # `LOG_LEVEL=debug` required for using `wait_until_change_detection_event_completes()`
+  # `DMS_LOG_LEVEL=debug` required for using `wait_until_change_detection_event_completes()`
   # shellcheck disable=SC2034
   local CONTAINER_ARGS_ENV_CUSTOM=(
-    --env LOG_LEVEL='debug'
+    --env DMS_LOG_LEVEL='debug'
   )
 
   _common_container_setup 'CONTAINER_ARGS_ENV_CUSTOM'

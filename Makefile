@@ -31,17 +31,17 @@ clean: ALWAYS_RUN
 run-local-instance: ALWAYS_RUN
 	bash -c 'sleep 8s ; ./setup.sh email add postmaster@example.test 123' &
 	docker run --rm --interactive --tty --name dms-test_example \
-		--env OVERRIDE_HOSTNAME=mail.example.test \
-		--env POSTFIX_INET_PROTOCOLS=ipv4 \
-		--env DOVECOT_INET_PROTOCOLS=ipv4 \
-		--env ENABLE_CLAMAV=0 \
-		--env ENABLE_AMAVIS=0 \
-		--env ENABLE_RSPAMD=0 \
-		--env ENABLE_OPENDKIM=0 \
-		--env ENABLE_OPENDMARC=0 \
-		--env ENABLE_POLICYD_SPF=0 \
-		--env ENABLE_SPAMASSASSIN=0 \
-		--env LOG_LEVEL=trace \
+		--env DMS_FQDN=mail.example.test \
+		--env DMS_POSTFIX_INET_PROTOCOLS=ipv4 \
+		--env DMS_DOVECOT_INET_PROTOCOLS=ipv4 \
+		--env DMS_ENABLE_CLAMAV=0 \
+		--env DMS_ENABLE_AMAVIS=0 \
+		--env DMS_ENABLE_RSPAMD=0 \
+		--env DMS_ENABLE_OPENDKIM=0 \
+		--env DMS_ENABLE_OPENDMARC=0 \
+		--env DMS_ENABLE_POLICYD_SPF=0 \
+		--env DMS_ENABLE_SPAMASSASSIN=0 \
+		--env DMS_LOG_LEVEL=trace \
 		$(IMAGE_NAME)
 
 # -----------------------------------------------

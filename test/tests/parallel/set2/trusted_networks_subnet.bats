@@ -13,10 +13,10 @@ function setup_file() {
   docker network create --driver bridge "${NETWORK2_NAME}"
 
   local COMMON_ARGUMENTS=(
-    --env SMTP_ONLY=1
+    --env DMS_SMTP_ONLY=1
     # The mail log assertions rely on the Amavis hand-off, Rspamd would classify the test mail as spam.
-    --env ENABLE_AMAVIS=1
-    --env OVERRIDE_HOSTNAME=mail.my-domain.com
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_FQDN=mail.my-domain.com
   )
 
   # Use two networks (the default one of the container and a second one) to recreate the problematic case

@@ -122,7 +122,7 @@ function _parse_arguments() {
 
       ( '-vv' )
         # shellcheck disable=SC2034
-        LOG_LEVEL='trace'
+        DMS_LOG_LEVEL='trace'
         shift 1
         _log 'trace' 'Enabled trace-logging'
         continue
@@ -130,7 +130,7 @@ function _parse_arguments() {
 
       ( '-v' )
         # shellcheck disable=SC2034
-        LOG_LEVEL='debug'
+        DMS_LOG_LEVEL='debug'
         shift 1
         _log 'debug' 'Enabled debug-logging'
         continue

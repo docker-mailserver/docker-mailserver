@@ -14,7 +14,7 @@ Getting started with ldap and DMS we need to take 3 parts in account:
 
 Have a look at [the ENV page][docs-environment] for information on the default values.
 
-### `POSTFIX_<KIND>_QUERY_FILTER`
+### `DMS_POSTFIX_<KIND>_QUERY_FILTER`
 
 Those variables contain the LDAP lookup filters for postfix, using `%s` as the placeholder for the domain or email address in question. This means that...
 
@@ -25,7 +25,7 @@ Those variables contain the LDAP lookup filters for postfix, using `%s` as the p
     - The `GROUPS` filter specifies the personal mailboxes in a group (for emails that multiple people shall receive), using [`virtual_alias_maps`](http://www.postfix.org/postconf.5.html#virtual_alias_maps), for example `(mailGroupMember=%s)`.
     - Technically, there is no difference between `ALIASES` and `GROUPS`, but ideally you should use `ALIASES` for personal aliases for a singular person (like `ceo@example.org`) and `GROUPS` for multiple people (like `hr@example.org`).
 - ...for outgoing email, the sender address is put through the `SENDERS` filter, and only if the authenticated user is one of the returned entries, the email can be sent.
-    - This only applies if `SPOOF_PROTECTION=1`.
+    - This only applies if `DMS_SPOOF_PROTECTION=1`.
     - If the `SENDERS` filter is missing, the `USERS`, `ALIASES` and `GROUPS` lookup tables are used instead.
     - To for example allow users from the `admin` group to spoof any sender email address, and to force everyone else to only use their personal mailbox address for outgoing email, you can use something like this: `(|(memberOf=cn=admin,*)(mail=%s))`
     - The returned values are compared to the login name of the authenticated user, as it is known to Postfix. The `SENDERS` lookup table returns `mail` and `uid` by default, the `USERS`, `ALIASES` and `GROUPS` lookup tables only return `mail`.
@@ -46,9 +46,9 @@ Restrict the filter (_or the search base_) to entries with addresses on your own
 DMS generates the config `/etc/postfix/ldap/<kind>.cf` for each lookup table. Any [`ldap_table(5)`](https://www.postfix.org/ldap_table.5.html) setting can be configured, later sources take precedence:
 
 1. Defaults: `version = 3`, `result_attribute = mail` (`senders`: `mail, uid`).
-2. `LDAP_<SETTING>` ENV for all lookup tables (_e.g. `LDAP_SERVER_HOST` => `server_host`_).
+2. `DMS_LDAP_<SETTING>` ENV for all lookup tables (_e.g. `DMS_LDAP_SERVER_HOST` => `server_host`_).
 3. A custom config `ldap-<kind>.cf` in your DMS config volume (_e.g. `docker-data/dms/config/ldap-groups.cf`_).
-4. `POSTFIX_<KIND>_<SETTING>` ENV for a single lookup table (_e.g. `POSTFIX_GROUPS_RESULT_ATTRIBUTE` => `result_attribute` in `groups.cf`_).
+4. `DMS_POSTFIX_<KIND>_<SETTING>` ENV for a single lookup table (_e.g. `DMS_POSTFIX_GROUPS_RESULT_ATTRIBUTE` => `result_attribute` in `groups.cf`_).
 ///
 
 /// details
@@ -58,17 +58,17 @@ DMS generates the config `/etc/postfix/ldap/<kind>.cf` for each lookup table. An
 A really simple configuration, using only the _users filter_ and allowing only `admin@*` to spoof any sender addresses.
 
 ```yaml
-- LDAP_START_TLS=yes
-- ACCOUNT_PROVISIONER=LDAP
-- LDAP_SERVER_HOST=ldap://ldap.example.org
-- LDAP_SEARCH_BASE=dc=example,dc=org
-- LDAP_BIND_DN=cn=admin,dc=example,dc=org
-- LDAP_BIND_PW=mypassword
-- SPOOF_PROTECTION=1
+- DMS_LDAP_START_TLS=yes
+- DMS_ACCOUNT_PROVISIONER=LDAP
+- DMS_LDAP_SERVER_HOST=ldap://ldap.example.org
+- DMS_LDAP_SEARCH_BASE=dc=example,dc=org
+- DMS_LDAP_BIND_DN=cn=admin,dc=example,dc=org
+- DMS_LDAP_BIND_PW=mypassword
+- DMS_SPOOF_PROTECTION=1
 
-- POSTFIX_DOMAINS_QUERY_FILTER=(mail=*@%s)
-- POSTFIX_USERS_QUERY_FILTER=(mail=%s)
-- POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mail=admin@*))
+- DMS_POSTFIX_DOMAINS_QUERY_FILTER=(mail=*@%s)
+- DMS_POSTFIX_USERS_QUERY_FILTER=(mail=%s)
+- DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mail=admin@*))
 ```
 ///
 
@@ -83,9 +83,9 @@ How a user is allowed to send with the address of a mail group depends on how th
     type: example
 
 ```yaml
-- POSTFIX_SENDERS_SEARCH_BASE=dc=example,dc=org
-- POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s))
-- POSTFIX_SENDERS_SPECIAL_RESULT_ATTRIBUTE=member, uniqueMember
+- DMS_POSTFIX_SENDERS_SEARCH_BASE=dc=example,dc=org
+- DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s))
+- DMS_POSTFIX_SENDERS_SPECIAL_RESULT_ATTRIBUTE=member, uniqueMember
 ```
 
 With `postmap -q hr@example.org ldap:/etc/postfix/ldap/senders.cf` in the container you can check which login names are allowed to send as an address. A login name that is not in the output is rejected with `Sender address rejected: not owned by user`.
@@ -94,20 +94,20 @@ With `postmap -q hr@example.org ldap:/etc/postfix/ldap/senders.cf` in the contai
 
 If the LDAP server cannot be reached while checking the sender, Postfix does not accept the mail but answers with a temporary error (`451 4.3.0 ... Temporary lookup failure`).
 
-### `DOVECOT_*_FILTER` & `DOVECOT_*_ATTRS`
+### `DMS_DOVECOT_*_FILTER` & `DMS_DOVECOT_*_ATTRS`
 
 These variables specify the LDAP filters that dovecot uses to determine if a user can log in to their IMAP account, and which mailbox is responsible to receive email for a specific postfix user.
 
-This is split into the following two lookups, both using `%{user}` as the placeholder for the full login name ([see Dovecot documentation for a full list of placeholders](https://doc.dovecot.org/2.4.1/core/settings/variables.html#user-variables)). Usually you only need to set `DOVECOT_USER_FILTER`, in which case it will be used for both filters.
+This is split into the following two lookups, both using `%{user}` as the placeholder for the full login name ([see Dovecot documentation for a full list of placeholders](https://doc.dovecot.org/2.4.1/core/settings/variables.html#user-variables)). Usually you only need to set `DMS_DOVECOT_USERDB_LDAP_FILTER`, in which case it will be used for both filters.
 
-- `DOVECOT_USER_FILTER` is used to get the account details (home directory, quota, ...) of a user.
-- `DOVECOT_PASS_FILTER` is used to get the password information of the user, and is in pretty much all cases identical to `DOVECOT_USER_FILTER` (which is the default behavior if left away).
+- `DMS_DOVECOT_USERDB_LDAP_FILTER` is used to get the account details (home directory, quota, ...) of a user.
+- `DMS_DOVECOT_PASSDB_LDAP_FILTER` is used to get the password information of the user, and is in pretty much all cases identical to `DMS_DOVECOT_USERDB_LDAP_FILTER` (which is the default behavior if left away).
 
 If your directory doesn't have the [postfix-book schema](https://github.com/variablenix/ldap-mail-schema/blob/master/postfix-book.schema) installed, then you must change the internal attribute handling for Dovecot. For this you have to change the `pass_attr` and `user_attr` mappings, as shown in the example below:
 
 ```yaml
-- DOVECOT_PASS_ATTRS=<YOUR_USER_IDENTIFIER_ATTRIBUTE>=user,<YOUR_USER_PASSWORD_ATTRIBUTE>=password
-- DOVECOT_USER_ATTRS=<YOUR_USER_HOME_DIRECTORY_ATTRIBUTE>=home,<YOUR_USER_MAILSTORE_ATTRIBUTE>=mail
+- DMS_DOVECOT_PASS_ATTRS=<YOUR_USER_IDENTIFIER_ATTRIBUTE>=user,<YOUR_USER_PASSWORD_ATTRIBUTE>=password
+- DMS_DOVECOT_USER_ATTRS=<YOUR_USER_HOME_DIRECTORY_ATTRIBUTE>=home,<YOUR_USER_MAILSTORE_ATTRIBUTE>=mail
 ```
 
 /// warning | Do not map `uid` and `gid` from LDAP
@@ -117,7 +117,7 @@ DMS changes the owner of all files in `/var/mail` to [`DMS_VMAIL_UID`][docs::env
 
 /// note
 
-For `DOVECOT_*_ATTRS`, you can replace `ldapAttr=dovecotAttr` with `=dovecotAttr=%{ldap:ldapAttr}` for more flexibility, like for example `=home=/var/mail/%{ldap:uid}`. DMS converts these legacy mappings to Dovecot 2.4 `fields { }` entries. The `mail` field is converted to `mail_path`, and a leading `maildir:` prefix is removed.
+For `DMS_DOVECOT_*_ATTRS`, you can replace `ldapAttr=dovecotAttr` with `=dovecotAttr=%{ldap:ldapAttr}` for more flexibility, like for example `=home=/var/mail/%{ldap:uid}`. DMS converts these legacy mappings to Dovecot 2.4 `fields { }` entries. The `mail` field is converted to `mail_path`, and a leading `maildir:` prefix is removed.
 
 A list of dovecot attributes can be found [in the dovecot documentation](https://doc.dovecot.org/2.4.1/core/config/auth/userdb.html).
 ///
@@ -127,9 +127,9 @@ A list of dovecot attributes can be found [in the dovecot documentation](https:/
     open: True
 
 ```yaml
-- DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail
-- DOVECOT_PASS_ATTRS=uniqueIdentifier=user,userPassword=password
-- DOVECOT_USER_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))
+- DMS_DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail
+- DMS_DOVECOT_PASS_ATTRS=uniqueIdentifier=user,userPassword=password
+- DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))
 ```
 ///
 
@@ -140,9 +140,9 @@ A list of dovecot attributes can be found [in the dovecot documentation](https:/
 Setup for a directory that has the [qmail-schema](https://github.com/amery/qmail/blob/master/qmail.schema) installed and uses `uid`:
 
 ```yaml
-- DOVECOT_PASS_ATTRS=uid=user,userPassword=password
-- DOVECOT_USER_ATTRS=homeDirectory=home,mailMessageStore=mail
-- DOVECOT_USER_FILTER=(&(objectClass=qmailUser)(uid=%{user})(accountStatus=active))
+- DMS_DOVECOT_PASS_ATTRS=uid=user,userPassword=password
+- DMS_DOVECOT_USER_ATTRS=homeDirectory=home,mailMessageStore=mail
+- DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=qmailUser)(uid=%{user})(accountStatus=active))
 ```
 ///
 
@@ -150,10 +150,10 @@ The LDAP server configuration for dovecot will be taken mostly from postfix, oth
 
 ### Quotas
 
-Quotas are opt-in with LDAP: set [`ENABLE_QUOTAS=1`][docs-environment-quotas] explicitly (the default is `0` for LDAP). It sets up the quota plugin and the Postfix quota check for all mailboxes. No mailbox limit applies unless one is configured. Either set a default for all accounts with `POSTFIX_MAILBOX_SIZE_LIMIT`, or return a limit per account from LDAP by adding the Dovecot setting `quota_storage_size` to `DOVECOT_USER_ATTRS`:
+Quotas are opt-in with LDAP: set [`DMS_ENABLE_QUOTAS=1`][docs-environment-quotas] explicitly (the default is `0` for LDAP). It sets up the quota plugin and the Postfix quota check for all mailboxes. No mailbox limit applies unless one is configured. Either set a default for all accounts with `DMS_POSTFIX_MAILBOX_SIZE_LIMIT`, or return a limit per account from LDAP by adding the Dovecot setting `quota_storage_size` to `DMS_DOVECOT_USER_ATTRS`:
 
 ```yaml
-- DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k
+- DMS_DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail,=quota_storage_size=%{ldap:mailQuota | default(0)}k
 ```
 
 The `postfix-book` attribute `mailQuota` is in kibibytes, hence the `k` suffix (`0` is unlimited). The `default(0)` filter is required: without it, Dovecot fails the lookup (no login, no delivery) for every account that lacks the attribute. Such accounts are unlimited. A value that is not a valid size (such as `abc`) fails the same way, but only for that account. The default `quota_storage_grace` (`10M`, extra space the last delivery may use) applies on top of every account quota, add `=quota_storage_grace=<size>` to lower it for small quotas. Other directories can use any attribute that holds a [Dovecot size][dovecot-docs-size], such as `10M`, without the suffix.
@@ -162,11 +162,11 @@ Postfix asks Dovecot about every recipient address before accepting mail, and re
 
 /// warning | Multiple domains
 
-The default `DOVECOT_USER_FILTER` matches the local part only (`uniqueIdentifier=%{user | username}`). An alias such as `info@example.org` then resolves to whichever account has `uniqueIdentifier: info`, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, and let the password lookup return that address as the user name:
+The default `DMS_DOVECOT_USERDB_LDAP_FILTER` matches the local part only (`uniqueIdentifier=%{user | username}`). An alias such as `info@example.org` then resolves to whichever account has `uniqueIdentifier: info`, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, and let the password lookup return that address as the user name:
 
 ```yaml
-- DOVECOT_USER_FILTER=(&(objectClass=PostfixBookMailAccount)(mail=%{user}))
-- DOVECOT_PASS_ATTRS=mail=user,userPassword=password
+- DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(mail=%{user}))
+- DMS_DOVECOT_PASS_ATTRS=mail=user,userPassword=password
 ```
 
 Without the second line, the default mapping replaces the login name with the value of `uniqueIdentifier`, so that the account is not found and the login fails. Users then log in with their full address.
@@ -174,16 +174,16 @@ Without the second line, the default mapping replaces the login name with the va
 
 `setup quota` is not supported with LDAP.
 
-[docs-environment-quotas]: ../../environment.md#enable_quotas
+[docs-environment-quotas]: ../../environment.md#dms_enable_quotas
 [dovecot-docs-size]: https://doc.dovecot.org/2.4.1/core/settings/types.html#size
 
-### `DOVECOT_AUTH_BIND`
+### `DMS_DOVECOT_PASSDB_LDAP_BIND`
 
-Set this to `yes` to enable authentication binds ([more details in the Dovecot documentation](https://doc.dovecot.org/2.4.4/core/config/auth/databases/ldap.html#authentication-binds)). Dovecot verifies the supplied password by binding as the user, so the `password` field in `DOVECOT_PASS_ATTRS` is ignored.
+Set this to `yes` to enable authentication binds ([more details in the Dovecot documentation](https://doc.dovecot.org/2.4.4/core/config/auth/databases/ldap.html#authentication-binds)). Dovecot verifies the supplied password by binding as the user, so the `password` field in `DMS_DOVECOT_PASS_ATTRS` is ignored.
 
 ### Authentication Cache
 
-With `ACCOUNT_PROVISIONER=LDAP`, Dovecot caches the results of its passdb and userdb lookups (_logins, SMTP authentication through Dovecot, and mail delivery_), so repeated logins do not each query the LDAP server. The defaults are:
+With `DMS_ACCOUNT_PROVISIONER=LDAP`, Dovecot caches the results of its passdb and userdb lookups (_logins, SMTP authentication through Dovecot, and mail delivery_), so repeated logins do not each query the LDAP server. The defaults are:
 
 ```cf
 auth_cache_size         = 10M
@@ -200,9 +200,9 @@ Changes in LDAP take effect after the TTL at the latest:
 
 To apply a change at once, flush the cache: `docker exec <CONTAINER NAME> doveadm auth cache flush` (optionally followed by a user name). To change the values or to turn the cache off, set them in [`dovecot.cf`][docs-dovecot] (`auth_cache_size = 0` disables it).
 
-### `SASLAUTHD_LDAP_FILTER`
+### `DMS_SASLAUTHD_LDAP_FILTER`
 
-This filter is used for `saslauthd`, which is called by postfix when someone is authenticating through SMTP (assuming that `SASLAUTHD_MECHANISMS=ldap` is being used). Note that you'll need to set up the LDAP server for saslauthd separately from postfix.
+This filter is used for `saslauthd`, which is called by postfix when someone is authenticating through SMTP (assuming that `DMS_SASLAUTHD_MECHANISMS=ldap` is being used). Note that you'll need to set up the LDAP server for saslauthd separately from postfix.
 
 The filter variables are explained in detail [in the `LDAP_SASLAUTHD` file](https://github.com/winlibs/cyrus-sasl/blob/master/saslauthd/LDAP_SASLAUTHD#L121), but unfortunately, this method doesn't really support domains right now - that means that `%U` is the only token that makes sense in this variable.
 
@@ -210,7 +210,7 @@ The filter variables are explained in detail [in the `LDAP_SASLAUTHD` file](http
 
 Using a separate filter for SMTP authentication allows you to for example allow `noreply@example.org` to send email, but not log in to IMAP or receive email: `(&(mail=%U@example.org)(|(memberOf=cn=email,*)(mail=noreply@example.org)))`
 
-If you don't want to use a separate filter for SMTP authentication, you can set `SASLAUTHD_MECHANISMS=rimap` and `SASLAUTHD_MECH_OPTIONS=127.0.0.1` to authenticate against dovecot instead - this means that the `DOVECOT_USER_FILTER` and `DOVECOT_PASS_FILTER` will be used for SMTP authentication as well.
+If you don't want to use a separate filter for SMTP authentication, you can set `DMS_SASLAUTHD_MECHANISMS=rimap` and `DMS_SASLAUTHD_MECH_OPTIONS=127.0.0.1` to authenticate against dovecot instead - this means that the `DMS_DOVECOT_USERDB_LDAP_FILTER` and `DMS_DOVECOT_PASSDB_LDAP_FILTER` will be used for SMTP authentication as well.
 ///
 
 /// details | Configure LDAP with `saslauthd`
@@ -218,29 +218,29 @@ If you don't want to use a separate filter for SMTP authentication, you can set 
     open: True
 
 ```yaml
-- ENABLE_SASLAUTHD=1
-- SASLAUTHD_MECHANISMS=ldap
-- SASLAUTHD_LDAP_FILTER=(mail=%U@example.org)
+- DMS_ENABLE_SASLAUTHD=1
+- DMS_SASLAUTHD_MECHANISMS=ldap
+- DMS_SASLAUTHD_LDAP_FILTER=(mail=%U@example.org)
 ```
 ///
 
 ## Secure Connection with LDAPS or StartTLS
 
-To enable LDAPS, all you need to do is to add the protocol to `LDAP_SERVER_HOST`, for example `ldaps://example.org:636`.
+To enable LDAPS, all you need to do is to add the protocol to `DMS_LDAP_SERVER_HOST`, for example `ldaps://example.org:636`.
 
 To enable LDAP over StartTLS (on port 389), you need to set the following environment variables instead (the **protocol must not be `ldaps://`** in this case!):
 
 ```yaml
-- LDAP_START_TLS=yes
-- DOVECOT_TLS=yes
-- SASLAUTHD_LDAP_START_TLS=yes
+- DMS_LDAP_START_TLS=yes
+- DMS_DOVECOT_TLS=yes
+- DMS_SASLAUTHD_LDAP_START_TLS=yes
 ```
 
-Dovecot verifies the LDAP server certificate by default. Postfix (`LDAP_TLS_REQUIRE_CERT`) and `saslauthd` (`SASLAUTHD_LDAP_TLS_CHECK_PEER`) accept any certificate unless told to verify it, so enable both:
+Dovecot verifies the LDAP server certificate by default. Postfix (`DMS_LDAP_TLS_REQUIRE_CERT`) and `saslauthd` (`DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER`) accept any certificate unless told to verify it, so enable both:
 
 ```yaml
-- LDAP_TLS_REQUIRE_CERT=yes
-- SASLAUTHD_LDAP_TLS_CHECK_PEER=yes
+- DMS_LDAP_TLS_REQUIRE_CERT=yes
+- DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER=yes
 ```
 
 ### Private CA
@@ -273,7 +273,7 @@ In addition to LDAP explanation above, when Docker Mailserver is intended to be 
 - The username equivalent in Active Directory is: `sAMAccountName`.
 - `proxyAddresses` can be used to store email aliases of single users. The convention is to prefix the email aliases with `smtp:` (e.g: `smtp:some.name@example.com`).
 - Active Directory is used typically not only as LDAP Directory storage, but also as a _domain controller_, i.e., it will do many things including authenticating users. Mixing Linux and Windows clients requires the usage of [RFC2307 attributes](https://wiki.samba.org/index.php/Administer_Unix_Attributes_in_AD_using_samba-tool_and_ldb-tools), namely `uidNumber`, `gidNumber` instead of the typical `uid`. These attributes are not relevant for DMS, all mailboxes belong to [`DMS_VMAIL_UID`][docs::env::vmail-uid] and `DMS_VMAIL_GID`.
-- To deliver the emails to different members of Active Directory **Security Group** or **Distribution Group** (similar to mailing lists), the groups lookup table needs `leaf_result_attribute = mail` and `special_result_attribute = member`. This is configured via `POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE` and `POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE` in the example below. The configuration shown to get the Group to work is from [here](https://web.archive.org/web/20180122015934/https://doc.zarafa.com/trunk/Administrator_Manual/en-US/html/_MTAIntegration.html) and [here](https://web.archive.org/web/20230131060648/https://kb.kopano.io/display/WIKI/Postfix).
+- To deliver the emails to different members of Active Directory **Security Group** or **Distribution Group** (similar to mailing lists), the groups lookup table needs `leaf_result_attribute = mail` and `special_result_attribute = member`. This is configured via `DMS_POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE` and `DMS_POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE` in the example below. The configuration shown to get the Group to work is from [here](https://web.archive.org/web/20180122015934/https://doc.zarafa.com/trunk/Administrator_Manual/en-US/html/_MTAIntegration.html) and [here](https://web.archive.org/web/20230131060648/https://kb.kopano.io/display/WIKI/Postfix).
 
 - If the certificate of the domain controller is signed by a private CA, add that CA to the trust store as described in [Private CA](#private-ca).
 
@@ -281,25 +281,25 @@ The changes on the configurations necessary to work with Active Directory (**onl
 
 ```yaml
 # If StartTLS is the chosen method to establish a secure connection with Active Directory.
-- LDAP_START_TLS=yes
-- SASLAUTHD_LDAP_START_TLS=yes
-- DOVECOT_TLS=yes
+- DMS_LDAP_START_TLS=yes
+- DMS_SASLAUTHD_LDAP_START_TLS=yes
+- DMS_DOVECOT_TLS=yes
 
-- POSTFIX_USERS_QUERY_FILTER=(&(objectclass=person)(mail=%s))
-- POSTFIX_ALIASES_QUERY_FILTER=(&(objectclass=person)(proxyAddresses=smtp:%s))
+- DMS_POSTFIX_USERS_QUERY_FILTER=(&(objectclass=person)(mail=%s))
+- DMS_POSTFIX_ALIASES_QUERY_FILTER=(&(objectclass=person)(proxyAddresses=smtp:%s))
 # Filters Active Directory groups (mail lists), with the additional settings described above:
-- POSTFIX_GROUPS_QUERY_FILTER=(&(objectClass=group)(mail=%s))
-- POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE=mail
-- POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE=member
-- POSTFIX_DOMAINS_QUERY_FILTER=(mail=*@%s)
+- DMS_POSTFIX_GROUPS_QUERY_FILTER=(&(objectClass=group)(mail=%s))
+- DMS_POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE=mail
+- DMS_POSTFIX_GROUPS_SPECIAL_RESULT_ATTRIBUTE=member
+- DMS_POSTFIX_DOMAINS_QUERY_FILTER=(mail=*@%s)
 # Allows only Domain admins to send any sender email address, otherwise the sender address must match the LDAP attribute `mail`.
-- SPOOF_PROTECTION=1
-- POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(proxyAddresses=smtp:%s)(memberOf=cn=Domain Admins,cn=Users,dc=*))
+- DMS_SPOOF_PROTECTION=1
+- DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(proxyAddresses=smtp:%s)(memberOf=cn=Domain Admins,cn=Users,dc=*))
 
-- DOVECOT_USER_FILTER=(&(objectclass=person)(sAMAccountName=%{user | username}))
-- DOVECOT_USER_ATTRS==home=/var/mail/%{user | username},=mail=maildir:~/Maildir
-- DOVECOT_PASS_ATTRS=sAMAccountName=user,userPassword=password
-- SASLAUTHD_LDAP_FILTER=(&(sAMAccountName=%U)(objectClass=person))
+- DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectclass=person)(sAMAccountName=%{user | username}))
+- DMS_DOVECOT_USER_ATTRS==home=/var/mail/%{user | username},=mail=maildir:~/Maildir
+- DMS_DOVECOT_PASS_ATTRS=sAMAccountName=user,userPassword=password
+- DMS_SASLAUTHD_LDAP_FILTER=(&(sAMAccountName=%U)(objectClass=person))
 ```
 
 ## LDAP Setup Examples
@@ -329,37 +329,37 @@ services:
       - /etc/localtime:/etc/localtime:ro
 
     environment:
-      - ENABLE_CLAMAV=1
-      - ENABLE_FAIL2BAN=1
-      - ENABLE_POSTGREY=1
+      - DMS_ENABLE_CLAMAV=1
+      - DMS_ENABLE_FAIL2BAN=1
+      - DMS_ENABLE_POSTGREY=1
 
       # >>> Postfix LDAP Integration
-      - ACCOUNT_PROVISIONER=LDAP
-      - LDAP_SERVER_HOST=ldap://ldap.example.org
-      - LDAP_BIND_DN=cn=admin,ou=users,dc=example,dc=org
-      - LDAP_BIND_PW=mypassword
-      - LDAP_SEARCH_BASE=dc=example,dc=org
-      - POSTFIX_DOMAINS_QUERY_FILTER=(|(mail=*@%s)(mailAlias=*@%s)(mailGroupMember=*@%s))
-      - POSTFIX_USERS_QUERY_FILTER=(&(objectClass=inetOrgPerson)(mail=%s))
-      - POSTFIX_ALIASES_QUERY_FILTER=(&(objectClass=inetOrgPerson)(mailAlias=%s))
-      - POSTFIX_GROUPS_QUERY_FILTER=(&(objectClass=inetOrgPerson)(mailGroupMember=%s))
-      - POSTFIX_SENDERS_QUERY_FILTER=(&(objectClass=inetOrgPerson)(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s)))
-      - SPOOF_PROTECTION=1
+      - DMS_ACCOUNT_PROVISIONER=LDAP
+      - DMS_LDAP_SERVER_HOST=ldap://ldap.example.org
+      - DMS_LDAP_BIND_DN=cn=admin,ou=users,dc=example,dc=org
+      - DMS_LDAP_BIND_PW=mypassword
+      - DMS_LDAP_SEARCH_BASE=dc=example,dc=org
+      - DMS_POSTFIX_DOMAINS_QUERY_FILTER=(|(mail=*@%s)(mailAlias=*@%s)(mailGroupMember=*@%s))
+      - DMS_POSTFIX_USERS_QUERY_FILTER=(&(objectClass=inetOrgPerson)(mail=%s))
+      - DMS_POSTFIX_ALIASES_QUERY_FILTER=(&(objectClass=inetOrgPerson)(mailAlias=%s))
+      - DMS_POSTFIX_GROUPS_QUERY_FILTER=(&(objectClass=inetOrgPerson)(mailGroupMember=%s))
+      - DMS_POSTFIX_SENDERS_QUERY_FILTER=(&(objectClass=inetOrgPerson)(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s)))
+      - DMS_SPOOF_PROTECTION=1
       # <<< Postfix LDAP Integration
 
       # >>> Dovecot LDAP Integration
-      - DOVECOT_USER_FILTER=(&(objectClass=inetOrgPerson)(mail=%{user}))
-      - DOVECOT_PASS_ATTRS=uid=user,userPassword=password
-      - DOVECOT_USER_ATTRS==home=/var/mail/%{ldap:uid},=mail=maildir:~/Maildir
+      - DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=inetOrgPerson)(mail=%{user}))
+      - DMS_DOVECOT_PASS_ATTRS=uid=user,userPassword=password
+      - DMS_DOVECOT_USER_ATTRS==home=/var/mail/%{ldap:uid},=mail=maildir:~/Maildir
       # <<< Dovecot LDAP Integration
 
       # >>> SASL LDAP Authentication
-      - ENABLE_SASLAUTHD=1
-      - SASLAUTHD_MECHANISMS=ldap
-      - SASLAUTHD_LDAP_FILTER=(&(mail=%U@example.org)(objectClass=inetOrgPerson))
+      - DMS_ENABLE_SASLAUTHD=1
+      - DMS_SASLAUTHD_MECHANISMS=ldap
+      - DMS_SASLAUTHD_LDAP_FILTER=(&(mail=%U@example.org)(objectClass=inetOrgPerson))
       # <<< SASL LDAP Authentication
 
-      - SSL_TYPE=letsencrypt
+      - DMS_SSL_TYPE=letsencrypt
 
     cap_add:
       - NET_ADMIN
@@ -389,34 +389,34 @@ services:
 
     environment:
       # We are not using dovecot here
-      - SMTP_ONLY=1
-      - ENABLE_CLAMAV=1
-      - ENABLE_FAIL2BAN=1
-      - ENABLE_POSTGREY=1
+      - DMS_SMTP_ONLY=1
+      - DMS_ENABLE_CLAMAV=1
+      - DMS_ENABLE_FAIL2BAN=1
+      - DMS_ENABLE_POSTGREY=1
 
       # >>> SASL Authentication
-      - ENABLE_SASLAUTHD=1
-      - SASLAUTHD_LDAP_FILTER=(&(sAMAccountName=%U)(objectClass=person))
-      - SASLAUTHD_MECHANISMS=ldap
+      - DMS_ENABLE_SASLAUTHD=1
+      - DMS_SASLAUTHD_LDAP_FILTER=(&(sAMAccountName=%U)(objectClass=person))
+      - DMS_SASLAUTHD_MECHANISMS=ldap
       # <<< SASL Authentication
 
       # >>> Postfix Ldap Integration
-      - ACCOUNT_PROVISIONER=LDAP
-      - LDAP_SERVER_HOST=ldap://<yourLdapContainer/yourLdapServer>
-      - LDAP_SEARCH_BASE=dc=mydomain,dc=loc
-      - LDAP_BIND_DN=cn=Administrator,cn=Users,dc=mydomain,dc=loc
-      - LDAP_BIND_PW=mypassword
-      - POSTFIX_USERS_QUERY_FILTER=(&(objectClass=user)(mail=%s))
-      - POSTFIX_GROUPS_QUERY_FILTER=(&(objectclass=group)(mail=%s))
-      - POSTFIX_ALIASES_QUERY_FILTER=(&(objectClass=user)(otherMailbox=%s))
-      - POSTFIX_DOMAINS_QUERY_FILTER=(&(|(mail=*@%s)(mailalias=*@%s)(mailGroupMember=*@%s))(mailEnabled=TRUE))
+      - DMS_ACCOUNT_PROVISIONER=LDAP
+      - DMS_LDAP_SERVER_HOST=ldap://<yourLdapContainer/yourLdapServer>
+      - DMS_LDAP_SEARCH_BASE=dc=mydomain,dc=loc
+      - DMS_LDAP_BIND_DN=cn=Administrator,cn=Users,dc=mydomain,dc=loc
+      - DMS_LDAP_BIND_PW=mypassword
+      - DMS_POSTFIX_USERS_QUERY_FILTER=(&(objectClass=user)(mail=%s))
+      - DMS_POSTFIX_GROUPS_QUERY_FILTER=(&(objectclass=group)(mail=%s))
+      - DMS_POSTFIX_ALIASES_QUERY_FILTER=(&(objectClass=user)(otherMailbox=%s))
+      - DMS_POSTFIX_DOMAINS_QUERY_FILTER=(&(|(mail=*@%s)(mailalias=*@%s)(mailGroupMember=*@%s))(mailEnabled=TRUE))
       # <<< Postfix Ldap Integration
 
       # >>> Kopano Integration
-      - POSTFIX_DAGENT=lmtp:kopano:2003
+      - DMS_POSTFIX_DAGENT=lmtp:kopano:2003
       # <<< Kopano Integration
 
-      - SSL_TYPE=letsencrypt
+      - DMS_SSL_TYPE=letsencrypt
 
     cap_add:
       - NET_ADMIN

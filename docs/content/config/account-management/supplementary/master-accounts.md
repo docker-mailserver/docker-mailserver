@@ -23,7 +23,7 @@ Use the `setup dovecot-master <add|update|del|list>` commands. These are roughly
 
 **Config file:** `docker-data/dms/config/dovecot-masters.cf`
 
-The config format is the same as [`postfix-accounts.cf` for `ACCOUNT_PROVISIONER=FILE`][docs::account-management::file::accounts].
+The config format is the same as [`postfix-accounts.cf` for `DMS_ACCOUNT_PROVISIONER=FILE`][docs::account-management::file::accounts].
 
 The only difference is the account field has no `@domain-part` suffix, it is only a username.
 ///
@@ -51,7 +51,7 @@ In the DMS container, you can verify with the `doveadm auth test` command:
 ```bash
 # Prerequisites:
 # A regular DMS account to test login through a Master Account
-# (with `ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):
+# (with `DMS_ACCOUNT_PROVISIONER=LDAP`, use an account that exists in LDAP instead):
 setup email add user@example.com secret
 # Add a new Master Account:
 setup dovecot-master add admin top-secret

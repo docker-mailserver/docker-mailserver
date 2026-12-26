@@ -14,7 +14,7 @@ function setup_file() {
   echo 'both@localhost.localdomain user1@localhost.localdomain,user@forwarded.test' >>"${TEST_TMP_CONFIG}/postfix-virtual.cf"
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_SRS=1
+    --env DMS_ENABLE_SRS=1
     --env DMS_TRUSTED_NETWORKS=host
   )
 

@@ -21,7 +21,7 @@ function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
     --network "${DMS_TEST_NETWORK}"
     --network-alias sink.test
-    --env OVERRIDE_HOSTNAME=mail.sink.test
+    --env DMS_FQDN=mail.sink.test
     --env DMS_TRUSTED_NETWORKS=subnet
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -31,11 +31,11 @@ function setup_file() {
   _init_with_defaults
   CUSTOM_SETUP_ARGUMENTS=(
     --network "${DMS_TEST_NETWORK}"
-    --env SMTP_ONLY=1
-    --env ENABLE_QUOTAS=1
+    --env DMS_SMTP_ONLY=1
+    --env DMS_ENABLE_QUOTAS=1
     # Without SASL only trusted clients may send outbound mail, here the container itself:
     --env DMS_TRUSTED_NETWORKS=host
-    --env DEFAULT_RELAY_HOST='[sink.test]:25'
+    --env DMS_DEFAULT_RELAY_HOST='[sink.test]:25'
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
@@ -52,7 +52,7 @@ function teardown_file() {
   refute_output --partial "check_policy_service inet:localhost:65265'"
 }
 
-@test "(ENV ENABLE_QUOTAS=1) 'setup email list' should not query quotas" {
+@test "(ENV DMS_ENABLE_QUOTAS=1) 'setup email list' should not query quotas" {
   _run_in_container setup email list
   assert_success
   assert_line --index 0 '* user1@localhost.localdomain'

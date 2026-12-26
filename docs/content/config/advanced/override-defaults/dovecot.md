@@ -70,7 +70,7 @@ With the `sdbox` or `mdbox` mailbox format, Dovecot can store large attachments 
 services:
   mailserver:
     environment:
-      - DOVECOT_MAILBOX_FORMAT=sdbox
+      - DMS_DOVECOT_MAILBOX_FORMAT=sdbox
     volumes:
       - ./docker-data/dms/mail-attachments/:/var/mail-attachments/
 ```
@@ -99,7 +99,7 @@ sudo chown 5000:5000 docker-data/dms/mail-attachments
 
 - Back up this directory together with the mail data, one is incomplete without the other.
 - Do not change the path once attachments are stored there.
-- Changing `DOVECOT_MAILBOX_FORMAT` does not convert existing mail.
+- Changing `DMS_DOVECOT_MAILBOX_FORMAT` does not convert existing mail.
 - Dovecot 2.3 named these settings `mail_attachment_dir`, `mail_attachment_min_size` and `mail_attachment_fs`.
 ///
 

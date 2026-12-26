@@ -10,7 +10,7 @@ function setup_file() {
 
   # Its `/^postmaster@/` rule is an alias for every postmaster address:
   rm "${TEST_TMP_CONFIG}/postfix-regexp.cf"
-  # DMS manages the domain of the default `POSTMASTER_ADDRESS` (`postmaster@example.test`), but not the address itself:
+  # DMS manages the domain of the default `DMS_POSTMASTER_ADDRESS` (`postmaster@example.test`), but not the address itself:
   echo 'admin@example.test user1@localhost.localdomain' >>"${TEST_TMP_CONFIG}/postfix-virtual.cf"
 
   _common_container_setup
@@ -20,14 +20,14 @@ function teardown_file() { _default_teardown ; }
 
 # Runs the check again in the running container
 #
-# @param ${1} = value for `POSTMASTER_ADDRESS`
+# @param ${1} = value for `DMS_POSTMASTER_ADDRESS`
 # @param ${2} = commands to run before the check [OPTIONAL]
 function _run_check() {
   _run_in_container_bash "
     source /usr/local/lib/dms/helpers/index.sh
     source /usr/local/lib/dms/startup/setup.d/postfix.sh
     source /etc/dms-settings
-    POSTMASTER_ADDRESS='${1}'
+    DMS_POSTMASTER_ADDRESS='${1}'
     ${2:-}
     _check_postmaster_address
   "
@@ -37,12 +37,12 @@ function _run_check() {
 @test "warns at startup when the default address does not exist" {
   run docker logs "${CONTAINER_NAME}"
   assert_success
-  assert_output --partial "There is no account or alias for POSTMASTER_ADDRESS ('postmaster@example.test')"
+  assert_output --partial "There is no account or alias for DMS_POSTMASTER_ADDRESS ('postmaster@example.test')"
 }
 
 @test "warns for a missing address on any managed domain" {
   _run_check 'Missing@LocalHost.localdomain'
-  assert_output --partial "There is no account or alias for POSTMASTER_ADDRESS ('Missing@LocalHost.localdomain')"
+  assert_output --partial "There is no account or alias for DMS_POSTMASTER_ADDRESS ('Missing@LocalHost.localdomain')"
 }
 
 @test "does not warn when the address exists" {
@@ -74,7 +74,7 @@ function _run_check() {
   done
 
   local SETTING
-  for SETTING in 'ACCOUNT_PROVISIONER=LDAP' 'SMTP_ONLY=1' 'POSTFIX_DAGENT=lmtp:inet:dovecot:24'; do
+  for SETTING in 'DMS_ACCOUNT_PROVISIONER=LDAP' 'DMS_SMTP_ONLY=1' 'DMS_POSTFIX_DAGENT=lmtp:inet:dovecot:24'; do
     _run_check 'postmaster@example.test' "${SETTING}"
     refute_output --partial 'There is no account or alias'
   done

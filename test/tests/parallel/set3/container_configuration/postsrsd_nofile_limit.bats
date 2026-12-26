@@ -14,7 +14,7 @@ function setup_file() {
   _init_with_defaults
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_SRS=1
+    --env DMS_ENABLE_SRS=1
     # Well above what PostSRSd needs, but below `fs.nr_open` (1048576 by default), so it can be set on any host:
     --ulimit 'nofile=524288:524288'
   )

@@ -204,7 +204,7 @@ These files are both copied internally to `/etc/postfix/` and configured in `mai
 
 ---
 
-With [`SPOOF_PROTECTION=1`][docs::env::spoof-protection], an account may only send from its own address and its aliases (_a wildcard alias like `@example.com` does not count, add the domain to this file instead_). This file allows additional sender addresses. It has no effect with `SPOOF_PROTECTION=0`, where accounts may use any sender address.
+With [`DMS_SPOOF_PROTECTION=1`][docs::env::spoof-protection], an account may only send from its own address and its aliases (_a wildcard alias like `@example.com` does not count, add the domain to this file instead_). This file allows additional sender addresses. It has no effect with `DMS_SPOOF_PROTECTION=0`, where accounts may use any sender address.
 
 The config format is line-based with key value pairs (**sender address** --> **account**), with white-space as a delimiter:
 
@@ -233,7 +233,7 @@ support@example.com hello@example.com, jane@example.com
 - **Whole domains include other accounts:** With `@example.com`, an account may also send from the addresses of all other accounts on that domain.
 - **One line per sender address:** If an address is listed more than once, Postfix only uses the first line. List all accounts on the same line instead.
 - **Do not indent entries:** Postfix treats a line that starts with white-space as part of the previous line. Its accounts would get the permission of that line instead.
-- **Only the envelope sender is checked:** `SPOOF_PROTECTION=1` compares the account with the address in `MAIL FROM`, not with the `From:` header.
+- **Only the envelope sender is checked:** `DMS_SPOOF_PROTECTION=1` compares the account with the address in `MAIL FROM`, not with the `From:` header.
 - **Entries are not removed with the account:** `setup email del` does not modify this file. To withdraw a permission, remove its line. Do not delete the whole file, as [change detection][docs::change-detection] would not apply that.
 ///
 
@@ -266,7 +266,7 @@ hello@example.com:5G
 ///
 
 [docs::volumes::config]: ../../advanced/optional-config.md#volumes-config
-[docs::env::spoof-protection]: ../../environment.md#spoof_protection
+[docs::env::spoof-protection]: ../../environment.md#dms_spoof_protection
 [docs::change-detection]: ../../advanced/change-detection.md
 [docs::dkim-dmarc-spf]: ../../best-practices/dkim_dmarc_spf.md
 [docs::faq::bcc-copy]: ../../../faq.md#how-can-i-send-a-copy-of-mail-to-another-address

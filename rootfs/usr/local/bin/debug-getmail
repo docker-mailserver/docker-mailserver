@@ -7,7 +7,7 @@ source /usr/local/lib/dms/startup/setup.d/getmail.sh
 
 # Setup getmail, even if not enabled.
 # Parallel mode is disabled to not regenerate (and thereby stop) running supervisord services.
-ENABLE_GETMAIL=1 GETMAIL_PARALLEL=0 GETMAIL_IDLE='' _setup_getmail
+DMS_ENABLE_GETMAIL=1 DMS_GETMAIL_PARALLEL=0 DMS_GETMAIL_IDLE='' _setup_getmail
 
 # Directory, where "oldmail" files are stored.
 # Getmail stores its state - its "memory" of what it has seen in your POP/IMAP account - in the oldmail files.

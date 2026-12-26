@@ -11,7 +11,7 @@ source /usr/local/lib/dms/startup/setup.d/fetchmail.sh
 #
 # Dropping the ENV here will require updating legacy test:
 # test/tests/parallel/set3/scripts/setup_cli.bats
-ENABLE_FETCHMAIL=1 _setup_fetchmail
+DMS_ENABLE_FETCHMAIL=1 _setup_fetchmail
 
 su -s /bin/sh -c "/usr/bin/fetchmail \
   --verbose \

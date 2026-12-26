@@ -9,7 +9,7 @@ CONTAINER4_NAME='dms-test_hostname_with-nis-domain'
 CONTAINER5_NAME='dms-test_hostname_env-srs-domainname'
 
 # NOTE: Required until postsrsd package updated:
-# `--ulimit` is a workaround for some environments when using ENABLE_SRS=1:
+# `--ulimit` is a workaround for some environments when using DMS_ENABLE_SRS=1:
 # PR 2730: https://github.com/docker-mailserver/docker-mailserver/commit/672e9cf19a3bb1da309e8cea6ee728e58f905366
 
 function teardown() { _default_teardown ; }
@@ -19,11 +19,11 @@ function teardown() { _default_teardown ; }
 
   # Should be using the default `--hostname mail.example.test`
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_OPENDKIM=1
-    --env ENABLE_OPENDMARC=1
-    --env ENABLE_POLICYD_SPF=1
-    --env ENABLE_SRS=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDMARC=1
+    --env DMS_ENABLE_POLICYD_SPF=1
+    --env DMS_ENABLE_SRS=1
     --env DMS_TRUSTED_NETWORKS='host'
     --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
   )
@@ -44,11 +44,11 @@ function teardown() { _default_teardown ; }
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --hostname 'bare-domain.test'
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_OPENDKIM=1
-    --env ENABLE_OPENDMARC=1
-    --env ENABLE_POLICYD_SPF=1
-    --env ENABLE_SRS=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDMARC=1
+    --env DMS_ENABLE_POLICYD_SPF=1
+    --env DMS_ENABLE_SRS=1
     --env DMS_TRUSTED_NETWORKS='host'
     --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
   )
@@ -65,17 +65,17 @@ function teardown() { _default_teardown ; }
   _should_have_correct_mail_headers 'bare-domain.test'
 }
 
-@test "should update configuration correctly (ENV OVERRIDE_HOSTNAME)" {
+@test "should update configuration correctly (ENV DMS_FQDN)" {
   export CONTAINER_NAME="${CONTAINER3_NAME}"
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --hostname 'original.example.test'
-    --env OVERRIDE_HOSTNAME='mail.override.test'
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_OPENDKIM=1
-    --env ENABLE_OPENDMARC=1
-    --env ENABLE_POLICYD_SPF=1
-    --env ENABLE_SRS=1
+    --env DMS_FQDN='mail.override.test'
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDMARC=1
+    --env DMS_ENABLE_POLICYD_SPF=1
+    --env DMS_ENABLE_SRS=1
     --env DMS_TRUSTED_NETWORKS='host'
     --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
   )
@@ -83,14 +83,14 @@ function teardown() { _default_teardown ; }
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
 
-  # Should be the original `--hostname` (`hostname -f`), not `OVERRIDE_HOSTNAME`:
+  # Should be the original `--hostname` (`hostname -f`), not `DMS_FQDN`:
   _should_have_expected_hostname 'original.example.test'
 
   _should_be_configured_to_domainname 'override.test'
   _should_be_configured_to_fqdn 'mail.override.test'
 
   _should_have_correct_mail_headers 'mail.override.test' 'original.example.test'
-  # Container hostname should not be found in received mail (due to `OVERRIDE_HOSTNAME`):
+  # Container hostname should not be found in received mail (due to `DMS_FQDN`):
   _run_in_container grep -R 'original.example.test' /var/mail/localhost.localdomain/user1/new/
   assert_failure
 }
@@ -101,11 +101,11 @@ function teardown() { _default_teardown ; }
   local CUSTOM_SETUP_ARGUMENTS=(
     --hostname 'mail'
     --domainname 'example.test'
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_OPENDKIM=1
-    --env ENABLE_OPENDMARC=1
-    --env ENABLE_POLICYD_SPF=1
-    --env ENABLE_SRS=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDMARC=1
+    --env DMS_ENABLE_POLICYD_SPF=1
+    --env DMS_ENABLE_SRS=1
     --env DMS_TRUSTED_NETWORKS='host'
     --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
   )
@@ -123,15 +123,15 @@ function teardown() { _default_teardown ; }
   _should_have_correct_mail_headers 'mail.example.test' 'mail'
 }
 
-# This test is purely for testing the ENV `SRS_DOMAINNAME` (not relevant to these tests?)
-@test "should give priority to ENV in postsrsd config (ENV SRS_DOMAINNAME)" {
+# This test is purely for testing the ENV `DMS_SRS_DOMAINNAME` (not relevant to these tests?)
+@test "should give priority to ENV in postsrsd config (ENV DMS_SRS_DOMAINNAME)" {
   export CONTAINER_NAME="${CONTAINER5_NAME}"
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --hostname 'mail'
     --domainname 'example.test'
-    --env ENABLE_SRS=1
-    --env SRS_DOMAINNAME='srs.example.test'
+    --env DMS_ENABLE_SRS=1
+    --env DMS_SRS_DOMAINNAME='srs.example.test'
     --env DMS_TRUSTED_NETWORKS='host'
     --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
   )
@@ -214,7 +214,7 @@ function _should_be_configured_to_fqdn() {
 function _should_have_correct_mail_headers() {
   local EXPECTED_FQDN=${1}
   # Required when EXPECTED_FQDN would not match the container hostname:
-  # (eg: OVERRIDE_HOSTNAME or `--hostname mail --domainname example.test`)
+  # (eg: DMS_FQDN or `--hostname mail --domainname example.test`)
   local EXPECTED_HOSTNAME=${2:-${EXPECTED_FQDN}}
 
   _send_email --from 'user@external.tld'
@@ -229,7 +229,7 @@ function _should_have_correct_mail_headers() {
   assert_output --partial ".${EXPECTED_HOSTNAME},"
 
   # Mail headers should contain EXPECTED_FQDN for lines Received + by + Message-Id
-  # `ENABLE_SRS=1` should not affect the lines Return-Path + envelope-from (local delivery)
+  # `DMS_ENABLE_SRS=1` should not affect the lines Return-Path + envelope-from (local delivery)
   _run_in_container cat "${MAIL_FILEPATH}"
   assert_success
   assert_line --index 0 --partial 'Return-Path: <user@external.tld>'

@@ -7,7 +7,7 @@ CONTAINER_NAME='dms-test_local-postmaster-loop'
 function setup_file() {
   _init_with_defaults
 
-  # The default `POSTMASTER_ADDRESS` is `postmaster@example.test`, which is a local recipient here:
+  # The default `DMS_POSTMASTER_ADDRESS` is `postmaster@example.test`, which is a local recipient here:
   local CUSTOM_SETUP_ARGUMENTS=(
     --hostname example.test
   )

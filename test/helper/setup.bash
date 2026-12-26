@@ -156,15 +156,15 @@ function _common_container_create() {
     --hostname "${TEST_FQDN:-mail.example.test}" \
     --volume "${TEST_FIXTURES_VOLUME}" \
     --volume "${TEST_CONFIG_VOLUME}" \
-    --env ENABLE_AMAVIS=0 \
-    --env ENABLE_RSPAMD=0 \
-    --env ENABLE_CLAMAV=0 \
-    --env ENABLE_UPDATE_CHECK=0 \
-    --env ENABLE_SPAMASSASSIN=0 \
-    --env ENABLE_FAIL2BAN=0 \
-    --env POSTFIX_INET_PROTOCOLS=ipv4 \
-    --env DOVECOT_INET_PROTOCOLS=ipv4 \
-    --env LOG_LEVEL=debug \
+    --env DMS_ENABLE_AMAVIS=0 \
+    --env DMS_ENABLE_RSPAMD=0 \
+    --env DMS_ENABLE_CLAMAV=0 \
+    --env DMS_ENABLE_UPDATE_CHECK=0 \
+    --env DMS_ENABLE_SPAMASSASSIN=0 \
+    --env DMS_ENABLE_FAIL2BAN=0 \
+    --env DMS_POSTFIX_INET_PROTOCOLS=ipv4 \
+    --env DMS_DOVECOT_INET_PROTOCOLS=ipv4 \
+    --env DMS_LOG_LEVEL=debug \
     "${X_EXTRA_ARGS[@]}" \
     "${IMAGE_NAME}"
 

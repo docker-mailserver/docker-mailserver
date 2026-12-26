@@ -13,7 +13,7 @@ DATABASE_DOVECOT_MASTERS="${DMS_CONFIG}/dovecot-masters.cf"
 DATABASE_VIRTUAL="${DMS_CONFIG}/postfix-virtual.cf"
 # Dovecot Quota support:
 DATABASE_QUOTA="${DMS_CONFIG}/dovecot-quotas.cf"
-# Dovecot shared mailboxes (ENABLE_SHARED_MAILBOXES):
+# Dovecot shared mailboxes (DMS_ENABLE_SHARED_MAILBOXES):
 DATABASE_SHARES="${DMS_CONFIG}/dovecot-shares.cf"
 # Relay-Host support:
 DATABASE_PASSWD="${DMS_CONFIG}/postfix-sasl-password.cf"

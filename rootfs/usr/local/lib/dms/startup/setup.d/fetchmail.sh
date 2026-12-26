@@ -7,7 +7,7 @@
 # https://www.fetchmail.info/fetchmail-man.html#daemon-mode
 
 function _setup_fetchmail() {
-  if [[ ${ENABLE_FETCHMAIL} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_FETCHMAIL} -eq 1 ]]; then
     _log 'trace' 'Enabling and configuring Fetchmail'
 
     local CONFIGURATION FETCHMAILRC
@@ -34,7 +34,7 @@ function _setup_fetchmail() {
 # - With a constraint on one fetchmail instance per server polled (and only for a single mailbox folder to monitor from that poll entry)
 # - Reference: https://otremba.net/wiki/Fetchmail_(Debian)#Immediate_Download_via_IMAP_IDLE
 function _setup_fetchmail_parallel() {
-  if [[ ${ENABLE_FETCHMAIL} -eq 1 ]] && [[ ${FETCHMAIL_PARALLEL} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_FETCHMAIL} -eq 1 ]] && [[ ${DMS_FETCHMAIL_PARALLEL} -eq 1 ]]; then
     _log 'trace' 'Enabling and configuring Fetchmail parallel'
 
     local RC INSTANCE=0

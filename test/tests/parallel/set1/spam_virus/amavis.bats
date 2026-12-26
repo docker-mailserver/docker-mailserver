@@ -12,29 +12,29 @@ function setup_file() {
   CONTAINER_NAME=${CONTAINER1_NAME}
   _init_with_defaults
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_SPAMASSASSIN=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_SPAMASSASSIN=1
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
   CONTAINER_NAME=${CONTAINER2_NAME}
   _init_with_defaults
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env AMAVIS_LOGLEVEL=2
-    --env ENABLE_SPAMASSASSIN=1
-    --env SA_TAG=-5.0
-    --env SA_TAG2=2.0
-    --env SA_KILL=3.0
-    --env SPAM_SUBJECT='***SPAM*** '
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_AMAVIS_LOGLEVEL=2
+    --env DMS_ENABLE_SPAMASSASSIN=1
+    --env DMS_SA_TAG=-5.0
+    --env DMS_SA_TAG2=2.0
+    --env DMS_SA_KILL=3.0
+    --env DMS_SPAM_SUBJECT='***SPAM*** '
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
   CONTAINER_NAME=${CONTAINER3_NAME}
   _init_with_defaults
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=0
-    --env ENABLE_SPAMASSASSIN=0
+    --env DMS_ENABLE_AMAVIS=0
+    --env DMS_ENABLE_SPAMASSASSIN=0
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 }
@@ -61,7 +61,7 @@ function teardown_file() {
   # shellcheck disable=SC2016
   assert_output --partial '$sa_kill_level_deflt = 10.0;'
 
-  # This feature is handled by our SPAM_SUBJECT ENV through a sieve script instead.
+  # This feature is handled by our DMS_SPAM_SUBJECT ENV through a sieve script instead.
   # Thus the feature here should always be disabled via the 'undef' value.
   _run_in_container grep 'sa_spam_subject_tag' "${AMAVIS_DEFAULTS_FILE}"
   assert_success
@@ -111,7 +111,7 @@ function teardown_file() {
   # shellcheck disable=SC2016
   assert_output --partial '$sa_kill_level_deflt = 3.0;'
 
-  # This feature is handled by our SPAM_SUBJECT ENV through a sieve script instead.
+  # This feature is handled by our DMS_SPAM_SUBJECT ENV through a sieve script instead.
   # Thus the feature here should always be disabled via the 'undef' value.
   _run_in_container grep 'sa_spam_subject_tag' "${AMAVIS_DEFAULTS_FILE}"
   assert_success

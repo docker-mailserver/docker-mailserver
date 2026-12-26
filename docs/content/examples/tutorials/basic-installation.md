@@ -25,8 +25,8 @@ services:
       - ./docker-data/dms/config/:/tmp/docker-mailserver/
       - /etc/localtime:/etc/localtime:ro
     environment:
-      - ENABLE_CLAMAV=1
-      - ENABLE_FAIL2BAN=1
+      - DMS_ENABLE_CLAMAV=1
+      - DMS_ENABLE_FAIL2BAN=1
     cap_add:
       - NET_ADMIN # For Fail2Ban to work
     restart: always
@@ -55,25 +55,25 @@ services:
       - ./docker-data/dms/config/:/tmp/docker-mailserver/
       - /etc/localtime:/etc/localtime:ro
     environment:
-      - ACCOUNT_PROVISIONER=LDAP
-      - LDAP_SERVER_HOST=ldap://ldap # your ldap container/IP/ServerName
-      - LDAP_SEARCH_BASE=ou=people,dc=localhost,dc=localdomain
-      - LDAP_BIND_DN=cn=admin,dc=localhost,dc=localdomain
-      - LDAP_BIND_PW=admin
-      - POSTFIX_USERS_QUERY_FILTER=(&(mail=%s)(mailEnabled=TRUE))
-      - POSTFIX_GROUPS_QUERY_FILTER=(&(mailGroupMember=%s)(mailEnabled=TRUE))
-      - POSTFIX_ALIASES_QUERY_FILTER=(|(&(mailAlias=%s)(objectClass=PostfixBookMailForward))(&(mailAlias=%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE)))
-      - POSTFIX_DOMAINS_QUERY_FILTER=(|(&(mail=*@%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&(mailGroupMember=*@%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&(mailalias=*@%s)(objectClass=PostfixBookMailForward)))
-      - DOVECOT_PASS_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))
-      - DOVECOT_USER_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))
-      - ENABLE_SASLAUTHD=1
-      - SASLAUTHD_MECHANISMS=ldap
-      - SASLAUTHD_LDAP_SERVER=ldap://ldap
-      - SASLAUTHD_LDAP_BIND_DN=cn=admin,dc=localhost,dc=localdomain
-      - SASLAUTHD_LDAP_PASSWORD=admin
-      - SASLAUTHD_LDAP_SEARCH_BASE=ou=people,dc=localhost,dc=localdomain
-      - SASLAUTHD_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%U))
-      - POSTMASTER_ADDRESS=postmaster@localhost.localdomain
+      - DMS_ACCOUNT_PROVISIONER=LDAP
+      - DMS_LDAP_SERVER_HOST=ldap://ldap # your ldap container/IP/ServerName
+      - DMS_LDAP_SEARCH_BASE=ou=people,dc=localhost,dc=localdomain
+      - DMS_LDAP_BIND_DN=cn=admin,dc=localhost,dc=localdomain
+      - DMS_LDAP_BIND_PW=admin
+      - DMS_POSTFIX_USERS_QUERY_FILTER=(&(mail=%s)(mailEnabled=TRUE))
+      - DMS_POSTFIX_GROUPS_QUERY_FILTER=(&(mailGroupMember=%s)(mailEnabled=TRUE))
+      - DMS_POSTFIX_ALIASES_QUERY_FILTER=(|(&(mailAlias=%s)(objectClass=PostfixBookMailForward))(&(mailAlias=%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE)))
+      - DMS_POSTFIX_DOMAINS_QUERY_FILTER=(|(&(mail=*@%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&(mailGroupMember=*@%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&(mailalias=*@%s)(objectClass=PostfixBookMailForward)))
+      - DMS_DOVECOT_PASSDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))
+      - DMS_DOVECOT_USERDB_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))
+      - DMS_ENABLE_SASLAUTHD=1
+      - DMS_SASLAUTHD_MECHANISMS=ldap
+      - DMS_SASLAUTHD_LDAP_SERVER=ldap://ldap
+      - DMS_SASLAUTHD_LDAP_BIND_DN=cn=admin,dc=localhost,dc=localdomain
+      - DMS_SASLAUTHD_LDAP_PASSWORD=admin
+      - DMS_SASLAUTHD_LDAP_SEARCH_BASE=ou=people,dc=localhost,dc=localdomain
+      - DMS_SASLAUTHD_LDAP_FILTER=(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%U))
+      - DMS_POSTMASTER_ADDRESS=postmaster@localhost.localdomain
     restart: always
 ```
 
@@ -120,15 +120,15 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
           - ./docker-data/dms/config/:/tmp/docker-mailserver/
           - /etc/localtime:/etc/localtime:ro
         environment:
-          - ENABLE_FAIL2BAN=1
+          - DMS_ENABLE_FAIL2BAN=1
           # Using letsencrypt for SSL/TLS certificates:
-          - SSL_TYPE=letsencrypt
+          - DMS_SSL_TYPE=letsencrypt
           # Allow sending emails from other docker containers:
           # Beware creating an Open Relay: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#dms_trusted_networks
           - DMS_TRUSTED_NETWORKS=172.16.0.0/12
-          # You may want to enable this: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#spoof_protection
-          # See step 6 below, which demonstrates setup with enabled/disabled SPOOF_PROTECTION:
-          - SPOOF_PROTECTION=0
+          # You may want to enable this: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#dms_spoof_protection
+          # See step 6 below, which demonstrates setup with enabled/disabled DMS_SPOOF_PROTECTION:
+          - DMS_SPOOF_PROTECTION=0
         cap_add:
           - NET_ADMIN # For Fail2Ban to work
         restart: always
@@ -192,7 +192,7 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
 
 6. Create email accounts and aliases:
 
-    /// example | With `SPOOF_PROTECTION=0`
+    /// example | With `DMS_SPOOF_PROTECTION=0`
 
     ```sh
     setup email add admin@example.com passwd123
@@ -206,7 +206,7 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
     Aliases make sure that any email that comes to these accounts is forwarded to your third-party email address (`external-account@gmail.com`), where they are retrieved (_eg: via third-party web or mobile app_), instead of connecting directly to `docker-mailserer` with POP3 / IMAP.
     ///
 
-    /// example | With `SPOOF_PROTECTION=1`
+    /// example | With `DMS_SPOOF_PROTECTION=1`
 
     ```sh
     setup email add admin.gmail@example.com passwd123

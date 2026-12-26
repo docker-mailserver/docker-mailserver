@@ -3,8 +3,8 @@
 # shellcheck source=../lib/dms/helpers/index.sh
 source /usr/local/lib/dms/helpers/index.sh
 
-if [[ -f /etc/dms-settings ]] && [[ $(_get_dms_env_value 'ENABLE_RSPAMD') -eq 1 ]]; then
-  if [[ $(_get_dms_env_value 'ENABLE_OPENDKIM') -eq 1 ]]; then
+if [[ -f /etc/dms-settings ]] && [[ $(_get_dms_env_value 'DMS_ENABLE_RSPAMD') -eq 1 ]]; then
+  if [[ $(_get_dms_env_value 'DMS_ENABLE_OPENDKIM') -eq 1 ]]; then
     _log 'warn' "Conflicting DKIM support, both Rspamd and OpenDKIM enabled - OpenDKIM will manage DKIM keys"
   else
     /usr/local/bin/rspamd-dkim "${@}"
@@ -45,7 +45,7 @@ ${ORANGE}SYNOPSIS${RESET}
 ${ORANGE}DESCRIPTION${RESET}
     Creates DKIM keys and configures them within DMS for OpenDKIM.
     OPTIONS can be used when your requirements are not met by the defaults.
-    When not using 'ACCOUNT_PROVISIONER=FILE' (default), you may need to explicitly
+    When not using 'DMS_ACCOUNT_PROVISIONER=FILE' (default), you may need to explicitly
     use the 'domain' option to generate DKIM keys for your mail account domains.
 
 ${ORANGE}OPTIONS${RESET}
@@ -62,7 +62,7 @@ ${ORANGE}OPTIONS${RESET}
                   Default: mail
         domain    Provide the domain(s) for which to generate keys for.
                   Default:  The FQDN assigned to DMS, excluding any subdomain.
-                            'ACCOUNT_PROVISIONER=FILE' also sources domains from mail accounts.
+                            'DMS_ACCOUNT_PROVISIONER=FILE' also sources domains from mail accounts.
 
 ${ORANGE}EXAMPLES${RESET}
     ${LWHITE}setup config dkim keysize 4096${RESET}

@@ -156,14 +156,14 @@ function teardown_file() { _default_teardown ; }
   assert_not_equal "${ORIGINAL_ENTRY}" "${UPDATED_ENTRY}"
 }
 
-@test "(ENV ENABLE_QUOTAS=0) 'setup email list' should not display quota information" {
-  _run_in_container_bash 'echo "ENABLE_QUOTAS=0" >> /etc/dms-settings && setup email list | head -n 1'
+@test "(ENV DMS_ENABLE_QUOTAS=0) 'setup email list' should not display quota information" {
+  _run_in_container_bash 'echo "DMS_ENABLE_QUOTAS=0" >> /etc/dms-settings && setup email list | head -n 1'
   assert_success
   assert_output '* user1@localhost.localdomain'
 }
 
-@test "(ENV ENABLE_QUOTAS=1) 'setup email list' should display quota information" {
-  _run_in_container sed -i '/ENABLE_QUOTAS=0/d' /etc/dms-settings
+@test "(ENV DMS_ENABLE_QUOTAS=1) 'setup email list' should display quota information" {
+  _run_in_container sed -i '/DMS_ENABLE_QUOTAS=0/d' /etc/dms-settings
   assert_success
   # Retried, as `doveadm` can fail during the Dovecot reload caused by the password update above:
   _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \

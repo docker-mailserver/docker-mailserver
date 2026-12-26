@@ -202,7 +202,7 @@ if header :index 1 :matches "X-Original-To" "shop-*@example.com" {
 
 /// warning | Not with Amavis
 
-With `ENABLE_AMAVIS=1`, `X-Original-To` contains the address of the mailbox again, as Amavis hands the mail back to Postfix after the alias was resolved.
+With `DMS_ENABLE_AMAVIS=1`, `X-Original-To` contains the address of the mailbox again, as Amavis hands the mail back to Postfix after the alias was resolved.
 ///
 
 ## Troubleshooting
@@ -223,7 +223,7 @@ docker exec <CONTAINER NAME> sievec /tmp/docker-mailserver/user@example.com.dove
 
 ## Manage Sieve
 
-The [Manage Sieve](https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.html) extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port `4190` and needs to be enabled using the `ENABLE_MANAGESIEVE=1` environment variable.
+The [Manage Sieve](https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.html) extension allows users to modify their Sieve script by themselves. The authentication mechanisms are the same as for the main dovecot service. ManageSieve runs on port `4190` and needs to be enabled using the `DMS_ENABLE_MANAGESIEVE=1` environment variable.
 
 /// example
 
@@ -231,7 +231,7 @@ The [Manage Sieve](https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.h
 ports:
   - "4190:4190"
 environment:
-  - ENABLE_MANAGESIEVE=1
+  - DMS_ENABLE_MANAGESIEVE=1
 ```
 ///
 

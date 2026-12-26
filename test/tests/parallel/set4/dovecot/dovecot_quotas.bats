@@ -28,9 +28,9 @@ function setup_file() {
   _init_with_defaults
 
   local CONTAINER_ARGS_ENV_CUSTOM=(
-    --env ENABLE_QUOTAS=1
-    --env POSTFIX_MAILBOX_SIZE_LIMIT=4096000
-    --env POSTFIX_MESSAGE_SIZE_LIMIT=2048000
+    --env DMS_ENABLE_QUOTAS=1
+    --env DMS_POSTFIX_MAILBOX_SIZE_LIMIT=4096000
+    --env DMS_POSTFIX_MESSAGE_SIZE_LIMIT=2048000
     --env DMS_TRUSTED_NETWORKS=host
   )
   _common_container_setup 'CONTAINER_ARGS_ENV_CUSTOM'
@@ -167,7 +167,7 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
-@test '(ENV POSTFIX_MAILBOX_SIZE_LIMIT) should be configured for both Postfix and Dovecot' {
+@test '(ENV DMS_POSTFIX_MAILBOX_SIZE_LIMIT) should be configured for both Postfix and Dovecot' {
   _run_in_container postconf -h mailbox_size_limit
   assert_output 4096000
 
@@ -185,7 +185,7 @@ function teardown_file() { _default_teardown ; }
   assert_output '4M'
 }
 
-@test '(ENV POSTFIX_MESSAGE_SIZE_LIMIT) should be configured for both Postfix and Dovecot' {
+@test '(ENV DMS_POSTFIX_MESSAGE_SIZE_LIMIT) should be configured for both Postfix and Dovecot' {
   _run_in_container postconf -h message_size_limit
   assert_output 2048000
 

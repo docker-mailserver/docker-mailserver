@@ -32,10 +32,10 @@ postconf -P \
 USER_PATCHES
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env RELAY_HOST=default.relay.com
-    --env RELAY_PORT=2525
-    --env RELAY_USER=smtp_user
-    --env RELAY_PASSWORD=smtp_password
+    --env DMS_RELAY_HOST=default.relay.com
+    --env DMS_RELAY_PORT=2525
+    --env DMS_RELAY_USER=smtp_user
+    --env DMS_RELAY_PASSWORD=smtp_password
     --env DMS_TRUSTED_NETWORKS=subnet
     --add-host plaintext-mta.test:127.0.0.2
     --add-host tls-mta.test:127.0.0.3
@@ -172,7 +172,7 @@ function teardown_file() { _default_teardown ; }
   # The ignored ENV credentials are reported, without logging any password:
   _run_in_container cat /var/log/supervisor/changedetector.log
   assert_success
-  assert_output --partial "Ignoring 'RELAY_USER' and 'RELAY_PASSWORD'"
+  assert_output --partial "Ignoring 'DMS_RELAY_USER' and 'DMS_RELAY_PASSWORD'"
   refute_output --partial 'smtp_password'
   refute_output --partial 'file_password'
 }

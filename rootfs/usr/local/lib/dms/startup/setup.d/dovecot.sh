@@ -16,18 +16,18 @@ function _setup_dovecot() {
   # https://doc.dovecot.org/main/core/config/delivery/lmtp.html#common-delivery-settings
   # https://doc.dovecot.org/main/core/config/delivery/lda.html#common-delivery-settings
   sedfile -i -r \
-    -e "s|^(postmaster_address =).*|\1 ${POSTMASTER_ADDRESS}|" \
+    -e "s|^(postmaster_address =).*|\1 ${DMS_POSTMASTER_ADDRESS}|" \
     -e "s|^(hostname =).*|\1 ${HOSTNAME}|" \
     /etc/dovecot/dovecot.conf
 
   # set mail_location according to mailbox format
-  case "${DOVECOT_MAILBOX_FORMAT}" in
+  case "${DMS_DOVECOT_MAILBOX_FORMAT}" in
 
     ( 'sdbox' | 'mdbox' )
-      _log 'trace' "Dovecot ${DOVECOT_MAILBOX_FORMAT} format configured"
+      _log 'trace' "Dovecot ${DMS_DOVECOT_MAILBOX_FORMAT} format configured"
       sedfile -i -E \
         -e 's#^(mail_home =).*#\1 /var/mail/%{user | domain}/%{user | username}#' \
-        -e "s|^(mail_driver =).*|\1 ${DOVECOT_MAILBOX_FORMAT}|" \
+        -e "s|^(mail_driver =).*|\1 ${DMS_DOVECOT_MAILBOX_FORMAT}|" \
         /etc/dovecot/dovecot.conf
 
       _log 'trace' 'Enabling cron job for dbox purge'
@@ -41,16 +41,16 @@ function _setup_dovecot() {
 
   esac
 
-  if [[ ${ENABLE_POP3} -eq 1 || ${ENABLE_IMAP} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_POP3} -eq 1 || ${DMS_ENABLE_IMAP} -eq 1 ]]; then
     sedfile -i -E 's|^(ssl =).*|\1 required|' /etc/dovecot/dovecot.conf
   fi
 
-  if [[ ${ENABLE_POP3} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_POP3} -eq 1 ]]; then
     _log 'debug' 'Enabling POP3 services'
     __dovecot_enable_protocol 'pop3'
   fi
 
-  if [[ ${ENABLE_IMAP} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_IMAP} -eq 1 ]]; then
     _log 'debug' 'Enabling IMAP services'
     __dovecot_enable_protocol 'imap'
   fi
@@ -68,7 +68,7 @@ function _setup_dovecot_sieve() {
   mkdir -p /usr/lib/dovecot/sieve-{filter,global,pipe}
   mkdir -p /usr/lib/dovecot/sieve-global/{before,after}
 
-  if [[ ${ENABLE_MANAGESIEVE} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_MANAGESIEVE} -eq 1 ]]; then
     _log 'trace' 'Sieve management enabled'
     __dovecot_enable_protocol 'sieve'
   fi
@@ -90,15 +90,15 @@ function _setup_dovecot_sieve() {
 function _setup_dovecot_quota() {
   _log 'debug' 'Setting up Dovecot quota'
 
-  # Dovecot quota is disabled when using SMTP_ONLY or when explicitly disabled.
-  if [[ ${SMTP_ONLY} -eq 1 ]] || [[ ${ENABLE_QUOTAS} -eq 0 ]]; then
+  # Dovecot quota is disabled when using DMS_SMTP_ONLY or when explicitly disabled.
+  if [[ ${DMS_SMTP_ONLY} -eq 1 ]] || [[ ${DMS_ENABLE_QUOTAS} -eq 0 ]]; then
     return 0
   fi
 
   cp /etc/dovecot/features/quota.conf /etc/dovecot/features.d/quota.conf
 
-  local MESSAGE_SIZE_LIMIT_MB=$((POSTFIX_MESSAGE_SIZE_LIMIT / 1000000))
-  local MAILBOX_LIMIT_MB=$((POSTFIX_MAILBOX_SIZE_LIMIT / 1000000))
+  local MESSAGE_SIZE_LIMIT_MB=$((DMS_POSTFIX_MESSAGE_SIZE_LIMIT / 1000000))
+  local MAILBOX_LIMIT_MB=$((DMS_POSTFIX_MAILBOX_SIZE_LIMIT / 1000000))
 
   sedfile -i \
     "s|quota_mail_size =.*|quota_mail_size = ${MESSAGE_SIZE_LIMIT_MB}$([[ ${MESSAGE_SIZE_LIMIT_MB} -eq 0 ]] && echo "" || echo "M")|g" \
@@ -108,8 +108,8 @@ function _setup_dovecot_quota() {
     "s|quota_storage_size = .*|quota_storage_size = ${MAILBOX_LIMIT_MB}$([[ ${MAILBOX_LIMIT_MB} -eq 0 ]] && echo "" || echo "M")|g" \
     /etc/dovecot/features.d/quota.conf
 
-  # Per-account quotas are managed with `setup quota` (FILE only), the LDAP provisioner sets them via `DOVECOT_USER_ATTRS`.
-  if [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] && [[ -d /tmp/docker-mailserver ]] && [[ ! -f /tmp/docker-mailserver/dovecot-quotas.cf ]]; then
+  # Per-account quotas are managed with `setup quota` (FILE only), the LDAP provisioner sets them via `DMS_DOVECOT_USER_ATTRS`.
+  if [[ ${DMS_ACCOUNT_PROVISIONER} == 'FILE' ]] && [[ -d /tmp/docker-mailserver ]] && [[ ! -f /tmp/docker-mailserver/dovecot-quotas.cf ]]; then
     _log 'trace' "'/tmp/docker-mailserver/dovecot-quotas.cf' is not provided. Using default quotas."
     : >/tmp/docker-mailserver/dovecot-quotas.cf
   fi
@@ -123,15 +123,15 @@ function _setup_dovecot_quota() {
 function _setup_dovecot_shared_mailboxes() {
   _log 'debug' 'Setting up Dovecot shared mailboxes'
 
-  if [[ ! ${ACCOUNT_PROVISIONER} =~ ^(FILE|LDAP)$ ]]; then
-    _log 'warn' "'ENABLE_SHARED_MAILBOXES=1' is only supported with 'ACCOUNT_PROVISIONER=FILE' or 'LDAP' - not enabling it"
+  if [[ ! ${DMS_ACCOUNT_PROVISIONER} =~ ^(FILE|LDAP)$ ]]; then
+    _log 'warn' "'DMS_ENABLE_SHARED_MAILBOXES=1' is only supported with 'DMS_ACCOUNT_PROVISIONER=FILE' or 'LDAP' - not enabling it"
     return 0
   fi
 
   cp /etc/dovecot/features/shared-mailboxes.conf /etc/dovecot/features.d/shared-mailboxes.conf
 
   # LDAP logins need not contain the domain, so the mail location of the owner is its home from the userdb instead:
-  if [[ ${ACCOUNT_PROVISIONER} == 'LDAP' ]]; then
+  if [[ ${DMS_ACCOUNT_PROVISIONER} == 'LDAP' ]]; then
     sedfile --strict -i 's|^\(\s*mail_path\s*=\s*\).*%{owner_user.*$|\1%{owner_home}|' /etc/dovecot/features.d/shared-mailboxes.conf
   fi
 
@@ -141,8 +141,8 @@ function _setup_dovecot_shared_mailboxes() {
 }
 
 function _setup_dovecot_local_user() {
-  [[ ${SMTP_ONLY} -eq 1 ]] && return 0
-  [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] || return 0
+  [[ ${DMS_SMTP_ONLY} -eq 1 ]] && return 0
+  [[ ${DMS_ACCOUNT_PROVISIONER} == 'FILE' ]] || return 0
 
   _log 'debug' 'Setting up Dovecot Local User'
 
@@ -173,19 +173,19 @@ function _setup_dovecot_local_user() {
 }
 
 function _setup_dovecot_inet_protocols() {
-  [[ ${DOVECOT_INET_PROTOCOLS} == 'all' ]] && return 0
+  [[ ${DMS_DOVECOT_INET_PROTOCOLS} == 'all' ]] && return 0
 
-  _log 'trace' 'Setting up DOVECOT_INET_PROTOCOLS option'
+  _log 'trace' 'Setting up DMS_DOVECOT_INET_PROTOCOLS option'
 
   local PROTOCOL
   # https://doc.dovecot.org/2.4.1/core/summaries/settings.html#listen
-  if [[ ${DOVECOT_INET_PROTOCOLS} == "ipv4" ]]; then
+  if [[ ${DMS_DOVECOT_INET_PROTOCOLS} == "ipv4" ]]; then
     PROTOCOL='*' # IPv4 only
-  elif [[ ${DOVECOT_INET_PROTOCOLS} == "ipv6" ]]; then
+  elif [[ ${DMS_DOVECOT_INET_PROTOCOLS} == "ipv6" ]]; then
     PROTOCOL='[::]' # IPv6 only
   else
     # Unknown value, panic.
-    _dms_panic__invalid_value 'DOVECOT_INET_PROTOCOLS' "${DOVECOT_INET_PROTOCOLS}"
+    _dms_panic__invalid_value 'DMS_DOVECOT_INET_PROTOCOLS' "${DMS_DOVECOT_INET_PROTOCOLS}"
   fi
 
   sedfile -i -E "s|^(listen =).*|\1 ${PROTOCOL}|" /etc/dovecot/dovecot.conf

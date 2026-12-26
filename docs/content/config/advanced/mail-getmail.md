@@ -2,12 +2,12 @@
 title: 'Advanced | Email Gathering with Getmail'
 ---
 
-To enable the [getmail][getmail-website] service to retrieve e-mails set the environment variable `ENABLE_GETMAIL` to `1`. Your `compose.yaml` file should include the following:
+To enable the [getmail][getmail-website] service to retrieve e-mails set the environment variable `DMS_ENABLE_GETMAIL` to `1`. Your `compose.yaml` file should include the following:
 
 ```yaml
 environment:
-  - ENABLE_GETMAIL=1
-  - GETMAIL_POLL=5
+  - DMS_ENABLE_GETMAIL=1
+  - DMS_GETMAIL_POLL=5
 ```
 
 In your DMS config volume (eg: `docker-data/dms/config/`), add a subdirectory `getmail/` for including your getmail config files (eg: `imap-example.cf`) for each remote account that you want to retrieve mail from and deliver to the mailbox of a DMS account.
@@ -104,11 +104,11 @@ With `-e`, `deliver` reports a rejection (_e.g. because the mailbox is full_) to
 
 ### Polling Interval
 
-By default the `getmail` service checks external mail accounts for new mail every 5 minutes. That polling interval is configurable via the `GETMAIL_POLL` ENV variable, with a value in minutes (_default: 5, min: 1_):
+By default the `getmail` service checks external mail accounts for new mail every 5 minutes. That polling interval is configurable via the `DMS_GETMAIL_POLL` ENV variable, with a value in minutes (_default: 5, min: 1_):
 
 ```yaml
 environment:
-  - GETMAIL_POLL=1
+  - DMS_GETMAIL_POLL=1
 ```
 
 ### IMAP IDLE support
@@ -116,26 +116,26 @@ environment:
 IDLE is an IMAP feature described in RFC 2177 that allows a client to indicate to the server that it is ready to accept notifications in real time.
 This allows email users to receive near instant delivery of a new email.
 
-IDLE requires [`GETMAIL_PARALLEL=1`][docs-environment-getmail-parallel], which runs a separate `getmail` service per config file. [`GETMAIL_IDLE`][docs-environment-getmail-idle] selects the configs by their file name without the `.cf` extension (_e.g. `user1` for `user1.cf`_), or `auto` for all IMAP configs.
-By default the folder `INBOX` is watched; this can be changed by appending the folder with a colon (_e.g. `GETMAIL_IDLE=user1:MY_FOLDER`_).
+IDLE requires [`DMS_GETMAIL_PARALLEL=1`][docs-environment-getmail-parallel], which runs a separate `getmail` service per config file. [`DMS_GETMAIL_IDLE`][docs-environment-getmail-idle] selects the configs by their file name without the `.cf` extension (_e.g. `user1` for `user1.cf`_), or `auto` for all IMAP configs.
+By default the folder `INBOX` is watched; this can be changed by appending the folder with a colon (_e.g. `DMS_GETMAIL_IDLE=user1:MY_FOLDER`_).
 
 ```yaml
 environment:
-  - GETMAIL_PARALLEL=1
-  - GETMAIL_IDLE=auto
+  - DMS_GETMAIL_PARALLEL=1
+  - DMS_GETMAIL_IDLE=auto
 ```
 
 /// warning | Config file names
 
-With `GETMAIL_PARALLEL=1`, config files whose name contains characters other than `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` are skipped.
+With `DMS_GETMAIL_PARALLEL=1`, config files whose name contains characters other than `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` are skipped.
 ///
 
 ### XOAUTH2 Authentication
 
 It is possible to utilize the `getmail-gmail-xoauth-tokens` helper to provide authentication using `xoauth2` for [gmail (example 12)][getmail-docs-xoauth-12] or [Microsoft Office 365 (example 13)][getmail-docs-xoauth-13]
 
-[docs-environment-getmail-parallel]: ../environment.md#getmail_parallel
-[docs-environment-getmail-idle]: ../environment.md#getmail_idle
+[docs-environment-getmail-parallel]: ../environment.md#dms_getmail_parallel
+[docs-environment-getmail-idle]: ../environment.md#dms_getmail_idle
 [getmail-website]: https://getmail6.org/
 [getmail-docs]: https://getmail6.org/configuration.html
 [getmail-docs-xoauth-12]: https://github.com/getmail6/getmail6/blob/v6.19.10/docs/getmailrc-examples#L286

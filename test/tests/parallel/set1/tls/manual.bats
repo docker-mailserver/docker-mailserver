@@ -1,7 +1,7 @@
 load "${REPOSITORY_ROOT}/test/helper/setup"
 load "${REPOSITORY_ROOT}/test/helper/common"
 
-BATS_TEST_NAME_PREFIX='[Security] (TLS) (SSL_TYPE=manual) '
+BATS_TEST_NAME_PREFIX='[Security] (TLS) (DMS_SSL_TYPE=manual) '
 CONTAINER_NAME='dms-test_tls-manual'
 
 function setup_file() {
@@ -12,22 +12,22 @@ function setup_file() {
   export FALLBACK_CERT='/etc/dms/tls/fallback_cert'
 
   # Volume mounted certs:
-  export SSL_KEY_PATH='/config/ssl/key.ecdsa.pem'
-  export SSL_CERT_PATH='/config/ssl/cert.ecdsa.pem'
-  export SSL_ALT_KEY_PATH='/config/ssl/key.rsa.pem'
-  export SSL_ALT_CERT_PATH='/config/ssl/cert.rsa.pem'
+  export DMS_SSL_KEY_PATH='/config/ssl/key.ecdsa.pem'
+  export DMS_SSL_CERT_PATH='/config/ssl/cert.ecdsa.pem'
+  export DMS_SSL_ALT_KEY_PATH='/config/ssl/key.rsa.pem'
+  export DMS_SSL_ALT_CERT_PATH='/config/ssl/cert.rsa.pem'
 
   export TEST_DOMAIN='example.test'
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --volume "${PWD}/test/fixtures/tls/${TEST_DOMAIN}/with_ca/ecdsa/:/config/ssl/:ro"
-    --env LOG_LEVEL='trace'
-    --env SSL_TYPE='manual'
+    --env DMS_LOG_LEVEL='trace'
+    --env DMS_SSL_TYPE='manual'
     --env DMS_TLS_LEVEL='modern'
-    --env SSL_KEY_PATH="${SSL_KEY_PATH}"
-    --env SSL_CERT_PATH="${SSL_CERT_PATH}"
-    --env SSL_ALT_KEY_PATH="${SSL_ALT_KEY_PATH}"
-    --env SSL_ALT_CERT_PATH="${SSL_ALT_CERT_PATH}"
+    --env DMS_SSL_KEY_PATH="${DMS_SSL_KEY_PATH}"
+    --env DMS_SSL_CERT_PATH="${DMS_SSL_CERT_PATH}"
+    --env DMS_SSL_ALT_KEY_PATH="${DMS_SSL_ALT_KEY_PATH}"
+    --env DMS_SSL_ALT_CERT_PATH="${DMS_SSL_ALT_CERT_PATH}"
   )
 
   _init_with_defaults
@@ -39,16 +39,16 @@ function setup_file() {
 function teardown_file() { _default_teardown ; }
 
 @test "ENV vars provided are valid files" {
-  _run_in_container [ -f "${SSL_CERT_PATH}" ]
+  _run_in_container [ -f "${DMS_SSL_CERT_PATH}" ]
   assert_success
 
-  _run_in_container [ -f "${SSL_KEY_PATH}" ]
+  _run_in_container [ -f "${DMS_SSL_KEY_PATH}" ]
   assert_success
 
-  _run_in_container [ -f "${SSL_ALT_CERT_PATH}" ]
+  _run_in_container [ -f "${DMS_SSL_ALT_CERT_PATH}" ]
   assert_success
 
-  _run_in_container [ -f "${SSL_ALT_KEY_PATH}" ]
+  _run_in_container [ -f "${DMS_SSL_ALT_KEY_PATH}" ]
   assert_success
 }
 
@@ -77,25 +77,25 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test "manual configuration copied files correctly " {
-  _run_in_container cmp -s "${PRIMARY_KEY}" "${SSL_KEY_PATH}"
+  _run_in_container cmp -s "${PRIMARY_KEY}" "${DMS_SSL_KEY_PATH}"
   assert_success
-  _run_in_container cmp -s "${PRIMARY_CERT}" "${SSL_CERT_PATH}"
+  _run_in_container cmp -s "${PRIMARY_CERT}" "${DMS_SSL_CERT_PATH}"
   assert_success
 
   # Fallback cert
-  _run_in_container cmp -s "${FALLBACK_KEY}" "${SSL_ALT_KEY_PATH}"
+  _run_in_container cmp -s "${FALLBACK_KEY}" "${DMS_SSL_ALT_KEY_PATH}"
   assert_success
-  _run_in_container cmp -s "${FALLBACK_CERT}" "${SSL_ALT_CERT_PATH}"
+  _run_in_container cmp -s "${FALLBACK_CERT}" "${DMS_SSL_ALT_CERT_PATH}"
   assert_success
 }
 
 @test "startup should fail when only one of the fallback files exists" {
   run docker run --rm \
-    --env SSL_TYPE='manual' \
-    --env SSL_KEY_PATH='/etc/hostname' \
-    --env SSL_CERT_PATH='/etc/hostname' \
-    --env SSL_ALT_KEY_PATH='/etc/hostname' \
-    --env SSL_ALT_CERT_PATH='/missing.pem' \
+    --env DMS_SSL_TYPE='manual' \
+    --env DMS_SSL_KEY_PATH='/etc/hostname' \
+    --env DMS_SSL_CERT_PATH='/etc/hostname' \
+    --env DMS_SSL_ALT_KEY_PATH='/etc/hostname' \
+    --env DMS_SSL_ALT_CERT_PATH='/missing.pem' \
     --entrypoint /bin/bash "${IMAGE_NAME}" \
     -c 'source /usr/local/lib/dms/helpers/index.sh; _shutdown() { echo "${1}"; exit 1; }; _setup_ssl'
   assert_failure

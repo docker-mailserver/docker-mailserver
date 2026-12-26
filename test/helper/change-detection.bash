@@ -18,7 +18,7 @@ load "${REPOSITORY_ROOT}/test/helper/common"
 #
 # ## Note
 #
-# Relies on ENV `LOG_LEVEL=debug` or higher
+# Relies on ENV `DMS_LOG_LEVEL=debug` or higher
 #
 # @param ${1} = expected count
 # @param ${2} = container name [OPTIONAL]
@@ -35,8 +35,8 @@ function _wait_until_expected_count_is_matched() {
   local EXPECTED_COUNT=${1:?Expected count must be provided}
   local CONTAINER_NAME=$(__handle_container_name "${2:-}")
 
-  # Ensure the container is configured with the required `LOG_LEVEL` ENV:
-  assert_regex "$(_exec_in_container env | grep '^LOG_LEVEL=')" '=(debug|trace)$'
+  # Ensure the container is configured with the required `DMS_LOG_LEVEL` ENV:
+  assert_regex "$(_exec_in_container env | grep '^DMS_LOG_LEVEL=')" '=(debug|trace)$'
 
   _repeat_until_success_or_timeout 20 __has_expected_count
 }

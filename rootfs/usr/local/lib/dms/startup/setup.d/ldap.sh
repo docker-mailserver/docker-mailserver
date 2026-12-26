@@ -102,7 +102,7 @@ function _dovecot_ldap_replace_fields() {
 }
 
 # Prints `key = value` for each Postfix LDAP table setting (`ldap_table(5)`)
-# that has a non-empty ENV with the given prefix (e.g. `LDAP_` + `SEARCH_BASE`).
+# that has a non-empty ENV with the given prefix (e.g. `DMS_LDAP_` + `SEARCH_BASE`).
 #
 # @param ${1} = ENV prefix
 function _postfix_ldap_settings_from_env() {
@@ -133,7 +133,7 @@ function _cleanse_config() {
 }
 
 # Generates `/etc/postfix/ldap/<KIND>.cf` from layered sources, later sources take precedence:
-# defaults, `LDAP_*` ENV, the optional user config `ldap-<KIND>.cf`, `POSTFIX_<KIND>_*` ENV.
+# defaults, `DMS_LDAP_*` ENV, the optional user config `ldap-<KIND>.cf`, `DMS_POSTFIX_<KIND>_*` ENV.
 # Without a `query_filter`, the config is removed (the lookup table is disabled).
 #
 # @param ${1} = Query kind (users, groups, aliases, domains, senders)
@@ -151,15 +151,15 @@ function _create_config_postfix() {
     if [[ ${QUERY_KIND} == 'senders' ]]; then
       echo 'result_attribute = mail, uid'
     fi
-    _postfix_ldap_settings_from_env 'LDAP_'
+    _postfix_ldap_settings_from_env 'DMS_LDAP_'
     if [[ -f ${USER_CONFIG} ]]; then
       _get_valid_lines_from_file "${USER_CONFIG}"
     fi
-    _postfix_ldap_settings_from_env "POSTFIX_${QUERY_KIND^^}_"
+    _postfix_ldap_settings_from_env "DMS_POSTFIX_${QUERY_KIND^^}_"
   } | _cleanse_config >"${CONFIG_FILE}"
 
   if ! grep -q '^query_filter = ' "${CONFIG_FILE}"; then
-    _log 'warn' "No 'query_filter' configured for Postfix LDAP '${QUERY_KIND}' lookups (ENV 'POSTFIX_${QUERY_KIND^^}_QUERY_FILTER') - disabling"
+    _log 'warn' "No 'query_filter' configured for Postfix LDAP '${QUERY_KIND}' lookups (ENV 'DMS_POSTFIX_${QUERY_KIND^^}_QUERY_FILTER') - disabling"
     rm "${CONFIG_FILE}"
   fi
 }
@@ -169,7 +169,7 @@ function _dovecot_ldap_check_userdb_ids() {
   local CONFIG_FILE=${1:?Config file is required}
 
   if grep -qP "^    (?!uid = ${DMS_VMAIL_UID}$|gid = ${DMS_VMAIL_GID}$)(uid|gid) = " "${CONFIG_FILE}"; then
-    _log 'warn' "'DOVECOT_USER_ATTRS' sets 'uid' or 'gid' to other values than 'DMS_VMAIL_UID' and 'DMS_VMAIL_GID' (${DMS_VMAIL_UID}:${DMS_VMAIL_GID}), which own '/var/mail' - remove both mappings"
+    _log 'warn' "'DMS_DOVECOT_USER_ATTRS' sets 'uid' or 'gid' to other values than 'DMS_VMAIL_UID' and 'DMS_VMAIL_GID' (${DMS_VMAIL_UID}:${DMS_VMAIL_GID}), which own '/var/mail' - remove both mappings"
   fi
 }
 
@@ -177,8 +177,8 @@ function _setup_ldap() {
   _log 'debug' 'Setting up LDAP'
 
   # Neither Postfix nor saslauthd offer quoting to keep it:
-  if [[ ${LDAP_BIND_PW} =~ ^[[:space:]]|[[:space:]]$ ]]; then
-    _log 'warn' "'LDAP_BIND_PW' starts or ends with white-space, which is not kept in the Postfix and saslauthd configs"
+  if [[ ${DMS_LDAP_BIND_PW} =~ ^[[:space:]]|[[:space:]]$ ]]; then
+    _log 'warn' "'DMS_LDAP_BIND_PW' starts or ends with white-space, which is not kept in the Postfix and saslauthd configs"
   fi
   _log 'trace' 'Configuring Postfix LDAP'
 
@@ -209,26 +209,24 @@ function _setup_ldap() {
 
   declare -A DOVECOT_LDAP_MAPPING
 
-  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_URIS']="${DOVECOT_URIS:=${LDAP_SERVER_HOST}}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_BASE']="${DOVECOT_BASE:=${LDAP_SEARCH_BASE}}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_AUTH_DN']=$(_quote_for_dovecot "${DOVECOT_DN:=${LDAP_BIND_DN}}")
-  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_AUTH_DN_PASSWORD']=$(_quote_for_dovecot "${DOVECOT_DNPASS:=${LDAP_BIND_PW}}")
-  # `DOVECOT_TLS` (Dovecot 2.3 `tls`) maps to Dovecot 2.4 `ldap_starttls`:
-  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_STARTTLS']="${DOVECOT_TLS:=no}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_LDAP_VERSION']="${DOVECOT_LDAP_VERSION:=3}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_PASSDB_LDAP_BIND']="${DOVECOT_PASSDB_LDAP_BIND:=${DOVECOT_AUTH_BIND:=no}}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_PASSDB_DEFAULT_PASSWORD_SCHEME']="${DOVECOT_DEFAULT_PASS_SCHEME:=SSHA}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_LDAP_URIS']="${DMS_DOVECOT_URIS:=${DMS_LDAP_SERVER_HOST}}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_LDAP_BASE']="${DMS_DOVECOT_BASE:=${DMS_LDAP_SEARCH_BASE}}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_LDAP_AUTH_DN']=$(_quote_for_dovecot "${DMS_DOVECOT_DN:=${DMS_LDAP_BIND_DN}}")
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_LDAP_AUTH_DN_PASSWORD']=$(_quote_for_dovecot "${DMS_DOVECOT_DNPASS:=${DMS_LDAP_BIND_PW}}")
+  # `DMS_DOVECOT_TLS` (Dovecot 2.3 `tls`) maps to Dovecot 2.4 `ldap_starttls`:
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_LDAP_STARTTLS']="${DMS_DOVECOT_TLS:=no}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_LDAP_VERSION']="${DMS_DOVECOT_LDAP_VERSION:=3}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_PASSDB_LDAP_BIND']="${DMS_DOVECOT_PASSDB_LDAP_BIND:=no}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_PASSDB_DEFAULT_PASSWORD_SCHEME']="${DMS_DOVECOT_DEFAULT_PASS_SCHEME:=SSHA}"
 
   # LDAP accounts use the same UID and GID as the files in `/var/mail`:
-  DOVECOT_LDAP_MAPPING['DOVECOT_MAIL_UID']="${DMS_VMAIL_UID}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_MAIL_GID']="${DMS_VMAIL_GID}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_MAIL_UID']="${DMS_VMAIL_UID}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_MAIL_GID']="${DMS_VMAIL_GID}"
 
-  # Temporary compatibility to support fallback from Dovecot 2.3 settings ENV (used prior to DMS v16):
-  DOVECOT_LDAP_MAPPING['DOVECOT_USERDB_LDAP_FILTER']="${DOVECOT_USERDB_LDAP_FILTER:=${DOVECOT_USER_FILTER}}"
-  DOVECOT_LDAP_MAPPING['DOVECOT_PASSDB_LDAP_FILTER']="${DOVECOT_PASSDB_LDAP_FILTER:=${DOVECOT_PASS_FILTER}}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_USERDB_LDAP_FILTER']="${DMS_DOVECOT_USERDB_LDAP_FILTER}"
 
   # Default fallback for the passdb filter to share the same LDAP query filter as the userdb:
-  DOVECOT_LDAP_MAPPING['DOVECOT_PASSDB_LDAP_FILTER']="${DOVECOT_PASSDB_LDAP_FILTER:=${DOVECOT_USERDB_LDAP_FILTER}}"
+  DOVECOT_LDAP_MAPPING['DMS_DOVECOT_PASSDB_LDAP_FILTER']="${DMS_DOVECOT_PASSDB_LDAP_FILTER:=${DMS_DOVECOT_USERDB_LDAP_FILTER}}"
 
   for VAR in "${!DOVECOT_LDAP_MAPPING[@]}"; do
     export "${VAR}=${DOVECOT_LDAP_MAPPING[${VAR}]}"
@@ -238,24 +236,24 @@ function _setup_ldap() {
 
   # The file receives the LDAP bind password, so it is not world-readable:
   install --mode 640 --group dovecot /etc/dovecot/features/auth-ldap.conf /etc/dovecot/features.d/auth-ldap.conf
-  _replace_by_env_in_file 'DOVECOT_' /etc/dovecot/features.d/auth-ldap.conf
+  _replace_by_env_in_file 'DMS_DOVECOT_' /etc/dovecot/features.d/auth-ldap.conf
 
-  if [[ -n ${DOVECOT_PASS_ATTRS:-} ]]; then
+  if [[ -n ${DMS_DOVECOT_PASS_ATTRS:-} ]]; then
     _dovecot_ldap_replace_fields \
       '    # DOVECOT_PASSDB_FIELDS' \
-      "${DOVECOT_PASS_ATTRS}" \
+      "${DMS_DOVECOT_PASS_ATTRS}" \
       /etc/dovecot/features.d/auth-ldap.conf \
-      "${DOVECOT_PASSDB_LDAP_BIND}"
+      "${DMS_DOVECOT_PASSDB_LDAP_BIND}"
   fi
-  if [[ -n ${DOVECOT_USER_ATTRS:-} ]]; then
+  if [[ -n ${DMS_DOVECOT_USER_ATTRS:-} ]]; then
     _dovecot_ldap_replace_fields \
       '    # DOVECOT_USERDB_FIELDS' \
-      "${DOVECOT_USER_ATTRS}" \
+      "${DMS_DOVECOT_USER_ATTRS}" \
       /etc/dovecot/features.d/auth-ldap.conf
     _dovecot_ldap_check_userdb_ids /etc/dovecot/features.d/auth-ldap.conf
   fi
 
-  if [[ ${DOVECOT_PASSDB_LDAP_BIND,,} == yes ]]; then
+  if [[ ${DMS_DOVECOT_PASSDB_LDAP_BIND,,} == yes ]]; then
     # Password fields are omitted by `_dovecot_ldap_replace_fields()` for custom mappings.
     # The default mapping needs the same treatment when authentication binds are enabled.
     sed -i '/^    password = /d' /etc/dovecot/features.d/auth-ldap.conf

@@ -23,7 +23,7 @@ function _setup_security_stack() {
 }
 
 function __setup__security__postgrey() {
-  if [[ ${ENABLE_POSTGREY} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_POSTGREY} -eq 1 ]]; then
     _log 'debug' 'Enabling and configuring Postgrey'
 
     sedfile -i -E \
@@ -31,11 +31,11 @@ function __setup__security__postgrey() {
       /etc/postfix/main.cf
 
     sedfile -i -e \
-      "s|\"--inet=127.0.0.1:10023\"|\"--inet=127.0.0.1:10023 --delay=${POSTGREY_DELAY} --max-age=${POSTGREY_MAX_AGE} --auto-whitelist-clients=${POSTGREY_AUTO_WHITELIST_CLIENTS}\"|" \
+      "s|\"--inet=127.0.0.1:10023\"|\"--inet=127.0.0.1:10023 --delay=${DMS_POSTGREY_DELAY} --max-age=${DMS_POSTGREY_MAX_AGE} --auto-whitelist-clients=${DMS_POSTGREY_AUTO_WHITELIST_CLIENTS}\"|" \
       /etc/default/postgrey
 
     if ! grep -i 'POSTGREY_TEXT' /etc/default/postgrey; then
-      printf 'POSTGREY_TEXT=\"%s\"\n\n' "${POSTGREY_TEXT}" >>/etc/default/postgrey
+      printf 'POSTGREY_TEXT=\"%s\"\n\n' "${DMS_POSTGREY_TEXT}" >>/etc/default/postgrey
     fi
 
     if [[ -f /tmp/docker-mailserver/whitelist_clients.local ]]; then
@@ -53,16 +53,16 @@ function __setup__security__postgrey() {
 function __setup__security__postscreen() {
   _log 'debug' 'Configuring Postscreen'
   # `main.cf` already ships with `enforce`, hence no change to expect for that value:
-  if [[ ${POSTSCREEN_ACTION} != 'enforce' ]]; then
+  if [[ ${DMS_POSTSCREEN_ACTION} != 'enforce' ]]; then
     local POSTSCREEN_TEST
     for POSTSCREEN_TEST in 'dnsbl' 'greet' 'bare_newline'; do
       sedfile -i \
-        "s|postscreen_${POSTSCREEN_TEST}_action = enforce|postscreen_${POSTSCREEN_TEST}_action = ${POSTSCREEN_ACTION}|" \
+        "s|postscreen_${POSTSCREEN_TEST}_action = enforce|postscreen_${POSTSCREEN_TEST}_action = ${DMS_POSTSCREEN_ACTION}|" \
         /etc/postfix/main.cf
     done
   fi
 
-  if [[ ${ENABLE_DNSBL} -eq 0 ]]; then
+  if [[ ${DMS_ENABLE_DNSBL} -eq 0 ]]; then
     _log 'debug' 'Disabling Postscreen DNSBLs'
     postconf 'postscreen_dnsbl_action = ignore'
     postconf 'postscreen_dnsbl_sites = '
@@ -72,40 +72,40 @@ function __setup__security__postscreen() {
 }
 
 function __setup__security__spamassassin() {
-  if [[ ${ENABLE_AMAVIS} -ne 1 && ${ENABLE_SPAMASSASSIN} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_AMAVIS} -ne 1 && ${DMS_ENABLE_SPAMASSASSIN} -eq 1 ]]; then
     _log 'warn' 'Spamassassin does not work when Amavis is disabled. Enable Amavis to fix it.'
-    ENABLE_SPAMASSASSIN=0
+    DMS_ENABLE_SPAMASSASSIN=0
   fi
 
-  if [[ ${ENABLE_SPAMASSASSIN} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_SPAMASSASSIN} -eq 1 ]]; then
     _log 'debug' 'Enabling and configuring SpamAssassin'
 
     # Maintainers should take care in attempting to change these sed commands. Alternatives were already explored:
     # https://github.com/docker-mailserver/docker-mailserver/pull/3767#issuecomment-1885989591
     # shellcheck disable=SC2016
-    sed -i -r 's|^\$sa_tag_level_deflt (.*);|\$sa_tag_level_deflt = '"${SA_TAG}"';|g' /etc/amavis/conf.d/20-debian_defaults
+    sed -i -r 's|^\$sa_tag_level_deflt (.*);|\$sa_tag_level_deflt = '"${DMS_SA_TAG}"';|g' /etc/amavis/conf.d/20-debian_defaults
 
     # shellcheck disable=SC2016
-    sed -i -r 's|^\$sa_tag2_level_deflt (.*);|\$sa_tag2_level_deflt = '"${SA_TAG2}"';|g' /etc/amavis/conf.d/20-debian_defaults
+    sed -i -r 's|^\$sa_tag2_level_deflt (.*);|\$sa_tag2_level_deflt = '"${DMS_SA_TAG2}"';|g' /etc/amavis/conf.d/20-debian_defaults
 
     # shellcheck disable=SC2016
-    sed -i -r 's|^\$sa_kill_level_deflt (.*);|\$sa_kill_level_deflt = '"${SA_KILL}"';|g' /etc/amavis/conf.d/20-debian_defaults
+    sed -i -r 's|^\$sa_kill_level_deflt (.*);|\$sa_kill_level_deflt = '"${DMS_SA_KILL}"';|g' /etc/amavis/conf.d/20-debian_defaults
 
     # disable rewriting the subject as this is handles by _setup_spam_subject (which uses Dovecot Sieve)
     # shellcheck disable=SC2016
     sed -i -r 's|^\$sa_spam_subject_tag (.*);|\$sa_spam_subject_tag = undef;|g' /etc/amavis/conf.d/20-debian_defaults
 
     # activate short circuits when SA BAYES is certain it has spam or ham.
-    if [[ ${SA_SHORTCIRCUIT_BAYES_SPAM} -eq 1 ]] || [[ ${SA_SHORTCIRCUIT_BAYES_HAM} -eq 1 ]]; then
+    if [[ ${DMS_SA_SHORTCIRCUIT_BAYES_SPAM} -eq 1 ]] || [[ ${DMS_SA_SHORTCIRCUIT_BAYES_HAM} -eq 1 ]]; then
       # automatically activate the Shortcircuit Plugin
       sedfile -i -r 's|^# loadplugin Mail::SpamAssassin::Plugin::Shortcircuit|loadplugin Mail::SpamAssassin::Plugin::Shortcircuit|g' /etc/spamassassin/v320.pre
     fi
 
-    if [[ ${SA_SHORTCIRCUIT_BAYES_SPAM} -eq 1 ]]; then
+    if [[ ${DMS_SA_SHORTCIRCUIT_BAYES_SPAM} -eq 1 ]]; then
       sedfile -i -r 's|^# shortcircuit BAYES_99|shortcircuit BAYES_99|g' /etc/spamassassin/local.cf
     fi
 
-    if [[ ${SA_SHORTCIRCUIT_BAYES_HAM} -eq 1 ]]; then
+    if [[ ${DMS_SA_SHORTCIRCUIT_BAYES_HAM} -eq 1 ]]; then
       sedfile -i -r 's|^# shortcircuit BAYES_00|shortcircuit BAYES_00|g' /etc/spamassassin/local.cf
     fi
 
@@ -113,9 +113,9 @@ function __setup__security__spamassassin() {
       cp /tmp/docker-mailserver/spamassassin-rules.cf /etc/spamassassin/
     fi
 
-    if [[ ${SPAMASSASSIN_SPAM_TO_INBOX} -eq 1 ]]; then
+    if [[ ${DMS_SPAMASSASSIN_SPAM_TO_INBOX} -eq 1 ]]; then
       _log 'trace' 'Configuring Spamassassin/Amavis to send SPAM to inbox'
-      _log 'debug'  "'SPAMASSASSIN_SPAM_TO_INBOX=1' is set. The 'SA_KILL' ENV will be ignored."
+      _log 'debug'  "'DMS_SPAMASSASSIN_SPAM_TO_INBOX=1' is set. The 'DMS_SA_KILL' ENV will be ignored."
 
       sedfile -i "s|\$final_spam_destiny.*=.*$|\$final_spam_destiny = D_PASS;|g" /etc/amavis/conf.d/49-docker-mailserver
     else
@@ -125,7 +125,7 @@ function __setup__security__spamassassin() {
       sedfile -i "s|\$final_bad_header_destiny.*=.*$|\$final_bad_header_destiny = D_BOUNCE;|g" /etc/amavis/conf.d/49-docker-mailserver
     fi
 
-    if [[ ${ENABLE_SPAMASSASSIN_KAM} -eq 1 ]]; then
+    if [[ ${DMS_ENABLE_SPAMASSASSIN_KAM} -eq 1 ]]; then
       _log 'trace' 'Configuring Spamassassin KAM'
       local SPAMASSASSIN_KAM_CRON_FILE=/etc/cron.daily/spamassassin_kam
 
@@ -157,7 +157,7 @@ EOF
 }
 
 function __setup__security__clamav() {
-  if [[ ${ENABLE_CLAMAV} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_CLAMAV} -eq 1 ]]; then
     _log 'debug' 'Enabling and configuring ClamAV'
 
     # Run freshclam every 6 hours at a random minute and hour offset. A fixed schedule
@@ -168,25 +168,25 @@ function __setup__security__clamav() {
     _log 'trace' "Scheduling freshclam at minute ${FRESHCLAM_MINUTE} of hours ${FRESHCLAM_HOURS}"
     echo "${FRESHCLAM_MINUTE} ${FRESHCLAM_HOURS} * * * clamav /usr/bin/freshclam --quiet" >/etc/cron.d/clamav-freshclam
 
-    if [[ ${CLAMAV_MESSAGE_SIZE_LIMIT} != '25M' ]]; then
-      _log 'trace' "Setting ClamAV message scan size limit to '${CLAMAV_MESSAGE_SIZE_LIMIT}'"
+    if [[ ${DMS_CLAMAV_MESSAGE_SIZE_LIMIT} != '25M' ]]; then
+      _log 'trace' "Setting ClamAV message scan size limit to '${DMS_CLAMAV_MESSAGE_SIZE_LIMIT}'"
 
       # do a short sanity check: ClamAV does not support setting a maximum size greater than 4000M (at all)
-      if [[ $(numfmt --from=si "${CLAMAV_MESSAGE_SIZE_LIMIT}") -gt $(numfmt --from=si 4000M) ]]; then
-        _log 'warn' "You set 'CLAMAV_MESSAGE_SIZE_LIMIT' to a value larger than 4 Gigabyte, but the maximum value is 4000M for this value - you should correct your configuration"
+      if [[ $(numfmt --from=si "${DMS_CLAMAV_MESSAGE_SIZE_LIMIT}") -gt $(numfmt --from=si 4000M) ]]; then
+        _log 'warn' "You set 'DMS_CLAMAV_MESSAGE_SIZE_LIMIT' to a value larger than 4 Gigabyte, but the maximum value is 4000M for this value - you should correct your configuration"
       fi
       # For more details, see
       # https://github.com/docker-mailserver/docker-mailserver/pull/3341
-      if [[ $(numfmt --from=si "${CLAMAV_MESSAGE_SIZE_LIMIT}") -ge $(numfmt --from=iec 2G) ]]; then
-        _log 'warn' "You set 'CLAMAV_MESSAGE_SIZE_LIMIT' to a value larger than 2 Gibibyte but ClamAV does not scan files larger or equal to 2 Gibibyte"
+      if [[ $(numfmt --from=si "${DMS_CLAMAV_MESSAGE_SIZE_LIMIT}") -ge $(numfmt --from=iec 2G) ]]; then
+        _log 'warn' "You set 'DMS_CLAMAV_MESSAGE_SIZE_LIMIT' to a value larger than 2 Gibibyte but ClamAV does not scan files larger or equal to 2 Gibibyte"
       fi
 
       # `StreamMaxLength` limits what Rspamd can send to ClamAV (Rspamd streams mail via `INSTREAM`)
       # A single call: `MaxScanSize` ships with `100M`, which must not fail when that is the configured limit
       sedfile -i -E \
-        -e "s|^(MaxFileSize).*|\1 ${CLAMAV_MESSAGE_SIZE_LIMIT}|" \
-        -e "s|^(MaxScanSize).*|\1 ${CLAMAV_MESSAGE_SIZE_LIMIT}|" \
-        -e "s|^(StreamMaxLength).*|\1 ${CLAMAV_MESSAGE_SIZE_LIMIT}|" \
+        -e "s|^(MaxFileSize).*|\1 ${DMS_CLAMAV_MESSAGE_SIZE_LIMIT}|" \
+        -e "s|^(MaxScanSize).*|\1 ${DMS_CLAMAV_MESSAGE_SIZE_LIMIT}|" \
+        -e "s|^(StreamMaxLength).*|\1 ${DMS_CLAMAV_MESSAGE_SIZE_LIMIT}|" \
         /etc/clamav/clamd.conf
     fi
   else
@@ -197,7 +197,7 @@ function __setup__security__clamav() {
 }
 
 function __setup__security__fail2ban() {
-  if [[ ${ENABLE_FAIL2BAN} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_FAIL2BAN} -eq 1 ]]; then
     _log 'debug' 'Enabling and configuring Fail2Ban'
 
     if [[ -e /tmp/docker-mailserver/fail2ban-fail2ban.cf ]]; then
@@ -210,7 +210,7 @@ function __setup__security__fail2ban() {
       cp /tmp/docker-mailserver/fail2ban-jail.cf /etc/fail2ban/jail.d/user-jail.local
     fi
 
-    if [[ ${FAIL2BAN_BLOCKTYPE} != 'reject' ]]; then
+    if [[ ${DMS_FAIL2BAN_BLOCKTYPE} != 'reject' ]]; then
       _log 'trace' "Setting fail2ban blocktype to 'drop'"
       echo -e '[Init]\nblocktype = drop' >/etc/fail2ban/action.d/nftables-common.local
     fi
@@ -218,8 +218,8 @@ function __setup__security__fail2ban() {
     echo '[Definition]' >/etc/fail2ban/filter.d/custom.conf
 
     _log 'trace' 'Configuring fail2ban logrotate rotate count and interval'
-    [[ ${LOGROTATE_COUNT} -ne 4 ]]          && sedfile -i "s|rotate 4$|rotate ${LOGROTATE_COUNT}|" /etc/logrotate.d/fail2ban
-    [[ ${LOGROTATE_INTERVAL} != "weekly" ]] && sedfile -i "s|weekly$|${LOGROTATE_INTERVAL}|"       /etc/logrotate.d/fail2ban
+    [[ ${DMS_LOGROTATE_COUNT} -ne 4 ]]          && sedfile -i "s|rotate 4$|rotate ${DMS_LOGROTATE_COUNT}|" /etc/logrotate.d/fail2ban
+    [[ ${DMS_LOGROTATE_INTERVAL} != "weekly" ]] && sedfile -i "s|weekly$|${DMS_LOGROTATE_INTERVAL}|"       /etc/logrotate.d/fail2ban
   else
     _log 'debug' 'Fail2Ban is disabled'
     rm -f /etc/logrotate.d/fail2ban
@@ -227,14 +227,14 @@ function __setup__security__fail2ban() {
 }
 
 function __setup__security__amavis() {
-  if [[ ${ENABLE_AMAVIS} -eq 1 ]]; then
+  if [[ ${DMS_ENABLE_AMAVIS} -eq 1 ]]; then
     _log 'debug' 'Configuring Amavis'
     if [[ -f /tmp/docker-mailserver/amavis.cf ]]; then
       cp /tmp/docker-mailserver/amavis.cf /etc/amavis/conf.d/50-user
     fi
 
     sed -i -E \
-      "s|(log_level).*|\1 = ${AMAVIS_LOGLEVEL};|g" \
+      "s|(log_level).*|\1 = ${DMS_AMAVIS_LOGLEVEL};|g" \
       /etc/amavis/conf.d/49-docker-mailserver
 
     cat /etc/postfix/dms/amavis.cf >>/etc/postfix/master.cf
@@ -250,20 +250,20 @@ function __setup__security__amavis() {
     mv /etc/cron.d/amavisd-new /etc/cron.d/amavisd-new.disabled
     chmod 0 /etc/cron.d/amavisd-new.disabled
 
-    if [[ ${ENABLE_CLAMAV} -eq 1 ]] && [[ ${ENABLE_RSPAMD} -eq 0 ]]; then
+    if [[ ${DMS_ENABLE_CLAMAV} -eq 1 ]] && [[ ${DMS_ENABLE_RSPAMD} -eq 0 ]]; then
       _log 'warn' 'ClamAV will not work when Amavis & rspamd are disabled. Enable either Amavis or rspamd to fix it.'
     fi
   fi
 }
 
-# If `SPAM_SUBJECT` is not empty, we create a Sieve script that alters the `Subject`
+# If `DMS_SPAM_SUBJECT` is not empty, we create a Sieve script that alters the `Subject`
 # header, in order to prepend a user-defined string.
 function _setup_spam_subject() {
-  if [[ -z ${SPAM_SUBJECT} ]]
+  if [[ -z ${DMS_SPAM_SUBJECT} ]]
   then
     _log 'debug' 'Spam subject is not set - no prefix will be added to spam e-mails'
   else
-    _log 'debug' "Spam subject is set - the prefix '${SPAM_SUBJECT}' will be added to spam e-mails"
+    _log 'debug' "Spam subject is set - the prefix '${DMS_SPAM_SUBJECT}' will be added to spam e-mails"
 
     _log 'trace' "Enabling Sieve extension 'editheader'"
     sedfile -i -E 's|^( *editheader =).*|\1 yes|g' /etc/dovecot/dovecot.conf
@@ -295,7 +295,7 @@ if anyof (header :contains "X-Spam-Flag" "YES",
 
     # Note that the header is added ":last" (so it won't appear before possible
     # "Received" headers).
-    addheader :last "Subject" "${SPAM_SUBJECT}\${subject}";
+    addheader :last "Subject" "${DMS_SPAM_SUBJECT}\${subject}";
 }
 EOF
 
@@ -306,7 +306,7 @@ EOF
 
 # We can use Sieve to move spam emails to the "Junk" folder.
 function _setup_spam_to_junk() {
-  if [[ ${MOVE_SPAM_TO_JUNK} -eq 1 ]]; then
+  if [[ ${DMS_MOVE_SPAM_TO_JUNK} -eq 1 ]]; then
     _log 'debug' 'Spam emails will be moved to the Junk folder'
     mkdir -p /usr/lib/dovecot/sieve-global/after/
     cat >/usr/lib/dovecot/sieve-global/after/70-spam_to_junk.sieve << EOF
@@ -320,8 +320,8 @@ EOF
     sievec /usr/lib/dovecot/sieve-global/after/70-spam_to_junk.sieve
     chown dovecot:root /usr/lib/dovecot/sieve-global/after/70-spam_to_junk.{sieve,svbin}
 
-    if [[ ${ENABLE_SPAMASSASSIN} -eq 1 ]] && [[ ${SPAMASSASSIN_SPAM_TO_INBOX} -eq 0 ]]; then
-      _log 'warn' "'SPAMASSASSIN_SPAM_TO_INBOX=0' but it is required to be 1 for 'MOVE_SPAM_TO_JUNK=1' to work"
+    if [[ ${DMS_ENABLE_SPAMASSASSIN} -eq 1 ]] && [[ ${DMS_SPAMASSASSIN_SPAM_TO_INBOX} -eq 0 ]]; then
+      _log 'warn' "'DMS_SPAMASSASSIN_SPAM_TO_INBOX=0' but it is required to be 1 for 'DMS_MOVE_SPAM_TO_JUNK=1' to work"
     fi
   else
     _log 'debug' 'Spam emails will not be moved to the Junk folder'
@@ -329,7 +329,7 @@ EOF
 }
 
 function _setup_spam_mark_as_read() {
-  if [[ ${MARK_SPAM_AS_READ} -eq 1 ]]; then
+  if [[ ${DMS_MARK_SPAM_AS_READ} -eq 1 ]]; then
     _log 'debug' 'Spam emails will be marked as read'
     mkdir -p /usr/lib/dovecot/sieve-global/after/
 
@@ -345,8 +345,8 @@ EOF
     sievec /usr/lib/dovecot/sieve-global/after/60-spam_mark_as_read.sieve
     chown dovecot:root /usr/lib/dovecot/sieve-global/after/60-spam_mark_as_read.{sieve,svbin}
 
-    if [[ ${ENABLE_SPAMASSASSIN} -eq 1 ]] && [[ ${SPAMASSASSIN_SPAM_TO_INBOX} -eq 0 ]]; then
-      _log 'warn' "'SPAMASSASSIN_SPAM_TO_INBOX=0' but it is required to be 1 for 'MARK_SPAM_AS_READ=1' to work"
+    if [[ ${DMS_ENABLE_SPAMASSASSIN} -eq 1 ]] && [[ ${DMS_SPAMASSASSIN_SPAM_TO_INBOX} -eq 0 ]]; then
+      _log 'warn' "'DMS_SPAMASSASSIN_SPAM_TO_INBOX=0' but it is required to be 1 for 'DMS_MARK_SPAM_AS_READ=1' to work"
     fi
   else
     _log 'debug' 'Spam emails will not be marked as read'

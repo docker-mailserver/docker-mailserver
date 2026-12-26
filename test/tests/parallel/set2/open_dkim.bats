@@ -36,7 +36,7 @@ function teardown() { _default_teardown ; }
   export CONTAINER_NAME=${CONTAINER1_NAME}
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDKIM=1
   )
   _init_with_defaults
   mv "${TEST_TMP_CONFIG}/example-opendkim/" "${TEST_TMP_CONFIG}/opendkim/"
@@ -213,7 +213,7 @@ function teardown() { _default_teardown ; }
 
 function __init_container_without_waiting {
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_OPENDKIM=1
+    --env DMS_ENABLE_OPENDKIM=1
   )
   _init_with_defaults
   # Override the default config volume:

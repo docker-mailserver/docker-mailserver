@@ -13,7 +13,7 @@ function setup_file() {
   rm "${TEST_TMP_CONFIG}/postfix-regexp.cf"
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env POSTMASTER_ADDRESS=user1@localhost.localdomain
+    --env DMS_POSTMASTER_ADDRESS=user1@localhost.localdomain
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
@@ -21,7 +21,7 @@ function setup_file() {
 
 function teardown_file() { _default_teardown ; }
 
-@test "delivers mail for 'postmaster' to 'POSTMASTER_ADDRESS'" {
+@test "delivers mail for 'postmaster' to 'DMS_POSTMASTER_ADDRESS'" {
   _run_in_container_bash 'printf "Subject: test\n\nx\n" | sendmail -f user1@localhost.localdomain postmaster'
   assert_success
 

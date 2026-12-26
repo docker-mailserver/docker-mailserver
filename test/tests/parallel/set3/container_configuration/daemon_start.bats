@@ -21,7 +21,7 @@ function _wait_for_failed_startup() {
 
   # Daemons between two barriers (see `start-mailserver.sh`) start concurrently, the barriers keep the order of the rest:
   # Valkey, then Rspamd, then Postfix, then the daemons that depend on Postfix.
-  local CUSTOM_SETUP_ARGUMENTS=(--env ENABLE_RSPAMD=1)
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_ENABLE_RSPAMD=1)
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_service changedetector
@@ -36,7 +36,7 @@ function _wait_for_failed_startup() {
 @test "should start Rspamd again after its main process had to be killed" {
   export CONTAINER_NAME='dms-test_daemon-start_rspamd-kill'
 
-  local CUSTOM_SETUP_ARGUMENTS=(--env ENABLE_RSPAMD=1)
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_ENABLE_RSPAMD=1)
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
@@ -63,7 +63,7 @@ function _wait_for_failed_startup() {
 @test "should fail the startup when a daemon exits right after it was started" {
   export CONTAINER_NAME='dms-test_daemon-start_crash'
 
-  local CUSTOM_SETUP_ARGUMENTS=(--env ENABLE_OPENDKIM=1)
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_ENABLE_OPENDKIM=1)
   _init_with_defaults
   # OpenDKIM exits immediately on an invalid configuration:
   printf '#!/bin/bash\necho "invalid {{{" >/etc/opendkim.conf\n' >"${TEST_TMP_CONFIG}/user-patches.sh"
@@ -90,8 +90,8 @@ function _wait_for_failed_startup() {
   export CONTAINER_NAME='dms-test_daemon-start_fetchmail-parallel'
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_FETCHMAIL=1
-    --env FETCHMAIL_PARALLEL=1
+    --env DMS_ENABLE_FETCHMAIL=1
+    --env DMS_FETCHMAIL_PARALLEL=1
   )
   _init_with_defaults
   _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
@@ -103,7 +103,7 @@ function _wait_for_failed_startup() {
 @test "should fail the startup when getmail is enabled without a configuration" {
   export CONTAINER_NAME='dms-test_daemon-start_getmail'
 
-  local CUSTOM_SETUP_ARGUMENTS=(--env ENABLE_GETMAIL=1)
+  local CUSTOM_SETUP_ARGUMENTS=(--env DMS_ENABLE_GETMAIL=1)
   _init_with_defaults
   rm -r "${TEST_TMP_CONFIG}/getmail"
   _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
@@ -116,8 +116,8 @@ function _wait_for_failed_startup() {
   export CONTAINER_NAME='dms-test_daemon-start_getmail-parallel'
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_GETMAIL=1
-    --env GETMAIL_PARALLEL=1
+    --env DMS_ENABLE_GETMAIL=1
+    --env DMS_GETMAIL_PARALLEL=1
   )
   _init_with_defaults
   # Parallel mode creates one service per configuration, and skips names with characters other than `A-Z a-z 0-9 . _ -`

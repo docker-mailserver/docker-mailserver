@@ -4,7 +4,7 @@ This page provides a technical reference for account management in DMS.
 
 /// note | Account provisioners and alternative authentication support
 
-Each [`ACCOUNT_PROVISIONER`][docs::env::account-provisioner] has a separate page for configuration guidance and caveats:
+Each [`DMS_ACCOUNT_PROVISIONER`][docs::env::account-provisioner] has a separate page for configuration guidance and caveats:
 
 - [`FILE` provisioner docs][docs::account-provisioner::file]
 - [`LDAP` provisioner docs][docs::account-provisioner::ldap]
@@ -40,8 +40,8 @@ The email address associated to an account creates a mailbox. This address is re
 
 - When DMS **receives mail** for that address as the recipient (_or an alias that resolves to it_), to identify which mailbox to deliver into.
 - With **mail submission**:
-    - `SPOOF_PROTECTION=1` **restricts the sender address** to the DMS account email address (_unless additional sender addresses have been permitted via [supported config][docs::account-provisioner::file::senders]_).
-    - `SPOOF_PROTECTION=0` allows DMS accounts to **use any sender address** (_only a single DMS account is necessary to send mail with different sender addresses_).
+    - `DMS_SPOOF_PROTECTION=1` **restricts the sender address** to the DMS account email address (_unless additional sender addresses have been permitted via [supported config][docs::account-provisioner::file::senders]_).
+    - `DMS_SPOOF_PROTECTION=0` allows DMS accounts to **use any sender address** (_only a single DMS account is necessary to send mail with different sender addresses_).
 
 ---
 
@@ -100,7 +100,7 @@ You can run `postmap -q <alias> <table>` in the container to verify an alias res
 For the `FILE` provisioner, an example would be: `postmap -q alias1@example.com /etc/postfix/virtual`. For the `LDAP` provisioner you'd need to adjust the table path.
 ///
 
-/// info | Side effect - Dovecot Quotas (`ENABLE_QUOTAS=1`)
+/// info | Side effect - Dovecot Quotas (`DMS_ENABLE_QUOTAS=1`)
 
 As a side effect of the alias workaround for the `FILE` provisioner with this feature, aliases can be used for account login. This is not intentional.
 ///
@@ -110,16 +110,16 @@ As a side effect of the alias workaround for the `FILE` provisioner with this fe
 
 Cron jobs and other services in DMS send mail to local system accounts: cron mails any output of a job to the user that runs it (_e.g. `root`, `clamav` or `amavis`_), unless the crontab sets `MAILTO`. This mail is submitted with the `sendmail` command, not over port 25.
 
-- `root` is a [local alias](#aliases) for [`POSTMASTER_ADDRESS`][docs::env::postmaster-address]. An entry for `root` in `postfix-aliases.cf` has no effect.
+- `root` is a [local alias](#aliases) for [`DMS_POSTMASTER_ADDRESS`][docs::env::postmaster-address]. An entry for `root` in `postfix-aliases.cf` has no effect.
 - `postmaster`, `amavis` and `clamav` are local aliases for `root`. To send their mail elsewhere, add an entry like `clamav: admin@example.com` to `docker-data/dms/config/postfix-aliases.cf`.
 - Without an alias, mail for any other system account is written to `/var/mail/<name>`, which you cannot read with a mail client. Once the container was restarted, delivery to that file fails and the mail bounces.
 
 /// note | LDAP and custom `mydestination`
 
-Local aliases only apply when the DMS FQDN is listed in the Postfix setting `mydestination`. It is not with `ACCOUNT_PROVISIONER=LDAP`, or when you removed `$myhostname` (_e.g. for a [bare domain][docs::faq::bare-domain]_). Mail for `root@<DMS FQDN>` and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.
+Local aliases only apply when the DMS FQDN is listed in the Postfix setting `mydestination`. It is not with `DMS_ACCOUNT_PROVISIONER=LDAP`, or when you removed `$myhostname` (_e.g. for a [bare domain][docs::faq::bare-domain]_). Mail for `root@<DMS FQDN>` and the other accounts then bounces, unless you add them as (virtual) aliases or accounts of your provisioner.
 ///
 
-/// warning | `POSTMASTER_ADDRESS` must be able to receive mail
+/// warning | `DMS_POSTMASTER_ADDRESS` must be able to receive mail
 
 Use an account or alias in DMS, or an address on another server. DMS does not create it: if it does not exist, mail for `root` bounces back to `root` and is discarded, with only the mail log telling you about it.
 
@@ -143,8 +143,8 @@ docker exec <CONTAINER NAME> grep 'orig_to=<root>' /var/log/mail/mail.log
 
 Enables mail clients with the capability to query a mailbox for disk-space used and capacity limit.
 
-- This feature is enabled by default with the `FILE` provisioner, opt-out via [`ENABLE_QUOTAS=0`][docs::env::enable-quotas]. With the LDAP provisioner it is disabled by default, opt-in via [`ENABLE_QUOTAS=1`][docs::env::enable-quotas].
-- With the LDAP provisioner and `ENABLE_QUOTAS=1` no limit applies unless configured: a default limit for all accounts via [`POSTFIX_MAILBOX_SIZE_LIMIT`][docs::env::postfix-mailbox-size-limit], or a limit per account [read from an LDAP attribute][docs::ldap::quota]. `setup quota` only supports the `FILE` provisioner.
+- This feature is enabled by default with the `FILE` provisioner, opt-out via [`DMS_ENABLE_QUOTAS=0`][docs::env::enable-quotas]. With the LDAP provisioner it is disabled by default, opt-in via [`DMS_ENABLE_QUOTAS=1`][docs::env::enable-quotas].
+- With the LDAP provisioner and `DMS_ENABLE_QUOTAS=1` no limit applies unless configured: a default limit for all accounts via [`DMS_POSTFIX_MAILBOX_SIZE_LIMIT`][docs::env::postfix-mailbox-size-limit], or a limit per account [read from an LDAP attribute][docs::ldap::quota]. `setup quota` only supports the `FILE` provisioner.
 ///
 
 /// details | How are quotas useful?
@@ -174,7 +174,7 @@ However, Postfix does not resolve aliases until after the incoming mail is accep
 2. `dovecot: auth: passwd-file(alias@example.com): unknown user` is logged, Postfix is then informed that the recipient mailbox is not full even if it actually was (_since no such user exists in the Dovecot UserDB_).
 3. However, when the real mailbox address that the alias would later resolve into does have a quota that exceeded the configured limit, Dovecot will refuse the mail delivery from Postfix which introduces a backscatter source for spammers.
 
-As a [workaround to this problem with the `ENABLE_QUOTAS=1` feature][dms::workaround::dovecot-quotas::summary], DMS will add aliases as fake users into Dovecot UserDB (_that are configured with the same data as the real address the alias would resolve to, thus sharing the same mailbox location and quota limit_). This allows Postfix to properly be aware of an aliased mailbox having exceeded the allowed quota.
+As a [workaround to this problem with the `DMS_ENABLE_QUOTAS=1` feature][dms::workaround::dovecot-quotas::summary], DMS will add aliases as fake users into Dovecot UserDB (_that are configured with the same data as the real address the alias would resolve to, thus sharing the same mailbox location and quota limit_). This allows Postfix to properly be aware of an aliased mailbox having exceeded the allowed quota.
 
 **NOTE:** This workaround **only supports** aliases to a single target recipient of a real account address / mailbox.
 
@@ -226,7 +226,7 @@ Follow the advice to change the tag delimiter, but instead set an empty value (`
 
 Do not attempt to send mail from these tagged addresses, they are not equivalent to aliases.
 
-This feature is only intended to be used when a mail client sends to a DMS managed recipient address. While DMS does not restrict the sender address you choose to send mail from (_provided `SPOOF_PROTECTION` has not been enabled_), it is often [forbidden by mail services][ms-exchange-docs::limitations].
+This feature is only intended to be used when a mail client sends to a DMS managed recipient address. While DMS does not restrict the sender address you choose to send mail from (_provided `DMS_SPOOF_PROTECTION` has not been enabled_), it is often [forbidden by mail services][ms-exchange-docs::limitations].
 ///
 
 /// details | Technical Details
@@ -266,7 +266,7 @@ Postfix needs to know how to handle inbound and outbound mail by asking these qu
 
 /// tab | Outbound
 
-- When `SPOOF_PROTECTION=1`, how should DMS restrict the sender address? (_eg: Users may only send mail from their associated mailbox address_)
+- When `DMS_SPOOF_PROTECTION=1`, how should DMS restrict the sender address? (_eg: Users may only send mail from their associated mailbox address_)
 ///
 ////
 
@@ -284,7 +284,7 @@ Dovecot splits all authentication lookups into two categories:
 - A [UserDB][dovecot::docs::userdb] lookup retrieves post-login information specific to a user.
 ///
 
-[docs::env::account-provisioner]: ../environment.md#account_provisioner
+[docs::env::account-provisioner]: ../environment.md#dms_account_provisioner
 [docs::account-provisioner::file]: ./provisioner/file.md
 [docs::account-provisioner::file::senders]: ./provisioner/file.md#additional-sender-addresses
 [docs::account-provisioner::ldap]: ./provisioner/ldap.md
@@ -301,9 +301,9 @@ Dovecot splits all authentication lookups into two categories:
 [postfix::config-table::local-alias]: https://www.postfix.org/aliases.5.html
 [postfix::config-table::virtual-alias]: https://www.postfix.org/virtual.5.html
 
-[docs::env::enable-quotas]: ../environment.md#enable_quotas
-[docs::env::postmaster-address]: ../environment.md#postmaster_address
-[docs::env::postfix-mailbox-size-limit]: ../environment.md#postfix_mailbox_size_limit
+[docs::env::enable-quotas]: ../environment.md#dms_enable_quotas
+[docs::env::postmaster-address]: ../environment.md#dms_postmaster_address
+[docs::env::postfix-mailbox-size-limit]: ../environment.md#dms_postfix_mailbox_size_limit
 [docs::ldap::quota]: ./provisioner/ldap.md#quotas
 [dovecot-docs::config::quota-backend-count]: https://doc.dovecot.org/2.4.1/core/plugins/quota.html#driver-count
 [dovecot-docs::plugin::imap-quota]: https://doc.dovecot.org/2.4.1/core/plugins/imap_quota.html

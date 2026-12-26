@@ -18,7 +18,7 @@ function setup_file() {
 
   # ? add custom arguments supplied to `docker run` here
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env LOG_LEVEL=trace
+    --env DMS_LOG_LEVEL=trace
   )
 
   # ? use a helper to correctly setup the container

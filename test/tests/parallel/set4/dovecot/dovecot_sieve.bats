@@ -16,8 +16,8 @@ function setup_file() {
 
   local CONTAINER_ARGS_ENV_CUSTOM=(
     # Required by the change detection test helpers:
-    --env LOG_LEVEL=debug
-    --env ENABLE_MANAGESIEVE=1
+    --env DMS_LOG_LEVEL=debug
+    --env DMS_ENABLE_MANAGESIEVE=1
     # Required for mail delivery via nc:
     --env DMS_TRUSTED_NETWORKS=host
     # Mount into home dir for user1 to treat as a user-sieve:
@@ -63,13 +63,13 @@ function teardown_file() { _default_teardown ; }
 
 # Only test coverage for feature is to check that the service is listening on the expected port:
 # https://doc.dovecot.org/2.4.1/core/config/sieve/managesieve.html
-@test "ENV 'ENABLE_MANAGESIEVE' - should have enabled service on port 4190" {
+@test "ENV 'DMS_ENABLE_MANAGESIEVE' - should have enabled service on port 4190" {
   _run_in_container nc -z 0.0.0.0 4190
   assert_success
 }
 
 # Debian's packaged config added a deprecated listener on port 2000, DMS ships its own `dovecot.conf` instead:
-@test "ENV 'ENABLE_MANAGESIEVE' - should not have a service on the deprecated port 2000" {
+@test "ENV 'DMS_ENABLE_MANAGESIEVE' - should not have a service on the deprecated port 2000" {
   _run_in_container nc -z 0.0.0.0 2000
   assert_failure
 }

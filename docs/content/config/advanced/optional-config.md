@@ -99,7 +99,7 @@ Changes made to it inside the container, for example with `setup email add`, are
 - **sieve-filter:** directory for sieve filter scripts. (Docs: [Sieve][docs-sieve])
 - **sieve-pipe:** directory for sieve pipe scripts. (Docs: [Sieve][docs-sieve])
 - **opendkim:** DKIM directory. Auto-configurable via [`setup.sh config dkim`][docs-setupsh]. (Docs: [DKIM][docs-dkim])
-- **ssl:** SSL Certificate directory if `SSL_TYPE` is set to `self-signed` or `custom`. (Docs: [SSL][docs-ssl])
+- **ssl:** SSL Certificate directory if `DMS_SSL_TYPE` is set to `self-signed` or `custom`. (Docs: [SSL][docs-ssl])
 - **rspamd:** Override directory for custom settings when using Rspamd (Docs: [Rspamd][docs-rspamd-override-d])
 
 #### Files
@@ -116,7 +116,7 @@ Changes made to it inside the container, for example with `setup email add`, are
 - **postfix-sasl-password.cf:** listing of relayed domains with their respective `<username>:<password>`. Modify via `setup.sh relay add-auth <domain> <username> [<password>]` and `setup.sh relay del <domain>`. (Docs: [Relay-Hosts Auth][docs::relay-hosts::advanced])
 - **postfix-relaymap.cf:** domain-specific relays and exclusions. Modify via `setup.sh relay add-domain`, `setup.sh relay exclude-domain` and `setup.sh relay del`. (Docs: [Relay-Hosts Senders][docs::relay-hosts::advanced])
 - **postfix-regexp.cf:** Regular expression alias file. (Docs: [Aliases][docs-aliases-regex])
-- **postfix-senders.cf:** Additional sender addresses that accounts may use with `SPOOF_PROTECTION=1`. (Docs: [Additional Sender Addresses][docs-additional-senders])
+- **postfix-senders.cf:** Additional sender addresses that accounts may use with `DMS_SPOOF_PROTECTION=1`. (Docs: [Additional Sender Addresses][docs-additional-senders])
 - **ldap-{users,groups,aliases,domains,senders}.cf:** Settings for the Postfix LDAP lookup tables, merged into the generated configs `/etc/postfix/ldap/*.cf`. (Docs: [LDAP][docs-ldap-postfix])
 - **whitelist_clients.local:** Whitelisted domains, not considered by postgrey. Enter one host or domain per line.
 - **whitelist_recipients:** Recipients which postgrey does not greylist, one per line. Replaces the default list (`postmaster@` and `abuse@`), so keep those two entries in your file.
@@ -151,5 +151,5 @@ Changes made to it inside the container, for example with `setup email add`, are
 [docs-ssl]: ../../config/security/ssl.md
 [docs-rspamd-override-d]: ../security/rspamd.md#providing-custom-settings-overriding-settings
 [docs-rspamd-commands]: ../security/rspamd.md#with-the-help-of-a-custom-file
-[docs-ldap-postfix]: ../../config/account-management/provisioner/ldap.md#postfix_kind_query_filter
+[docs-ldap-postfix]: ../../config/account-management/provisioner/ldap.md#dms_postfix_kind_query_filter
 [docs-shared-mailboxes]: ../../config/account-management/supplementary/shared-mailboxes.md

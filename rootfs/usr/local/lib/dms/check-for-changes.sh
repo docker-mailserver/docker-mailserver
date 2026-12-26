@@ -8,7 +8,7 @@ _log 'debug' 'Starting changedetector'
 
 # ATTENTION: Do not remove!
 # This script requires some environment variables to be properly set.
-# POSTMASTER_ADDRESS (for helpers/alias.sh) is read from /etc/dms-settings
+# DMS_POSTMASTER_ADDRESS (for helpers/alias.sh) is read from /etc/dms-settings
 # shellcheck source=/dev/null
 source /etc/dms-settings
 
@@ -27,12 +27,12 @@ if [[ ! -f ${CHKSUM_FILE} ]]; then
   _exit_with_error "'${CHKSUM_FILE}' is missing" 0
 fi
 
-_log 'trace' "Using postmaster address '${POSTMASTER_ADDRESS}'"
+_log 'trace' "Using postmaster address '${DMS_POSTMASTER_ADDRESS}'"
 
 _log 'debug' "Changedetector is ready"
 
 # Applies at container (re)start too, as `doveadm` needs the running Dovecot (not available during setup):
-[[ ${SMTP_ONLY} -ne 1 ]] && _apply_dovecot_shares
+[[ ${DMS_SMTP_ONLY} -ne 1 ]] && _apply_dovecot_shares
 
 function _check_for_changes() {
   # get chksum and check it, no need to lock config yet
@@ -63,7 +63,7 @@ function _handle_changes() {
   # Variable to identify any config updates dependent upon vhost changes.
   local VHOST_UPDATED=0
   # These two configs are the source for /etc/postfix/vhost (managed mail domains)
-  if [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]] \
+  if [[ ${DMS_ACCOUNT_PROVISIONER} == 'FILE' ]] \
   && [[ ${CHANGED} =~ ${DMS_DIR}/postfix-(accounts|virtual).cf ]]; then
     _log 'trace' 'Regenerating vhosts (Postfix)'
     # Regenerate via `helpers/postfix.sh`:
@@ -86,36 +86,36 @@ function _handle_changes() {
   fi
 
   # TODO: Consider support relay host config change support for other provisioners
-  if [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]]; then
+  if [[ ${DMS_ACCOUNT_PROVISIONER} == 'FILE' ]]; then
     _postfix_dovecot_changes
   fi
 
   # Apply shared mailboxes via `helpers/shared-mailboxes.sh` (any provisioner), after the accounts they refer to exist:
-  if [[ ${SMTP_ONLY} -ne 1 ]] \
+  if [[ ${DMS_SMTP_ONLY} -ne 1 ]] \
   && [[ ${CHANGED} =~ /tmp/docker-mailserver/(dovecot-shares|postfix-accounts)\.cf ]]; then
     _log 'trace' 'Applying shared mailboxes (Dovecot)'
     _apply_dovecot_shares
   fi
 
-  if [[ ${SMTP_ONLY} -ne 1 ]] && [[ ${CHANGED} =~ /tmp/docker-mailserver/dovecot-masters.cf ]]; then
+  if [[ ${DMS_SMTP_ONLY} -ne 1 ]] && [[ ${CHANGED} =~ /tmp/docker-mailserver/dovecot-masters.cf ]]; then
     _log 'trace' 'Regenerating master accounts (Dovecot)'
     _create_masters
   fi
 
-  if [[ ${SMTP_ONLY} -ne 1 ]] && [[ ${CHANGED} =~ /tmp/docker-mailserver/(before|after)\.dovecot\.sieve ]]; then
+  if [[ ${DMS_SMTP_ONLY} -ne 1 ]] && [[ ${CHANGED} =~ /tmp/docker-mailserver/(before|after)\.dovecot\.sieve ]]; then
     _log 'trace' 'Compiling global Sieve scripts (Dovecot)'
     _compile_global_sieve_scripts
   fi
 
-  [[ ${SMTP_ONLY} -ne 1 ]] && _remove_deleted_sieve_scripts
+  [[ ${DMS_SMTP_ONLY} -ne 1 ]] && _remove_deleted_sieve_scripts
 
   _rspamd_changes
 
   _log 'debug' 'Reloading services due to detected changes'
 
-  [[ ${ENABLE_AMAVIS} -eq 1 ]] && _reload_amavis
+  [[ ${DMS_ENABLE_AMAVIS} -eq 1 ]] && _reload_amavis
   _reload_postfix
-  [[ ${SMTP_ONLY} -ne 1 ]] && dovecot reload
+  [[ ${DMS_SMTP_ONLY} -ne 1 ]] && dovecot reload
 }
 
 function _get_changed_files() {
@@ -148,7 +148,7 @@ function _postfix_dovecot_changes() {
 
   # Regenerate accounts via `helpers/accounts.sh`:
   # - dovecot-quotas.cf used by _create_accounts + _create_dovecot_alias_dummy_accounts
-  # - postfix-virtual.cf used by _create_dovecot_alias_dummy_accounts (only when ENABLE_QUOTAS=1)
+  # - postfix-virtual.cf used by _create_dovecot_alias_dummy_accounts (only when DMS_ENABLE_QUOTAS=1)
   # - <login>.dovecot.sieve is copied into the home directory of the account
   if [[ ${CHANGED} =~ ${DMS_DIR}/postfix-accounts.cf ]] \
   || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-virtual.cf  ]] \
@@ -157,7 +157,7 @@ function _postfix_dovecot_changes() {
   || [[ ${CHANGED} =~ ${DMS_DIR}/[^/]+@[^/]+\.dovecot\.sieve ]]
   then
     _log 'trace' 'Regenerating accounts (Dovecot + Postfix)'
-    [[ ${SMTP_ONLY} -ne 1 ]] && _create_accounts
+    [[ ${DMS_SMTP_ONLY} -ne 1 ]] && _create_accounts
   fi
 
   # Regenerate relay config via `helpers/relay.sh`:
@@ -187,12 +187,12 @@ function _ssl_changes() {
   # manual - copy to internal DMS_TLS_PATH (/etc/dms/tls) that Postfix and Dovecot are configured to use.
   # acme.json - presently uses /etc/letsencrypt/live/<FQDN> instead of DMS_TLS_PATH,
   # path may change requiring Postfix/Dovecot config update.
-  if [[ ${SSL_TYPE} == 'manual' ]]; then
+  if [[ ${DMS_SSL_TYPE} == 'manual' ]]; then
     # only run the SSL setup again if certificates have really changed.
-    if [[ ${CHANGED} =~ ${SSL_CERT_PATH:-${REGEX_NEVER_MATCH}} ]]     \
-    || [[ ${CHANGED} =~ ${SSL_KEY_PATH:-${REGEX_NEVER_MATCH}} ]]      \
-    || [[ ${CHANGED} =~ ${SSL_ALT_CERT_PATH:-${REGEX_NEVER_MATCH}} ]] \
-    || [[ ${CHANGED} =~ ${SSL_ALT_KEY_PATH:-${REGEX_NEVER_MATCH}} ]]
+    if [[ ${CHANGED} =~ ${DMS_SSL_CERT_PATH:-${REGEX_NEVER_MATCH}} ]]     \
+    || [[ ${CHANGED} =~ ${DMS_SSL_KEY_PATH:-${REGEX_NEVER_MATCH}} ]]      \
+    || [[ ${CHANGED} =~ ${DMS_SSL_ALT_CERT_PATH:-${REGEX_NEVER_MATCH}} ]] \
+    || [[ ${CHANGED} =~ ${DMS_SSL_ALT_KEY_PATH:-${REGEX_NEVER_MATCH}} ]]
     then
       _log 'debug' 'Manual certificates have changed - extracting certificates'
       _setup_ssl

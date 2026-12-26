@@ -11,10 +11,10 @@ function setup_file() {
   echo 'transport_maps = inline:{forwarded.test=smtp:[127.0.0.1]:2525}' >"${TEST_TMP_CONFIG}/postfix-main.cf"
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env ENABLE_AMAVIS=1
-    --env ENABLE_MANAGESIEVE=1
+    --env DMS_ENABLE_AMAVIS=1
+    --env DMS_ENABLE_MANAGESIEVE=1
     --env DMS_TRUSTED_NETWORKS=subnet
-    --env SSL_TYPE='snakeoil'
+    --env DMS_SSL_TYPE='snakeoil'
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'

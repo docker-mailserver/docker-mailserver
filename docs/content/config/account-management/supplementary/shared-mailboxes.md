@@ -10,12 +10,12 @@ Users can share their mailboxes with other users via the IMAP [ACL extension][rf
 
 A _team mailbox_ is a regular DMS account (`team@example.com`) that other users get rights on. Mail sent to it lands in its `INBOX`, quota and Sieve work as for any account.
 
-This feature is supported with `ACCOUNT_PROVISIONER=FILE` and `LDAP` ([see below](#ldap)).
+This feature is supported with `DMS_ACCOUNT_PROVISIONER=FILE` and `LDAP` ([see below](#ldap)).
 ///
 
 ## Configuration
 
-Set [`ENABLE_SHARED_MAILBOXES=1`][docs::env::shared-mailboxes]. The shared mailboxes of other users then appear below the prefix `shared/<owner>/`.
+Set [`DMS_ENABLE_SHARED_MAILBOXES=1`][docs::env::shared-mailboxes]. The shared mailboxes of other users then appear below the prefix `shared/<owner>/`.
 
 /// warning | Folder separator
 
@@ -104,7 +104,7 @@ team@example.com|Projects/2026|authenticated|lookup read
 
 ## LDAP
 
-With `ACCOUNT_PROVISIONER=LDAP`, the shared namespace uses the home of the owner from the userdb (`mailHomeDirectory` by default) as its mail location, so the mail storage of each account must be its home (`mailStorageDirectory` equal to `mailHomeDirectory`). Otherwise, override `mail_path` of `namespace shared` in [`dovecot.cf`][docs::dovecot-override]. For example, when the usernames are addresses and the mail is stored in the default location:
+With `DMS_ACCOUNT_PROVISIONER=LDAP`, the shared namespace uses the home of the owner from the userdb (`mailHomeDirectory` by default) as its mail location, so the mail storage of each account must be its home (`mailStorageDirectory` equal to `mailHomeDirectory`). Otherwise, override `mail_path` of `namespace shared` in [`dovecot.cf`][docs::dovecot-override]. For example, when the usernames are addresses and the mail is stored in the default location:
 
 ```cf-extra title="dovecot.cf"
 namespace shared {
@@ -118,7 +118,7 @@ Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `
 `setup share` and `dovecot-shares.cf` use lower case names, and Dovecot compares the user of a grant case-sensitively. If the directory returns `John.Doe` as the username, a grant to `john.doe` has no effect for that login. Use lower case values in the directory, or convert the username at login:
 
 ```yaml
-- DOVECOT_PASS_ATTRS==user=%{ldap:uniqueIdentifier | lower},userPassword=password
+- DMS_DOVECOT_PASS_ATTRS==user=%{ldap:uniqueIdentifier | lower},userPassword=password
 ```
 ///
 
@@ -136,7 +136,7 @@ Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `
 Avoid reusing the username of a deleted account.
 ///
 
-[docs::env::shared-mailboxes]: ../../environment.md#enable_shared_mailboxes
+[docs::env::shared-mailboxes]: ../../environment.md#dms_enable_shared_mailboxes
 [dms::config::shared-mailboxes]: https://github.com/docker-mailserver/docker-mailserver/blob/master/rootfs/etc/dovecot/features/shared-mailboxes.conf
 [rfc::4314]: https://datatracker.ietf.org/doc/html/rfc4314
 [rfc::4314::rights]: https://datatracker.ietf.org/doc/html/rfc4314#section-2.1
