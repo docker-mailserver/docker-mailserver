@@ -181,8 +181,9 @@ function setup_file() {
   mv "${TEST_TMP_CONFIG}/ldap/overrides/"*.cf "${TEST_TMP_CONFIG}/"
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
-  # LDAP provides the accounts, OAuth2 is an additional way to log in. This is the documented config for an IdP
-  # that provides both (`oauth2.md`): login with the `mail` attribute, LDAP does not provide the mailbox location.
+  # LDAP provides the accounts, OAuth2 is an additional way to log in. This is like the documented config for an IdP that
+  # provides both (`oauth2.md`, but with `mailEnabled` instead of `ak-active`): login with the `mail` attribute, LDAP does
+  # not provide the mailbox location.
   docker run --rm -d --name "${CONTAINER5_NAME}" \
     --hostname "auth.${DMS_DOMAIN}" \
     --network "${DMS_TEST_NETWORK}" \
@@ -199,10 +200,10 @@ function setup_file() {
     --env DMS_ENABLE_SASLAUTHD=0
 
     --env DMS_POSTFIX_DOMAINS_QUERY_FILTER='(mail=*@%s)'
-    --env DMS_POSTFIX_USERS_QUERY_FILTER='(mail=%s)'
+    --env DMS_POSTFIX_USERS_QUERY_FILTER='(&(mail=%s)(mailEnabled=TRUE))'
     --env DMS_POSTFIX_SENDERS_QUERY_FILTER='(mail=%s)'
 
-    --env DMS_DOVECOT_USERDB_LDAP_FILTER='(mail=%{user})'
+    --env DMS_DOVECOT_USERDB_LDAP_FILTER='(&(mail=%{user})(mailEnabled=TRUE))'
     --env DMS_DOVECOT_PASSDB_LDAP_BIND=yes
     --env DMS_DOVECOT_PASS_ATTRS='mail=user'
     --env DMS_DOVECOT_USER_ATTRS='=home=/var/mail/%{user | domain}/%{user | username}/home'

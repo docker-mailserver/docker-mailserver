@@ -199,10 +199,16 @@ services:
 - `ak-active` is specific to Authentik. Remove this condition for other LDAP servers, or replace it with their equivalent.
 - Every domain in the `mail` attribute of any user is treated as local. If some users have an external address (_e.g. `jane@gmail.com`_), [restrict the filter for domains][docs::ldap::query-filter].
 - Keep `DMS_ENABLE_SASLAUTHD=0` (_default_). `saslauthd` does not support OAuth2, so sending mail would fail.
-- For aliases, add a custom attribute such as `mailAlias` to the users in Authentik. Then set `DMS_POSTFIX_ALIASES_QUERY_FILTER=(mailAlias=%s)`, and `DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mailAlias=%s))` to allow them as sender addresses.
-- For login with a password, an [app password][authentik::docs::ldap-provider] of Authentik avoids sharing the main password with a mail client.
+- For aliases, add a custom attribute such as `mailAlias` to the users in Authentik. Then set these filters:
+    - `DMS_POSTFIX_ALIASES_QUERY_FILTER=(&(mailAlias=%s)(ak-active=TRUE))`
+    - `DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mailAlias=%s))` to allow aliases as sender addresses
+    - `DMS_POSTFIX_DOMAINS_QUERY_FILTER=(|(mail=*@%s)(mailAlias=*@%s))` if an alias has a domain that no `mail` attribute uses
+- For login with a password, an [app password][authentik::docs::ldap-provider] of Authentik avoids sharing the main password with a mail client. The bind flow of the LDAP provider must allow app passwords, and any MFA that it requires still applies.
+- With many users, set the search mode of the LDAP provider to _Cached_. In the default mode, Authentik loads all users for each lookup of a domain or alias. With the cache, new and deactivated users are recognized with a delay.
 
 /// warning | The email address decides which mailbox a user can access
+
+The addresses in the IdP must be lowercase. DMS converts the login name to lowercase, so OAuth2 logins fail for an address like `Jane@example.com`.
 
 Do not allow users to change their email address in the IdP on their own. Otherwise they can set the address of another account and read its mail. Each address must belong to only one user.
 ///
