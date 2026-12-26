@@ -999,6 +999,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#accounts-from-the-ldap-server-of-an-idp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Accounts from the LDAP server of an IdP
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#token-introspection-endpoint-with-client-credentials" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2892,6 +2903,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#accounts-from-the-ldap-server-of-an-idp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Accounts from the LDAP server of an IdP
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#token-introspection-endpoint-with-client-credentials" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2951,8 +2973,12 @@
 <p>This feature enables support for delegating DMS account authentication through to an external <em>Identity Provider</em> (IdP).</p>
 <div class="admonition warning">
 <p class="admonition-title">Receiving mail requires a DMS account to exist</p>
-<p>If you expect DMS to receive mail, you must provision an account into DMS in advance. Otherwise DMS has no awareness of your externally manmaged users and will reject delivery.</p>
-<p>There are <a href="https://github.com/docker-mailserver/docker-mailserver/issues/4090">plans to implement support to provision users through a SCIM 2.0 API</a>. An IdP that can operate as a SCIM Client (eg: Authentik) would then integrate with DMS for user provisioning. Until then you must keep your user accounts in sync manually via your configured <a href="../../../environment/#dms_account_provisioner"><code>DMS_ACCOUNT_PROVISIONER</code></a>.</p>
+<p>OAuth2 only verifies a login. If you expect DMS to receive mail, DMS must also know the accounts, otherwise it rejects delivery. Provide them with your configured <a href="../../../environment/#dms_account_provisioner"><code>DMS_ACCOUNT_PROVISIONER</code></a>:</p>
+<ul>
+<li><code>LDAP</code>: If your IdP provides an LDAP server, or reads its users from one, DMS can look up the accounts there. New users receive mail before their first login. See <a href="#accounts-from-the-ldap-server-of-an-idp">Accounts from the LDAP server of an IdP</a>.</li>
+<li><code>FILE</code>: Keep the accounts in sync with your IdP yourself (<em><code>setup email add</code> and <code>setup email del</code></em>). An account needs a password, which can be a random one if it is never used to log in.</li>
+</ul>
+<p>DMS does not provide an API for provisioning, such as SCIM.</p>
 </div>
 <details class="info">
 <summary>How the feature works</summary>
@@ -3069,6 +3095,58 @@ curl<span class="w"> </span>--silent<span class="w"> </span>--url<span class="w"
 </div>
 </div>
 </div>
+</div>
+<h3 id="accounts-from-the-ldap-server-of-an-idp">Accounts from the LDAP server of an IdP</h3>
+<p>With <a href="../../provisioner/ldap/"><code>DMS_ACCOUNT_PROVISIONER=LDAP</code></a>, DMS looks up the accounts in LDAP, while users log in with OAuth2. Mail clients without support for your IdP can still log in with a password, which DMS verifies with the LDAP server.</p>
+<p>This example uses the <a href="https://docs.goauthentik.io/add-secure-apps/providers/ldap">LDAP provider of Authentik</a>. It requires:</p>
+<ul>
+<li>An Authentik LDAP provider with its outpost, which DMS can reach as <code>authentik-ldap</code> in the same container network. For a connection through other networks, <a href="../../provisioner/ldap/#secure-connection-with-ldaps-or-starttls">use LDAPS or StartTLS</a>.</li>
+<li>A service account in Authentik (<em>here <code>ldapservice</code></em>) with access to the LDAP application and the permission <em>Search full LDAP directory</em>.</li>
+<li>The OAuth2 setup from the <a href="#authentik-with-roundcube">Authentik with Roundcube</a> example.</li>
+</ul>
+<div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_ENABLE_OAUTH2=1</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_OAUTH2_INTROSPECTION_URL=https://authentik.example.com/application/o/userinfo/</span>
+
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_ACCOUNT_PROVISIONER=LDAP</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_SERVER_HOST=ldap://authentik-ldap:3389</span>
+<span class="w">      </span><span class="c1"># The Base DN of the LDAP provider, prefixed with `ou=users`:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_SEARCH_BASE=ou=users,dc=ldap,dc=goauthentik,dc=io</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_BIND_DN=cn=ldapservice,ou=users,dc=ldap,dc=goauthentik,dc=io</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_BIND_PW=mypassword</span>
+
+<span class="w">      </span><span class="c1"># Postfix: which domains and accounts receive mail, and who may send with an address</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_DOMAINS_QUERY_FILTER=(mail=*@%s)</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_USERS_QUERY_FILTER=(&amp;(mail=%s)(ak-active=TRUE))</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_QUERY_FILTER=(mail=%s)</span>
+
+<span class="w">      </span><span class="c1"># Dovecot: the login name is the email address, like the `email` field that OAuth2 returns</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_USERDB_LDAP_FILTER=(&amp;(mail=%{user})(ak-active=TRUE))</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_PASS_ATTRS=mail=user</span>
+<span class="w">      </span><span class="c1"># Same location as with `DMS_ACCOUNT_PROVISIONER=FILE`:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_USER_ATTRS==home=/var/mail/%{user | domain}/%{user | username}/home</span>
+<span class="w">      </span><span class="c1"># Authentik does not reveal passwords, so verify them by logging in to the LDAP server:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_PASSDB_LDAP_BIND=yes</span>
+</code></pre></div>
+<ul>
+<li><code>ak-active</code> is specific to Authentik. Remove this condition for other LDAP servers, or replace it with their equivalent.</li>
+<li>Every domain in the <code>mail</code> attribute of any user is treated as local. If some users have an external address (<em>e.g. <code>jane@gmail.com</code></em>), <a href="../../provisioner/ldap/#dms_postfix_kind_query_filter">restrict the filter for domains</a>.</li>
+<li>Keep <code>DMS_ENABLE_SASLAUTHD=0</code> (<em>default</em>). <code>saslauthd</code> does not support OAuth2, so sending mail would fail.</li>
+<li>For aliases, add a custom attribute such as <code>mailAlias</code> to the users in Authentik. Then set these filters:<ul>
+<li><code>DMS_POSTFIX_ALIASES_QUERY_FILTER=(&amp;(mailAlias=%s)(ak-active=TRUE))</code></li>
+<li><code>DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mailAlias=%s))</code> to allow aliases as sender addresses</li>
+<li><code>DMS_POSTFIX_DOMAINS_QUERY_FILTER=(|(mail=*@%s)(mailAlias=*@%s))</code> if an alias has a domain that no <code>mail</code> attribute uses</li>
+</ul>
+</li>
+<li>For login with a password, an <a href="https://docs.goauthentik.io/add-secure-apps/providers/ldap">app password</a> of Authentik avoids sharing the main password with a mail client. The bind flow of the LDAP provider must allow app passwords, and any MFA that it requires still applies.</li>
+<li>With many users, set the search mode of the LDAP provider to <em>Cached</em>. In the default mode, Authentik loads all users for each lookup of a domain or alias. With the cache, new and deactivated users are recognized with a delay.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">The email address decides which mailbox a user can access</p>
+<p>The addresses in the IdP must be lowercase. DMS converts the login name to lowercase, so OAuth2 logins fail for an address like <code>Jane@example.com</code>.</p>
+<p>Do not allow users to change their email address in the IdP on their own. Otherwise they can set the address of another account and read its mail. Each address must belong to only one user.</p>
 </div>
 <h3 id="token-introspection-endpoint-with-client-credentials">Token introspection endpoint with client credentials</h3>
 <p>An IdP can offer an <a href="https://datatracker.ietf.org/doc/html/rfc7662">RFC 7662</a> <code>/introspect</code> endpoint. Unlike <code>/userinfo</code>, it requires client credentials (<em>the client ID and secret you issued to DMS</em>) via HTTP Basic authentication, and expects a <code>POST</code> request with the token.</p>
