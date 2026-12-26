@@ -8,6 +8,7 @@ CONTAINER1_NAME='dms-test_tls-letsencrypt_default-hostname'
 CONTAINER2_NAME='dms-test_tls-letsencrypt_fallback-domainname'
 CONTAINER3_NAME='dms-test_tls-letsencrypt_support-acme-json'
 CONTAINER4_NAME='dms-test_tls-letsencrypt_acme-json-wildcard'
+CONTAINER5_NAME='dms-test_tls-letsencrypt_acme-json-other-certs'
 export TEST_FQDN='mail.example.test'
 
 function teardown() { _default_teardown ; }
@@ -191,6 +192,57 @@ EOF
   _should_successfully_negotiate_tls 'mail.example.test'
 }
 
+# Traefik stores the certificates of all its services in `acme.json`. A change should be applied once,
+# and services should only be reloaded when the certificate of DMS has changed:
+@test "Traefik 'acme.json' (services are only reloaded for a changed certificate)" {
+  export CONTAINER_NAME=${CONTAINER5_NAME}
+  _init_with_defaults
+
+  # shellcheck disable=SC2034
+  local TEST_CA_CERT="${TEST_FIXTURES_CONTAINER_PATH}/tls/example.test/with_ca/rsa/ca-cert.rsa.pem"
+  local LOCAL_BASE_PATH="${PWD}/test/fixtures/tls/example.test/with_ca/rsa"
+
+  mkdir -p "${TEST_TMP_CONFIG}/letsencrypt"
+  cp "${LOCAL_BASE_PATH}/ecdsa.acme.json" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
+
+  # With `SSL_DOMAIN` set to the same value as HOSTNAME, the extracted cert files are monitored twice:
+  local CUSTOM_SETUP_ARGUMENTS=(
+    --volume "${TEST_TMP_CONFIG}/letsencrypt/acme.json:/etc/letsencrypt/acme.json:ro"
+    --env LOG_LEVEL='debug'
+    --env DMS_TRUSTED_NETWORKS='host'
+    --env SSL_DOMAIN='mail.example.test'
+    --env SSL_TYPE='letsencrypt'
+  )
+  _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
+  _wait_for_service 'changedetector'
+
+  # Emulates Traefik adding the certificate of another service, the certificate of DMS stays the same.
+  # The file is mounted, thus it is written in place:
+  local ACME_JSON_UPDATED
+  ACME_JSON_UPDATED=$(jq '.le.Certificates += [.le.Certificates[0] | .domain = { main: "other.example.test" }]' \
+    "${LOCAL_BASE_PATH}/ecdsa.acme.json")
+  echo "${ACME_JSON_UPDATED}" >"${TEST_TMP_CONFIG}/letsencrypt/acme.json"
+  _wait_until_change_detection_event_completes
+
+  run _get_logs_since_last_change_detection "${CONTAINER_NAME}"
+  assert_output --partial "'/etc/letsencrypt/acme.json' has changed - extracting certificates"
+  assert_output --partial "The certificate from '/etc/letsencrypt/acme.json' has not changed - not reloading services"
+  refute_output --partial 'Reloading services due to detected changes'
+  _should_have_change_detection_events 1
+  _should_have_expected_files 'mail.example.test' "${LOCAL_BASE_PATH}/key.ecdsa.pem" "${LOCAL_BASE_PATH}/cert.ecdsa.pem"
+
+  # Emulates a renewal of the certificate of DMS, but changes from an ECDSA cert to an RSA one:
+  cp "${LOCAL_BASE_PATH}/rsa.acme.json" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
+  _wait_until_change_detection_event_completes
+
+  run _get_logs_since_last_change_detection "${CONTAINER_NAME}"
+  assert_output --partial "'/etc/letsencrypt/acme.json' has changed - extracting certificates"
+  assert_output --partial 'Reloading services due to detected changes'
+  _should_have_change_detection_events 2
+  _should_have_expected_files 'mail.example.test' "${LOCAL_BASE_PATH}/key.rsa.pem" "${LOCAL_BASE_PATH}/cert.rsa.pem"
+  _should_successfully_negotiate_tls 'mail.example.test'
+}
+
 #
 # Test Methods
 #
@@ -246,6 +298,12 @@ function _should_extract_on_changes() {
   run _get_logs_since_last_change_detection "${CONTAINER_NAME}"
   assert_output --partial "'/etc/letsencrypt/acme.json' has changed - extracting certificates"
   assert_output --partial "_extract_certs_from_acme | Certificate successfully extracted for '${EXPECTED_DOMAIN}'"
+}
+
+# The changedetector service has handled the expected number of changes, and not the same change twice:
+function _should_have_change_detection_events() {
+  _run_in_container grep --count 'Change detected' /var/log/supervisor/changedetector.log
+  assert_output "${1}"
 }
 
 # Extracted cert files from `acme.json` have content matching the expected reference files:

@@ -78,6 +78,8 @@ function _monitored_files_checksums() {
   done
 
   if [[ -n ${CHANGED_FILES:-} ]]; then
-    sha512sum -- "${CHANGED_FILES[@]}"
+    # Sorted and without duplicates (e.g. `SSL_DOMAIN` and `HOSTNAME` with the same value),
+    # as `check-for-changes.sh` updates the entries of the certificates extracted from `acme.json`:
+    sha512sum -- "${CHANGED_FILES[@]}" | LC_ALL=C sort --unique
   fi
 }

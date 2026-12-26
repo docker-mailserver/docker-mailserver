@@ -56,9 +56,9 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 | `postfix-relaymap.cf`, `postfix-sasl-password.cf` | The relay config                                                                                                 |
 | Files in `rspamd/`                                | A change in `override.d/` or to `custom-commands.conf` rebuilds `/etc/rspamd/override.d/`: its contents are replaced with `override.d/`, and `custom-commands.conf` is applied on top. Then Rspamd is reloaded |
 | Certificate files of `SSL_TYPE=manual`            | The certificates are copied to the directory that Postfix and Dovecot use                                        |
-| `acme.json`                                       | The certificate is extracted from it                                                                             |
+| `acme.json`                                       | The certificate is extracted from it. Nothing else is done (_no reload_) when it is the same as before, e.g. after Traefik renewed the certificate of another service |
 
-Every detected change ends with a reload of Postfix and (_unless `SMTP_ONLY=1`_) Dovecot. With `ENABLE_AMAVIS=1`, Amavis is reloaded too when the managed domains changed. Changed `.pem` files in `/etc/letsencrypt/live/` (_without `acme.json`_) only trigger these reloads.
+Every other detected change ends with a reload of Postfix and (_unless `SMTP_ONLY=1`_) Dovecot. With `ENABLE_AMAVIS=1`, Amavis is reloaded too when the managed domains changed. Changed `.pem` files in `/etc/letsencrypt/live/` (_without `acme.json`_) only trigger these reloads.
 
 /// note | `ACCOUNT_PROVISIONER=LDAP`
 

@@ -73,6 +73,14 @@ function _handle_changes() {
   fi
 
   _ssl_changes
+
+  # `acme.json` also stores the certificates of the other services that Traefik manages. When it is the only
+  # changed file, the certificate extracted for DMS is the same as before, and there is nothing to apply:
+  if [[ $(_get_changed_files "${CHKSUM_FILE}" "${CHKSUM_FILE}.new") == '/etc/letsencrypt/acme.json' ]]; then
+    _log 'debug' "The certificate from '/etc/letsencrypt/acme.json' has not changed - not reloading services"
+    return 0
+  fi
+
   # TODO: Consider support relay host config change support for other provisioners
   if [[ ${ACCOUNT_PROVISIONER} == 'FILE' ]]; then
     _postfix_dovecot_changes
@@ -199,6 +207,8 @@ function _ssl_changes() {
 
     sed -i "\|${ACME_CERT_DIR}|d" "${CHKSUM_FILE}.new"
     sha512sum "${ACME_CERT_DIR}"/*.pem >> "${CHKSUM_FILE}.new"
+    # Keep the order of `_monitored_files_checksums`, a different order would be detected as another change:
+    LC_ALL=C sort --unique --output="${CHKSUM_FILE}.new" "${CHKSUM_FILE}.new"
   fi
 
   # If monitored certificate files in /etc/letsencrypt/live have changed and no `acme.json` is in use,
