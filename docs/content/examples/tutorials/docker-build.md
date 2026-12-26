@@ -41,7 +41,9 @@ git clone --recurse-submodules https://github.com/docker-mailserver/docker-mails
 
 ### Containerfile
 
-Docker only finds a file named `Dockerfile` by itself, so `--file` is required. With Compose, set `dockerfile: Containerfile` under `build`. Podman 5 or newer finds the `Containerfile` without the option.
+Docker only finds a file named `Dockerfile` by itself, so `--file` is required. With Compose, set `dockerfile: Containerfile` under `build`. Podman finds the `Containerfile` without the option.
+
+With Podman, version 5 or newer is required, because older versions do not support all heredocs (`RUN <<EOF`) that the `Containerfile` uses. Buildah and Podman cannot build the image with `--isolation chroot`.
 
 ### About Docker
 

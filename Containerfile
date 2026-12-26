@@ -6,7 +6,8 @@
 # - stage-final: sets the runtime configuration (ENV, EXPOSE, ENTRYPOINT, CMD) and the image labels
 #
 # Only instructions of the OCI image specification are used (no `SHELL`, no `HEALTHCHECK`), so every OCI
-# compliant builder (Docker, Podman, Buildah, ...) builds the image without warnings. Without `SHELL`,
+# compliant builder (Docker, Podman, Buildah, ...) builds the image without warnings (except Buildah and Podman
+# with `--isolation chroot`, which cannot run heredocs that start with a shebang). Without `SHELL`,
 # `RUN` uses `/bin/sh`: heredocs start with `set -e`, and those that need Bash start with a shebang.
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -21,9 +22,8 @@ ARG DOVECOT_COMMUNITY_REPO=0
 FROM docker.io/debian:13-slim AS stage-base
 
 ARG DEBIAN_FRONTEND
-ARG DOVECOT_COMMUNITY_REPO
 
-# Hadolint does not read the shebang of heredocs, and `ARG` resets this setting:
+# Hadolint does not read the shebang of heredocs and does not see `pipefail` in them (DL4006). `ARG` resets the shell:
 # hadolint shell=/bin/bash
 
 # -----------------------------------------------
@@ -62,6 +62,7 @@ EOF
 # --- Third-Party Commands ----------------------
 # -----------------------------------------------
 
+# hadolint ignore=DL4006
 RUN <<EOF
 #!/bin/bash
   set -eE -u -o pipefail
@@ -195,6 +196,10 @@ EOF
 # --- Dovecot -----------------------------------
 # -----------------------------------------------
 
+ARG DOVECOT_COMMUNITY_REPO
+
+# hadolint shell=/bin/bash
+# hadolint ignore=DL4006
 RUN <<EOF
 #!/bin/bash
   set -eE -u -o pipefail
@@ -261,7 +266,7 @@ EOF
 #
 # https://rspamd.com/apt-stable/pool/main/r/rspamd/
 # https://rspamd.com/downloads.html#debian-and-ubuntu-linux
-# hadolint ignore=DL3015
+# hadolint ignore=DL3015,DL4006
 RUN <<EOF
 #!/bin/bash
   set -eE -u -o pipefail
@@ -293,6 +298,7 @@ EOF
 # --- Fail2Ban ----------------------------------
 # -----------------------------------------------
 
+# hadolint ignore=DL4006
 RUN <<EOF
 #!/bin/bash
   set -eE -u -o pipefail
@@ -373,7 +379,8 @@ EOF
 # --- Package Configuration ---------------------
 # -----------------------------------------------
 
-# hadolint ignore=SC2016
+# DL4006: the only pipe is `echo | crontab`, `echo` cannot fail
+# hadolint ignore=DL4006,SC2016
 RUN <<EOF
   set -e
 
