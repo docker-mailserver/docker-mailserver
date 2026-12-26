@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file. The format 
   - `SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - Postfix and Dovecot are no longer reloaded when `acme.json` changes, but the certificate of DMS is the same as before (_e.g. when Traefik renews the certificate of another service_) ([#5012](https://github.com/docker-mailserver/docker-mailserver/pull/5012))
   - `SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - A change of `acme.json` is no longer applied twice (_with two reloads of Postfix and Dovecot_) when `SSL_DOMAIN` is the hostname or the domain name of DMS, or when the hostname of DMS has no subdomain (_e.g. `example.com`_) ([#5012](https://github.com/docker-mailserver/docker-mailserver/pull/5012))
 
+### Documentation
+
+- **Debugging**
+  - Added a warning about ACLs that make every new file executable (_e.g. on TrueNAS_). They can cause Postfix to move mail to the `corrupt` queue ([#5006](https://github.com/docker-mailserver/docker-mailserver/issues/5006), [#5011](https://github.com/docker-mailserver/docker-mailserver/pull/5011))
+
 ## [v18.1.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.0)
 
 > [!note]
