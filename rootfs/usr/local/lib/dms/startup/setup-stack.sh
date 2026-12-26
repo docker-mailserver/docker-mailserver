@@ -142,7 +142,7 @@ function __log_fixes() {
     # - Alternatively a symlink to /var/log/mail from the original intended location would allow write access
     #   as a user to the symlink location, while keeping ownership as root at /var/log/mail
     # - `LogSyslog false` for clamd.conf + freshclam.conf could possibly be enabled instead of log files?
-    #   However without better filtering in place (once Vector is adopted), this should be avoided.
+    #   However without better filtering in place, this should be avoided.
     touch /var/log/mail/{clamav,freshclam}.log
     chown clamav:adm /var/log/mail/{clamav,freshclam}.log
   fi
