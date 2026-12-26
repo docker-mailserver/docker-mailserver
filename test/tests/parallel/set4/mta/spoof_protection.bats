@@ -17,8 +17,8 @@ shared@external.test  user1@localhost.localdomain, user2@otherdomain.tld
 single@wildcard.test  user2@otherdomain.tld
 EOF
 
+  # `DMS_SPOOF_PROTECTION` is not set, it is enabled by default:
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env DMS_SPOOF_PROTECTION=1
     --env DMS_SSL_TYPE='snakeoil'
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'

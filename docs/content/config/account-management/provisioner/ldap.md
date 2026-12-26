@@ -25,10 +25,12 @@ Those variables contain the LDAP lookup filters for postfix, using `%s` as the p
     - The `GROUPS` filter specifies the personal mailboxes in a group (for emails that multiple people shall receive), using [`virtual_alias_maps`](http://www.postfix.org/postconf.5.html#virtual_alias_maps), for example `(mailGroupMember=%s)`.
     - Technically, there is no difference between `ALIASES` and `GROUPS`, but ideally you should use `ALIASES` for personal aliases for a singular person (like `ceo@example.org`) and `GROUPS` for multiple people (like `hr@example.org`).
 - ...for outgoing email, the sender address is put through the `SENDERS` filter, and only if the authenticated user is one of the returned entries, the email can be sent.
-    - This only applies if `DMS_SPOOF_PROTECTION=1`.
+    - This only applies if `DMS_SPOOF_PROTECTION=1` (_default_).
     - If the `SENDERS` filter is missing, the `USERS`, `ALIASES` and `GROUPS` lookup tables are used instead.
     - To for example allow users from the `admin` group to spoof any sender email address, and to force everyone else to only use their personal mailbox address for outgoing email, you can use something like this: `(|(memberOf=cn=admin,*)(mail=%s))`
-    - The returned values are compared to the login name of the authenticated user, as it is known to Postfix. The `SENDERS` lookup table returns `mail` and `uid` by default, the `USERS`, `ALIASES` and `GROUPS` lookup tables only return `mail`.
+    - The returned values are compared to the login name of the authenticated user, as it is known to Postfix. The `SENDERS` lookup table returns `mail` and `uid` by default, the `USERS`, `ALIASES` and `GROUPS` lookup tables only return `mail`. If no returned value is the login name, the user cannot send any mail. The login name depends on the service that authenticates the user:
+        - Dovecot (_default_): the attribute that `DMS_DOVECOT_PASS_ATTRS` maps to `user` (_default: `uid`_), regardless of what the user typed. If this is not `mail`, set a `SENDERS` filter. If it is not `uid` either (_e.g. `uniqueIdentifier`_), also set `DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE`.
+        - `DMS_ENABLE_SASLAUTHD=1`: what the user typed. Without a domain, the domain of the DMS hostname is added (_e.g. `jane` => `jane@example.org`_). If this is not the `mail` attribute, set a `SENDERS` filter with `DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE` and `DMS_POSTFIX_SENDERS_RESULT_FORMAT` (_e.g. `uid` and `%s@example.org`_).
     - To allow members of a mail group to send with the group address, see [Sending as a group address](#sending-as-a-group-address).
 
 A lookup table without a filter is disabled, Postfix will then not query LDAP for it.
@@ -417,6 +419,10 @@ services:
       - DMS_POSTFIX_GROUPS_QUERY_FILTER=(&(objectclass=group)(mail=%s))
       - DMS_POSTFIX_ALIASES_QUERY_FILTER=(&(objectClass=user)(otherMailbox=%s))
       - DMS_POSTFIX_DOMAINS_QUERY_FILTER=(&(|(mail=*@%s)(mailalias=*@%s)(mailGroupMember=*@%s))(mailEnabled=TRUE))
+      # Users may send from their own address and their aliases. They log in as `<sAMAccountName>` or `<sAMAccountName>@example.com`:
+      - DMS_POSTFIX_SENDERS_QUERY_FILTER=(&(objectClass=user)(|(mail=%s)(otherMailbox=%s)))
+      - DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE=sAMAccountName
+      - DMS_POSTFIX_SENDERS_RESULT_FORMAT=%s@example.com
       # <<< Postfix Ldap Integration
 
       # >>> Kopano Integration

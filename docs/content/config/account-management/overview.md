@@ -40,7 +40,7 @@ The email address associated to an account creates a mailbox. This address is re
 
 - When DMS **receives mail** for that address as the recipient (_or an alias that resolves to it_), to identify which mailbox to deliver into.
 - With **mail submission**:
-    - `DMS_SPOOF_PROTECTION=1` **restricts the sender address** to the DMS account email address (_unless additional sender addresses have been permitted via [supported config][docs::account-provisioner::file::senders]_).
+    - `DMS_SPOOF_PROTECTION=1` (_default_) **restricts the sender address** to the DMS account email address (_unless additional sender addresses have been permitted via [supported config][docs::account-provisioner::file::senders]_).
     - `DMS_SPOOF_PROTECTION=0` allows DMS accounts to **use any sender address** (_only a single DMS account is necessary to send mail with different sender addresses_).
 
 ---
@@ -226,7 +226,7 @@ Follow the advice to change the tag delimiter, but instead set an empty value (`
 
 Do not attempt to send mail from these tagged addresses, they are not equivalent to aliases.
 
-This feature is only intended to be used when a mail client sends to a DMS managed recipient address. While DMS does not restrict the sender address you choose to send mail from (_provided `DMS_SPOOF_PROTECTION` has not been enabled_), it is often [forbidden by mail services][ms-exchange-docs::limitations].
+This feature is only intended to be used when a mail client sends to a DMS managed recipient address. While DMS does not restrict the sender address you choose to send mail from (_provided `DMS_SPOOF_PROTECTION=0` is set_), it is often [forbidden by mail services][ms-exchange-docs::limitations].
 ///
 
 /// details | Technical Details

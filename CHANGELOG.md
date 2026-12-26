@@ -22,6 +22,10 @@ All notable changes to this project will be documented in this file. The format 
     - `DMS_DOVECOT_PASS_ATTRS`: Dovecot now uses the value of `uid` as the username. To keep the previous behavior, set `DMS_DOVECOT_PASS_ATTRS=uniqueIdentifier=user,userPassword=password`. If the values of both attributes differ, adjust the usernames in `dovecot-shares.cf`
     - `DMS_SASLAUTHD_LDAP_FILTER`: To keep the previous behavior, set it to `(&(uniqueIdentifier=%u)(mailEnabled=TRUE))`
     - `DMS_DOVECOT_USERDB_LDAP_FILTER`: The default is now `(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))`. The documented default did not apply before: without this variable, all lookups of Dovecot failed
+- **Postfix**
+  - `DMS_SPOOF_PROTECTION` now defaults to `1` instead of `0`. DMS rejects mail submitted on ports 587 and 465 with `Sender address rejected: not owned by user` when the account does not own the envelope sender (_`MAIL FROM`_). Set `DMS_SPOOF_PROTECTION=0` to restore the previous behavior ([#2819](https://github.com/docker-mailserver/docker-mailserver/issues/2819), [#5015](https://github.com/docker-mailserver/docker-mailserver/pull/5015)):
+    - `DMS_ACCOUNT_PROVISIONER=FILE`: accounts may only send from their own address and their aliases. Addresses with a tag (_`user+tag@example.com`_), and addresses that only a wildcard alias (_`@example.com`_) covers, are rejected too. Log in with the address of the account, not with an alias. Allow more sender addresses in [`postfix-senders.cf`](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/provisioner/file/#additional-sender-addresses)
+    - `DMS_ACCOUNT_PROVISIONER=LDAP`: set [`DMS_POSTFIX_SENDERS_QUERY_FILTER`](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/provisioner/ldap/#dms_postfix_kind_query_filter) if the login name of your users is not their `mail` attribute (_by default, it is `uid`_). Otherwise they cannot send any mail. For login names from other attributes than `mail` and `uid` (_e.g. `uniqueIdentifier`_), also set `DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE`
 
 ### Removed
 
