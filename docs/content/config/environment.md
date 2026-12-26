@@ -17,6 +17,148 @@ If an environment variable `<VAR>__FILE` is set with a valid file path as the va
 Since DMS v19, the name of every environment variable starts with `DMS_`, except for [`TZ`](#tz). DMS refuses to start when a variable with an old name is set (_even to an empty value_), and logs the new name of each.
 ///
 
+/// details | Overview of all variables and their defaults
+    type: abstract
+
+| Variable | Default |
+| :- | :- |
+| [`DMS_FQDN`](#dms_fqdn) | _none, mandatory_ |
+| [`DMS_LOG_LEVEL`](#dms_log_level) | `info` |
+| [`DMS_SUPERVISOR_LOGLEVEL`](#dms_supervisor_loglevel) | `warn` |
+| [`DMS_VMAIL_UID`](#dms_vmail_uid) | `5000` |
+| [`DMS_VMAIL_GID`](#dms_vmail_gid) | `5000` |
+| [`DMS_ACCOUNT_PROVISIONER`](#dms_account_provisioner) | `FILE` |
+| [`DMS_TRUSTED_NETWORKS`](#dms_trusted_networks) | `none` |
+| [`DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS`](#dms_proxy_protocol_trusted_networks) | _empty_ |
+| [`DMS_PROXY_PROTOCOL_FIREWALL`](#dms_proxy_protocol_firewall) | `1` |
+| [`TZ`](#tz) | _empty_ |
+| [`DMS_ENABLE_AMAVIS`](#dms_enable_amavis) | `0` |
+| [`DMS_AMAVIS_LOGLEVEL`](#dms_amavis_loglevel) | `0` |
+| [`DMS_ENABLE_DNSBL`](#dms_enable_dnsbl) | `0` |
+| [`DMS_ENABLE_MTA_STS`](#dms_enable_mta_sts) | `0` |
+| [`DMS_ENABLE_OPENDKIM`](#dms_enable_opendkim) | `0` |
+| [`DMS_ENABLE_OPENDMARC`](#dms_enable_opendmarc) | `0` |
+| [`DMS_ENABLE_POLICYD_SPF`](#dms_enable_policyd_spf) | `0` |
+| [`DMS_ENABLE_POP3`](#dms_enable_pop3) | `0` |
+| [`DMS_ENABLE_IMAP`](#dms_enable_imap) | `1` |
+| [`DMS_ENABLE_CLAMAV`](#dms_enable_clamav) | `0` |
+| [`DMS_ENABLE_FAIL2BAN`](#dms_enable_fail2ban) | `0` |
+| [`DMS_FAIL2BAN_BLOCKTYPE`](#dms_fail2ban_blocktype) | `drop` |
+| [`DMS_SMTP_ONLY`](#dms_smtp_only) | `0` |
+| [`DMS_SSL_TYPE`](#dms_ssl_type) | _none, mandatory_ |
+| [`DMS_SSL_CERT_PATH`](#dms_ssl_type) | _empty_ |
+| [`DMS_SSL_KEY_PATH`](#dms_ssl_type) | _empty_ |
+| [`DMS_SSL_ALT_CERT_PATH`](#dms_ssl_type) | _empty_ |
+| [`DMS_SSL_ALT_KEY_PATH`](#dms_ssl_type) | _empty_ |
+| [`DMS_TLS_LEVEL`](#dms_tls_level) | `modern` |
+| [`DMS_SPOOF_PROTECTION`](#dms_spoof_protection) | `1` |
+| [`DMS_ENABLE_SRS`](#dms_enable_srs) | `0` |
+| [`DMS_VIRUSMAILS_DELETE_DELAY`](#dms_virusmails_delete_delay) | `7` |
+| [`DMS_POSTFIX_DAGENT`](#dms_postfix_dagent) | _empty_ |
+| [`DMS_POSTFIX_MAILBOX_SIZE_LIMIT`](#dms_postfix_mailbox_size_limit) | `0` |
+| [`DMS_ENABLE_QUOTAS`](#dms_enable_quotas) | `1` (_`0` with `DMS_ACCOUNT_PROVISIONER=LDAP` or `DMS_SMTP_ONLY=1`_) |
+| [`DMS_ENABLE_SHARED_MAILBOXES`](#dms_enable_shared_mailboxes) | `0` |
+| [`DMS_POSTFIX_MESSAGE_SIZE_LIMIT`](#dms_postfix_message_size_limit) | `25000000` |
+| [`DMS_CLAMAV_MESSAGE_SIZE_LIMIT`](#dms_clamav_message_size_limit) | `25M` |
+| [`DMS_ENABLE_MANAGESIEVE`](#dms_enable_managesieve) | `0` |
+| [`DMS_POSTMASTER_ADDRESS`](#dms_postmaster_address) | `postmaster@<domain name of DMS>` |
+| [`DMS_ENABLE_UPDATE_CHECK`](#dms_enable_update_check) | `1` |
+| [`DMS_UPDATE_CHECK_INTERVAL`](#dms_update_check_interval) | `1d` |
+| [`DMS_POSTSCREEN_ACTION`](#dms_postscreen_action) | `enforce` |
+| [`DMS_DOVECOT_MAILBOX_FORMAT`](#dms_dovecot_mailbox_format) | `maildir` |
+| [`DMS_POSTFIX_REJECT_UNKNOWN_CLIENT_HOSTNAME`](#dms_postfix_reject_unknown_client_hostname) | `0` |
+| [`DMS_POSTFIX_INET_PROTOCOLS`](#dms_postfix_inet_protocols) | `all` |
+| [`DMS_DOVECOT_INET_PROTOCOLS`](#dms_dovecot_inet_protocols) | `all` |
+| [`DMS_MOVE_SPAM_TO_JUNK`](#dms_move_spam_to_junk) | `1` |
+| [`DMS_MARK_SPAM_AS_READ`](#dms_mark_spam_as_read) | `0` |
+| [`DMS_SPAM_SUBJECT`](#dms_spam_subject) | _empty_ |
+| [`DMS_CONFIG_POLL`](#dms_config_poll) | `2` |
+| [`DMS_ENABLE_RSPAMD`](#dms_enable_rspamd) | `1` |
+| [`DMS_ENABLE_RSPAMD_VALKEY`](#dms_enable_rspamd_valkey) | same as `DMS_ENABLE_RSPAMD` |
+| [`DMS_RSPAMD_CHECK_AUTHENTICATED`](#dms_rspamd_check_authenticated) | `0` |
+| [`DMS_RSPAMD_DMARC_REPORTS`](#dms_rspamd_dmarc_reports) | `0` |
+| [`DMS_RSPAMD_GREYLISTING`](#dms_rspamd_greylisting) | `0` |
+| [`DMS_RSPAMD_LEARN`](#dms_rspamd_learn) | `0` |
+| [`DMS_RSPAMD_HFILTER`](#dms_rspamd_hfilter) | `1` |
+| [`DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE`](#dms_rspamd_hfilter_hostname_unknown_score) | `6` |
+| [`DMS_RSPAMD_NEURAL`](#dms_rspamd_neural) | `0` |
+| [`DMS_PFLOGSUMM_TRIGGER`](#dms_pflogsumm_trigger) | `none` |
+| [`DMS_LOGWATCH_INTERVAL`](#dms_logwatch_interval) | `none` |
+| [`DMS_REPORT_RECIPIENT`](#dms_report_recipient) | same as `DMS_POSTMASTER_ADDRESS` |
+| [`DMS_REPORT_SENDER`](#dms_report_sender) | `mailserver-report@<DMS_FQDN>` |
+| [`DMS_LOGROTATE_INTERVAL`](#dms_logrotate_interval) | `weekly` |
+| [`DMS_LOGROTATE_COUNT`](#dms_logrotate_count) | `4` |
+| [`DMS_ENABLE_SPAMASSASSIN`](#dms_enable_spamassassin) | `0` |
+| [`DMS_ENABLE_SPAMASSASSIN_KAM`](#dms_enable_spamassassin_kam) | `0` |
+| [`DMS_SPAMASSASSIN_SPAM_TO_INBOX`](#dms_spamassassin_spam_to_inbox) | `1` |
+| [`DMS_SA_TAG`](#dms_sa_tag) | `2.0` |
+| [`DMS_SA_TAG2`](#dms_sa_tag2) | `6.31` |
+| [`DMS_SA_KILL`](#dms_sa_kill) | `10.0` |
+| [`DMS_SA_SHORTCIRCUIT_BAYES_SPAM`](#dms_sa_shortcircuit_bayes_spam) | `0` |
+| [`DMS_SA_SHORTCIRCUIT_BAYES_HAM`](#dms_sa_shortcircuit_bayes_ham) | `0` |
+| [`DMS_ENABLE_FETCHMAIL`](#dms_enable_fetchmail) | `0` |
+| [`DMS_FETCHMAIL_POLL`](#dms_fetchmail_poll) | `300` |
+| [`DMS_FETCHMAIL_PARALLEL`](#dms_fetchmail_parallel) | `0` |
+| [`DMS_ENABLE_GETMAIL`](#dms_enable_getmail) | `0` |
+| [`DMS_GETMAIL_POLL`](#dms_getmail_poll) | `5` |
+| [`DMS_GETMAIL_PARALLEL`](#dms_getmail_parallel) | `0` |
+| [`DMS_GETMAIL_IDLE`](#dms_getmail_idle) | _empty_ |
+| [`DMS_ENABLE_OAUTH2`](#dms_enable_oauth2) | `0` |
+| [`DMS_OAUTH2_INTROSPECTION_URL`](#dms_oauth2_introspection_url) | _empty_ |
+| [`DMS_LDAP_START_TLS`](#dms_ldap_start_tls) | `no` |
+| [`DMS_LDAP_TLS_REQUIRE_CERT`](#dms_ldap_tls_require_cert) | `yes` |
+| [`DMS_LDAP_SERVER_HOST`](#dms_ldap_server_host) | _empty_ |
+| [`DMS_LDAP_SEARCH_BASE`](#dms_ldap_search_base) | _empty_ |
+| [`DMS_LDAP_BIND_DN`](#dms_ldap_bind_dn) | _empty_ |
+| [`DMS_LDAP_BIND_PW`](#dms_ldap_bind_pw) | _empty_ |
+| [`DMS_POSTFIX_USERS_QUERY_FILTER`](#dms_postfix_users_query_filter) | _empty_ |
+| [`DMS_POSTFIX_GROUPS_QUERY_FILTER`](#dms_postfix_groups_query_filter) | _empty_ |
+| [`DMS_POSTFIX_ALIASES_QUERY_FILTER`](#dms_postfix_aliases_query_filter) | _empty_ |
+| [`DMS_POSTFIX_DOMAINS_QUERY_FILTER`](#dms_postfix_domains_query_filter) | _empty_ |
+| [`DMS_POSTFIX_SENDERS_QUERY_FILTER`](#dms_postfix_senders_query_filter) | _empty_ |
+| [`DMS_DOVECOT_TLS`](#dms_dovecot_tls) | `no` |
+| [`DMS_DOVECOT_BASE`](#dms_dovecot_base) | same as `DMS_LDAP_SEARCH_BASE` |
+| [`DMS_DOVECOT_DEFAULT_PASS_SCHEME`](#dms_dovecot_default_pass_scheme) | `SSHA` |
+| [`DMS_DOVECOT_DN`](#dms_dovecot_dn) | same as `DMS_LDAP_BIND_DN` |
+| [`DMS_DOVECOT_DNPASS`](#dms_dovecot_dnpass) | same as `DMS_LDAP_BIND_PW` |
+| [`DMS_DOVECOT_URIS`](#dms_dovecot_uris) | same as `DMS_LDAP_SERVER_HOST` |
+| [`DMS_DOVECOT_LDAP_VERSION`](#dms_dovecot_ldap_version) | `3` |
+| [`DMS_DOVECOT_PASSDB_LDAP_BIND`](#dms_dovecot_passdb_ldap_bind) | `no` |
+| [`DMS_DOVECOT_USERDB_LDAP_FILTER`](#dms_dovecot_userdb_ldap_filter) | `(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))` |
+| [`DMS_DOVECOT_USER_ATTRS`](#dms_dovecot_user_attrs) | `mailHomeDirectory=home,mailStorageDirectory=mail` |
+| [`DMS_DOVECOT_PASSDB_LDAP_FILTER`](#dms_dovecot_passdb_ldap_filter) | same as `DMS_DOVECOT_USERDB_LDAP_FILTER` |
+| [`DMS_DOVECOT_PASS_ATTRS`](#dms_dovecot_pass_attrs) | `uid=user,userPassword=password` |
+| [`DMS_ENABLE_POSTGREY`](#dms_enable_postgrey) | `0` |
+| [`DMS_POSTGREY_DELAY`](#dms_postgrey_delay) | `300` |
+| [`DMS_POSTGREY_MAX_AGE`](#dms_postgrey_max_age) | `35` |
+| [`DMS_POSTGREY_AUTO_WHITELIST_CLIENTS`](#dms_postgrey_auto_whitelist_clients) | `5` |
+| [`DMS_POSTGREY_TEXT`](#dms_postgrey_text) | `Delayed by Postgrey` |
+| [`DMS_ENABLE_SASLAUTHD`](#dms_enable_saslauthd) | `0` |
+| [`DMS_SASLAUTHD_MECHANISMS`](#dms_saslauthd_mechanisms) | `ldap` |
+| [`DMS_SASLAUTHD_MECH_OPTIONS`](#dms_saslauthd_mech_options) | _empty_ |
+| [`DMS_SASLAUTHD_LDAP_SERVER`](#dms_saslauthd_ldap_server) | same as `DMS_LDAP_SERVER_HOST` |
+| [`DMS_SASLAUTHD_LDAP_START_TLS`](#dms_saslauthd_ldap_start_tls) | `no` |
+| [`DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER`](#dms_saslauthd_ldap_tls_check_peer) | `yes` |
+| [`DMS_SASLAUTHD_LDAP_TLS_CACERT_DIR`](#dms_saslauthd_ldap_tls_cacert_dir) | _empty_ |
+| [`DMS_SASLAUTHD_LDAP_TLS_CACERT_FILE`](#dms_saslauthd_ldap_tls_cacert_file) | _empty_ |
+| [`DMS_SASLAUTHD_LDAP_BIND_DN`](#dms_saslauthd_ldap_bind_dn) | same as `DMS_LDAP_BIND_DN` |
+| [`DMS_SASLAUTHD_LDAP_PASSWORD`](#dms_saslauthd_ldap_password) | same as `DMS_LDAP_BIND_PW` |
+| [`DMS_SASLAUTHD_LDAP_SEARCH_BASE`](#dms_saslauthd_ldap_search_base) | same as `DMS_LDAP_SEARCH_BASE` |
+| [`DMS_SASLAUTHD_LDAP_FILTER`](#dms_saslauthd_ldap_filter) | `(&(uid=%U)(mailEnabled=TRUE))` |
+| [`DMS_SASLAUTHD_LDAP_PASSWORD_ATTR`](#dms_saslauthd_ldap_password_attr) | _empty_ |
+| [`DMS_SASLAUTHD_LDAP_AUTH_METHOD`](#dms_saslauthd_ldap_auth_method) | `bind` |
+| [`DMS_SASLAUTHD_LDAP_MECH`](#dms_saslauthd_ldap_mech) | _empty_ |
+| [`DMS_SRS_SENDER_CLASSES`](#dms_srs_sender_classes) | `envelope_sender` |
+| [`DMS_SRS_EXCLUDE_DOMAINS`](#dms_srs_exclude_domains) | _empty_ |
+| [`DMS_SRS_SECRET`](#dms_srs_secret) | _generated on the first start_ |
+| [`DMS_SRS_DOMAINNAME`](#dms_srs_domainname) | _domain name of DMS_ |
+| [`DMS_DEFAULT_RELAY_HOST`](#dms_default_relay_host) | _empty_ |
+| [`DMS_RELAY_USER`](#dms_relay_user) | _empty_ |
+| [`DMS_RELAY_PASSWORD`](#dms_relay_password) | _empty_ |
+
+Each Postfix LDAP lookup table has [more settings](#ldap) than listed here.
+///
+
 #### General
 
 ##### DMS_FQDN
@@ -498,10 +640,17 @@ This variable defines a prefix for e-mails tagged with the `X-Spam: Yes` (Rspamd
 
 Default: empty (no prefix will be added to e-mails)
 
+The prefix is mostly useful when spam is not moved to the Junk folder (_[`DMS_MOVE_SPAM_TO_JUNK=0`](#dms_move_spam_to_junk), or mailboxes that are only read with POP3_).
+
 /// details | Including trailing white-space
     type: example
 
-Add trailing white-space by quote wrapping the value: `DMS_SPAM_SUBJECT='[SPAM] '`
+Quote the whole entry in `compose.yaml` to keep trailing white-space:
+
+```yaml
+environment:
+  - 'DMS_SPAM_SUBJECT=[SPAM] '
+```
 ///
 
 ##### DMS_CONFIG_POLL
@@ -882,7 +1031,8 @@ find /var/lib/amavis/virusmails -type f
 
 ##### DMS_SA_SHORTCIRCUIT_BAYES_SPAM
 
-- **1** => will activate SpamAssassin short circuiting for bayes spam detection.
+- **0** => Disabled
+- 1 => will activate SpamAssassin short circuiting for bayes spam detection.
 
 This will uncomment the respective line in `/etc/spamassassin/local.cf`
 
@@ -893,7 +1043,8 @@ Activate this only if you are confident in your bayes database for identifying s
 
 ##### DMS_SA_SHORTCIRCUIT_BAYES_HAM
 
-- **1** => will activate SpamAssassin short circuiting for bayes ham detection
+- **0** => Disabled
+- 1 => will activate SpamAssassin short circuiting for bayes ham detection
 
 This will uncomment the respective line in `/etc/spamassassin/local.cf`
 
@@ -1190,7 +1341,7 @@ You must include the desired URI scheme (`ldap://`, `ldaps://`, `ldapi://`).
 ##### DMS_SASLAUTHD_LDAP_START_TLS
 
 - **empty** => `no`
-- `yes` => Enable `ldap_start_tls` option
+- `yes` => Enable `ldap_start_tls` option (_requires `ldap://` in `DMS_SASLAUTHD_LDAP_SERVER`_)
 
 ##### DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER
 

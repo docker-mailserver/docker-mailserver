@@ -21,7 +21,6 @@ Docker Mailserver (DMS) is a single-container mail server (Postfix, Dovecot, Rsp
 | `test/helper/` | Test helpers; read their doc comments before writing tests. Also holds the `bats-support` and `bats-assert` submodules |
 | `test/fixtures/` | Read-only files that tests mount into containers at `/tmp/docker-mailserver-test`: `emails/` (for `_send_email --data`), `transactions/{smtp,imap,pop3,policy}/` (for `_send_raw_transaction*`), `tls/` (certificates) |
 | `docs/content/` | Zensical sources (`docs/site/` is build output, do not edit) |
-| `mailserver.env` | User-facing ENV reference with inline documentation |
 
 ## Startup Flow
 
@@ -59,10 +58,9 @@ ShellCheck runs with `enable=all` (see `.shellcheckrc`), and the code base is de
 The names of all environment variables start with `DMS_`. A complete change touches all of these:
 
 1. default value in `rootfs/usr/local/lib/dms/startup/variables-stack.sh` (`VARS[DMS_NAME]="${DMS_NAME:=default}"`), plus validation if needed
-2. documented entry in `mailserver.env`
-3. entry in `docs/content/config/environment.md`
-4. `CHANGELOG.md` under `Unreleased`
-5. a test covering the new behavior
+2. entry in `docs/content/config/environment.md`, and its default in the overview table at the top of that page
+3. `CHANGELOG.md` under `Unreleased`
+4. a test covering the new behavior
 
 When renaming or removing a variable, add the old name to `__environment_variables_reject_old_names`, which makes the startup fail, and list it under `Breaking` in the changelog.
 

@@ -19,6 +19,9 @@ All notable changes to this project will be documented in this file. The format 
   - `DMS_REPORT_RECIPIENT` and `DMS_REPORT_SENDER` now apply to both pflogsumm and logwatch reports. The variables for a single tool are removed, and DMS refuses to start when one of them is set. pflogsumm and logwatch reports can no longer have different recipients or senders ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#5014](https://github.com/docker-mailserver/docker-mailserver/pull/5014)):
     - `PFLOGSUMM_RECIPIENT` and `LOGWATCH_RECIPIENT` => `DMS_REPORT_RECIPIENT`
     - `PFLOGSUMM_SENDER` and `LOGWATCH_SENDER` => `DMS_REPORT_SENDER`
+  - The example file `mailserver.env` is removed. Set variables under `environment` in `compose.yaml` instead, and only those whose default you want to change. The documentation has an [overview of all variables and their defaults](https://docker-mailserver.github.io/docker-mailserver/edge/config/environment/). You can keep your own copy of the file: rename the variables in it, and keep `env_file: mailserver.env` in your `compose.yaml`. If you stop using it ([#3791](https://github.com/docker-mailserver/docker-mailserver/issues/3791), [#5026](https://github.com/docker-mailserver/docker-mailserver/pull/5026)):
+    - With `DMS_ACCOUNT_PROVISIONER=LDAP`, set `DMS_ENABLE_QUOTAS=1` to keep quotas. The file enabled them, but the default with LDAP is `0`
+    - The time zone may change from UTC to the one of `/etc/localtime`, because the file set an empty `TZ`. Set `TZ` to choose one
 - **LDAP**
   - Postfix and `saslauthd` now verify the certificate of the LDAP server when they connect with LDAPS or StartTLS, like Dovecot already does. If the certificate is signed by a private CA, [add the CA to the trust store](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/provisioner/ldap/#private-ca). The certificate must also match the host name in `DMS_LDAP_SERVER_HOST` and `DMS_SASLAUTHD_LDAP_SERVER`. To accept any certificate as before (_insecure_), set `DMS_LDAP_TLS_REQUIRE_CERT=no` and `DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER=no` ([#5001](https://github.com/docker-mailserver/docker-mailserver/issues/5001), [#5019](https://github.com/docker-mailserver/docker-mailserver/pull/5019))
   - The defaults use the attribute `uid` instead of `uniqueIdentifier` ([#5003](https://github.com/docker-mailserver/docker-mailserver/issues/5003), [#5019](https://github.com/docker-mailserver/docker-mailserver/pull/5019)):
@@ -56,6 +59,11 @@ All notable changes to this project will be documented in this file. The format 
   - `DMS_SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - DMS no longer keeps using the outdated certificate of its FQDN when `acme.json` changes to a wildcard certificate. It also prefers a wildcard certificate to a separate certificate for the bare domain, which does not cover the FQDN ([#5016](https://github.com/docker-mailserver/docker-mailserver/pull/5016))
 - **Fetchmail**
   - Fetchmail now introduces itself to Postfix with `DMS_FQDN`, so the hostname of the container no longer has to be an FQDN (_it still uses the hostname if that contains a dot_) ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520), [#5018](https://github.com/docker-mailserver/docker-mailserver/pull/5018))
+
+### Documentation
+
+- **Environment Variables**
+  - `DMS_SA_SHORTCIRCUIT_BAYES_SPAM` and `DMS_SA_SHORTCIRCUIT_BAYES_HAM` are disabled by default. The documentation claimed the opposite ([#3791](https://github.com/docker-mailserver/docker-mailserver/issues/3791), [#5026](https://github.com/docker-mailserver/docker-mailserver/pull/5026))
 
 ## [v18.1.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.1)
 
