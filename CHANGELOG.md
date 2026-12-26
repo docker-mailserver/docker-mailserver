@@ -2,9 +2,18 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.0...HEAD)
+## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.1...HEAD)
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
+
+## [v18.1.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.1)
+
+> [!note]
+>
+> This release only contains bug fixes and documentation. It does not repair entries that the fixed bugs left in your config files, so check these cases:
+>
+> - **`setup email restrict`**: If `postfix-send-access.cf` or `postfix-receive-access.cf` had no final newline (_e.g. after editing it by hand_), `add` merged the new address with the last line. Look for lines with two addresses, or with an address at the end of a comment, in the output of `setup email restrict list send` and `setup email restrict list receive`. Split them in the file, and run `docker exec <CONTAINER NAME> postfix reload`. See "Configuration files without a final newline" under "Fixed".
+> - **`setup alias del` / `setup email del`**: A removed recipient could stay in `postfix-virtual.cf` if it was listed several times in a row for an alias, or (_only `setup email del`_) if the recipients were separated only by white-space. After `setup alias del`, it still receives mail for the alias. After `setup email del`, mail to the alias can bounce for the deleted account. Check `postfix-virtual.cf` for recipients that you removed. See "Setup" under "Fixed".
 
 ### Fixed
 
@@ -18,7 +27,7 @@ All notable changes to this project will be documented in this file. The format 
   - `rspamd/override.d/*` with `rspamd/custom-commands.conf` - The first option or line that was added to the file was lost (_e.g. when the file ended with a comment_) ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
   - `getmailrc_general.cf` - Getmail did not fetch mail, because the configuration of each account was invalid ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
 - **Setup**
-  - `setup email del` / `setup alias del` - Recipients in `postfix-virtual.cf` that are separated only by white-space (_e.g. `alias@example.com user1@example.com user2@example.com`_) can now be removed. Previously, the command failed, and `setup email del -y` had already deleted the mailbox by then, but kept the account ([#5021](https://github.com/docker-mailserver/docker-mailserver/pull/5021))
+  - `setup email del` / `setup alias del` - Recipients in `postfix-virtual.cf` that are separated only by white-space (_e.g. `alias@example.com user1@example.com user2@example.com`_) can now be removed. Previously, the command failed, and `setup email del -y` had already deleted the mailbox by then, but kept the account. If `setup email del` could remove the recipient from another alias, it succeeded, but left the recipient in these lists ([#5021](https://github.com/docker-mailserver/docker-mailserver/pull/5021))
   - `setup email del` / `setup alias del` - A recipient that is listed several times in a row for an alias in `postfix-virtual.cf` is now removed completely, and an alias whose only recipient is followed by a comma is now deleted. Previously, some of the repeated recipients (_or an alias without recipients_) were left, and the command still succeeded ([#5023](https://github.com/docker-mailserver/docker-mailserver/issues/5023), [#5025](https://github.com/docker-mailserver/docker-mailserver/pull/5025))
   - `setup email del -y` now finds the mailbox when the address is given in a different case than in `postfix-accounts.cf` ([#5021](https://github.com/docker-mailserver/docker-mailserver/pull/5021))
   - `setup email list` no longer shows aliases that are commented out in `postfix-virtual.cf`, and also shows aliases with recipients that are separated only by white-space ([#5021](https://github.com/docker-mailserver/docker-mailserver/pull/5021))
