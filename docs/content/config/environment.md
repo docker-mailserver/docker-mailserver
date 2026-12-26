@@ -4,7 +4,7 @@ title: Environment Variables
 
 /// info
 
-Values in **bold** are the default values. If an option doesn't work as documented here, check if you are running the latest image. The current `master` branch corresponds to the image `ghcr.io/docker-mailserver/docker-mailserver:edge`.
+Default values are in **bold** and marked with "(default)". If an option doesn't work as documented here, check if you are running the latest image. The current `master` branch corresponds to the image `ghcr.io/docker-mailserver/docker-mailserver:edge`.
 ///
 
 /// tip
@@ -187,7 +187,7 @@ Here you can adjust the [log-level for Supervisor](https://supervisord.org/loggi
 
 - critical => Only show critical messages
 - error    => Only show erroneous output
-- **warn** => Show warnings
+- **warn** (default) => Show warnings
 - info     => Normal informational output
 - debug    => Also show debug messages
 
@@ -216,7 +216,7 @@ The Group ID assigned to the static vmail group for `/var/mail` (_Mail storage m
 
 Configures the [provisioning source of user accounts][docs::account-management::overview] (including aliases) for user queries and authentication by services managed by DMS (_Postfix and Dovecot_).
 
-- **FILE** => use local files
+- **FILE** (default) => use local files
 - LDAP => use LDAP authentication
 
 LDAP requires an external service (_e.g. [OpenLDAP](https://www.openldap.org/)_).
@@ -232,7 +232,7 @@ Rspamd treats these clients as [local][docs-rspamd-local-networks], along with l
 Trusting a network that contains untrusted clients creates an [**open relay**](https://en.wikipedia.org/wiki/Open_mail_relay). For example, the gateway of a container network may appear as the source of connections that were forwarded from the internet (e.g. when IPv6 is enabled on the host machine but not for the container network). This can happen with `subnet`, and with [rootless Podman][docs::podman::client-ip] also with `host`. Only trust what you must, and keep this set to `none` when in doubt.
 ///
 
-- **none** => No client may relay without authenticating, not even `localhost`.
+- **none** (default) => No client may relay without authenticating, not even `localhost`.
 - host => Trust the loopback addresses and the addresses of this container's network interfaces.
 - subnet => Trust the loopback addresses and every network that this container is directly connected to.
 - A list of CIDR ranges, separated by spaces and / or commas (e.g. `172.16.0.0/12, fd00::/8`) => Trust these networks in addition to `localhost`.
@@ -255,7 +255,7 @@ The ENV `NETWORK_INTERFACE` is not needed anymore and has been removed.
 
 Enables additional ports for Postfix and Dovecot that require the [PROXY protocol][docs::proxy] (to preserve the client IP when connecting through a reverse proxy or load balancer). The standard ports are not changed and keep working without it.
 
-- **empty** => Disabled
+- **empty** (default) => Disabled
 - A list of CIDR ranges, separated by spaces and / or commas (e.g. `172.16.42.2, fd00::/8`) => The proxies that may send a PROXY protocol header. There is no default trust, an invalid value stops the startup.
 
 | Service         | Port          | Service         | Port          |
@@ -270,7 +270,7 @@ Dovecot rejects connections from other sources. Postfix cannot, DMS drops them w
 
 Only used with `DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS`.
 
-- **1** => DMS restricts the Postfix PROXY ports with `nftables` and **stops the startup** when it cannot (e.g. the container lacks `NET_ADMIN`)
+- **1** (default) => DMS restricts the Postfix PROXY ports with `nftables` and **stops the startup** when it cannot (e.g. the container lacks `NET_ADMIN`)
 - 0 => No firewall rules: restrict the Postfix ports 12525, 10587 and 10465 elsewhere, e.g. with a Kubernetes `NetworkPolicy` or a host firewall (`NET_ADMIN` is unusual in Kubernetes). Unrestricted access to port 12525 makes DMS an open relay, as a client can claim a trusted address (`127.0.0.1`) in the PROXY header
 
 /// note
@@ -285,7 +285,7 @@ Set the timezone. If this variable is unset, the container runtime will try to d
 
 Amavis content filter (used for ClamAV & SpamAssassin). [Rspamd][docs-rspamd] (`DMS_ENABLE_RSPAMD=1`) provides these features instead.
 
-- **0** => Amavis is disabled
+- **0** (default) => Amavis is disabled
 - 1     => Amavis is enabled
 
 ##### DMS_AMAVIS_LOGLEVEL
@@ -293,9 +293,9 @@ Amavis content filter (used for ClamAV & SpamAssassin). [Rspamd][docs-rspamd] (`
 [This page](https://web.archive.org/web/20251207000552/https://lists.amavis.org/pipermail/amavis-users/2011-March/000158.html) provides information on Amavis' logging statistics.
 
 - -1/-2/-3 => Only show errors
-- **0**    => Show warnings
-- 1/2      => Show default informational output
-- 3/4/5    => log debug information (very verbose)
+- **0** (default) => Show warnings
+- 1/2 => Show default informational output
+- 3/4/5 => log debug information (very verbose)
 
 ##### DMS_ENABLE_DNSBL
 
@@ -308,14 +308,14 @@ Make sure your DNS queries are properly resolved, i.e. you will most likely not 
 **Note that emails will be rejected if they don't pass the block list checks!**
 ///
 
-- **0** => DNS block lists are disabled
+- **0** (default) => DNS block lists are disabled
 - 1     => DNS block lists are enabled
 
 ##### DMS_ENABLE_MTA_STS
 
 Enables MTA-STS support for outbound mail.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 See [MTA-STS](best-practices/mta-sts.md) for further explanation.
@@ -324,26 +324,26 @@ See [MTA-STS](best-practices/mta-sts.md) for further explanation.
 
 Enables the OpenDKIM service. [Rspamd](#dms_enable_rspamd) provides DKIM verification and signing instead.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 ##### DMS_ENABLE_OPENDMARC
 
 Enables the OpenDMARC service. [Rspamd](#dms_enable_rspamd) provides DMARC verification instead.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 ##### DMS_ENABLE_POLICYD_SPF
 
 Enables `policyd-spf` in Postfix's configuration. [Rspamd](#dms_enable_rspamd) provides SPF verification instead.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 ##### DMS_ENABLE_POP3
 
-- **0** => POP3 service disabled
+- **0** (default) => POP3 service disabled
 - 1 => Enables POP3 service
 
 POP3 clients [do not receive mail that was moved to the Junk folder][docs::pop3-spam].
@@ -351,16 +351,16 @@ POP3 clients [do not receive mail that was moved to the Junk folder][docs::pop3-
 ##### DMS_ENABLE_IMAP
 
 - 0 => Disabled
-- **1** => Enabled
+- **1** (default) => Enabled
 
 ##### DMS_ENABLE_CLAMAV
 
-- **0** => ClamAV is disabled
+- **0** (default) => ClamAV is disabled
 - 1 => ClamAV is enabled
 
 ##### DMS_ENABLE_FAIL2BAN
 
-- **0** => fail2ban service disabled
+- **0** (default) => fail2ban service disabled
 - 1 => Enables fail2ban service
 
 If you enable Fail2Ban, don't forget to add the following lines to your `compose.yaml`:
@@ -374,12 +374,12 @@ Otherwise, `nftables` won't be able to ban IPs.
 
 ##### DMS_FAIL2BAN_BLOCKTYPE
 
-- **drop**   => drop packet (send NO reply)
+- **drop** (default) => drop packet (send NO reply)
 - reject => reject packet (send ICMP unreachable)
 
 ##### DMS_SMTP_ONLY
 
-- **empty** => Start Dovecot.
+- **empty** (default) => Start Dovecot.
 - 1 => Disable Dovecot. Without `DMS_POSTFIX_DAGENT`, Postfix treats managed virtual domains as alias-only.
 
 To only send mail for your applications through a relay service, see [this FAQ entry][docs-faq-send-only].
@@ -404,7 +404,7 @@ Please read [the SSL page in the documentation][docs-tls] for more information.
 
 ##### DMS_TLS_LEVEL
 
-- **empty** => modern
+- **empty** (default) => modern
 - `modern` => Limits the cipher suite to secure ciphers only.
 - `intermediate` => Relaxes security by adding additional ciphers for broader compatibility.
 - `hyper-modern` => Like `modern`, but only allows TLS v1.3 with the cipher suites `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256`. The hybrid post-quantum key exchange `X25519MLKEM768` is preferred, as with every level.
@@ -440,13 +440,13 @@ Prior to DMS v12.0, the `intermediate` profile also supported TLS versions 1.0 a
 Configures the handling of creating mails with forged sender addresses.
 
 - 0 => (not recommended) Mail address spoofing allowed. Any logged in user may create email messages with a [forged sender address](https://en.wikipedia.org/wiki/Email_spoofing).
-- **1** => Mail spoofing denied. Each user may only send with their own or their alias addresses. Addresses with [extension delimiters](http://www.postfix.org/postconf.5.html#recipient_delimiter) are not able to send messages. More sender addresses can be allowed per account with [`postfix-senders.cf`][docs::additional-senders] (_or with [`DMS_POSTFIX_SENDERS_QUERY_FILTER`](#dms_postfix_senders_query_filter) for `DMS_ACCOUNT_PROVISIONER=LDAP`_).
+- **1** (default) => Mail spoofing denied. Each user may only send with their own or their alias addresses. Addresses with [extension delimiters](http://www.postfix.org/postconf.5.html#recipient_delimiter) are not able to send messages. More sender addresses can be allowed per account with [`postfix-senders.cf`][docs::additional-senders] (_or with [`DMS_POSTFIX_SENDERS_QUERY_FILTER`](#dms_postfix_senders_query_filter) for `DMS_ACCOUNT_PROVISIONER=LDAP`_).
 
 ##### DMS_ENABLE_SRS
 
 Enables the Sender Rewriting Scheme. SRS is needed if DMS acts as forwarder. See [postsrsd](https://github.com/roehling/postsrsd/blob/main/README.rst) for further explanation.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 Only mail that leaves DMS keeps the rewritten sender. For mail delivered to a local mailbox (via LMTP), the original sender is restored, so that the `Return-Path` header and Sieve filters are not affected by SRS.
@@ -471,7 +471,7 @@ services:
 
 Set how many days a virusmail will stay on the server before being deleted
 
-- **empty** => 7 days
+- **empty** (default) => 7 days
 
 ##### DMS_POSTFIX_DAGENT
 
@@ -479,7 +479,7 @@ Configure Postfix `virtual_transport` to deliver mail to a different LMTP client
 
 Provide any valid URI. Examples:
 
-- **empty** => `lmtp:unix:/var/run/dovecot/lmtp` (default, configured in Postfix `main.cf`)
+- **empty** (default) => `lmtp:unix:/var/run/dovecot/lmtp` (_configured in Postfix `main.cf`_)
 - `lmtp:unix:private/dovecot-lmtp` (use socket)
 - `lmtp:inet:<host>:<port>` (use TCP)
 - `lmtp:<kopano-host>:2003` (use kopano as mailstore)
@@ -488,13 +488,13 @@ Provide any valid URI. Examples:
 
 Set the mailbox size limit for all users. If set to zero, the size will be unlimited (default). Size is in bytes.
 
-- **empty** => 0 (no limit)
+- **empty** (default) => 0 (no limit)
 
 The limit is enforced by Dovecot [quotas](#dms_enable_quotas), with `DMS_ENABLE_QUOTAS=0` the mailboxes of DMS accounts are not limited. Dovecot gets the value as whole megabytes (_value / 1000000, rounded down, read as MiB_), so a value below `1000000` sets no limit.
 
 ##### DMS_ENABLE_QUOTAS
 
-- **1** => Dovecot quota is enabled
+- **1** (default) => Dovecot quota is enabled
 - 0 => Dovecot quota is disabled
 
 See [mailbox quota][docs-accounts-quota].
@@ -506,7 +506,7 @@ With `DMS_ACCOUNT_PROVISIONER=LDAP` (or `DMS_SMTP_ONLY=1`) this ENV defaults to 
 
 ##### DMS_ENABLE_SHARED_MAILBOXES
 
-- **0** => Shared mailboxes are disabled
+- **0** (default) => Shared mailboxes are disabled
 - 1 => Users can share mailboxes with other users (IMAP ACL)
 
 See [shared mailboxes][docs-shared-mailboxes].
@@ -520,7 +520,7 @@ This feature is only compatible with `DMS_ACCOUNT_PROVISIONER=FILE` and `LDAP`. 
 
 Set the message size limit for all users. If set to zero, the size will be unlimited (not recommended!). Size is in bytes.
 
-- **empty** => 25000000 (25 MB)
+- **empty** (default) => 25000000 (25 MB)
 
 If you set [`DMS_POSTFIX_MAILBOX_SIZE_LIMIT`](#dms_postfix_mailbox_size_limit) to a non-zero value, the message size limit must not be larger or `0` (unlimited). Otherwise Postfix cannot deliver mail for local aliases such as `root` and `postmaster`, and it stays in the queue.
 
@@ -534,16 +534,16 @@ Despite its name, the limit is not only relevant for mail received or sent by Po
 Mails larger than this limit won't be scanned, but are still delivered. Mail larger than [`DMS_POSTFIX_MESSAGE_SIZE_LIMIT`](#dms_postfix_message_size_limit) is rejected before.
 ClamAV must be enabled (DMS_ENABLE_CLAMAV=1) for this.
 
-- **empty** => 25M (25 MB)
+- **empty** (default) => 25M (25 MB)
 
 ##### DMS_ENABLE_MANAGESIEVE
 
-- **empty** => Managesieve service disabled
+- **empty** (default) => Managesieve service disabled
 - 1 => Enables Managesieve on port 4190
 
 ##### DMS_POSTMASTER_ADDRESS
 
-- **empty** => `postmaster@` followed by the domain name of DMS (_`postmaster@example.com` for `DMS_FQDN=mail.example.com`_)
+- **empty** (default) => `postmaster@` followed by the domain name of DMS (_`postmaster@example.com` for `DMS_FQDN=mail.example.com`_)
 - => Specify the postmaster address
 
 DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (_e.g. `setup alias add postmaster@example.com user@example.com`_), or an address on another server. With `DMS_ACCOUNT_PROVISIONER=FILE`, DMS logs a warning at startup if it manages the domain of this address, but has no account or alias for it.
@@ -557,23 +557,23 @@ If it is `postmaster@` on a domain that is local to DMS (_e.g. with a [bare doma
 Check for updates on container start and then once a day. If an update is available, a mail is send to DMS_POSTMASTER_ADDRESS.
 
 - 0 => Update check disabled
-- **1** => Update check enabled
+- **1** (default) => Update check enabled
 
 ##### DMS_UPDATE_CHECK_INTERVAL
 
 Customize the update check interval. Number + Suffix. Suffix must be 's' for seconds, 'm' for minutes, 'h' for hours or 'd' for days.
 
-- **1d** => Check for updates once a day
+- **1d** (default) => Check for updates once a day
 
 ##### DMS_POSTSCREEN_ACTION
 
-- **enforce** => Allow other tests to complete. Reject attempts to deliver mail with a 550 SMTP reply, and log the helo/sender/recipient information. Repeat this test the next time the client connects.
+- **enforce** (default) => Allow other tests to complete. Reject attempts to deliver mail with a 550 SMTP reply, and log the helo/sender/recipient information. Repeat this test the next time the client connects.
 - drop => Drop the connection immediately with a 521 SMTP reply. Repeat this test the next time the client connects.
 - ignore => Ignore the failure of this test. Allow other tests to complete. Repeat this test the next time the client connects. This option is useful for testing and collecting statistics without blocking mail.
 
 ##### DMS_DOVECOT_MAILBOX_FORMAT
 
-- **maildir** => uses very common Maildir format, one file contains one message
+- **maildir** (default) => uses very common Maildir format, one file contains one message
 - sdbox => (experimental) uses Dovecot high-performance mailbox format, one file contains one message
 - mdbox ==> (experimental) uses Dovecot high-performance mailbox format, multiple messages per file and multiple files per box
 
@@ -583,12 +583,12 @@ This option has been added in November 2019. Using other format than Maildir is 
 
 If enabled, employs `reject_unknown_client_hostname` to sender restrictions in Postfix's configuration.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 ##### DMS_POSTFIX_INET_PROTOCOLS
 
-- **all** => Listen on all interfaces.
+- **all** (default) => Listen on all interfaces.
 - ipv4 => Listen only on IPv4 interfaces. Most likely you want this behind Docker.
 - ipv6 => Listen only on IPv6 interfaces.
 
@@ -596,7 +596,7 @@ Note: More details at <http://www.postfix.org/postconf.5.html#inet_protocols>
 
 ##### DMS_DOVECOT_INET_PROTOCOLS
 
-- **all** => Listen on all interfaces
+- **all** (default) => Listen on all interfaces
 - ipv4 => Listen only on IPv4 interfaces. Most likely you want this behind Docker.
 - ipv6 => Listen only on IPv6 interfaces.
 
@@ -605,7 +605,7 @@ Note: More information at <https://doc.dovecot.org/2.4.1/core/summaries/settings
 ##### DMS_MOVE_SPAM_TO_JUNK
 
 - 0 => Spam messages will be delivered to the inbox.
-- **1** => Spam messages will be delivered to the Junk mailbox.
+- **1** (default) => Spam messages will be delivered to the Junk mailbox.
 
 Routes mail identified as spam into the recipient(s) Junk mailbox (_a specialized folder for junk associated to the [special-use flag `\Junk`][docs::dovecot::special-use-flag], handled via a Dovecot sieve script internally_).
 
@@ -621,7 +621,7 @@ Mail is received as spam when it has been marked with either header:
 
 ##### DMS_MARK_SPAM_AS_READ
 
-- **0** => disabled
+- **0** (default) => disabled
 - 1 => Spam messages will be marked as read
 
 Enable to treat received spam as "read" (_avoids notification to MUA client of new mail_).
@@ -657,7 +657,7 @@ environment:
 
 Defines how often DMS polls [monitored config files][gh::monitored-configs] for changes in the DMS Config Volume. This also includes TLS certificates and is often relied on for applying changes managed via `setup` CLI commands.
 
-- **`2`** => How often (in seconds) [change detection][gh::check-for-changes] is performed.
+- **`2`** (default) => How often (in seconds) [change detection][gh::check-for-changes] is performed.
 
 /// note | Decreasing the frequency of polling for changes
 
@@ -680,7 +680,7 @@ When using `DMS_ACCOUNT_PROVISIONER=LDAP`, only changes to TLS certificates and 
 Enable or disable [Rspamd][docs-rspamd]. Rspamd replaces the legacy services Amavis, SpamAssassin, OpenDKIM, OpenDMARC and policyd-spf.
 
 - 0 => disabled
-- **1** => enabled
+- **1** (default) => enabled
 
 /// tip | Using the legacy services
 
@@ -717,7 +717,7 @@ This settings controls whether checks should be performed on emails coming from 
 DKIM signing of e-mails will still happen.
 ///
 
-- **0** => No checks will be performed for authenticated users
+- **0** (default) => No checks will be performed for authenticated users
 - 1 => All default checks will be performed for authenticated users
 
 [rspamd-scanning-outbound]: https://docs.rspamd.com/tutorials/scanning_outbound/
@@ -727,14 +727,14 @@ DKIM signing of e-mails will still happen.
 
 When enabled, Rspamd collects data about the mail DMS received from domains that request [DMARC aggregate reports][docs::rspamd::dmarc-reports] and sends the reports once per day. Requires [`DMS_ENABLE_RSPAMD_VALKEY`](#dms_enable_rspamd_valkey) (or an external Valkey/Redis).
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 ##### DMS_RSPAMD_GREYLISTING
 
 Controls whether the [Rspamd Greylisting module][rspamd-greylisting-module] is enabled. This module can further assist in avoiding spam emails by [greylisting] e-mails with a certain spam score.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 [rspamd-greylisting-module]: https://docs.rspamd.com/modules/greylisting/
@@ -758,7 +758,7 @@ This feature is suitably only for users who can tell ham from spam and users tha
 
 [rspamd-autolearn]: https://docs.rspamd.com/configuration/statistic/#autolearning
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 ##### DMS_RSPAMD_HFILTER
@@ -766,7 +766,7 @@ This feature is suitably only for users who can tell ham from spam and users tha
 Can be used to enable or disable the [Hfilter group module][rspamd-docs-hfilter-group-module]. This is used by DMS to adjust the `HFILTER_HOSTNAME_UNKNOWN` symbol, increasing its default weight to act similar to Postfix's `reject_unknown_client_hostname`, without the need to outright reject a message.
 
 - 0 => Disabled
-- **1** => Enabled
+- **1** (default) => Enabled
 
 [rspamd-docs-hfilter-group-module]: https://docs.rspamd.com/modules/hfilter/
 
@@ -782,7 +782,7 @@ Default: 6 (which corresponds to the `add_header` action)
 Can be used to enable or disable the [Neural network module][rspamd-docs-neural-network]. This is an experimental anti-spam weigh method using three neural networks in the configuration added here. As far as we can tell it trains itself by using other modules to find out what spam is. It will take a while (a week or more) to train its first neural network. The config trains new networks all the time and discards old networks.
 Since it is experimental, it is switched off by default.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 [rspamd-docs-neural-network]: https://docs.rspamd.com/modules/neural/
@@ -793,7 +793,7 @@ Since it is experimental, it is switched off by default.
 
 Enables regular Postfix log summary ("pflogsumm") mail reports.
 
-- **not set** => No report
+- **not set** (default) => No report
 - daily_cron => Daily report for the previous day
 - logrotate => Full report based on the mail log when it is rotated
 
@@ -801,7 +801,7 @@ Enables regular Postfix log summary ("pflogsumm") mail reports.
 
 Interval for logwatch report.
 
-- **none** => No report is generated
+- **none** (default) => No report is generated
 - daily => Send a daily report
 - weekly => Send a report every week
 
@@ -809,21 +809,21 @@ Interval for logwatch report.
 
 Defines who receives the pflogsumm and logwatch reports (if they are enabled).
 
-- **empty** => Use DMS_POSTMASTER_ADDRESS
+- **empty** (default) => Use DMS_POSTMASTER_ADDRESS
 - => Specify the recipient address(es), separated by commas without spaces
 
 ##### DMS_REPORT_SENDER
 
 Defines the sender address (`FROM`) of the pflogsumm and logwatch reports (if they are enabled).
 
-- **empty** => `mailserver-report@<DMS FQDN>` (_e.g. `mailserver-report@mail.example.com`_)
+- **empty** (default) => `mailserver-report@<DMS FQDN>` (_e.g. `mailserver-report@mail.example.com`_)
 - => Specify the sender address
 
 ##### DMS_LOGROTATE_INTERVAL
 
 Changes the interval in which log files are rotated.
 
-- **weekly** => Rotate log files weekly
+- **weekly** (default) => Rotate log files weekly
 - daily => Rotate log files daily
 - monthly => Rotate log files monthly
 
@@ -845,13 +845,13 @@ This variable can also determine the interval for Postfix's log summary reports,
 
 Defines how many files are kept by logrotate.
 
-- **4** => Number of files
+- **4** (default) => Number of files
 
 #### SpamAssassin
 
 ##### DMS_ENABLE_SPAMASSASSIN
 
-- **0** => SpamAssassin is disabled
+- **0** (default) => SpamAssassin is disabled
 - 1 => SpamAssassin is enabled
 
 /// warning | SpamAssassin requires Amavis
@@ -871,7 +871,7 @@ These settings have equivalent ENV supported by DMS for easy adjustments, as doc
 
 ##### DMS_ENABLE_SPAMASSASSIN_KAM
 
-- **0** => KAM disabled
+- **0** (default) => KAM disabled
 - 1 => KAM enabled
 
 [KAM](https://mcgrail.com/template/projects#KAM1) is a 3rd party SpamAssassin ruleset, provided by the McGrail Foundation. If SpamAssassin is enabled, KAM can be used in addition to the default ruleset.
@@ -879,7 +879,7 @@ These settings have equivalent ENV supported by DMS for easy adjustments, as doc
 ##### DMS_SPAMASSASSIN_SPAM_TO_INBOX
 
 - 0 => (_Amavis action: `D_BOUNCE`_): Spam messages are not delivered, and the sender may receive a bounce notification (_dangerous_).
-- **1** => (_Amavis action: `D_PASS`_): Spam messages will be delivered to the inbox.
+- **1** (default) => (_Amavis action: `D_PASS`_): Spam messages will be delivered to the inbox.
 
 /// note
 
@@ -922,7 +922,7 @@ When testing this, send the mail from another host: Postfix adds a missing `Date
 
 ##### DMS_SA_TAG
 
-- **2.0** => add 'spam info' headers at, or above this spam score
+- **2.0** (default) => add 'spam info' headers at, or above this spam score
 
 Mail is not yet considered spam at this spam score, but for purposes like diagnostics it can be useful to identify mail with a spam score at a lower bound than `DMS_SA_TAG2`.
 
@@ -957,7 +957,7 @@ High enough for `DMS_SA_TAG` to trigger adding these headers, but not high enoug
 
 ##### DMS_SA_TAG2
 
-- **6.31** => add 'spam detected' headers at, or above this level
+- **6.31** (default) => add 'spam detected' headers at, or above this level
 
 When a spam score is high enough, mark mail as spam (_Appends the mail header: `X-Spam-Flag: YES`_).
 
@@ -969,7 +969,7 @@ When a spam score is high enough, mark mail as spam (_Appends the mail header: `
 
 ##### DMS_SA_KILL
 
-- **10.0** => quarantine + triggers action to handle spam
+- **10.0** (default) => quarantine + triggers action to handle spam
 
 Controls the spam score threshold for triggering an action on mail that has a high spam score.
 
@@ -992,7 +992,7 @@ Experiences from DMS users with these settings has been [collected here][gh-issu
 
 DMS will configure Amavis with either of these actions based on the DMS [`DMS_SPAMASSASSIN_SPAM_TO_INBOX`](#dms_spamassassin_spam_to_inbox) ENV setting:
 
-- `D_PASS` (**default**):
+- **`D_PASS`** (default):
     - Accept mail and deliver it to the recipient(s), despite the high spam score. A copy is still stored in quarantine.
     - This is a good default to start with until you are more confident in an `DMS_SA_KILL` threshold that won't accidentally discard / bounce legitimate mail users are expecting to arrive but is detected as spam.
 - `D_BOUNCE`:
@@ -1031,7 +1031,7 @@ find /var/lib/amavis/virusmails -type f
 
 ##### DMS_SA_SHORTCIRCUIT_BAYES_SPAM
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => will activate SpamAssassin short circuiting for bayes spam detection.
 
 This will uncomment the respective line in `/etc/spamassassin/local.cf`
@@ -1043,7 +1043,7 @@ Activate this only if you are confident in your bayes database for identifying s
 
 ##### DMS_SA_SHORTCIRCUIT_BAYES_HAM
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => will activate SpamAssassin short circuiting for bayes ham detection
 
 This will uncomment the respective line in `/etc/spamassassin/local.cf`
@@ -1057,16 +1057,16 @@ Activate this only if you are confident in your bayes database for identifying h
 
 ##### DMS_ENABLE_FETCHMAIL
 
-- **0** => `fetchmail` disabled
+- **0** (default) => `fetchmail` disabled
 - 1 => `fetchmail` enabled
 
 ##### DMS_FETCHMAIL_POLL
 
-- **300** => `fetchmail` The number of seconds for the interval
+- **300** (default) => `fetchmail` The number of seconds for the interval
 
 ##### DMS_FETCHMAIL_PARALLEL
 
-- **0** => `fetchmail` runs with a single config file `/etc/fetchmailrc`
+- **0** (default) => `fetchmail` runs with a single config file `/etc/fetchmailrc`
 - 1 => `/etc/fetchmailrc` is split per poll entry. For every poll entry a separate fetchmail instance is started to [allow having multiple imap idle connections per server][fetchmail-imap-workaround] (_when poll entries reference the same IMAP server_).
 
 [fetchmail-imap-workaround]: https://otremba.net/wiki/Fetchmail_(Debian)#Immediate_Download_via_IMAP_IDLE
@@ -1079,7 +1079,7 @@ Note: The defaults of your fetchmailrc file need to be at the top of the file. O
 
 Enable or disable `getmail`.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 /// note | A configuration is required
@@ -1089,7 +1089,7 @@ With `DMS_ENABLE_GETMAIL=1`, DMS fails to start when there is no valid [Getmail 
 
 ##### DMS_GETMAIL_POLL
 
-- **5** => `getmail` The number of minutes for the interval. Min: 1; Default: 5.
+- **5** (default) => `getmail` The number of minutes for the interval. Min: 1.
 
 ##### DMS_GETMAIL_PARALLEL
 
@@ -1097,7 +1097,7 @@ Create a service for each getmail configuration so they can all run independentl
 
 With parallel mode enabled, config files whose name contains characters other than `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` are skipped.
 
-- **0** => Disabled
+- **0** (default) => Disabled
 - 1 => Enabled
 
 ##### DMS_GETMAIL_IDLE
@@ -1109,7 +1109,7 @@ Spaces are not trimmed, so `user1, user2` does not select `user2`.
 
 **DMS_GETMAIL_IDLE** only has an effect when **DMS_GETMAIL_PARALLEL** is enabled.
 
-- **empty** => IMAP IDLE is disabled for all configs
+- **empty** (default) => IMAP IDLE is disabled for all configs
 - auto => IMAP IDLE is enabled for every IMAP config
 - e.g. `user1,user2:MAILBOX` => IMAP IDLE is enabled for `user1.cf` (_watching `INBOX`_) and `user2.cf` (_watching `MAILBOX`_)
 
@@ -1117,7 +1117,7 @@ Spaces are not trimmed, so `user1, user2` does not select `user2`.
 
 ##### DMS_ENABLE_OAUTH2
 
-- **empty** => OAUTH2 authentication is disabled
+- **empty** (default) => OAUTH2 authentication is disabled
 - 1 => OAUTH2 authentication is enabled
 
 ##### DMS_OAUTH2_INTROSPECTION_URL
@@ -1143,68 +1143,68 @@ A config without a `query_filter` is not generated, and its lookup table is not 
 
 ##### DMS_LDAP_START_TLS
 
-- **empty** => no
+- **empty** (default) => no
 - yes => LDAP over TLS enabled for Postfix
 
 ##### DMS_LDAP_TLS_REQUIRE_CERT
 
-- **empty** => yes
+- **empty** (default) => yes
 - no => Postfix accepts any certificate of the LDAP server (_insecure, see [Private CA][docs::ldap::private-ca] for the alternative_)
 
 ##### DMS_LDAP_SERVER_HOST
 
-- **empty** => none (required)
+- **empty** (default) => none (required)
 - => Specify the `<dns-name>` / `<ip-address>` where the LDAP server is reachable via a URI like: `ldaps://mail.example.com`.
 - Note: You must include the desired URI scheme (`ldap://`, `ldaps://`, `ldapi://`).
 
 ##### DMS_LDAP_SEARCH_BASE
 
-- **empty** => none (required)
+- **empty** (default) => none (required)
 - => e.g. DMS_LDAP_SEARCH_BASE=dc=mydomain,dc=local
 
 ##### DMS_LDAP_BIND_DN
 
-- **empty** => none
+- **empty** (default) => none
 - => take a look at examples of SASL_LDAP_BIND_DN
 
 ##### DMS_LDAP_BIND_PW
 
-- **empty** => none
+- **empty** (default) => none
 - => Specify the password to bind against ldap
 - Provide the value as is, without extra quotes or escaping. Leading and trailing white-space is not supported.
 
 ##### DMS_POSTFIX_USERS_QUERY_FILTER
 
-- **empty** => Postfix does not look up users via LDAP (`virtual_mailbox_maps`)
+- **empty** (default) => Postfix does not look up users via LDAP (`virtual_mailbox_maps`)
 - e.g. `(&(mail=%s)(mailEnabled=TRUE))`
 - => Specify how ldap should be asked for users
 
 ##### DMS_POSTFIX_GROUPS_QUERY_FILTER
 
-- **empty** => Postfix does not look up groups via LDAP (`virtual_alias_maps`)
+- **empty** (default) => Postfix does not look up groups via LDAP (`virtual_alias_maps`)
 - e.g. `(&(mailGroupMember=%s)(mailEnabled=TRUE))`
 - => Specify how ldap should be asked for groups
 
 ##### DMS_POSTFIX_ALIASES_QUERY_FILTER
 
-- **empty** => Postfix does not look up aliases via LDAP (`virtual_alias_maps`)
+- **empty** (default) => Postfix does not look up aliases via LDAP (`virtual_alias_maps`)
 - e.g. `(&(mailAlias=%s)(mailEnabled=TRUE))`
 - => Specify how ldap should be asked for aliases
 
 ##### DMS_POSTFIX_DOMAINS_QUERY_FILTER
 
-- **empty** => Postfix does not look up domains via LDAP (`virtual_mailbox_domains`)
+- **empty** (default) => Postfix does not look up domains via LDAP (`virtual_mailbox_domains`)
 - e.g. `(&(|(mail=*@%s)(mailalias=*@%s)(mailGroupMember=*@%s))(mailEnabled=TRUE))`
 - => Specify how ldap should be asked for domains
 
 ##### DMS_POSTFIX_SENDERS_QUERY_FILTER
 
-- **empty**  => with `DMS_SPOOF_PROTECTION=1`, the users/aliases/groups lookup tables are used instead
+- **empty** (default) => with `DMS_SPOOF_PROTECTION=1`, the users/aliases/groups lookup tables are used instead
 - => Override how ldap should be asked if a sender address is allowed for a user
 
 ##### DMS_DOVECOT_TLS
 
-- **empty** => no
+- **empty** (default) => no
 - yes => LDAP over TLS enabled for Dovecot
 
 #### Dovecot
@@ -1213,45 +1213,45 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 
 ##### DMS_DOVECOT_BASE
 
-- **empty** =>  same as `DMS_LDAP_SEARCH_BASE`
+- **empty** (default) =>  same as `DMS_LDAP_SEARCH_BASE`
 - => Tell Dovecot to search only below this base entry. (e.g. `ou=people,dc=domain,dc=com`)
 
 ##### DMS_DOVECOT_DEFAULT_PASS_SCHEME
 
-- **empty** =>  `SSHA`
+- **empty** (default) =>  `SSHA`
 - => Sets Dovecot's `passdb_default_password_scheme` for the LDAP passdb.
 - => Select one crypt scheme for password hashing from this list of [password schemes](https://doc.dovecot.org/2.4.1/core/config/auth/schemes.html).
 
 ##### DMS_DOVECOT_DN
 
-- **empty** => same as `DMS_LDAP_BIND_DN`
+- **empty** (default) => same as `DMS_LDAP_BIND_DN`
 - => Bind dn for LDAP connection. (e.g. `cn=admin,dc=domain,dc=com`)
 
 ##### DMS_DOVECOT_DNPASS
 
-- **empty** => same as `DMS_LDAP_BIND_PW`
+- **empty** (default) => same as `DMS_LDAP_BIND_PW`
 - => Password for LDAP dn specified in `DMS_DOVECOT_DN`. Provide the value as is, without extra quotes or escaping.
 
 ##### DMS_DOVECOT_URIS
 
-- **empty** => same as `DMS_LDAP_SERVER_HOST`
+- **empty** (default) => same as `DMS_LDAP_SERVER_HOST`
 - => Specify a space separated list of LDAP URIs.
 - Note: You must include the desired URI scheme (`ldap://`, `ldaps://`, `ldapi://`).
 
 ##### DMS_DOVECOT_LDAP_VERSION
 
-- **empty** => 3
+- **empty** (default) => 3
 - 2 => LDAP version 2 is used
 - 3 => LDAP version 3 is used
 
 ##### DMS_DOVECOT_PASSDB_LDAP_BIND
 
-- **empty** => no
+- **empty** (default) => no
 - yes => Enable [LDAP authentication binds](https://doc.dovecot.org/2.4.4/core/config/auth/databases/ldap.html#authentication-binds)
 
 ##### DMS_DOVECOT_USERDB_LDAP_FILTER
 
-- **empty** => default filter `(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))`
+- **empty** (default) => `(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))`
 
 ##### DMS_DOVECOT_USER_ATTRS
 
@@ -1264,7 +1264,7 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 
 ##### DMS_DOVECOT_PASSDB_LDAP_FILTER
 
-- **empty** => same as `DMS_DOVECOT_USERDB_LDAP_FILTER`
+- **empty** (default) => same as `DMS_DOVECOT_USERDB_LDAP_FILTER`
 
 ##### DMS_DOVECOT_PASS_ATTRS
 
@@ -1279,30 +1279,30 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 
 ##### DMS_ENABLE_POSTGREY
 
-- **0** => `postgrey` is disabled
+- **0** (default) => `postgrey` is disabled
 - 1 => `postgrey` is enabled
 
 ##### DMS_POSTGREY_DELAY
 
-- **300** => greylist for N seconds
+- **300** (default) => greylist for N seconds
 
 Note: This postgrey setting needs `DMS_ENABLE_POSTGREY=1`
 
 ##### DMS_POSTGREY_MAX_AGE
 
-- **35** => delete entries older than N days since the last time that they have been seen
+- **35** (default) => delete entries older than N days since the last time that they have been seen
 
 Note: This postgrey setting needs `DMS_ENABLE_POSTGREY=1`
 
 ##### DMS_POSTGREY_AUTO_WHITELIST_CLIENTS
 
-- **5** => whitelist host after N successful deliveries (N=0 to disable whitelisting)
+- **5** (default) => whitelist host after N successful deliveries (N=0 to disable whitelisting)
 
 Note: This postgrey setting needs `DMS_ENABLE_POSTGREY=1`
 
 ##### DMS_POSTGREY_TEXT
 
-- **Delayed by Postgrey** => response when a mail is greylisted
+- **Delayed by Postgrey** (default) => response when a mail is greylisted
 
 Note: This postgrey setting needs `DMS_ENABLE_POSTGREY=1`
 
@@ -1310,19 +1310,19 @@ Note: This postgrey setting needs `DMS_ENABLE_POSTGREY=1`
 
 ##### DMS_ENABLE_SASLAUTHD
 
-- **0** => `saslauthd` is disabled
+- **0** (default) => `saslauthd` is disabled
 - 1 => `saslauthd` is enabled
 
 ##### DMS_SASLAUTHD_MECHANISMS
 
 DMS only implements support for these mechanisms:
 
-- **`ldap`** => Authenticate against an LDAP server
+- **`ldap`** (default) => Authenticate against an LDAP server
 - `rimap` => Authenticate against an IMAP server
 
 ##### DMS_SASLAUTHD_MECH_OPTIONS
 
-- **empty** => None
+- **empty** (default) => None
 
 /// info
 
@@ -1331,7 +1331,7 @@ With `DMS_SASLAUTHD_MECHANISMS=rimap` you need to specify the ip-address / serve
 
 ##### DMS_SASLAUTHD_LDAP_SERVER
 
-- **empty** => Use the same value as `DMS_LDAP_SERVER_HOST`
+- **empty** (default) => Use the same value as `DMS_LDAP_SERVER_HOST`
 
 /// note
 
@@ -1340,47 +1340,47 @@ You must include the desired URI scheme (`ldap://`, `ldaps://`, `ldapi://`).
 
 ##### DMS_SASLAUTHD_LDAP_START_TLS
 
-- **empty** => `no`
+- **empty** (default) => `no`
 - `yes` => Enable `ldap_start_tls` option (_requires `ldap://` in `DMS_SASLAUTHD_LDAP_SERVER`_)
 
 ##### DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER
 
-- **empty** => `yes`
+- **empty** (default) => `yes`
 - `no` => `saslauthd` accepts any certificate of the LDAP server (_insecure, see [Private CA][docs::ldap::private-ca] for the alternative_)
 
 ##### DMS_SASLAUTHD_LDAP_TLS_CACERT_DIR
 
 Path to directory with CA (Certificate Authority) certificates.
 
-- **empty** => Nothing is added to the configuration
+- **empty** (default) => Nothing is added to the configuration
 - Any value => Fills the `ldap_tls_cacert_dir` option
 
 ##### DMS_SASLAUTHD_LDAP_TLS_CACERT_FILE
 
 File containing CA (Certificate Authority) certificate(s).
 
-- **empty** => Nothing is added to the configuration
+- **empty** (default) => Nothing is added to the configuration
 - Any value => Fills the `ldap_tls_cacert_file` option
 
 ##### DMS_SASLAUTHD_LDAP_BIND_DN
 
-- **empty** => same as `DMS_LDAP_BIND_DN`
+- **empty** (default) => same as `DMS_LDAP_BIND_DN`
 - specify an object with privileges to search the directory tree
 - e.g. active directory: DMS_SASLAUTHD_LDAP_BIND_DN=cn=Administrator,cn=Users,dc=mydomain,dc=net
 - e.g. openldap: DMS_SASLAUTHD_LDAP_BIND_DN=cn=admin,dc=mydomain,dc=net
 
 ##### DMS_SASLAUTHD_LDAP_PASSWORD
 
-- **empty** => same as `DMS_LDAP_BIND_PW`
+- **empty** (default) => same as `DMS_LDAP_BIND_PW`
 
 ##### DMS_SASLAUTHD_LDAP_SEARCH_BASE
 
-- **empty** => same as `DMS_LDAP_SEARCH_BASE`
+- **empty** (default) => same as `DMS_LDAP_SEARCH_BASE`
 - specify the search base
 
 ##### DMS_SASLAUTHD_LDAP_FILTER
 
-- **empty** => default filter `(&(uid=%U)(mailEnabled=TRUE))`
+- **empty** (default) => `(&(uid=%U)(mailEnabled=TRUE))`
 - e.g. for active directory: `(&(sAMAccountName=%U)(objectClass=person))`
 - e.g. for openldap: `(&(uid=%U)(objectClass=person))`
 
@@ -1388,12 +1388,12 @@ File containing CA (Certificate Authority) certificate(s).
 
 Specify what password attribute to use for password verification.
 
-- **empty** => Nothing is added to the configuration but the documentation says it is `userPassword` by default.
+- **empty** (default) => Nothing is added to the configuration but the documentation says it is `userPassword` by default.
 - Any value => Fills the `ldap_password_attr` option
 
 ##### DMS_SASLAUTHD_LDAP_AUTH_METHOD
 
-- **empty** => `bind` will be used as a default value
+- **empty** (default) => `bind` is used
 - `fastbind` => The fastbind method is used
 - `custom` => The custom method uses userPassword attribute to verify the password
 
@@ -1401,7 +1401,7 @@ Specify what password attribute to use for password verification.
 
 Specify the authentication mechanism for SASL bind.
 
-- **empty** => Nothing is added to the configuration
+- **empty** (default) => Nothing is added to the configuration
 - Any value => Fills the `ldap_mech` option
 
 #### SRS (Sender Rewriting Scheme)
@@ -1414,18 +1414,18 @@ you to replace both instead of just the envelope sender.
 
 [More info](https://www.mybluelinux.com/what-is-email-envelope-and-email-header/).
 
-- **envelope_sender** => Rewrite only envelope sender address
+- **envelope_sender** (default) => Rewrite only envelope sender address
 - header_sender => Rewrite only header sender (not recommended)
 - envelope_sender,header_sender => Rewrite both senders
 
 ##### DMS_SRS_EXCLUDE_DOMAINS
 
-- **empty** => Envelope sender will be rewritten for all domains
+- **empty** (default) => Envelope sender will be rewritten for all domains
 - provide comma separated list of domains to exclude from rewriting
 
 ##### DMS_SRS_SECRET
 
-- **empty** => generated when the container is started for the first time
+- **empty** (default) => generated when the container is started for the first time
 - provide a secret to use in base64
 - you may specify multiple keys, comma separated. the first one is used for signing and the remaining will be used for verification. this is how you rotate and expire keys
 - if you have a cluster/swarm make sure the same keys are on all nodes
@@ -1433,7 +1433,7 @@ you to replace both instead of just the envelope sender.
 
 ##### DMS_SRS_DOMAINNAME
 
-- **empty** => The domain name of DMS (_`example.com` for [`DMS_FQDN=mail.example.com`](#dms_fqdn)_)
+- **empty** (default) => The domain name of DMS (_`example.com` for [`DMS_FQDN=mail.example.com`](#dms_fqdn)_)
 - Set this if auto-detection fails, isn't what you want, or you wish to have a separate container handle DSNs
 
 #### Relay Host
@@ -1442,7 +1442,7 @@ Supported ENV for the [Relay Host][docs::relay-host] feature.
 
 ##### DMS_DEFAULT_RELAY_HOST
 
-- **empty** => Mail is delivered directly, unless you add relay hosts for sender domains with `setup relay add-domain`.
+- **empty** (default) => Mail is delivered directly, unless you add relay hosts for sender domains with `setup relay add-domain`.
 - Relays all outbound mail through the configured host, whatever the sender.
 
 The value has the format `<HOST>[:<PORT>]`. Wrap the host in brackets to connect to it directly, otherwise Postfix looks up its MX records: `[mail.example.com]:587` vs `example.com:587`.
