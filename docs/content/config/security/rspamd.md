@@ -254,6 +254,61 @@ DMS disables certain modules (`clickhouse`, `elastic`, `neural`, `reputation`, `
 
 You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable `DMS_ENABLE_CLAMAV=1`.
 
+##### Using an External ClamAV { #external-clamav }
+
+Rspamd can also use a ClamAV instance that runs outside of the DMS container, for example to give ClamAV its own memory limit, or to share one instance between several mail servers. It does not save memory: `clamd` needs about 1 GB wherever it runs, and about twice as much for a short time when it reloads its signatures.
+
+1. Keep `DMS_ENABLE_CLAMAV=0` (_the default_), so that DMS does not start its own ClamAV.
+2. Run ClamAV, for example with the [official image][clamav-docs::docker]. Add this to your `compose.yaml`:
+
+    ```yaml title="compose.yaml"
+    services:
+      mailserver:
+        depends_on:
+          clamav:
+            condition: service_healthy
+
+      clamav:
+        image: docker.io/clamav/clamav-debian:stable
+        restart: always
+        volumes:
+          - clamav-db:/var/lib/clamav
+
+    volumes:
+      clamav-db:
+    ```
+
+3. Point Rspamd to it. This replaces the whole `ClamAV` section that DMS ships (_the two are not merged_), so it must be complete:
+
+    ```cpp title="rspamd/override.d/antivirus.conf"
+    enabled = true;
+
+    ClamAV {
+        type = "clamav";
+        servers = "clamav:3310";
+        action = "reject";
+        message = '${SCANNER} FOUND VIRUS "${VIRUS}"';
+        scan_mime_parts = false;
+        symbol = "CLAM_VIRUS";
+        log_clean = true;
+        max_size = 25000000;
+        timeout = 10;
+        retransmits = 2;
+    }
+    ```
+
+/// warning | Do not expose the port of ClamAV
+
+`clamd` has neither encryption nor authentication, and it receives the full content of your mail. Do not publish port 3310. If ClamAV runs on another host, connect both hosts through a private network or a VPN.
+///
+
+/// note | Differences to the built-in ClamAV
+
+- This only works with Rspamd. Amavis can only use the built-in ClamAV.
+- `DMS_CLAMAV_MESSAGE_SIZE_LIMIT` has no effect. When you raise [`DMS_POSTFIX_MESSAGE_SIZE_LIMIT`][docs::env::postfix-message-size-limit], also raise `max_size` above (_in bytes_), because Rspamd does not scan larger mail. The limits `StreamMaxLength`, `MaxFileSize` and `MaxScanSize` in the `clamd.conf` of ClamAV must not be lower (_the official image defaults to 100 MiB or more_).
+- The health check of DMS does not cover an external ClamAV, so monitor it yourself. While `clamd` refuses connections, Rspamd delivers mail without a virus scan.
+///
+
 #### RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists) { #rspamd-module-rbl }
 
 The [RBL module][rspamd-docs::modules::rbl] is enabled by default. As a consequence, Rspamd will perform DNS lookups to various blacklists. Whether an RBL or a DNSBL is queried depends on where the domain name was obtained: RBL servers are queried with IP addresses extracted from message headers, DNSBL server are queried with domains and IP addresses extracted from the message body ([source][www::rbl-vs-dnsbl]).
@@ -621,6 +676,8 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [docs::env::rspamd-dmarc-reports]: ../environment.md#dms_rspamd_dmarc_reports
 [docs::env::postmaster-address]: ../environment.md#dms_postmaster_address
 [rspamd-docs::dmarc-reporting]: https://docs.rspamd.com/modules/dmarc/#reporting
+[clamav-docs::docker]: https://docs.clamav.net/manual/Installing/Docker.html
+[docs::env::postfix-message-size-limit]: ../environment.md#dms_postfix_message_size_limit
 [docs::env::trusted-networks]: ../environment.md#dms_trusted_networks
 [docs::spam-to-junk]: ../environment.md#dms_move_spam_to_junk
 [docs::dkim-dmarc-spf]: ../best-practices/dkim_dmarc_spf.md
