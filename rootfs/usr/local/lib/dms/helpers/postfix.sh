@@ -52,8 +52,8 @@ function _vhost_collect_postfix_domains() {
     done < <(_get_valid_lines_from_file "${DATABASE_ACCOUNTS}")
   fi
 
-  # TODO: Consider if virtual aliases should be configured to the same vhost file:
-  # https://github.com/docker-mailserver/docker-mailserver/issues/2813#issuecomment-1272394563
+  # Domains without accounts are not moved to `virtual_alias_domains`, DMS may not know all accounts (LDAP, `DMS_POSTFIX_DAGENT`):
+  # https://github.com/docker-mailserver/docker-mailserver/issues/5029
   # Extract domains from virtual alias config:
   # Aliases may have the forms: 'local-part@domain-part', only 'local-part', or '@domain-part' (wildcard catch-all)
   if [[ -f ${DATABASE_VIRTUAL} ]]; then
