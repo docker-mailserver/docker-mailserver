@@ -129,6 +129,19 @@ The filesystem therefore has to allow `root` in the container to change owner an
 Network storage is not tested by the DMS project and has caused various problems, such as denied `chown` calls or misbehaving services. Prefer local bind mounts or named volumes (_in particular for `/var/mail-state`_), and copy backups to the remote storage instead. If you need NFS for mail storage, read the [Dovecot documentation on NFS][dovecot-docs::nfs] first.
 ///
 
+/// warning | ACLs that make new files executable (_e.g. on TrueNAS_)
+
+Postfix marks a queue file as complete by making it executable. If an ACL on the volume makes every new file executable, Postfix can read mail before it is complete. Such mail ends up in the `corrupt` queue instead of the mailbox, and the log contains `invalid size record: 0 0 0 0 0 0` ([#5006][gh-issues::acl-corrupt-queue]).
+
+To check this, run the following command. It must print `-rw-------`:
+
+```bash
+docker exec <CONTAINER NAME> bash -c 'cd /var/mail-state/spool-postfix/incoming && umask 077 && touch dms-test && stat -c %A dms-test; rm -f dms-test'
+```
+
+Otherwise, use storage without such an ACL for `/var/mail-state`.
+///
+
 ### System
 
 - **macOS:** DMS has limited support for macOS. Often an issue encountered is due to permissions related to the `volumes` config in `compose.yaml`. You may have luck [trying `gRPC FUSE`][gh-macos-support] as the file sharing implementation; [`VirtioFS` is the successor][docker-macos-virtiofs] but presently appears incompatible with DMS.
@@ -156,6 +169,7 @@ Network storage is not tested by the DMS project and has caused various problems
 [docs-swaks]: ./testing-with-swaks.md
 
 [gh-issues]: https://github.com/docker-mailserver/docker-mailserver/issues
+[gh-issues::acl-corrupt-queue]: https://github.com/docker-mailserver/docker-mailserver/issues/5006
 [gh-issues::dms-fqdn-misconfigured]: https://github.com/docker-mailserver/docker-mailserver/issues/3679#issuecomment-1837609043
 [gh-issues::dms-services-unavailable]: https://github.com/docker-mailserver/docker-mailserver/issues/3679#issuecomment-1848083358
 [gh-macos-support]: https://github.com/docker-mailserver/docker-mailserver/issues/3648#issuecomment-1822774080
