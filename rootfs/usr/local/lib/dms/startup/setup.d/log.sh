@@ -29,7 +29,7 @@ EOF
 
 function _setup_mail_summary() {
   local ENABLED_MESSAGE
-  ENABLED_MESSAGE="Enabling Postfix log summary reports with recipient '${DMS_PFLOGSUMM_RECIPIENT}'"
+  ENABLED_MESSAGE="Enabling Postfix log summary reports with recipient '${DMS_REPORT_RECIPIENT}'"
 
   case "${DMS_PFLOGSUMM_TRIGGER}" in
     ( 'daily_cron' )
@@ -39,7 +39,7 @@ function _setup_mail_summary() {
       cat >/etc/cron.daily/postfix-summary << EOF
 #!/bin/bash
 
-/usr/local/bin/report-pflogsumm-yesterday ${HOSTNAME} ${DMS_PFLOGSUMM_RECIPIENT} ${DMS_PFLOGSUMM_SENDER}
+/usr/local/bin/report-pflogsumm-yesterday ${HOSTNAME} ${DMS_REPORT_RECIPIENT} ${DMS_REPORT_SENDER}
 EOF
 
       chmod +x /etc/cron.daily/postfix-summary
@@ -49,7 +49,7 @@ EOF
       _log 'debug' "${ENABLED_MESSAGE}"
       _log 'trace' 'Add postrotate action for pflogsumm report'
       sed -i \
-        "s|}|  postrotate\n    /usr/local/bin/postfix-summary ${HOSTNAME} ${DMS_PFLOGSUMM_RECIPIENT} ${DMS_PFLOGSUMM_SENDER}\n  endscript\n}\n|" \
+        "s|}|  postrotate\n    /usr/local/bin/postfix-summary ${HOSTNAME} ${DMS_REPORT_RECIPIENT} ${DMS_REPORT_SENDER}\n  endscript\n}\n|" \
         /etc/logrotate.d/maillog
       ;;
 
@@ -66,12 +66,12 @@ EOF
 
 function _setup_logwatch() {
   echo 'LogFile = /var/log/mail/freshclam.log' >>/etc/logwatch/conf/logfiles/clam-update.conf
-  echo "MailFrom = ${DMS_LOGWATCH_SENDER}" >>/etc/logwatch/conf/logwatch.conf
-  echo "Mailer = \"sendmail -t -f ${DMS_LOGWATCH_SENDER}\"" >>/etc/logwatch/conf/logwatch.conf
+  echo "MailFrom = ${DMS_REPORT_SENDER}" >>/etc/logwatch/conf/logwatch.conf
+  echo "Mailer = \"sendmail -t -f ${DMS_REPORT_SENDER}\"" >>/etc/logwatch/conf/logwatch.conf
 
   case "${DMS_LOGWATCH_INTERVAL}" in
     ( 'daily' | 'weekly' )
-      _log 'debug' "Enabling logwatch reports with recipient '${DMS_LOGWATCH_RECIPIENT}'"
+      _log 'debug' "Enabling logwatch reports with recipient '${DMS_REPORT_RECIPIENT}'"
       _log 'trace' "Creating ${DMS_LOGWATCH_INTERVAL} cron job for logwatch reports"
 
       local LOGWATCH_FILE INTERVAL
@@ -86,7 +86,7 @@ function _setup_logwatch() {
       cat >"${LOGWATCH_FILE}" << EOF
 #!/bin/bash
 
-/usr/sbin/logwatch ${INTERVAL} --hostname ${HOSTNAME} --mailto ${DMS_LOGWATCH_RECIPIENT}
+/usr/sbin/logwatch ${INTERVAL} --hostname ${HOSTNAME} --mailto ${DMS_REPORT_RECIPIENT}
 EOF
       chmod 744 "${LOGWATCH_FILE}"
       ;;

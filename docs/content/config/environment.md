@@ -653,20 +653,6 @@ Enables regular Postfix log summary ("pflogsumm") mail reports.
 - daily_cron => Daily report for the previous day
 - logrotate => Full report based on the mail log when it is rotated
 
-##### DMS_PFLOGSUMM_RECIPIENT
-
-Recipient address for Postfix log summary reports.
-
-- **not set** => Use DMS_REPORT_RECIPIENT or DMS_POSTMASTER_ADDRESS
-- => Specify the recipient address(es)
-
-##### DMS_PFLOGSUMM_SENDER
-
-Sender address (`FROM`) for pflogsumm reports (if Postfix log summary reports are enabled).
-
-- **not set** => Use DMS_REPORT_SENDER
-- => Specify the sender address
-
 ##### DMS_LOGWATCH_INTERVAL
 
 Interval for logwatch report.
@@ -675,30 +661,16 @@ Interval for logwatch report.
 - daily => Send a daily report
 - weekly => Send a report every week
 
-##### DMS_LOGWATCH_RECIPIENT
-
-Recipient address for logwatch reports if they are enabled.
-
-- **not set** => Use DMS_REPORT_RECIPIENT or DMS_POSTMASTER_ADDRESS
-- => Specify the recipient address(es)
-
-##### DMS_LOGWATCH_SENDER
-
-Sender address (`FROM`) for logwatch reports if logwatch reports are enabled.
-
-- **not set** => Use DMS_REPORT_SENDER
-- => Specify the sender address
-
 ##### DMS_REPORT_RECIPIENT
 
-Defines who receives reports (if they are enabled).
+Defines who receives the pflogsumm and logwatch reports (if they are enabled).
 
 - **empty** => Use DMS_POSTMASTER_ADDRESS
-- => Specify the recipient address
+- => Specify the recipient address(es), separated by commas without spaces
 
 ##### DMS_REPORT_SENDER
 
-Defines who sends reports (if they are enabled).
+Defines the sender address (`FROM`) of the pflogsumm and logwatch reports (if they are enabled).
 
 - **empty** => `mailserver-report@<DMS FQDN>` (_e.g. `mailserver-report@mail.example.com`_)
 - => Specify the sender address

@@ -15,6 +15,8 @@ function teardown() { _default_teardown ; }
     --env POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE=mail
     --env DOVECOT_USER_FILTER='(mail=%{user})'
     --env OVERRIDE_HOSTNAME=mail.example.test
+    --env LOGWATCH_SENDER=
+    --env PFLOGSUMM_RECIPIENT=user@example.test
     --env NETWORK_INTERFACE=eth0
     # Similar names which do not belong to DMS:
     --env LDAP_PORT=tcp://127.0.0.1:389
@@ -34,6 +36,8 @@ function teardown() { _default_teardown ; }
   assert_line --partial "'POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE' is not supported anymore, use 'DMS_POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE' instead"
   assert_line --partial "'DOVECOT_USER_FILTER' is not supported anymore, use 'DMS_DOVECOT_USERDB_LDAP_FILTER' instead"
   assert_line --partial "'OVERRIDE_HOSTNAME' is not supported anymore, use 'DMS_FQDN' instead"
+  assert_line --partial "'LOGWATCH_SENDER' is not supported anymore, use 'DMS_REPORT_SENDER' instead"
+  assert_line --partial "'PFLOGSUMM_RECIPIENT' is not supported anymore, use 'DMS_REPORT_RECIPIENT' instead"
   assert_line --partial "'NETWORK_INTERFACE' has been removed"
   refute_output --partial 'LDAP_PORT'
   refute_output --partial "'TZ'"

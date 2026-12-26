@@ -19,6 +19,7 @@ function setup_file() {
     --env DMS_AMAVIS_LOGLEVEL=2
     --env DMS_ENABLE_SRS=1
     --env DMS_TRUSTED_NETWORKS=subnet
+    --env DMS_LOGWATCH_INTERVAL=daily
     --env DMS_PFLOGSUMM_TRIGGER=logrotate
     --env DMS_REPORT_RECIPIENT=user1@localhost.localdomain
     --env DMS_REPORT_SENDER=report1@mail.example.test
@@ -331,6 +332,13 @@ EOF
 #
 # Logwatch and Pflogsumm
 #
+
+@test "logwatch uses DMS_REPORT_RECIPIENT and DMS_REPORT_SENDER" {
+  _run_in_container grep -F 'MailFrom = report1@mail.example.test' /etc/logwatch/conf/logwatch.conf
+  assert_success
+  _run_in_container grep -F -- '--mailto user1@localhost.localdomain' /etc/cron.daily/logwatch
+  assert_success
+}
 
 @test "logwatch and pflogsumm count each mail once" {
   # One mail submitted on port 465, scanned by Amavis and sent to another server.
