@@ -131,7 +131,7 @@ Network storage is not tested by the DMS project and has caused various problems
 
 /// warning | ACLs that make new files executable (_e.g. on TrueNAS_)
 
-Postfix marks a queue file as complete by making it executable. If an ACL on the volume makes every new file executable, Postfix can read mail before it is complete. Such mail ends up in the `corrupt` queue instead of the mailbox, and the log contains `invalid size record: 0 0 0 0 0 0` ([#5006][gh-issues::acl-corrupt-queue]).
+Postfix marks a queue file as complete by making it executable. If an ACL on the volume makes every new file executable, Postfix can read mail before it is complete. Such mail can end up in the `corrupt` queue instead of the mailbox, and the log then contains `invalid size record` ([#5006][gh-issues::acl-corrupt-queue]).
 
 To check this, run the following command. It must print `-rw-------`:
 
