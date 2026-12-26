@@ -1296,95 +1296,42 @@ you to replace both instead of just the envelope sender.
 
 Supported ENV for the [Relay Host][docs::relay-host] feature.
 
-/// note | Prefer `DMS_DEFAULT_RELAY_HOST` instead of `DMS_RELAY_HOST`
-
-This is advised unless you need support for sender domain opt-out (via `setup relay exclude-domain`).
-
-The implementation for `DMS_RELAY_HOST` is not compatible with LDAP.
-///
-
-/// tip | Opt-in for relay host support
-
-Enable relaying only for specific sender domains instead by using `setup relay add-domain`.
-
-**NOTE:** With relay host credentials configured, mail from other sender domains still requires TLS, unless you exclude them with `setup relay exclude-domain`.
-///
-
 ##### DMS_DEFAULT_RELAY_HOST
 
-Configures a default relay host.
+- **empty** => Mail is delivered directly, unless you add relay hosts for sender domains with `setup relay add-domain`.
+- Relays all outbound mail through the configured host, whatever the sender.
 
-/// info
+The value has the format `<HOST>[:<PORT>]`. Wrap the host in brackets to connect to it directly, otherwise Postfix looks up its MX records: `[mail.example.com]:587` vs `example.com:587`.
 
-- All mail sent outbound from DMS will be relayed through the configured host, unless sender-dependent relayhost maps have been configured (_which have precedence_).
-- The host value may optionally be wrapped in brackets (_skips DNS query for MX record_): `[mail.example.com]:587` vs `example.com:587`
+/// tip | Exceptions for sender domains
+
+Use `setup relay add-domain` to select another relay host for a sender domain, or `setup relay exclude-domain` to deliver its mail directly.
 ///
 
 /// abstract | Technical Details
 
-This ENV internally configures the Postfix `main.cf` setting: [`relayhost`][postfix-config::relayhost]
-///
-
-##### DMS_RELAY_HOST
-
-Configures a default relay host.
-
-//// note
-
-Expects a value like `mail.example.com`. Internally this will be wrapped to `[mail.example.com]`, so it should resolve to the MTA directly.
-
-/// warning | Do not use with `DMS_DEFAULT_RELAY_HOST`
-
-`DMS_RELAY_HOST` has precedence as it is configured with `sender_dependent_relayhost_maps`.
-///
-////
-
-/// info
-
-- This is a legacy ENV. It is however required for the opt-out feature of `postfix-relaymap.cf` to work.
-- Internal configuration however differs from `DMS_DEFAULT_RELAY_HOST`.
-///
-
-/// abstract | Technical Details
-
-This feature is configured internally using the:
-
-- Postfix setting with config: [`sender_dependent_relayhost_maps = texthash:/etc/postfix/relayhost_map`][postfix-config::relayhost_maps]
-- DMS Config volume support via: `postfix-relaymap.cf` (_generates `/etc/postfix/relayhost_map`_)
-
-All known mail domains managed by DMS will be configured to relay outbound mail to `DMS_RELAY_HOST` by adding them implicitly to `/etc/postfix/relayhost_map`, except for domains using the opt-out feature of `postfix-relaymap.cf`.
-///
-
-##### DMS_RELAY_PORT
-
-Default => 25
-
-Support for configuring a different port than 25 for `DMS_RELAY_HOST` to use.
-
-/// note
-
-Requires `DMS_RELAY_HOST`.
+This ENV internally configures the Postfix `main.cf` setting [`default_transport`][postfix-config::default_transport] (_not [`relayhost`][postfix-config::relayhost], which does not support excluding senders_).
 ///
 
 #### Relay Host Credentials
 
 /// warning | Configuring relay host credentials enforces TLS
 
-When `DMS_RELAY_USER` + `DMS_RELAY_PASSWORD` or `postfix-sasl-password.cf` are configured, all outbound mail requires TLS. The exception is mail from domains that you exclude with `setup relay exclude-domain` (_not with `DMS_DEFAULT_RELAY_HOST`_).
+When `DMS_RELAY_USER` + `DMS_RELAY_PASSWORD` or `postfix-sasl-password.cf` are configured, mail that goes through a relay host requires TLS. For mail that is delivered directly, TLS remains optional.
 ///
 
 ##### DMS_RELAY_USER
 
 ##### DMS_RELAY_PASSWORD
 
-Provide the credentials to use with `DMS_RELAY_HOST` or `DMS_DEFAULT_RELAY_HOST`.
+Provide the credentials to use with `DMS_DEFAULT_RELAY_HOST`.
 
 /// tip | Alternative credentials config
 
 You may prefer to use `setup relay add-auth` to avoid risking ENV exposing secrets.
 
 - With the CLI command, you must provide relay credentials for each of your sender domains.
-- Alternatively manually edit `postfix-sasl-password.cf` with the correct relayhost entry (_`DMS_DEFAULT_RELAY_HOST` value, or as defined in `/etc/postfix/relayhost_map`_) to provide credentials per relayhost configured.
+- Alternatively manually edit `postfix-sasl-password.cf` with the correct relayhost entry (_`DMS_DEFAULT_RELAY_HOST` value, or as defined in `postfix-relaymap.cf`_) to provide credentials per relayhost configured.
 ///
 
 /// abstract | Technical Details
@@ -1400,9 +1347,8 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 
 - DMS provides support for mapping credentials by sender domain:
     - Explicitly via `setup relay add-auth` (_creates / updates `postfix-sasl-password.cf`_).
-    - Implicitly via the relay ENV support (_configures all known DMS managed domains to use the relay ENV_).
 - Credentials can be explicitly configured for specific relay hosts instead of sender domains:
-    - Add the exact relayhost value (`host:port` / `[host]:port`) from the generated `/etc/postfix/relayhost_map`, or `main.cf:relayhost` (`DMS_DEFAULT_RELAY_HOST`).
+    - Add the exact relayhost value (`host:port` / `[host]:port`) from `postfix-relaymap.cf` or `DMS_DEFAULT_RELAY_HOST`.
     - `setup relay ...` is missing support, you must instead add these manually to `postfix-sasl-password.cf`.
 ///
 
@@ -1432,8 +1378,8 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs::dms-volumes-state]: ./advanced/optional-config.md#volumes-state
 [postfix-docs::mynetworks]: https://www.postfix.org/postconf.5.html#mynetworks
 [postfix-docs::mynetworks_style]: https://www.postfix.org/postconf.5.html#mynetworks_style
+[postfix-config::default_transport]: https://www.postfix.org/postconf.5.html#default_transport
 [postfix-config::relayhost]: https://www.postfix.org/postconf.5.html#relayhost
-[postfix-config::relayhost_maps]: https://www.postfix.org/postconf.5.html#sender_dependent_relayhost_maps
 [postfix-config::sasl_passwd]: https://www.postfix.org/postconf.5.html#smtp_sasl_password_maps
 [gh-issue::hostname-compatibility]: https://github.com/docker-mailserver/docker-mailserver-helm/issues/168#issuecomment-2911782106
 [gh-issue::dms-fqdn]: https://github.com/docker-mailserver/docker-mailserver/issues/3520#issuecomment-1700191973

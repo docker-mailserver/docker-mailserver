@@ -2,16 +2,35 @@ load "${REPOSITORY_ROOT}/test/helper/common"
 load "${REPOSITORY_ROOT}/test/helper/setup"
 
 BATS_TEST_NAME_PREFIX='[Relay Host] '
-CONTAINER_NAME='dms-test_relay'
+CONTAINER1_NAME='dms-test_relay-default'
+CONTAINER2_NAME='dms-test_relay-no-default'
 
 function setup_file() {
+  export CONTAINER_NAME
+
+  # The default relay host is an MTA in the same container:
+  CONTAINER_NAME=${CONTAINER1_NAME}
+  __setup_container \
+    --env DMS_DEFAULT_RELAY_HOST='[tls-mta.test]:12525' \
+    --env DMS_RELAY_USER=smtp_user \
+    --env DMS_RELAY_PASSWORD=smtp_password
+
+  # Only has the relay hosts and credentials from the config files:
+  CONTAINER_NAME=${CONTAINER2_NAME}
+  __setup_container
+}
+
+function setup() { CONTAINER_NAME=${CONTAINER1_NAME} ; }
+
+function teardown_file() { docker rm -f "${CONTAINER1_NAME}" "${CONTAINER2_NAME}" ; }
+
+function __setup_container() {
   _init_with_defaults
 
   mv "${TEST_TMP_CONFIG}/relay-hosts/"* "${TEST_TMP_CONFIG}/"
-  # The last line lacks a newline, the default mappings are appended after it:
-  printf '%s' '@no-newline.tld [other.relay.com]:587' >>"${TEST_TMP_CONFIG}/postfix-relaymap.cf"
+  echo '@own-relay.test [tls-mta.test]:12525' >>"${TEST_TMP_CONFIG}/postfix-relaymap.cf"
 
-  # Two MTAs that receive directly delivered mail, only one supports TLS (own hostnames avoid Postfix's loop detection):
+  # Two MTAs that receive outbound mail, only one supports TLS (own hostnames avoid Postfix's loop detection):
   cat >"${TEST_TMP_CONFIG}/user-patches.sh" <<'USER_PATCHES'
 #!/bin/bash
 for MTA in '127.0.0.2 plaintext-mta.test none' '127.0.0.3 tls-mta.test may'; do
@@ -25,17 +44,12 @@ for MTA in '127.0.0.2 plaintext-mta.test none' '127.0.0.3 tls-mta.test may'; do
     "${SERVICE}/smtpd_milters=" \
     "${SERVICE}/content_filter=discard:"
 done
-postconf -P \
-  'smtp-direct/unix/smtp_tcp_port=12525' \
-  'smtp-direct/unix/smtp_dns_support_level=disabled' \
-  'smtp-direct/unix/smtp_host_lookup=native'
+postconf 'smtp_dns_support_level = disabled' 'smtp_host_lookup = native'
+postconf -P 'smtp-direct/unix/smtp_tcp_port=12525'
 USER_PATCHES
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --env DMS_RELAY_HOST=default.relay.com
-    --env DMS_RELAY_PORT=2525
-    --env DMS_RELAY_USER=smtp_user
-    --env DMS_RELAY_PASSWORD=smtp_password
+    "${@}"
     --env DMS_TRUSTED_NETWORKS=subnet
     --add-host plaintext-mta.test:127.0.0.2
     --add-host tls-mta.test:127.0.0.3
@@ -44,46 +58,30 @@ USER_PATCHES
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 }
 
-function teardown_file() { _default_teardown ; }
+# Sends a mail to `user@<RECIPIENT DOMAIN>`, and asserts that Postfix delivered it with the given service to the given MTA
+function __assert_delivery() {
+  local SENDER=${1}
+  local RECIPIENT_DOMAIN=${2}
+  local SERVICE=${3}
+  local MTA=${4}
+  # A unique recipient for each mail identifies it in the log:
+  local RECIPIENT="${BATS_TEST_NUMBER}-${SENDER%@*}@${RECIPIENT_DOMAIN}"
 
-@test 'default mapping is added from ENV variables' {
-  _run_in_container grep 'domainone.tld' /etc/postfix/relayhost_map
+  _run_in_container_bash "printf 'Subject: Test\n\nTest mail.\n' | sendmail -f '${SENDER}' '${RECIPIENT}'"
   assert_success
-  assert_output --regexp '^@domainone.tld[[:space:]]+\[default.relay.com\]:2525$'
+
+  run _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \
+    grep "to=<${RECIPIENT}>.*relay=.*status=" /var/log/mail/mail.log
+  assert_success
+  assert_output --partial " postfix/${SERVICE}["
+  assert_output --partial "relay=${MTA}:12525"
+  assert_output --partial 'status=sent'
 }
 
-@test 'default mapping is added from ENV variables for virtual user entry' {
-  _run_in_container grep 'domain1.tld' /etc/postfix/relayhost_map
-  assert_success
-  assert_output --regexp '^@domain1.tld[[:space:]]+\[default.relay.com\]:2525$'
-}
-
-# Before any change is detected, as DMS adds the missing newline to the file once the map was created:
-@test 'custom mapping is added from file (without a final newline)' {
-  _run_in_container grep 'no-newline.tld' /etc/postfix/relayhost_map
-  assert_success
-  assert_output '@no-newline.tld [other.relay.com]:587'
-}
-
-@test 'default mapping is added from ENV variables for new user entry' {
-  _run_in_container grep 'domainzero.tld' /etc/postfix/relayhost_map
-  assert_failure
-
-  _add_mail_account_then_wait_until_ready 'user0@domainzero.tld' 'password123'
-  _run_until_success_or_timeout 20 _exec_in_container grep 'domainzero.tld' /etc/postfix/relayhost_map
-  assert_success
-  assert_output --regexp '^@domainzero.tld[[:space:]]+\[default.relay.com\]:2525$'
-}
-
-@test 'default mapping is added from ENV variables for new virtual user (alias) entry' {
-  _run_in_container grep 'domain2.tld' /etc/postfix/relayhost_map
-  assert_failure
-
-  run ./setup.sh -c "${CONTAINER_NAME}" alias add 'user2@domain2.tld' 'user2@domaintwo.tld'
-  assert_success
-  _run_until_success_or_timeout 10 _exec_in_container grep 'domain2.tld' /etc/postfix/relayhost_map
-  assert_success
-  assert_output --regexp '^@domain2.tld[[:space:]]+\[default.relay.com\]:2525$'
+@test 'mail is sent through the default relay host, whatever the sender' {
+  __assert_delivery 'user1@domainone.tld' 'plaintext-mta.test' 'smtp' 'tls-mta.test[127.0.0.3]'
+  __assert_delivery 'external@unmanaged.test' 'plaintext-mta.test' 'smtp' 'tls-mta.test[127.0.0.3]'
+  __assert_delivery '' 'plaintext-mta.test' 'smtp' 'tls-mta.test[127.0.0.3]'
 }
 
 @test 'custom mapping is added from file' {
@@ -98,16 +96,13 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test 'only the ignored domain uses the transport for direct delivery' {
-  _run_in_container postmap -q '@domainthree.tld' texthash:/etc/postfix/sender_transport_map
+  _run_in_container cat /etc/postfix/sender_transport_map
   assert_success
-  assert_output 'smtp-direct:'
-
-  local SENDER
-  for SENDER in '@domainone.tld' '@domaintwo.tld'; do
-    _run_in_container postmap -q "${SENDER}" texthash:/etc/postfix/sender_transport_map
-    assert_success
-    assert_output 'DUNNO'
-  done
+  assert_output - <<'EOF'
+@domaintwo.tld smtp:
+@own-relay.test smtp:
+@domainthree.tld smtp-direct:
+EOF
 }
 
 @test 'mail from the ignored domain is delivered with optional TLS, TLS remains mandatory for relay hosts' {
@@ -115,21 +110,47 @@ function teardown_file() { _default_teardown ; }
   assert_success
   assert_output 'encrypt'
 
-  _run_in_container_bash 'printf "Subject: Direct\n\nTest mail.\n" | sendmail -f user3@domainthree.tld user@plaintext-mta.test user@tls-mta.test'
-  assert_success
-
-  local MTA
-  for MTA in 'plaintext-mta.test[127.0.0.2]' 'tls-mta.test[127.0.0.3]'; do
-    run _repeat_in_container_until_success_or_timeout 20 "${CONTAINER_NAME}" \
-      grep "postfix/smtp-direct/smtp\[.*to=<user@${MTA%[*}>.*status=" /var/log/mail/mail.log
-    assert_success
-    assert_output --partial "relay=${MTA}:12525"
-    assert_output --partial 'status=sent'
-  done
+  __assert_delivery 'user3@domainthree.tld' 'plaintext-mta.test' 'smtp-direct/smtp' 'plaintext-mta.test[127.0.0.2]'
+  __assert_delivery 'user3@domainthree.tld' 'tls-mta.test' 'smtp-direct/smtp' 'tls-mta.test[127.0.0.3]'
 
   _run_in_container grep 'postfix/smtp-direct/smtp\[.*TLS connection established' /var/log/mail/mail.log
   assert_success
   assert_output --partial 'to tls-mta.test[127.0.0.3]:12525'
+}
+
+@test 'without a default relay host, other mail is delivered directly with optional TLS' {
+  CONTAINER_NAME=${CONTAINER2_NAME}
+
+  _run_in_container postconf -hx smtp_tls_security_level
+  assert_success
+  assert_output 'encrypt'
+
+  __assert_delivery 'user1@domainone.tld' 'plaintext-mta.test' 'smtp-direct/smtp' 'plaintext-mta.test[127.0.0.2]'
+  __assert_delivery '' 'plaintext-mta.test' 'smtp-direct/smtp' 'plaintext-mta.test[127.0.0.2]'
+}
+
+@test 'without a default relay host, mail is sent through the relay host of the sender domain' {
+  CONTAINER_NAME=${CONTAINER2_NAME}
+
+  __assert_delivery 'user@own-relay.test' 'plaintext-mta.test' 'smtp' 'tls-mta.test[127.0.0.3]'
+}
+
+@test 'change detection keeps the default transport from postfix-main.cf' {
+  CONTAINER_NAME=${CONTAINER2_NAME}
+
+  _run_in_container postconf 'default_transport = smtp:[custom.relay.com]'
+  assert_success
+  _run_in_container_bash "echo '@domainfour.tld' >>/tmp/docker-mailserver/postfix-relaymap.cf"
+  assert_success
+  _run_until_success_or_timeout 20 _exec_in_container grep '^@domainfour.tld smtp-direct:$' /etc/postfix/sender_transport_map
+  assert_success
+
+  # The change was processed completely once Postfix is reloaded:
+  _run_until_success_or_timeout 20 _exec_in_container grep 'Completed handling of detected change' /var/log/supervisor/changedetector.log
+  assert_success
+  _run_in_container postconf -h default_transport
+  assert_success
+  assert_output 'smtp:[custom.relay.com]'
 }
 
 @test 'credentials are not used for direct delivery' {
@@ -155,17 +176,17 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test 'default auth entry is added' {
-  _run_in_container grep '^\[default.relay.com\]:2525\s\+smtp_user:smtp_password' /etc/postfix/sasl_passwd
+  _run_in_container grep '^\[tls-mta.test\]:12525\s\+smtp_user:smtp_password' /etc/postfix/sasl_passwd
   assert_success
   _should_output_number_of_lines 1
 }
 
 @test 'credentials from file take precedence over ENV for the same relay host' {
-  _run_in_container_bash "echo '[default.relay.com]:2525 file_user:file_password' >>/tmp/docker-mailserver/postfix-sasl-password.cf"
+  _run_in_container_bash "echo '[tls-mta.test]:12525 file_user:file_password' >>/tmp/docker-mailserver/postfix-sasl-password.cf"
   _run_until_success_or_timeout 20 _exec_in_container grep 'file_user' /etc/postfix/sasl_passwd
   assert_success
 
-  _run_in_container postmap -q '[default.relay.com]:2525' texthash:/etc/postfix/sasl_passwd
+  _run_in_container postmap -q '[tls-mta.test]:12525' texthash:/etc/postfix/sasl_passwd
   assert_success
   assert_output 'file_user:file_password'
 

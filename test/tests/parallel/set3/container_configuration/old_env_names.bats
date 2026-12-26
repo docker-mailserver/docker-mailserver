@@ -10,6 +10,8 @@ function teardown() { _default_teardown ; }
   local CUSTOM_SETUP_ARGUMENTS=(
     --env ENABLE_RSPAMD=1
     --env RELAY_PORT=
+    --env RELAY_HOST=mail.example.test
+    --env DEFAULT_RELAY_HOST=
     --env RELAY_PASSWORD__FILE=/path/to/file
     --env LDAP_TLS_REQUIRE_CERT=yes
     --env POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE=mail
@@ -31,7 +33,9 @@ function teardown() { _default_teardown ; }
   run docker logs "${CONTAINER_NAME}"
   assert_success
   assert_line --partial "'ENABLE_RSPAMD' is not supported anymore, use 'DMS_ENABLE_RSPAMD' instead"
-  assert_line --partial "'RELAY_PORT' is not supported anymore, use 'DMS_RELAY_PORT' instead"
+  assert_line --partial "'RELAY_PORT' is not supported anymore, use 'DMS_DEFAULT_RELAY_HOST=[<HOST>]:<PORT>' instead"
+  assert_line --partial "'RELAY_HOST' is not supported anymore, use 'DMS_DEFAULT_RELAY_HOST=[<HOST>]:<PORT>' instead"
+  assert_line --partial "'DEFAULT_RELAY_HOST' is not supported anymore, use 'DMS_DEFAULT_RELAY_HOST' instead"
   assert_line --partial "'RELAY_PASSWORD__FILE' is not supported anymore, use 'DMS_RELAY_PASSWORD__FILE' instead"
   assert_line --partial "'LDAP_TLS_REQUIRE_CERT' is not supported anymore, use 'DMS_LDAP_TLS_REQUIRE_CERT' instead"
   assert_line --partial "'POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE' is not supported anymore, use 'DMS_POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE' instead"

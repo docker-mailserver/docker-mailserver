@@ -165,10 +165,8 @@ function _postfix_dovecot_changes() {
 
   # Regenerate relay config via `helpers/relay.sh`:
   # - postfix-sasl-password.cf used by _relayhost_sasl
-  # - _populate_relayhost_map relies on:
-  #   - postfix-relaymap.cf
-  if [[ ${VHOST_UPDATED} -eq 1 ]] \
-  || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-relaymap.cf      ]] \
+  # - postfix-relaymap.cf used by _populate_relayhost_map + _populate_sender_transport_map
+  if [[ ${CHANGED} =~ ${DMS_DIR}/postfix-relaymap.cf      ]] \
   || [[ ${CHANGED} =~ ${DMS_DIR}/postfix-sasl-password.cf ]]
   then
     _log 'trace' 'Regenerating relay config (Postfix)'

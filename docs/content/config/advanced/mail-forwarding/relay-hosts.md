@@ -37,7 +37,7 @@ If your relay host requires implicit TLS, set its port in `DMS_DEFAULT_RELAY_HOS
 smtp/unix/smtp_tls_wrappermode=yes
 ```
 
-This applies to every delivery by the Postfix `smtp` service, so all outbound mail must then go to a relay host that accepts implicit TLS. Mail from [excluded domains](#advanced-configuration) is not affected.
+This applies to every relay host, so all of them must then accept implicit TLS. Mail that is [delivered directly](#advanced-configuration) is not affected.
 
 ## Different Settings per Sender Domain { #advanced-configuration }
 
@@ -50,7 +50,7 @@ setup relay add-domain <domain> <host> [<port>]
 # Relay host credentials for a sender domain:
 setup relay add-auth <domain> <username> [<password>]
 
-# Do not relay mail from this sender domain (not with the `DMS_DEFAULT_RELAY_HOST` ENV):
+# Do not relay mail from this sender domain, deliver it directly:
 setup relay exclude-domain <domain>
 
 # Remove the relay host (or the opt-out) and the credentials of a sender domain:
@@ -66,7 +66,7 @@ They manage two files in your config volume, which you can also edit yourself:
 @domain1.com        [smtp.mailgun.org]:587
 @domain2.com        [smtp.sendgrid.net]:2525
 
-# Opt-out (not with the `DMS_DEFAULT_RELAY_HOST` ENV):
+# Opt-out:
 @domain3.com
 ```
 
@@ -79,16 +79,20 @@ They manage two files in your config volume, which you can also edit yourself:
 [email-smtp.us-west-2.amazonaws.com]:2587 aws-user:secret
 ```
 
-With credentials configured, TLS is mandatory for outbound mail. The exception is mail from domains that you exclude with `exclude-domain`, which DMS delivers directly to the mail server of the recipient (_TLS is used when available, and credentials are never sent_).
+Mail that does not go through a relay host is delivered directly to the mail server of the recipient:
 
-/// note | Other mail that does not go through a relay host
+- Mail from sender domains that you exclude with `exclude-domain`.
+- Without `DMS_DEFAULT_RELAY_HOST`, mail from all senders without a relay host. This includes bounces, and mail that an alias forwards from an external sender.
 
-Without `DMS_DEFAULT_RELAY_HOST`, mail from senders that have neither a relay host nor an opt-out is delivered directly too, such as bounces or mail that an alias forwards from an external sender. TLS stays mandatory for this mail, so it is not delivered to servers without TLS support.
-///
+With credentials configured, TLS is mandatory for mail to a relay host. For mail that is delivered directly, TLS is used when available, and credentials are never sent.
 
-/// note | Overrides for excluded domains
+/// note | Postfix overrides for mail that is delivered directly
 
-Mail from excluded domains is sent by the Postfix service `smtp-direct` when credentials are configured. Overrides for only the `smtp` service do not apply to it, repeat them if needed: `smtp-direct/unix/...` in `postfix-master.cf`, and `smtp-direct_destination_...` for `smtp_destination_...` in `postfix-main.cf`.
+When relay hosts are configured, the Postfix service `smtp` sends mail to relay hosts, and `smtp-direct` delivers mail directly. Overrides for only the `smtp` service do not apply to `smtp-direct`, repeat them if needed: `smtp-direct/unix/...` in `postfix-master.cf`, and `smtp-direct_destination_...` for `smtp_destination_...` in `postfix-main.cf`.
+
+Without `DMS_DEFAULT_RELAY_HOST` and `postfix-relaymap.cf`, only `smtp` is used.
+
+Mail to domains that you add to `relay_domains` in `postfix-main.cf` is sent by the service `relay` instead, with the same credentials and TLS requirement as mail to relay hosts. To deliver it without them, select `smtp-direct` with `transport_maps`.
 ///
 
 ## Combining ENV and Config Files
@@ -99,8 +103,7 @@ Both are merged into the same Postfix tables, which can be surprising:
 | :--------- | :----- |
 | `setup relay add-auth` for a sender domain, plus `DMS_RELAY_USER` and `DMS_RELAY_PASSWORD` | Mail from that domain uses the credentials of `add-auth`. |
 | `setup relay add-domain` with a host other than `DMS_DEFAULT_RELAY_HOST` | Mail from that domain goes to the host of `add-domain`. `DMS_RELAY_USER` is not used for it, add credentials with `add-auth`. |
-| `DMS_RELAY_HOST` and `DMS_DEFAULT_RELAY_HOST` | Do not combine them. Mail from your domains goes to `DMS_RELAY_HOST`, but `DMS_RELAY_USER` is only used for `DMS_DEFAULT_RELAY_HOST`. |
-| `setup relay exclude-domain` with `DMS_DEFAULT_RELAY_HOST` | No effect, the mail is still relayed through `DMS_DEFAULT_RELAY_HOST`. |
+| `setup relay exclude-domain` with `DMS_DEFAULT_RELAY_HOST` | Mail from that domain is delivered directly, all other mail is relayed. |
 
 If in doubt, use only the ENV: remove `postfix-relaymap.cf` and `postfix-sasl-password.cf` from your config volume and create a new container.
 
@@ -170,9 +173,10 @@ docker compose logs | grep -E 'relay=smtp|stored mail'
 This feature is implemented by [`relay.sh`][dms-repo::helpers-relay], which configures these Postfix settings:
 
 ```ini-extra
-# `DMS_DEFAULT_RELAY_HOST`:
-relayhost = [smtp.relay-service.example]:587
-# Sender dependent relay hosts (`postfix-relaymap.cf` and `DMS_RELAY_HOST`):
+# `DMS_DEFAULT_RELAY_HOST` (`smtp-direct` when it is not set):
+default_transport = smtp:[smtp.relay-service.example]:587
+# Senders in `postfix-relaymap.cf` (`smtp:` with a relay host, `smtp-direct:` for the opt-out):
+sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map
 sender_dependent_relayhost_maps = texthash:/etc/postfix/relayhost_map
 
 # Only when credentials are configured:
@@ -181,8 +185,6 @@ smtp_sasl_auth_enable = yes
 smtp_sasl_security_options = noanonymous
 # `encrypt`, or `may` for the service `smtp-direct`:
 smtp_tls_security_level = ${{$smtp_sasl_auth_enable} == {no} ? {may} : {encrypt}}
-# Excluded domains use the service `smtp-direct` (not with `DMS_DEFAULT_RELAY_HOST`):
-sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map
 # Only with `postfix-sasl-password.cf`:
 smtp_sender_dependent_authentication = yes
 ```

@@ -8,19 +8,16 @@ This page provides a guide for configuring DMS to use [GMAIL as an SMTP relay ho
 
 [Configure a relay host in DMS][docs::relay]. This example shows how the related ENV settings map to the Gmail service config:
 
-- `DMS_RELAY_HOST` should be configured as [advised by Gmail][gmail-smtp::relay-host], there are two SMTP endpoints to choose:
-    - `smtp.gmail.com` (_for a personal Gmail account_)
-    - `smtp-relay.gmail.com` (_when using Google Workspace_)
-- `DMS_RELAY_PORT` should be set to [one of the supported Gmail SMTP ports][gmail-smtp::relay-port] (_eg: 587 for STARTTLS_).
+- `DMS_DEFAULT_RELAY_HOST` should be set to `[<HOST>]:<PORT>`:
+    - The host should be configured as [advised by Gmail][gmail-smtp::relay-host], there are two SMTP endpoints to choose:
+        - `smtp.gmail.com` (_for a personal Gmail account_)
+        - `smtp-relay.gmail.com` (_when using Google Workspace_)
+    - The port should be [one of the supported Gmail SMTP ports][gmail-smtp::relay-port] (_eg: 587 for STARTTLS_).
 - `DMS_RELAY_USER` should be your gmail address (`user@gmail.com`).
 - `DMS_RELAY_PASSWORD` should be your [App Password][gmail-smtp::app-password], **not** your personal gmail account password.
 
 ```env
-DMS_RELAY_HOST=smtp.gmail.com
-DMS_RELAY_PORT=587
-# Alternative to DMS_RELAY_HOST + DMS_RELAY_PORT which is compatible with LDAP:
 DMS_DEFAULT_RELAY_HOST=[smtp.gmail.com]:587
-
 DMS_RELAY_USER=username@gmail.com
 DMS_RELAY_PASSWORD=secret
 ```
