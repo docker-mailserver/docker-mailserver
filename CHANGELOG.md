@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Fixed
+
+- **TLS**
+  - `SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - Postfix and Dovecot are no longer reloaded when `acme.json` changes, but the certificate of DMS is the same as before (_e.g. when Traefik renews the certificate of another service_) ([#5012](https://github.com/docker-mailserver/docker-mailserver/pull/5012))
+  - `SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - A change of `acme.json` is no longer applied twice (_with two reloads of Postfix and Dovecot_) when `SSL_DOMAIN` is the hostname or the domain name of DMS, when `SSL_DOMAIN` is a wildcard for another domain (_e.g. `*.example.com` with the hostname `mail.internal.lan`_), or when the hostname of DMS has no subdomain (_e.g. `example.com`_) ([#5012](https://github.com/docker-mailserver/docker-mailserver/pull/5012))
+
 ### Documentation
 
 - **Debugging**

@@ -62,10 +62,11 @@ function _monitored_files_checksums() {
       "${SSL_ALT_KEY_PATH:-}"
     )
   elif [[ ${SSL_TYPE:-} == 'letsencrypt' ]]; then
-    # React to any cert changes within the following LetsEncrypt locations:
+    # React to any cert changes within the following LetsEncrypt locations
+    # (the cert of a wildcard `SSL_DOMAIN` is stored in a folder without the wildcard prefix):
     STAGING_FILES+=(
       /etc/letsencrypt/acme.json
-      /etc/letsencrypt/live/"${SSL_DOMAIN}"/*.pem
+      /etc/letsencrypt/live/"$(_strip_wildcard_prefix "${SSL_DOMAIN}")"/*.pem
       /etc/letsencrypt/live/"${HOSTNAME}"/*.pem
       /etc/letsencrypt/live/"${DOMAINNAME}"/*.pem
     )
@@ -78,6 +79,8 @@ function _monitored_files_checksums() {
   done
 
   if [[ -n ${CHANGED_FILES:-} ]]; then
-    sha512sum -- "${CHANGED_FILES[@]}"
+    # Sorted and without duplicates (e.g. `SSL_DOMAIN` and `HOSTNAME` with the same value),
+    # as `check-for-changes.sh` updates the entries of the certificates extracted from `acme.json`:
+    sha512sum -- "${CHANGED_FILES[@]}" | LC_ALL=C sort --unique
   fi
 }

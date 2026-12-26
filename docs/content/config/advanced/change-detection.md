@@ -36,7 +36,7 @@ A file that does not exist is skipped. When it is created later, that counts as 
 ### TLS Certificates
 
 - With `SSL_TYPE=manual`: the files that `SSL_CERT_PATH`, `SSL_KEY_PATH`, `SSL_ALT_CERT_PATH` and `SSL_ALT_KEY_PATH` point to.
-- With `SSL_TYPE=letsencrypt`: `/etc/letsencrypt/acme.json` (_the certificate store of Traefik_) and the `*.pem` files in `/etc/letsencrypt/live/<NAME>/`, where `<NAME>` is each of `SSL_DOMAIN`, the FQDN of the container (_`mail.example.com`_) and its domain name (_`example.com`_).
+- With `SSL_TYPE=letsencrypt`: `/etc/letsencrypt/acme.json` (_the certificate store of Traefik_) and the `*.pem` files in `/etc/letsencrypt/live/<NAME>/`, where `<NAME>` is each of `SSL_DOMAIN` (_without a wildcard prefix `*.`_), the FQDN of the container (_`mail.example.com`_) and its domain name (_`example.com`_).
 
 ## What Happens on a Change
 
@@ -56,9 +56,9 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 | `postfix-relaymap.cf`, `postfix-sasl-password.cf` | The relay config                                                                                                 |
 | Files in `rspamd/`                                | A change in `override.d/` or to `custom-commands.conf` rebuilds `/etc/rspamd/override.d/`: its contents are replaced with `override.d/`, and `custom-commands.conf` is applied on top. Then Rspamd is reloaded |
 | Certificate files of `SSL_TYPE=manual`            | The certificates are copied to the directory that Postfix and Dovecot use                                        |
-| `acme.json`                                       | The certificate is extracted from it                                                                             |
+| `acme.json`                                       | The certificate is extracted from it. Nothing else is done (_no reload_) when it is the same as before, e.g. after Traefik renewed the certificate of another service |
 
-Every detected change ends with a reload of Postfix and (_unless `SMTP_ONLY=1`_) Dovecot. With `ENABLE_AMAVIS=1`, Amavis is reloaded too when the managed domains changed. Changed `.pem` files in `/etc/letsencrypt/live/` (_without `acme.json`_) only trigger these reloads.
+Every other detected change ends with a reload of Postfix and (_unless `SMTP_ONLY=1`_) Dovecot. With `ENABLE_AMAVIS=1`, Amavis is reloaded too when the managed domains changed. Changed `.pem` files in `/etc/letsencrypt/live/` (_without `acme.json`_) only trigger these reloads.
 
 /// note | `ACCOUNT_PROVISIONER=LDAP`
 
