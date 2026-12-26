@@ -1292,54 +1292,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#dms_pflogsumm_recipient" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_PFLOGSUMM_RECIPIENT
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dms_pflogsumm_sender" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_PFLOGSUMM_SENDER
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#dms_logwatch_interval" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         DMS_LOGWATCH_INTERVAL
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dms_logwatch_recipient" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_LOGWATCH_RECIPIENT
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dms_logwatch_sender" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_LOGWATCH_SENDER
       </span>
     </span>
   </a>
@@ -5187,54 +5143,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#dms_pflogsumm_recipient" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_PFLOGSUMM_RECIPIENT
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dms_pflogsumm_sender" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_PFLOGSUMM_SENDER
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#dms_logwatch_interval" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         DMS_LOGWATCH_INTERVAL
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dms_logwatch_recipient" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_LOGWATCH_RECIPIENT
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dms_logwatch_sender" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_LOGWATCH_SENDER
       </span>
     </span>
   </a>
@@ -6838,18 +6750,6 @@ Since it is experimental, it is switched off by default.</p>
 <li>daily_cron =&gt; Daily report for the previous day</li>
 <li>logrotate =&gt; Full report based on the mail log when it is rotated</li>
 </ul>
-<h5 id="dms_pflogsumm_recipient">DMS_PFLOGSUMM_RECIPIENT</h5>
-<p>Recipient address for Postfix log summary reports.</p>
-<ul>
-<li><strong>not set</strong> =&gt; Use DMS_REPORT_RECIPIENT or DMS_POSTMASTER_ADDRESS</li>
-<li>=&gt; Specify the recipient address(es)</li>
-</ul>
-<h5 id="dms_pflogsumm_sender">DMS_PFLOGSUMM_SENDER</h5>
-<p>Sender address (<code>FROM</code>) for pflogsumm reports (if Postfix log summary reports are enabled).</p>
-<ul>
-<li><strong>not set</strong> =&gt; Use DMS_REPORT_SENDER</li>
-<li>=&gt; Specify the sender address</li>
-</ul>
 <h5 id="dms_logwatch_interval">DMS_LOGWATCH_INTERVAL</h5>
 <p>Interval for logwatch report.</p>
 <ul>
@@ -6857,26 +6757,14 @@ Since it is experimental, it is switched off by default.</p>
 <li>daily =&gt; Send a daily report</li>
 <li>weekly =&gt; Send a report every week</li>
 </ul>
-<h5 id="dms_logwatch_recipient">DMS_LOGWATCH_RECIPIENT</h5>
-<p>Recipient address for logwatch reports if they are enabled.</p>
-<ul>
-<li><strong>not set</strong> =&gt; Use DMS_REPORT_RECIPIENT or DMS_POSTMASTER_ADDRESS</li>
-<li>=&gt; Specify the recipient address(es)</li>
-</ul>
-<h5 id="dms_logwatch_sender">DMS_LOGWATCH_SENDER</h5>
-<p>Sender address (<code>FROM</code>) for logwatch reports if logwatch reports are enabled.</p>
-<ul>
-<li><strong>not set</strong> =&gt; Use DMS_REPORT_SENDER</li>
-<li>=&gt; Specify the sender address</li>
-</ul>
 <h5 id="dms_report_recipient">DMS_REPORT_RECIPIENT</h5>
-<p>Defines who receives reports (if they are enabled).</p>
+<p>Defines who receives the pflogsumm and logwatch reports (if they are enabled).</p>
 <ul>
 <li><strong>empty</strong> =&gt; Use DMS_POSTMASTER_ADDRESS</li>
-<li>=&gt; Specify the recipient address</li>
+<li>=&gt; Specify the recipient address(es), separated by commas without spaces</li>
 </ul>
 <h5 id="dms_report_sender">DMS_REPORT_SENDER</h5>
-<p>Defines who sends reports (if they are enabled).</p>
+<p>Defines the sender address (<code>FROM</code>) of the pflogsumm and logwatch reports (if they are enabled).</p>
 <ul>
 <li><strong>empty</strong> =&gt; <code>mailserver-report@&lt;DMS FQDN&gt;</code> (<em>e.g. <code>mailserver-report@mail.example.com</code></em>)</li>
 <li>=&gt; Specify the sender address</li>
