@@ -62,6 +62,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Rspamd**
+  - Mail is no longer delivered without a virus scan while ClamAV is unavailable (_e.g. for a short time after each start_). DMS now defers it with `451 4.7.1 Virus scan failed, try again later`. If ClamAV stays down, DMS therefore accepts no mail that Rspamd has to scan. If you have your own `rules` in `rspamd/override.d/force_actions.conf`, [add the new rule to them](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#anti-virus-clamav) ([#5035](https://github.com/docker-mailserver/docker-mailserver/issues/5035), [#5038](https://github.com/docker-mailserver/docker-mailserver/pull/5038))
 - **TLS**
   - `DMS_SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - DMS no longer keeps using the outdated certificate of its FQDN when `acme.json` changes to a wildcard certificate. It also prefers a wildcard certificate to a separate certificate for the bare domain, which does not cover the FQDN ([#5016](https://github.com/docker-mailserver/docker-mailserver/pull/5016))
 - **Fetchmail**

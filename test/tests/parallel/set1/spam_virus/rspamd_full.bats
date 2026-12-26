@@ -412,6 +412,20 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'groups_enabled = [dkim];'
 }
 
+@test 'defers mail while ClamAV is unavailable' {
+  _run_in_container supervisorctl stop clamav
+  assert_success
+
+  # shellcheck disable=SC2016
+  run _send_email_with_msgid 'rspamd-test-email-clamav-unavailable' --expect-rejection \
+    --body 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+  assert_output --partial '451 4.7.1 Virus scan failed, try again later'
+
+  # Mail that is rejected for another reason is not deferred:
+  run _send_spam --expect-rejection
+  assert_output --partial '554 5.7.1 Gtube pattern'
+}
+
 @test "a change in 'override.d/' does not drop the settings from 'custom-commands.conf'" {
   local MODULE_PATH='/etc/rspamd/override.d/testmodule_complicated.conf'
   _run_in_container grep -F '    anOption = anotherValue;' "${MODULE_PATH}"
