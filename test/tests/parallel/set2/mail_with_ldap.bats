@@ -600,7 +600,7 @@ EOF
 
 # Requires ENV `DMS_PFLOGSUMM_TRIGGER=logrotate`
 @test "pflogsumm delivery" {
-  # Verify default sender is `mailserver-report` when ENV `DMS_PFLOGSUMM_SENDER` + `DMS_REPORT_SENDER` are unset:
+  # Verify default sender is `mailserver-report` when ENV `DMS_REPORT_SENDER` is unset:
   # NOTE: Mail is sent from Postfix (configured hostname used as domain part)
   _run_in_container grep "mailserver-report@${FQDN_MAIL}" /etc/logrotate.d/maillog
   assert_success
