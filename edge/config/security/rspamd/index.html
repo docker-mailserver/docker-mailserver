@@ -3545,7 +3545,17 @@
 <p class="admonition-title">Attention</p>
 <p>Read this section carefully if you want to understand how Rspamd is integrated into DMS and how it works (on a surface level).</p>
 </div>
-<p>Rspamd is integrated as a milter into DMS. When enabled, Postfix's <code>main.cf</code> configuration file includes the parameter <code>rspamd_milter = inet:localhost:11332</code>, which is added to <code>smtpd_milters</code>. As a milter, Rspamd can inspect incoming and outgoing e-mails.</p>
+<p>Rspamd is integrated as a milter into DMS. When enabled, Postfix's <code>main.cf</code> configuration file includes the parameter <code>rspamd_milter = { inet:localhost:11332, default_action=shutdown }</code>, which is added to <code>smtpd_milters</code>. As a milter, Rspamd can inspect incoming and outgoing e-mails.</p>
+<div class="admonition note">
+<p class="admonition-title">Mail is deferred while Rspamd is unavailable</p>
+<p>When Postfix cannot reach Rspamd, it answers new connections with the temporary error <code>421 &lt;DMS_FQDN&gt; Service unavailable - try again later</code> and closes them. The sending server tries again later. Mail clients cannot send mail in this time either.</p>
+<details class="warning">
+<summary>Accept mail without any checks instead</summary>
+<p>To accept mail while Rspamd is unavailable (<em>unchecked, and outgoing mail without a DKIM signature</em>), add this to <a href="../../advanced/override-defaults/postfix/"><code>postfix-main.cf</code></a>:</p>
+<div class="highlight"><span class="filename">postfix-main.cf</span><pre><span></span><code>rspamd_milter = inet:localhost:11332
+</code></pre></div>
+</details>
+</div>
 <p>Each mail is assigned what Rspamd calls symbols: when an e-mail matches a specific criterion, the e-mail receives a symbol. Afterward, Rspamd applies a <em>spam score</em> (as usual with anti-spam software) to the e-mail.</p>
 <ul>
 <li>The score itself is calculated by adding the values of the individual symbols applied earlier. The higher the spam score is, the more likely the e-mail is spam.</li>
