@@ -62,10 +62,11 @@ function _monitored_files_checksums() {
       "${SSL_ALT_KEY_PATH:-}"
     )
   elif [[ ${SSL_TYPE:-} == 'letsencrypt' ]]; then
-    # React to any cert changes within the following LetsEncrypt locations:
+    # React to any cert changes within the following LetsEncrypt locations
+    # (the cert of a wildcard `SSL_DOMAIN` is stored in a folder without the wildcard prefix):
     STAGING_FILES+=(
       /etc/letsencrypt/acme.json
-      /etc/letsencrypt/live/"${SSL_DOMAIN}"/*.pem
+      /etc/letsencrypt/live/"$(_strip_wildcard_prefix "${SSL_DOMAIN}")"/*.pem
       /etc/letsencrypt/live/"${HOSTNAME}"/*.pem
       /etc/letsencrypt/live/"${DOMAINNAME}"/*.pem
     )

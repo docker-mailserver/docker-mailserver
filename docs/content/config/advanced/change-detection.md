@@ -36,7 +36,7 @@ A file that does not exist is skipped. When it is created later, that counts as 
 ### TLS Certificates
 
 - With `SSL_TYPE=manual`: the files that `SSL_CERT_PATH`, `SSL_KEY_PATH`, `SSL_ALT_CERT_PATH` and `SSL_ALT_KEY_PATH` point to.
-- With `SSL_TYPE=letsencrypt`: `/etc/letsencrypt/acme.json` (_the certificate store of Traefik_) and the `*.pem` files in `/etc/letsencrypt/live/<NAME>/`, where `<NAME>` is each of `SSL_DOMAIN`, the FQDN of the container (_`mail.example.com`_) and its domain name (_`example.com`_).
+- With `SSL_TYPE=letsencrypt`: `/etc/letsencrypt/acme.json` (_the certificate store of Traefik_) and the `*.pem` files in `/etc/letsencrypt/live/<NAME>/`, where `<NAME>` is each of `SSL_DOMAIN` (_without a wildcard prefix `*.`_), the FQDN of the container (_`mail.example.com`_) and its domain name (_`example.com`_).
 
 ## What Happens on a Change
 
