@@ -415,6 +415,28 @@ function teardown_file() { _default_teardown ; }
   assert_output 'nocomma@example.com target2@forward.com'
 }
 
+@test "alias del (recipient that is listed several times in a row)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  {
+    echo 'twice@example.com target1@forward.com,target1@forward.com,target2@forward.com target1@forward.com target1@forward.com'
+    echo 'twice_only@example.com target1@forward.com target1@forward.com,'
+    echo 'local@example.com b bb'
+  } >>"${DATABASE_VIRTUAL}"
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del twice@example.com target1@forward.com
+  assert_success
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del twice_only@example.com target1@forward.com
+  assert_success
+  run grep '^twice' "${DATABASE_VIRTUAL}"
+  assert_output 'twice@example.com target2@forward.com'
+
+  # Another recipient that only repeats the same characters is kept:
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del local@example.com b
+  assert_success
+  run grep '^local@' "${DATABASE_VIRTUAL}"
+  assert_output 'local@example.com bb'
+}
+
 @test "alias add + del (addresses in a different case)" {
   local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
   ./setup.sh -c "${CONTAINER_NAME}" alias add case@example.com target1@forward.com
