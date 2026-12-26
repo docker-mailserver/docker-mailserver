@@ -2439,6 +2439,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#containerfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Containerfile
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#about-docker" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2932,6 +2943,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#containerfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Containerfile
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#about-docker" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3036,11 +3058,14 @@
 <h3 id="submodules">Submodules</h3>
 <p>You'll need to retrieve the git submodules prior to building your own Docker image. From within your copy of the git repo run the following to retrieve the submodules and build the Docker image:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>submodule<span class="w"> </span>update<span class="w"> </span>--init<span class="w"> </span>--recursive
-docker<span class="w"> </span>build<span class="w"> </span>--tag<span class="w"> </span>&lt;YOUR<span class="w"> </span>CUSTOM<span class="w"> </span>IMAGE<span class="w"> </span>NAME&gt;<span class="w"> </span>.
+docker<span class="w"> </span>build<span class="w"> </span>--file<span class="w"> </span>Containerfile<span class="w"> </span>--tag<span class="w"> </span>&lt;YOUR<span class="w"> </span>CUSTOM<span class="w"> </span>IMAGE<span class="w"> </span>NAME&gt;<span class="w"> </span>.
 </code></pre></div>
 <p>Or, you can clone and retrieve the submodules in one command:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>--recurse-submodules<span class="w"> </span>https://github.com/docker-mailserver/docker-mailserver
 </code></pre></div>
+<h3 id="containerfile">Containerfile</h3>
+<p>Docker only finds a file named <code>Dockerfile</code> by itself, so <code>--file</code> is required. With Compose, set <code>dockerfile: Containerfile</code> under <code>build</code>. Podman finds the <code>Containerfile</code> without the option.</p>
+<p>With Podman, version 5 or newer is required, because older versions do not support all heredocs (<code>RUN &lt;&lt;EOF</code>) that the <code>Containerfile</code> uses. Buildah and Podman cannot build the image with <code>--isolation chroot</code>.</p>
 <h3 id="about-docker">About Docker</h3>
 <h4 id="minimum-supported-version">Minimum supported version</h4>
 <p>We make use of build features that require a recent version of Docker. v23.0 or newer is advised, but earlier releases may work.</p>
@@ -3049,7 +3074,7 @@ docker<span class="w"> </span>build<span class="w"> </span>--tag<span class="w">
 <li>If you are using a version of Docker prior to v23.0, you will need to enable BuildKit via the ENV <a href="https://docs.docker.com/build/buildkit/#getting-started"><code>DOCKER_BUILDKIT=1</code></a>.</li>
 </ul>
 <h4 id="build-arguments-optional">Build Arguments (Optional)</h4>
-<p>The <code>Dockerfile</code> includes several build <a href="https://docs.docker.com/reference/dockerfile/#using-arg-variables"><code>ARG</code></a> instructions that can be configured:</p>
+<p>The <code>Containerfile</code> includes several build <a href="https://docs.docker.com/reference/dockerfile/#using-arg-variables"><code>ARG</code></a> instructions that can be configured:</p>
 <ul>
 <li><code>DOVECOT_COMMUNITY_REPO</code>: Install Dovecot from the community repo instead of from Debian (default = 0) </li>
 <li><code>DMS_RELEASE</code>: The image version (default = edge)</li>
