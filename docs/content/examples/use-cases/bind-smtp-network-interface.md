@@ -63,7 +63,7 @@ smtp/unix/smtp_bind_address=198.51.100.42
 smtp/unix/smtp_bind_address6=2001:DB8::42
 ```
 
-If that avoids the concern with `smtp-amavis`, you may still need to additionally override for the [`relay` transport][gh-src::postfix-master-cf::relay-transport] as well if you have configured DMS to send mail through a relay service.
+If that avoids the concern with `smtp-amavis`, you may still need to additionally override for the [`relay` transport][gh-src::postfix-master-cf::relay-transport] as well if you have configured `relay_domains`. If you have [configured relay hosts][docs::relay-hosts-advanced], repeat it for the `smtp-direct` service too, which delivers mail that does not go through a relay host.
 ///
 /////
         
@@ -108,6 +108,7 @@ networks:
 [docker-docs::compose-config::networks]: https://docs.docker.com/reference/compose-file/container-spec/#networks
 
 [docs::overrides-postfix]: ../../config/advanced/override-defaults/postfix.md
+[docs::relay-hosts-advanced]: ../../config/advanced/mail-forwarding/relay-hosts.md#advanced-configuration
 [postfix-docs::smtp-bind-address-ipv4]: https://www.postfix.org/postconf.5.html#smtp_bind_address
 [postfix-docs::smtp-bind-address-ipv6]: https://www.postfix.org/postconf.5.html#smtp_bind_address6
 

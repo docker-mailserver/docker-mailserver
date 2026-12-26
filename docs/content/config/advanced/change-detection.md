@@ -44,7 +44,7 @@ At the end of the container setup, DMS stores the hash of each monitored file. A
 
 | Changed file                                      | What DMS applies                                                                                                 |
 | :------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------- |
-| `postfix-accounts.cf`, `postfix-virtual.cf`       | The managed domains (_`/etc/postfix/vhost`_), the Dovecot and Postfix accounts, the virtual aliases, the relay config |
+| `postfix-accounts.cf`, `postfix-virtual.cf`       | The managed domains (_`/etc/postfix/vhost`_), the Dovecot and Postfix accounts, the virtual aliases                   |
 | `postfix-aliases.cf`                              | The Dovecot and Postfix accounts, the system aliases (_`/etc/aliases`_)                                          |
 | `postfix-regexp.cf`                               | The regexp aliases                                                                                               |
 | `postfix-senders.cf`                              | The additional sender addresses of accounts (_`DMS_SPOOF_PROTECTION=1`_)                                             |

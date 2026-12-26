@@ -120,7 +120,7 @@ function _setup_postfix_late() {
   fi
 
   __postfix__log 'trace' 'Configuring relay host'
-  _setup_relayhost
+  _process_relayhost_configs
 
   __postfix__setup_override_configuration
 }
