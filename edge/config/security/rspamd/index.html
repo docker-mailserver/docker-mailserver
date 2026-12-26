@@ -1506,6 +1506,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Anti-Virus (ClamAV)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#external-clamav" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Using an External ClamAV
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -3249,6 +3266,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Anti-Virus (ClamAV)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#external-clamav" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Using an External ClamAV
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -3633,6 +3667,59 @@
 <p>DMS disables certain modules (<code>clickhouse</code>, <code>elastic</code>, <code>neural</code>, <code>reputation</code>, <code>spamassassin</code>, <code>url_redirector</code>, <code>metric_exporter</code>) by default. We believe these are not required in a standard setup, and they would otherwise needlessly use system resources.</p>
 <h4 id="anti-virus-clamav">Anti-Virus (ClamAV)</h4>
 <p>You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable <code>DMS_ENABLE_CLAMAV=1</code>.</p>
+<h5 id="external-clamav">Using an External ClamAV</h5>
+<p>Rspamd can also use a ClamAV instance that runs outside of the DMS container, for example to give ClamAV its own memory limit, or to share one instance between several mail servers. It does not save memory: <code>clamd</code> needs about 1 GB wherever it runs, and about twice as much for a short time when it reloads its signatures.</p>
+<ol>
+<li>Keep <code>DMS_ENABLE_CLAMAV=0</code> (<em>the default</em>), so that DMS does not start its own ClamAV.</li>
+<li>
+<p>Run ClamAV, for example with the <a href="https://docs.clamav.net/manual/Installing/Docker.html">official image</a>. Add this to your <code>compose.yaml</code>:</p>
+<div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">clamav</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">service_healthy</span>
+
+<span class="w">  </span><span class="nt">clamav</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/clamav/clamav-debian:stable</span>
+<span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">clamav-db:/var/lib/clamav</span>
+
+<span class="nt">volumes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">clamav-db</span><span class="p">:</span>
+</code></pre></div>
+</li>
+<li>
+<p>Point Rspamd to it. This replaces the whole <code>ClamAV</code> section that DMS ships (<em>the two are not merged</em>), so it must be complete:</p>
+<div class="highlight"><span class="filename">rspamd/override.d/antivirus.conf</span><pre><span></span><code><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+
+<span class="n">ClamAV</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"clamav"</span><span class="p">;</span>
+<span class="w">    </span><span class="n">servers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"clamav:3310"</span><span class="p">;</span>
+<span class="w">    </span><span class="n">action</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"reject"</span><span class="p">;</span>
+<span class="w">    </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="err">'</span><span class="n">$</span><span class="p">{</span><span class="n">SCANNER</span><span class="p">}</span><span class="w"> </span><span class="n">FOUND</span><span class="w"> </span><span class="n">VIRUS</span><span class="w"> </span><span class="s">"${VIRUS}"</span><span class="err">'</span><span class="p">;</span>
+<span class="w">    </span><span class="n">scan_mime_parts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="w">    </span><span class="n">symbol</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"CLAM_VIRUS"</span><span class="p">;</span>
+<span class="w">    </span><span class="n">log_clean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">    </span><span class="n">max_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">25000000</span><span class="p">;</span>
+<span class="w">    </span><span class="n">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+<span class="w">    </span><span class="n">retransmits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Do not expose the port of ClamAV</p>
+<p><code>clamd</code> has neither encryption nor authentication, and it receives the full content of your mail. Do not publish port 3310. If ClamAV runs on another host, connect both hosts through a private network or a VPN.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Differences to the built-in ClamAV</p>
+<ul>
+<li>This section only covers Rspamd. DMS configures Amavis for the built-in ClamAV only.</li>
+<li><code>DMS_CLAMAV_MESSAGE_SIZE_LIMIT</code> has no effect. When you raise <a href="../../environment/#dms_postfix_message_size_limit"><code>DMS_POSTFIX_MESSAGE_SIZE_LIMIT</code></a>, also raise <code>max_size</code> above (<em>in bytes</em>), because Rspamd does not scan larger mail. The limits <code>StreamMaxLength</code>, <code>MaxFileSize</code> and <code>MaxScanSize</code> in the <code>clamd.conf</code> of ClamAV must not be lower (<em>the official image defaults to 100 MiB or more</em>).</li>
+<li>The health check of DMS does not cover an external ClamAV, so monitor it yourself. While Rspamd cannot connect to <code>clamd</code> (<em>e.g. because it was stopped</em>), and for up to a few minutes after it is back, mail is delivered without a virus scan (<a href="https://github.com/docker-mailserver/docker-mailserver/issues/5035">#5035</a>).</li>
+</ul>
+</div>
 <h4 id="rspamd-module-rbl">RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists)</h4>
 <p>The <a href="https://docs.rspamd.com/modules/rbl/">RBL module</a> is enabled by default. As a consequence, Rspamd will perform DNS lookups to various blacklists. Whether an RBL or a DNSBL is queried depends on where the domain name was obtained: RBL servers are queried with IP addresses extracted from message headers, DNSBL server are queried with domains and IP addresses extracted from the message body (<a href="https://forum.eset.com/topic/25277-dnsbl-vs-rbl-mail-security/#comment-119818">source</a>).</p>
 <details class="warning">
