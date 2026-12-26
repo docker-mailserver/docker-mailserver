@@ -165,6 +165,7 @@ function _common_container_create() {
     --env DMS_POSTFIX_INET_PROTOCOLS=ipv4 \
     --env DMS_DOVECOT_INET_PROTOCOLS=ipv4 \
     --env DMS_LOG_LEVEL=debug \
+    --env DMS_SSL_TYPE=none \
     "${X_EXTRA_ARGS[@]}" \
     "${IMAGE_NAME}"
 

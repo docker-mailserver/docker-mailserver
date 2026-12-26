@@ -38,6 +38,7 @@ function _register_functions() {
   # ? >> Checks
 
   _register_check_function '_check_hostname'
+  _register_check_function '_check_ssl_type'
   _register_check_function '_check_spam_prefix'
   _register_check_function '_check_pop3_spam_to_junk'
 

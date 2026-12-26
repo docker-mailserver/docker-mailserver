@@ -26,6 +26,12 @@ function _check_hostname() {
   fi
 }
 
+function _check_ssl_type() {
+  if [[ -z ${DMS_SSL_TYPE} ]]; then
+    _dms_panic__general "'DMS_SSL_TYPE' is required, set it to 'none' to run without TLS (insecure)"
+  fi
+}
+
 function _check_spam_prefix() {
   # This check should be independent of DMS_ENABLE_POP3 and DMS_ENABLE_IMAP
   if [[ ${DMS_MOVE_SPAM_TO_JUNK} -eq 0 ]] \

@@ -31,7 +31,6 @@ Postfix (DMS) --> tlsrpt-collectd --> tlsrpt-reportd --> report address of the r
 /// info | Requirements
 
 - Postfix only reports for destination domains that publish a TLSRPT record **and** are checked with [MTA-STS][docs::mta-sts] or DANE. Opportunistic TLS to other domains is not reported.
-- DMS only uses TLS for outbound mail when [TLS is configured][docs::ssl] (`DMS_SSL_TYPE`), otherwise `smtp_tls_security_level` is `none`.
 ///
 
 The reporter is [`tlsrpt-reporter`][gh::tlsrpt-reporter] from the TLSRPT authors. It is not packaged for Debian, and no prebuilt image is published, so the example builds the image from a pinned release tag using the Dockerfile in the project's `contrib/docker` directory.
@@ -136,7 +135,6 @@ Every trusted client can send mail as any sender through DMS. Do not trust a wid
 - After the UTC day changes, `tlsrpt-reportd` creates a report for the previous day and sends it within the following ten hours (`TLSRPT_REPORTD_SPREAD_OUT_DELIVERY`, in seconds). `docker compose exec tlsrpt-reportd tlsrptctl status --dbname /tlsrpt-data/reportd.sqlite` lists fetched and sent reports.
 
 [docs::mta-sts]: mta-sts.md
-[docs::ssl]: ../security/ssl.md
 [docs::volumes-state]: ../advanced/optional-config.md#volumes-state
 [docs::dkim]: dkim_dmarc_spf.md#dkim
 [docs::dkim-generating-keys]: dkim_dmarc_spf.md#generating-keys

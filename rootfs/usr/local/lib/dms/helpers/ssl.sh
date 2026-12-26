@@ -134,15 +134,13 @@ function _setup_ssl() {
       # Conditional handling depends on the success of `_extract_certs_from_acme`,
       # Failure tries the next fallback FQDN to try extract a certificate from.
       # Subshell not used in conditional to ensure extraction log output is still captured
-      if [[ -n ${DMS_SSL_DOMAIN} ]] && _extract_certs_from_acme "${DMS_SSL_DOMAIN}"; then
-        EXTRACTED_DOMAIN=('DMS_SSL_DOMAIN' "${DMS_SSL_DOMAIN}")
-      elif _extract_certs_from_acme "${HOSTNAME}"; then
+      if _extract_certs_from_acme "${HOSTNAME}"; then
         EXTRACTED_DOMAIN=('HOSTNAME' "${HOSTNAME}")
-      elif _extract_certs_from_acme "${DOMAINNAME}"; then
-        EXTRACTED_DOMAIN=('DOMAINNAME' "${DOMAINNAME}")
-      # A wildcard cert without the bare domain in its SANs only matches `*.example.com`:
+      # Before the bare domain, as only the wildcard cert covers HOSTNAME when `acme.json` has separate certs for both:
       elif [[ ${HOSTNAME#*.} == "${DOMAINNAME}" ]] && _extract_certs_from_acme "*.${DOMAINNAME}"; then
         EXTRACTED_DOMAIN=('DOMAINNAME' "*.${DOMAINNAME}")
+      elif _extract_certs_from_acme "${DOMAINNAME}"; then
+        EXTRACTED_DOMAIN=('DOMAINNAME' "${DOMAINNAME}")
       else
         _log 'warn' "letsencrypt (acme.json) failed to identify a certificate to extract"
       fi
@@ -160,16 +158,13 @@ function _setup_ssl() {
       _log 'debug' "Configuring SSL using 'letsencrypt'"
 
       # `docker-mailserver` will only use one certificate from an FQDN folder in `/etc/letsencrypt/live/`.
-      # We iterate the sequence [DMS_SSL_DOMAIN, HOSTNAME, DOMAINNAME] to find a matching FQDN folder.
+      # We iterate the sequence [HOSTNAME, DOMAINNAME] to find a matching FQDN folder.
       # This same sequence is used for the Traefik `acme.json` certificate extraction process, which outputs the FQDN folder.
       #
       # eg: If HOSTNAME (mail.example.test) doesn't exist, try DOMAINNAME (example.test).
-      # DMS_SSL_DOMAIN if set will take priority and is generally expected to have a wildcard prefix.
-      # DMS_SSL_DOMAIN will have any wildcard prefix stripped for the output FQDN folder it is stored in.
       # TODO: A wildcard cert needs to be provisioned via Traefik to validate if acme.json contains any other value for `main` or `sans` beyond the wildcard.
       #
       # NOTE: HOSTNAME is set via `helpers/dns.sh`, it is not the original system HOSTNAME ENV anymore.
-      # TODO: DMS_SSL_DOMAIN is Traefik specific, it no longer seems relevant and should be considered for removal.
 
       _traefik_support
 
@@ -313,35 +308,32 @@ function _setup_ssl() {
       fi
       ;;
 
-    ( '' ) # No SSL/TLS certificate used/required, plaintext auth permitted over insecure connections
+    ( 'none' ) # No SSL/TLS certificate used/required, plaintext auth permitted over insecure connections
       _log 'warn' '!! INSECURE !! SSL configured with plain text access - DO NOT USE FOR PRODUCTION DEPLOYMENT'
       # Untested. Not officially supported.
 
       # Postfix configuration:
-      # smtp_tls_security_level (default: 'may', amavis 'none' x2) | http://www.postfix.org/postconf.5.html#smtp_tls_security_level
-      # '_setup_postfix_relay_hosts' also changes 'smtp_tls_security_level' ('encrypt', or 'may' for 'smtp-direct')
+      # Only inbound connections (`smtpd_*`) are changed. Outbound mail (`smtp_*`) needs no certificate and keeps using TLS.
       # smtpd_tls_security_level (default: 'may', port 587 'encrypt') | http://www.postfix.org/postconf.5.html#smtpd_tls_security_level
       #
       # smtpd_tls_auth_only (default not applied, 'no', implicitly 'yes' if security_level is 'encrypt')
       # | http://www.postfix.org/postconf.5.html#smtpd_tls_auth_only | http://www.postfix.org/TLS_README.html#server_tls_auth
       #
-      # smtp_tls_wrappermode (default: not applied, 'no') | http://www.postfix.org/postconf.5.html#smtp_tls_wrappermode
       # smtpd_tls_wrappermode (default: 'yes' for service port 'submissions') | http://www.postfix.org/postconf.5.html#smtpd_tls_wrappermode
       # NOTE: Enabling wrappermode requires a security_level of 'encrypt' or stronger. Port 465 presently does not meet this condition.
       #
       # Postfix main.cf (base config):
       sedfile -i -r \
-        -e "s|^#?(smtpd?_tls_security_level).*|\1 = none|" \
+        -e "s|^#?(smtpd_tls_security_level).*|\1 = none|" \
         -e "s|^#?(smtpd_tls_auth_only).*|\1 = no|" \
         "${POSTFIX_CONFIG_MAIN}"
       #
       # Postfix master.cf (per connection overrides):
-      # Disables implicit TLS on port 465 for inbound (smtpd) and outbound (smtp) traffic. Treats it as equivalent to port 25 SMTP with explicit STARTTLS.
+      # Disables implicit TLS on port 465. Treats it as equivalent to port 25 SMTP with explicit STARTTLS.
       # Inbound 465 (aka service port aliases: submissions) for Postfix to receive over implicit TLS (eg from MUA or functioning as a relay host).
-      # Outbound 465 as alternative to port 587 when sending to another MTA (with authentication), such as a relay service (eg SendGrid).
       sedfile -i -r \
-        -e "/smtpd?_tls_security_level/s|=.*|=none|" \
-        -e '/smtpd?_tls_wrappermode/s|yes|no|' \
+        -e "/smtpd_tls_security_level/s|=.*|=none|" \
+        -e '/smtpd_tls_wrappermode/s|yes|no|' \
         -e '/smtpd_tls_auth_only/s|yes|no|' \
         "${POSTFIX_CONFIG_MASTER}"
 
@@ -379,14 +371,15 @@ function _setup_ssl() {
 function _find_letsencrypt_domain() {
   local LETSENCRYPT_DOMAIN
 
-  if [[ -n ${DMS_SSL_DOMAIN} ]] && [[ -e /etc/letsencrypt/live/$(_strip_wildcard_prefix "${DMS_SSL_DOMAIN}")/fullchain.pem ]]; then
-    LETSENCRYPT_DOMAIN=$(_strip_wildcard_prefix "${DMS_SSL_DOMAIN}")
+  # The folder of HOSTNAME may still have an outdated cert when `acme.json` now only has a wildcard cert:
+  if [[ -n ${ACME_EXTRACTED_DOMAIN:-} ]]; then
+    LETSENCRYPT_DOMAIN=${ACME_EXTRACTED_DOMAIN}
   elif [[ -e /etc/letsencrypt/live/${HOSTNAME}/fullchain.pem ]]; then
     LETSENCRYPT_DOMAIN=${HOSTNAME}
   elif [[ -e /etc/letsencrypt/live/${DOMAINNAME}/fullchain.pem ]]; then
     LETSENCRYPT_DOMAIN=${DOMAINNAME}
   else
-    _log 'error' "Cannot find a valid DOMAIN for '/etc/letsencrypt/live/<DOMAIN>/', tried: '${DMS_SSL_DOMAIN}', '${HOSTNAME}', '${DOMAINNAME}'"
+    _log 'error' "Cannot find a valid DOMAIN for '/etc/letsencrypt/live/<DOMAIN>/', tried: '${HOSTNAME}', '${DOMAINNAME}'"
     _dms_panic__misconfigured 'LETSENCRYPT_DOMAIN' '_find_letsencrypt_domain'
   fi
 
@@ -440,6 +433,13 @@ function _extract_certs_from_acme() {
     || _log 'warn' "Could not restrict the permissions of '/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem'"
   echo "${KEY}" | base64 -d > "/etc/letsencrypt/live/${CERT_DOMAIN}/key.pem" || exit 1
   echo "${CERT}" | base64 -d > "/etc/letsencrypt/live/${CERT_DOMAIN}/fullchain.pem" || exit 1
+
+  # Not `local`, used by `_find_letsencrypt_domain`. A cert that does not cover HOSTNAME must not replace one that may do:
+  if openssl x509 -in "/etc/letsencrypt/live/${CERT_DOMAIN}/fullchain.pem" -noout -checkhost "${HOSTNAME}" | grep -q 'does match'; then
+    ACME_EXTRACTED_DOMAIN=${CERT_DOMAIN}
+  else
+    ACME_EXTRACTED_DOMAIN=''
+  fi
 
   _log 'trace' "_extract_certs_from_acme | Certificate successfully extracted for '${CERT_DOMAIN}'"
 }

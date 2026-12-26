@@ -4,7 +4,7 @@ title: 'Tutorials | Basic Installation'
 
 ## A Basic Example With Relevant Environmental Variables
 
-This example provides you only with a basic example of what a minimal setup could look like. We **strongly recommend** that you go through the configuration file yourself and adjust everything to your needs. The default [compose.yaml](https://github.com/docker-mailserver/docker-mailserver/blob/master/compose.yaml) can be used for the purpose out-of-the-box, see the [_Usage_ chapter](../../usage.md).
+This example provides you only with a basic example of what a minimal setup could look like. We **strongly recommend** that you go through the configuration file yourself and adjust everything to your needs. The default [compose.yaml](https://github.com/docker-mailserver/docker-mailserver/blob/master/compose.yaml) can be used for the purpose once you set [`DMS_SSL_TYPE`][docs-env::ssl-type] in `mailserver.env`, see the [_Usage_ chapter](../../usage.md).
 
 ``` YAML
 services:
@@ -23,8 +23,10 @@ services:
       - ./docker-data/dms/mail-state/:/var/mail-state/
       - ./docker-data/dms/mail-logs/:/var/log/mail/
       - ./docker-data/dms/config/:/tmp/docker-mailserver/
+      - /etc/letsencrypt/:/etc/letsencrypt/:ro
       - /etc/localtime:/etc/localtime:ro
     environment:
+      - DMS_SSL_TYPE=letsencrypt
       - DMS_ENABLE_CLAMAV=1
       - DMS_ENABLE_FAIL2BAN=1
     cap_add:
@@ -53,8 +55,10 @@ services:
       - ./docker-data/dms/mail-state/:/var/mail-state/
       - ./docker-data/dms/mail-logs/:/var/log/mail/
       - ./docker-data/dms/config/:/tmp/docker-mailserver/
+      - /etc/letsencrypt/:/etc/letsencrypt/:ro
       - /etc/localtime:/etc/localtime:ro
     environment:
+      - DMS_SSL_TYPE=letsencrypt
       - DMS_ACCOUNT_PROVISIONER=LDAP
       - DMS_LDAP_SERVER_HOST=ldap://ldap # your ldap container/IP/ServerName
       - DMS_LDAP_SEARCH_BASE=ou=people,dc=localhost,dc=localdomain
@@ -206,6 +210,7 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
 [docs-additional-senders]: ../../config/account-management/provisioner/file.md#additional-sender-addresses
 [docs-ports]: ../../config/security/understanding-the-ports.md
 [docs-environment]: ../../config/environment.md
+[docs-env::ssl-type]: ../../config/environment.md#dms_ssl_type
 [docs-spf]: ../../config/best-practices/dkim_dmarc_spf.md#spf
 [docs-dkim]: ../../config/best-practices/dkim_dmarc_spf.md#dkim
 [docs-ssl]: ../../config/security/ssl.md#lets-encrypt-recommended

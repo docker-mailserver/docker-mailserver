@@ -138,8 +138,10 @@ wget "${DMS_GITHUB_URL}/mailserver.env"
     - only [basic `VAR=VAL`][docker-compose-env-file] is supported
     - do not quote your values
     - variable substitution is not supported, e.g. `DMS_FQDN=$HOSTNAME.$DOMAINNAME` does not work
+3. Set up TLS: choose a value for `DMS_SSL_TYPE` in `mailserver.env` and provide a certificate, see [our documentation about TLS][docs-tls]. DMS does not start without this setting.
 
 [docs-environment]: ./config/environment.md
+[docs-tls]: ./config/security/ssl.md
 [docker-compose-env-file]: https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/
 
 ### Get Up and Running
@@ -181,12 +183,6 @@ NAME
 On first start, you will need to add at least one email account (unless you're using LDAP). You have two minutes to do so, otherwise DMS will shutdown and restart. You can add accounts by running `docker exec -ti <CONTAINER NAME> setup email add user@example.com`. **That's it! It really is that easy**.
 
 ## Further Miscellaneous Steps
-
-### Setting up TLS
-
-You definitely want to setup TLS. Please refer to [our documentation about TLS][docs-tls].
-
-[docs-tls]: ./config/security/ssl.md
 
 ### Aliases
 

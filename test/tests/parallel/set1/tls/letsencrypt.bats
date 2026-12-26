@@ -9,7 +9,6 @@ CONTAINER2_NAME='dms-test_tls-letsencrypt_fallback-domainname'
 CONTAINER3_NAME='dms-test_tls-letsencrypt_support-acme-json'
 CONTAINER4_NAME='dms-test_tls-letsencrypt_acme-json-wildcard'
 CONTAINER5_NAME='dms-test_tls-letsencrypt_acme-json-other-certs'
-CONTAINER6_NAME='dms-test_tls-letsencrypt_acme-json-wildcard-other-domain'
 export TEST_FQDN='mail.example.test'
 
 function teardown() { _default_teardown ; }
@@ -38,8 +37,15 @@ function _initial_setup() {
   export CONTAINER_NAME=${CONTAINER1_NAME}
   _initial_setup
 
+  # A cert in `acme.json` that does not cover HOSTNAME must not be preferred:
+  local CERT_PATH="${TEST_TMP_CONFIG}/letsencrypt/example.test"
+  jq --null-input --arg key "$(base64 -w 0 "${CERT_PATH}/privkey.pem")" --arg cert "$(base64 -w 0 "${CERT_PATH}/fullchain.pem")" \
+    '{ le: { Certificates: [{ domain: { main: "example.test" }, certificate: $cert, key: $key }] } }' \
+    >"${TEST_TMP_CONFIG}/letsencrypt/acme.json"
+
   local TARGET_DOMAIN=${TEST_FQDN}
   local CUSTOM_SETUP_ARGUMENTS=(
+    --volume "${TEST_TMP_CONFIG}/letsencrypt/acme.json:/etc/letsencrypt/acme.json:ro"
     --volume "${TEST_TMP_CONFIG}/letsencrypt/${TARGET_DOMAIN}/:/etc/letsencrypt/live/${TARGET_DOMAIN}/:ro"
     --env DMS_TRUSTED_NETWORKS='host'
     --env DMS_SSL_TYPE='letsencrypt'
@@ -72,8 +78,8 @@ function _initial_setup() {
   _should_not_support_fqdn_in_cert 'mail.example.test'
 }
 
-# When using `acme.json` (Traefik) - a wildcard cert `*.example.test` (DMS_SSL_DOMAIN)
-# should be extracted and be chosen over an existing FQDN `mail.example.test` (HOSTNAME):
+# When `acme.json` (Traefik) changes to a wildcard cert `*.example.test`, it should be extracted
+# and be chosen over the outdated cert that was extracted before for `mail.example.test` (HOSTNAME):
 #
 # NOTE: Currently all of the `acme.json` configs have the FQDN match a SAN value,
 # all Subject CN (`main` in acme.json) are `Smallstep Leaf` which is not an FQDN.
@@ -105,7 +111,6 @@ EOF
       --volume "${TEST_TMP_CONFIG}/letsencrypt/acme.json:/etc/letsencrypt/acme.json:ro"
       --env DMS_LOG_LEVEL='trace'
       --env DMS_TRUSTED_NETWORKS='host'
-      --env DMS_SSL_DOMAIN='*.example.test'
       --env DMS_SSL_TYPE='letsencrypt'
     )
     _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -115,8 +120,9 @@ EOF
   # Test `acme.json` extraction works at container startup:
   # It should have already extracted `mail.example.test` from the original mounted `acme.json`.
   function _acme_ecdsa() {
-    # DMS_SSL_DOMAIN value should not be present in current `acme.json`:
-    _should_fail_to_extract_for_wildcard_env
+    # Relevant log content is only available via docker logs:
+    run docker logs "${CONTAINER_NAME}"
+    assert_output --partial "_extract_certs_from_acme | Certificate successfully extracted for 'mail.example.test'"
     _should_have_valid_config 'mail.example.test' 'key.pem' 'fullchain.pem'
 
     local ECDSA_KEY_PATH="${LOCAL_BASE_PATH}/key.ecdsa.pem"
@@ -137,7 +143,7 @@ EOF
   }
 
   # Test that `acme.json` also works with wildcard certificates:
-  # Additionally tests that DMS_SSL_DOMAIN is prioritized when `letsencrypt/live/` already has a HOSTNAME dir available.
+  # Additionally tests that it is prioritized when `letsencrypt/live/` already has a HOSTNAME dir available.
   # Wildcard `*.example.test` should extract to `example.test/` in `letsencrypt/live/`:
   function _acme_wildcard() {
     _should_extract_on_changes 'example.test' "${LOCAL_BASE_PATH}/wildcard/rsa.acme.json"
@@ -160,6 +166,17 @@ EOF
     _should_not_support_fqdn_in_cert 'example.test'
   }
 
+  # The files of `_acme_rsa` still exist and do not change, services must be reloaded nevertheless to use them again:
+  function _acme_rsa_again() {
+    _acme_rsa
+    _should_have_valid_config 'mail.example.test' 'key.pem' 'fullchain.pem'
+
+    run _get_logs_since_last_change_detection "${CONTAINER_NAME}"
+    assert_output --partial 'Reloading services due to detected changes'
+    _should_successfully_negotiate_tls 'mail.example.test'
+    _should_support_fqdn_in_cert 'example.test'
+  }
+
   _prepare
 
   # Unleash the `acme.json` tests!
@@ -167,9 +184,10 @@ EOF
   _acme_ecdsa
   _acme_rsa
   _acme_wildcard
+  _acme_rsa_again
 }
 
-@test "Traefik 'acme.json' (wildcard cert is found without DMS_SSL_DOMAIN)" {
+@test "Traefik 'acme.json' (wildcard cert is found at startup)" {
   export CONTAINER_NAME=${CONTAINER4_NAME}
   _init_with_defaults
 
@@ -178,8 +196,12 @@ EOF
   local LOCAL_BASE_PATH="${PWD}/test/fixtures/tls/example.test/with_ca/rsa/wildcard"
 
   mkdir -p "${TEST_TMP_CONFIG}/letsencrypt"
-  # The only SAN of this cert is `*.example.test`, matching neither HOSTNAME nor DOMAINNAME exactly:
-  cp "${LOCAL_BASE_PATH}/rsa.acme.json" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
+  # The only SAN of the wildcard cert is `*.example.test`, matching neither HOSTNAME nor DOMAINNAME exactly.
+  # The separate cert for DOMAINNAME does not cover HOSTNAME, and must not be used:
+  local CERT_PATH="${PWD}/test/fixtures/tls/example.test/with_ca/ecdsa"
+  jq --arg key "$(base64 -w 0 "${CERT_PATH}/key.rsa.pem")" --arg cert "$(base64 -w 0 "${CERT_PATH}/cert.rsa.pem")" \
+    '.le.Certificates = [{ domain: { main: "example.test" }, certificate: $cert, key: $key }] + .le.Certificates' \
+    "${LOCAL_BASE_PATH}/rsa.acme.json" >"${TEST_TMP_CONFIG}/letsencrypt/acme.json"
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --volume "${TEST_TMP_CONFIG}/letsencrypt/acme.json:/etc/letsencrypt/acme.json:ro"
@@ -206,19 +228,19 @@ EOF
   mkdir -p "${TEST_TMP_CONFIG}/letsencrypt"
   cp "${LOCAL_BASE_PATH}/ecdsa.acme.json" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
 
-  # With `DMS_SSL_DOMAIN` set to the same value as HOSTNAME, the extracted cert files are monitored twice:
+  # Without a subdomain, HOSTNAME and DOMAINNAME have the same value, and the extracted cert files are monitored twice:
   local CUSTOM_SETUP_ARGUMENTS=(
     --volume "${TEST_TMP_CONFIG}/letsencrypt/acme.json:/etc/letsencrypt/acme.json:ro"
+    --hostname 'example.test'
     --env DMS_LOG_LEVEL='debug'
     --env DMS_TRUSTED_NETWORKS='host'
-    --env DMS_SSL_DOMAIN='mail.example.test'
     --env DMS_SSL_TYPE='letsencrypt'
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_service 'changedetector'
 
   _should_not_reload_for_another_certificate "${LOCAL_BASE_PATH}/ecdsa.acme.json"
-  _should_have_expected_files 'mail.example.test' "${LOCAL_BASE_PATH}/key.ecdsa.pem" "${LOCAL_BASE_PATH}/cert.ecdsa.pem"
+  _should_have_expected_files 'example.test' "${LOCAL_BASE_PATH}/key.ecdsa.pem" "${LOCAL_BASE_PATH}/cert.ecdsa.pem"
 
   # Emulates a renewal of the certificate of DMS, but changes from an ECDSA cert to an RSA one:
   cp "${LOCAL_BASE_PATH}/rsa.acme.json" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
@@ -228,36 +250,8 @@ EOF
   assert_output --partial "'/etc/letsencrypt/acme.json' has changed - extracting certificates"
   assert_output --partial 'Reloading services due to detected changes'
   _should_have_change_detection_events 2
-  _should_have_expected_files 'mail.example.test' "${LOCAL_BASE_PATH}/key.rsa.pem" "${LOCAL_BASE_PATH}/cert.rsa.pem"
-  _should_successfully_negotiate_tls 'mail.example.test'
-}
-
-# The cert of a wildcard `DMS_SSL_DOMAIN` is extracted to a folder without the wildcard prefix (`example.test/`).
-# That folder has to be monitored as well when it is neither the HOSTNAME nor the DOMAINNAME of DMS:
-@test "Traefik 'acme.json' (services are not reloaded with a wildcard DMS_SSL_DOMAIN of another domain)" {
-  export CONTAINER_NAME=${CONTAINER6_NAME}
-  _init_with_defaults
-
-  local LOCAL_BASE_PATH="${PWD}/test/fixtures/tls/example.test/with_ca/rsa/wildcard"
-
-  mkdir -p "${TEST_TMP_CONFIG}/letsencrypt"
-  cp "${LOCAL_BASE_PATH}/rsa.acme.json" "${TEST_TMP_CONFIG}/letsencrypt/acme.json"
-
-  local CUSTOM_SETUP_ARGUMENTS=(
-    --volume "${TEST_TMP_CONFIG}/letsencrypt/acme.json:/etc/letsencrypt/acme.json:ro"
-    --hostname 'mail.internal.test'
-    --env DMS_LOG_LEVEL='debug'
-    --env DMS_TRUSTED_NETWORKS='host'
-    --env DMS_SSL_DOMAIN='*.example.test'
-    --env DMS_SSL_TYPE='letsencrypt'
-  )
-  _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
-  _wait_for_service 'changedetector'
-
-  _should_have_valid_config 'example.test' 'key.pem' 'fullchain.pem'
-
-  _should_not_reload_for_another_certificate "${LOCAL_BASE_PATH}/rsa.acme.json"
   _should_have_expected_files 'example.test' "${LOCAL_BASE_PATH}/key.rsa.pem" "${LOCAL_BASE_PATH}/cert.rsa.pem"
+  _should_successfully_negotiate_tls 'example.test'
 }
 
 #
@@ -285,19 +279,6 @@ function _has_matching_line() {
 #
 # Traefik `acme.json` specific
 #
-
-function _should_fail_to_extract_for_wildcard_env() {
-  # Set as value for ENV `DMS_SSL_DOMAIN`, but during startup it should fail to find a match in the current `acme.json`:
-  local DOMAIN_WILDCARD='*.example.test'
-  # The expected domain to be found and extracted instead (value from container `--hostname`):
-  local DOMAIN_MAIL='mail.example.test'
-
-  # /var/log/mail/mail.log is not equivalent to stdout content,
-  # Relevant log content only available via docker logs:
-  run docker logs "${CONTAINER_NAME}"
-  assert_output --partial "_extract_certs_from_acme | Unable to find key and/or cert for '${DOMAIN_WILDCARD}' in '/etc/letsencrypt/acme.json'"
-  assert_output --partial "_extract_certs_from_acme | Certificate successfully extracted for '${DOMAIN_MAIL}'"
-}
 
 # Replace the mounted `acme.json` and wait to see if changes were detected.
 function _should_extract_on_changes() {

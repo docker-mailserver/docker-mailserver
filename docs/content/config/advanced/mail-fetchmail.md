@@ -184,6 +184,8 @@ services:
       DMS_ENABLE_FETCHMAIL: 1
       # Shortened for quicker testing:
       DMS_FETCHMAIL_POLL: 10
+      # Without TLS, only for testing:
+      DMS_SSL_TYPE: none
     # Resolve `remote.test` (the domain of the `@remote.test` address) to the `dms-remote` container.
     # This is a Docker internal DNS feature, only needed because no real DNS service is configured:
     links:
@@ -205,6 +207,7 @@ services:
     environment:
       # Trust any mail client run within this container (`swaks`), to send a test mail easily:
       DMS_TRUSTED_NETWORKS: host
+      DMS_SSL_TYPE: none
     configs:
       - source: dms-accounts-remote
         target: /tmp/docker-mailserver/postfix-accounts.cf

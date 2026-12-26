@@ -18,6 +18,7 @@ function teardown() { _default_teardown ; }
     --env LOGWATCH_SENDER=
     --env PFLOGSUMM_RECIPIENT=user@example.test
     --env NETWORK_INTERFACE=eth0
+    --env SSL_DOMAIN='*.example.test'
     # Similar names which do not belong to DMS:
     --env LDAP_PORT=tcp://127.0.0.1:389
     --env TZ=Etc/UTC
@@ -39,6 +40,7 @@ function teardown() { _default_teardown ; }
   assert_line --partial "'LOGWATCH_SENDER' is not supported anymore, use 'DMS_REPORT_SENDER' instead"
   assert_line --partial "'PFLOGSUMM_RECIPIENT' is not supported anymore, use 'DMS_REPORT_RECIPIENT' instead"
   assert_line --partial "'NETWORK_INTERFACE' has been removed"
+  assert_line --partial "'SSL_DOMAIN' has been removed"
   refute_output --partial 'LDAP_PORT'
   refute_output --partial "'TZ'"
   refute_output --partial 'is up and running'

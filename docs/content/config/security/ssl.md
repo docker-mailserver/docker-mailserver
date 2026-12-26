@@ -2,7 +2,7 @@
 title: 'Security | TLS (aka SSL)'
 ---
 
-There are multiple options to enable SSL (via [`DMS_SSL_TYPE`][docs-env::ssl-type]):
+[`DMS_SSL_TYPE`][docs-env::ssl-type] is required. There are multiple options to enable SSL:
 
 - Using [letsencrypt](#lets-encrypt-recommended) (recommended)
 - Using [Caddy](#caddy)

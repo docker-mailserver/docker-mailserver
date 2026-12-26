@@ -300,6 +300,8 @@ services:
     hostname: mail.example.com
     environment:
       - DMS_SMTP_ONLY=1
+      # Only disables TLS for your applications, the connection to the relay host is encrypted:
+      - DMS_SSL_TYPE=none
       - DMS_DEFAULT_RELAY_HOST=[smtp.relay-service.example]:587
       - DMS_RELAY_USER=your-username
       - DMS_RELAY_PASSWORD=your-password

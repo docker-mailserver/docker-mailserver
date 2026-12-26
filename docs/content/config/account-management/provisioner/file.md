@@ -18,7 +18,7 @@ Try the following within the DMS container (`docker exec -it <CONTAINER NAME> ba
 
 ```bash
 # Starts a basic DMS instance and then shells into the container to use the `setup` CLI:
-docker run --rm -itd --name dms --hostname mail.example.com mailserver/docker-mailserver
+docker run --rm -itd --name dms --hostname mail.example.com --env DMS_SSL_TYPE=none mailserver/docker-mailserver
 docker exec -it dms bash
 
 # Create an account:

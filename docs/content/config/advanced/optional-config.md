@@ -72,6 +72,9 @@ services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     hostname: mail.example.com
+    environment:
+      # Without TLS, only for testing:
+      - DMS_SSL_TYPE=none
     configs:
       - source: dms-accounts
         target: /tmp/docker-mailserver/postfix-accounts.cf
