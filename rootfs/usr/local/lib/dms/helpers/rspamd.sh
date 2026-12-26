@@ -146,6 +146,7 @@ function _rspamd_handle_user_modules_adjustments() {
       sed -i -E "s/^([[:space:]]*${OPTION})[[:space:]]*=.*/\1 = $(_escape_for_sed "${VALUE}");/" "${FILE}"
     else
       __rspamd__log 'trace' "Setting option '${OPTION}' for ${MODULE_LOG_NAME} to '${VALUE}'"
+      [[ -s ${FILE} ]] && _append_final_newline_if_missing "${FILE}"
       echo "${OPTION} = ${VALUE};" >>"${FILE}"
     fi
   }
@@ -182,6 +183,7 @@ function _rspamd_handle_user_modules_adjustments() {
 
         ('add-line')
           __rspamd__log 'trace' "Adding complete line to '${ARGUMENT1}'"
+          [[ -s ${RSPAMD_OVERRIDE_D}/${ARGUMENT1} ]] && _append_final_newline_if_missing "${RSPAMD_OVERRIDE_D}/${ARGUMENT1}"
           echo "${ARGUMENT2}${ARGUMENT3+ ${ARGUMENT3}}" >>"${RSPAMD_OVERRIDE_D}/${ARGUMENT1}"
           ;;
 

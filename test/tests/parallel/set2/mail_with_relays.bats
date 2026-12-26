@@ -8,6 +8,8 @@ function setup_file() {
   _init_with_defaults
 
   mv "${TEST_TMP_CONFIG}/relay-hosts/"* "${TEST_TMP_CONFIG}/"
+  # The last line lacks a newline, the default mappings are appended after it:
+  printf '%s' '@no-newline.tld [other.relay.com]:587' >>"${TEST_TMP_CONFIG}/postfix-relaymap.cf"
 
   # Two MTAs that receive directly delivered mail, only one supports TLS (own hostnames avoid Postfix's loop detection):
   cat >"${TEST_TMP_CONFIG}/user-patches.sh" <<'USER_PATCHES'
@@ -54,6 +56,13 @@ function teardown_file() { _default_teardown ; }
   _run_in_container grep 'domain1.tld' /etc/postfix/relayhost_map
   assert_success
   assert_output --regexp '^@domain1.tld[[:space:]]+\[default.relay.com\]:2525$'
+}
+
+# Before any change is detected, as DMS adds the missing newline to the file once the map was created:
+@test 'custom mapping is added from file (without a final newline)' {
+  _run_in_container grep 'no-newline.tld' /etc/postfix/relayhost_map
+  assert_success
+  assert_output '@no-newline.tld [other.relay.com]:587'
 }
 
 @test 'default mapping is added from ENV variables for new user entry' {
