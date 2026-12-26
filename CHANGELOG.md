@@ -53,6 +53,11 @@ All notable changes to this project will be documented in this file. The format 
 - **OpenDKIM**
   - DMS no longer refuses to start when OpenDKIM keys exist, but `ENABLE_OPENDKIM` is not set. If you upgrade from v17 or earlier and use OpenDKIM, set `DMS_ENABLE_OPENDKIM=1` or [migrate your keys to Rspamd](https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/dkim_dmarc_spf/). Otherwise outbound mail is not signed ([#4893](https://github.com/docker-mailserver/docker-mailserver/issues/4893), [#5013](https://github.com/docker-mailserver/docker-mailserver/pull/5013))
 
+### Updated
+
+- **Rspamd**
+  - Rspamd has been updated from 4.3.0 to 4.3.4. If you have a custom configuration for Rspamd, check the [incompatible changes](https://docs.rspamd.com/changelog/) of 4.3.1 to 4.3.4 (_e.g. some options read a time interval of `500ms` as 500 minutes before, and unknown units are now rejected_) ([#5028](https://github.com/docker-mailserver/docker-mailserver/pull/5028))
+
 ### Fixed
 
 - **TLS**
