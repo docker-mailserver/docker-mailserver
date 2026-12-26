@@ -3193,7 +3193,7 @@
 <p class="admonition-title">Other Postfix LDAP settings</p>
 <p>DMS generates the config <code>/etc/postfix/ldap/&lt;kind&gt;.cf</code> for each lookup table. Any <a href="https://www.postfix.org/ldap_table.5.html"><code>ldap_table(5)</code></a> setting can be configured, later sources take precedence:</p>
 <ol>
-<li>Defaults: <code>version = 3</code>, <code>result_attribute = mail</code> (<code>senders</code>: <code>mail, uid</code>).</li>
+<li>Defaults: <code>version = 3</code>, <code>result_attribute = mail</code> (<code>senders</code>: <code>mail, uid</code>), <code>tls_require_cert = yes</code>.</li>
 <li><code>DMS_LDAP_&lt;SETTING&gt;</code> ENV for all lookup tables (<em>e.g. <code>DMS_LDAP_SERVER_HOST</code> =&gt; <code>server_host</code></em>).</li>
 <li>A custom config <code>ldap-&lt;kind&gt;.cf</code> in your DMS config volume (<em>e.g. <code>docker-data/dms/config/ldap-groups.cf</code></em>).</li>
 <li><code>DMS_POSTFIX_&lt;KIND&gt;_&lt;SETTING&gt;</code> ENV for a single lookup table (<em>e.g. <code>DMS_POSTFIX_GROUPS_RESULT_ATTRIBUTE</code> =&gt; <code>result_attribute</code> in <code>groups.cf</code></em>).</li>
@@ -3253,8 +3253,8 @@
 <details class="example" open="open">
 <summary>Defaults</summary>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_USER_ATTRS=mailHomeDirectory=home,mailStorageDirectory=mail</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_PASS_ATTRS=uniqueIdentifier=user,userPassword=password</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_USERDB_LDAP_FILTER=(&amp;(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_PASS_ATTRS=uid=user,userPassword=password</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_USERDB_LDAP_FILTER=(&amp;(objectClass=PostfixBookMailAccount)(uid=%{user | username}))</span>
 </code></pre></div>
 </details>
 <details class="example" open="open">
@@ -3274,11 +3274,11 @@
 <p>Postfix asks Dovecot about every recipient address before accepting mail, and rejects it with <code>552</code> when the mailbox is over its quota. Recipients that Dovecot does not find as a user (for example aliases) are accepted at this point and checked at delivery.</p>
 <div class="admonition warning">
 <p class="admonition-title">Multiple domains</p>
-<p>The default <code>DMS_DOVECOT_USERDB_LDAP_FILTER</code> matches the local part only (<code>uniqueIdentifier=%{user | username}</code>). An alias such as <code>info@example.org</code> then resolves to whichever account has <code>uniqueIdentifier: info</code>, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, and let the password lookup return that address as the user name:</p>
+<p>The default <code>DMS_DOVECOT_USERDB_LDAP_FILTER</code> matches the local part only (<code>uid=%{user | username}</code>). An alias such as <code>info@example.org</code> then resolves to whichever account has <code>uid: info</code>, possibly in another domain, and mail to the alias is rejected when that unrelated account is over its quota. This only applies once a limit is configured. With several domains, use a filter that matches the full address instead, and let the password lookup return that address as the user name:</p>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_USERDB_LDAP_FILTER=(&amp;(objectClass=PostfixBookMailAccount)(mail=%{user}))</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_PASS_ATTRS=mail=user,userPassword=password</span>
 </code></pre></div>
-<p>Without the second line, the default mapping replaces the login name with the value of <code>uniqueIdentifier</code>, so that the account is not found and the login fails. Users then log in with their full address.</p>
+<p>Without the second line, the default mapping replaces the login name with the value of <code>uid</code>, so that the account is not found and the login fails. Users then log in with their full address.</p>
 </div>
 <p><code>setup quota</code> is not supported with LDAP.</p>
 <h3 id="dms_dovecot_passdb_ldap_bind"><code>DMS_DOVECOT_PASSDB_LDAP_BIND</code></h3>
@@ -3319,10 +3319,15 @@ auth_cache_negative_ttl = 1 min
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_TLS=yes</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_START_TLS=yes</span>
 </code></pre></div>
-<p>Dovecot verifies the LDAP server certificate by default. Postfix (<code>DMS_LDAP_TLS_REQUIRE_CERT</code>) and <code>saslauthd</code> (<code>DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER</code>) accept any certificate unless told to verify it, so enable both:</p>
-<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_TLS_REQUIRE_CERT=yes</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER=yes</span>
+<p>Dovecot, Postfix and <code>saslauthd</code> verify the certificate of the LDAP server: it must be signed by a trusted CA and match the host name in the URI. For a certificate from a private CA, see <a href="#private-ca">Private CA</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Disabling the verification</p>
+<p>Without the verification, an attacker in the network can impersonate the LDAP server and read passwords. If you accept this, disable it for Postfix and <code>saslauthd</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_TLS_REQUIRE_CERT=no</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER=no</span>
 </code></pre></div>
+<p>For Dovecot, set <code>ssl_client_require_valid_cert = no</code> in <a href="../../../advanced/override-defaults/dovecot/"><code>dovecot.cf</code></a>.</p>
+</div>
 <h3 id="private-ca">Private CA</h3>
 <p>If the LDAP server certificate is signed by a private CA, add the CA certificate to the trust store of the DMS container. Dovecot, Postfix and <code>saslauthd</code> then all use it, without per-service settings.</p>
 <p>Mount the CA certificate (PEM format, file extension <code>.crt</code>) into <code>/usr/local/share/ca-certificates/</code>, and run <code>update-ca-certificates</code> from <a href="../../../advanced/override-defaults/user-patches/"><code>user-patches.sh</code></a>:</p>

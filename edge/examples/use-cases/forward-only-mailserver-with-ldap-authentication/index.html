@@ -2894,7 +2894,6 @@
 <div class="highlight"><pre><span></span><code><span class="na">DMS_ACCOUNT_PROVISIONER</span><span class="o">=</span><span class="s">LDAP</span>
 <span class="na">DMS_LDAP_SERVER_HOST</span><span class="o">=</span><span class="s">ldap://ldap.example.org</span>
 <span class="na">DMS_LDAP_START_TLS</span><span class="o">=</span><span class="s">yes</span>
-<span class="na">DMS_LDAP_TLS_REQUIRE_CERT</span><span class="o">=</span><span class="s">yes</span>
 <span class="na">DMS_LDAP_SEARCH_BASE</span><span class="o">=</span><span class="s">ou=users,dc=example,dc=org</span>
 <span class="na">DMS_LDAP_BIND_DN</span><span class="o">=</span><span class="s">cn=mailserver,dc=example,dc=org</span>
 <span class="na">DMS_LDAP_BIND_PW</span><span class="o">=</span><span class="s">&lt;bind-password&gt;</span>
@@ -2902,7 +2901,6 @@
 <span class="na">DMS_ENABLE_SASLAUTHD</span><span class="o">=</span><span class="s">1</span>
 <span class="na">DMS_SASLAUTHD_MECHANISMS</span><span class="o">=</span><span class="s">ldap</span>
 <span class="na">DMS_SASLAUTHD_LDAP_START_TLS</span><span class="o">=</span><span class="s">yes</span>
-<span class="na">DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER</span><span class="o">=</span><span class="s">yes</span>
 <span class="na">DMS_SASLAUTHD_LDAP_FILTER</span><span class="o">=</span><span class="s">(&amp;(uid=%U)(objectClass=inetOrgPerson))</span>
 
 <span class="na">DMS_SPOOF_PROTECTION</span><span class="o">=</span><span class="s">1</span>

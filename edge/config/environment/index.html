@@ -1674,6 +1674,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#dms_ldap_tls_require_cert" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DMS_LDAP_TLS_REQUIRE_CERT
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dms_ldap_server_host" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -5558,6 +5569,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#dms_ldap_tls_require_cert" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DMS_LDAP_TLS_REQUIRE_CERT
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dms_ldap_server_host" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7141,7 +7163,7 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 <p class="admonition-title">Postfix LDAP lookup tables</p>
 <p>The Postfix LDAP configs <code>/etc/postfix/ldap/{users,groups,aliases,domains,senders}.cf</code> are generated at startup. Each <a href="https://www.postfix.org/ldap_table.5.html"><code>ldap_table(5)</code></a> setting can be configured via ENV, where later sources take precedence:</p>
 <ol>
-<li>Defaults: <code>version = 3</code>, <code>result_attribute = mail</code> (<code>senders</code>: <code>mail, uid</code>).</li>
+<li>Defaults: <code>version = 3</code>, <code>result_attribute = mail</code> (<code>senders</code>: <code>mail, uid</code>), <code>tls_require_cert = yes</code>.</li>
 <li><code>DMS_LDAP_&lt;SETTING&gt;</code> for all configs (<em>e.g. <code>DMS_LDAP_SERVER_HOST</code> =&gt; <code>server_host</code></em>).</li>
 <li>A custom config <code>ldap-&lt;KIND&gt;.cf</code> in your DMS config volume (<em>e.g. <code>docker-data/dms/config/ldap-groups.cf</code></em>).</li>
 <li><code>DMS_POSTFIX_&lt;KIND&gt;_&lt;SETTING&gt;</code> for a single config (<em>e.g. <code>DMS_POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE</code> =&gt; <code>leaf_result_attribute</code> in <code>groups.cf</code></em>).</li>
@@ -7152,6 +7174,11 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 <ul>
 <li><strong>empty</strong> =&gt; no</li>
 <li>yes =&gt; LDAP over TLS enabled for Postfix</li>
+</ul>
+<h5 id="dms_ldap_tls_require_cert">DMS_LDAP_TLS_REQUIRE_CERT</h5>
+<ul>
+<li><strong>empty</strong> =&gt; yes</li>
+<li>no =&gt; Postfix accepts any certificate of the LDAP server (<em>insecure, see <a href=".././account-management/provisioner/ldap/#private-ca">Private CA</a> for the alternative</em>)</li>
 </ul>
 <h5 id="dms_ldap_server_host">DMS_LDAP_SERVER_HOST</h5>
 <ul>
@@ -7251,7 +7278,7 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 </ul>
 <h5 id="dms_dovecot_userdb_ldap_filter">DMS_DOVECOT_USERDB_LDAP_FILTER</h5>
 <ul>
-<li>e.g. <code>(&amp;(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))</code></li>
+<li><strong>empty</strong> =&gt; default filter <code>(&amp;(objectClass=PostfixBookMailAccount)(uid=%{user | username}))</code></li>
 </ul>
 <h5 id="dms_dovecot_user_attrs">DMS_DOVECOT_USER_ATTRS</h5>
 <ul>
@@ -7264,7 +7291,6 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 </ul>
 <h5 id="dms_dovecot_passdb_ldap_filter">DMS_DOVECOT_PASSDB_LDAP_FILTER</h5>
 <ul>
-<li>e.g. <code>(&amp;(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))</code></li>
 <li><strong>empty</strong> =&gt; same as <code>DMS_DOVECOT_USERDB_LDAP_FILTER</code></li>
 </ul>
 <h5 id="dms_dovecot_pass_attrs">DMS_DOVECOT_PASS_ATTRS</h5>
@@ -7337,8 +7363,8 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 </ul>
 <h5 id="dms_saslauthd_ldap_tls_check_peer">DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER</h5>
 <ul>
-<li><strong>empty</strong> =&gt; <code>no</code></li>
-<li><code>yes</code> =&gt; Enable <code>ldap_tls_check_peer</code> option</li>
+<li><strong>empty</strong> =&gt; <code>yes</code></li>
+<li><code>no</code> =&gt; <code>saslauthd</code> accepts any certificate of the LDAP server (<em>insecure, see <a href=".././account-management/provisioner/ldap/#private-ca">Private CA</a> for the alternative</em>)</li>
 </ul>
 <h5 id="dms_saslauthd_ldap_tls_cacert_dir">DMS_SASLAUTHD_LDAP_TLS_CACERT_DIR</h5>
 <p>Path to directory with CA (Certificate Authority) certificates.</p>
@@ -7370,7 +7396,7 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 </ul>
 <h5 id="dms_saslauthd_ldap_filter">DMS_SASLAUTHD_LDAP_FILTER</h5>
 <ul>
-<li><strong>empty</strong> =&gt; default filter <code>(&amp;(uniqueIdentifier=%u)(mailEnabled=TRUE))</code></li>
+<li><strong>empty</strong> =&gt; default filter <code>(&amp;(uid=%U)(mailEnabled=TRUE))</code></li>
 <li>e.g. for active directory: <code>(&amp;(sAMAccountName=%U)(objectClass=person))</code></li>
 <li>e.g. for openldap: <code>(&amp;(uid=%U)(objectClass=person))</code></li>
 </ul>
