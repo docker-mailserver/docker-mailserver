@@ -67,10 +67,14 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Documentation
 
+- **Logging**
+  - The debugging page now explains how to [forward the logs](https://docker-mailserver.github.io/docker-mailserver/edge/config/debugging/#forward-logs), including the one of Rspamd, to another service with rsyslog ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#5031](https://github.com/docker-mailserver/docker-mailserver/pull/5031))
 - **Dovecot**
   - Added a guide for [app-specific passwords](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/app-passwords/), a separate password for each device that you can revoke ([#3198](https://github.com/docker-mailserver/docker-mailserver/issues/3198), [#5030](https://github.com/docker-mailserver/docker-mailserver/pull/5030))
 - **Environment Variables**
   - `DMS_SA_SHORTCIRCUIT_BAYES_SPAM` and `DMS_SA_SHORTCIRCUIT_BAYES_HAM` are disabled by default. The documentation claimed the opposite ([#3791](https://github.com/docker-mailserver/docker-mailserver/issues/3791), [#5026](https://github.com/docker-mailserver/docker-mailserver/pull/5026))
+- **OAuth2**
+  - Added an example that combines OAuth2 with `DMS_ACCOUNT_PROVISIONER=LDAP`, so that DMS knows the users of an identity provider and accepts mail for them before their first login ([#4090](https://github.com/docker-mailserver/docker-mailserver/issues/4090), [#5033](https://github.com/docker-mailserver/docker-mailserver/pull/5033))
 - **Rspamd**
   - Added a section about [using an external ClamAV](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#external-clamav), e.g. the official image in a separate container ([#5036](https://github.com/docker-mailserver/docker-mailserver/pull/5036))
 
