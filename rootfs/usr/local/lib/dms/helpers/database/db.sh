@@ -88,14 +88,14 @@ function _db_operation() {
 
           # Postfix accepts V_DELIMITER, white-space or both between the values of a list:
           local SEPARATOR="[[:space:]${V_DELIMITER}]"
-          # If an entry for KEY contains an exact match for VALUE:
+          # If an entry for KEY contains an exact match for VALUE (also several times in a row, hence the groups):
           # - If VALUE is the only value => Remove entry (line)
           # - If VALUE is the last value => Remove VALUE
           # - Otherwise => Collapse value to the SEPARATOR in front of it (\1)
           sedfile --strict -i \
-            -e "/^${KEY_LOOKUP}\+\s*${_VALUE_}\s*$/Id" \
-            -e "/^${KEY_LOOKUP}/Is/${SEPARATOR}\+${_VALUE_}\s*$//I" \
-            -e "/^${KEY_LOOKUP}/Is/\(${SEPARATOR}\)${_VALUE_}${SEPARATOR}\+/\1/Ig" \
+            -e "/^${KEY_LOOKUP}${SEPARATOR}*${_VALUE_}\(${SEPARATOR}\+${_VALUE_}\)*${SEPARATOR}*$/Id" \
+            -e "/^${KEY_LOOKUP}/Is/\(${SEPARATOR}\+${_VALUE_}\)\+${SEPARATOR}*$//I" \
+            -e "/^${KEY_LOOKUP}/Is/\(${SEPARATOR}\)\(${_VALUE_}${SEPARATOR}\+\)\+/\1/Ig" \
             "${DATABASE}"
           fi
         ;;
