@@ -2954,16 +2954,11 @@
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_USERS_QUERY_FILTER=(&amp;(mail=%s)(mailEnabled=TRUE))</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_GROUPS_QUERY_FILTER=(&amp;(mailGroupMember=%s)(mailEnabled=TRUE))</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_ALIASES_QUERY_FILTER=(|(&amp;(mailAlias=%s)(objectClass=PostfixBookMailForward))(&amp;(mailAlias=%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE)))</span>
+<span class="w">      </span><span class="c1"># Allows users to send from their own address, their aliases and their groups:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(&amp;(|(mail=%s)(mailAlias=%s)(mailGroupMember=%s))(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&amp;(mailAlias=%s)(objectClass=PostfixBookMailForward)))</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_DOMAINS_QUERY_FILTER=(|(&amp;(mail=*@%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&amp;(mailGroupMember=*@%s)(objectClass=PostfixBookMailAccount)(mailEnabled=TRUE))(&amp;(mailalias=*@%s)(objectClass=PostfixBookMailForward)))</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_PASSDB_LDAP_FILTER=(&amp;(objectClass=PostfixBookMailAccount)(uid=%{user | username}))</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DOVECOT_USERDB_LDAP_FILTER=(&amp;(objectClass=PostfixBookMailAccount)(uid=%{user | username}))</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_ENABLE_SASLAUTHD=1</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_MECHANISMS=ldap</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_SERVER=ldap://ldap</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_BIND_DN=cn=admin,dc=localhost,dc=localdomain</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_PASSWORD=admin</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_SEARCH_BASE=ou=people,dc=localhost,dc=localdomain</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_FILTER=(&amp;(objectClass=PostfixBookMailAccount)(uid=%U))</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTMASTER_ADDRESS=postmaster@localhost.localdomain</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always</span>
 </code></pre></div>
@@ -3010,9 +3005,6 @@
 <span class="w">      </span><span class="c1"># Allow sending emails from other docker containers:</span>
 <span class="w">      </span><span class="c1"># Beware creating an Open Relay: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#dms_trusted_networks</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_TRUSTED_NETWORKS=172.16.0.0/12</span>
-<span class="w">      </span><span class="c1"># You may want to enable this: https://docker-mailserver.github.io/docker-mailserver/latest/config/environment/#dms_spoof_protection</span>
-<span class="w">      </span><span class="c1"># See step 6 below, which demonstrates setup with enabled/disabled DMS_SPOOF_PROTECTION:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SPOOF_PROTECTION=0</span>
 <span class="w">    </span><span class="nt">cap_add</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NET_ADMIN</span><span class="w"> </span><span class="c1"># For Fail2Ban to work</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always</span>
@@ -3064,31 +3056,18 @@ mail  IN  A      192.0.2.3
 <p>Start DMS and check the terminal output for any errors: <code>docker compose up</code>.</p>
 </li>
 <li>
-<p>Create email accounts and aliases:</p>
-<div class="admonition example">
-<p class="admonition-title">With <code>DMS_SPOOF_PROTECTION=0</code></p>
-<div class="highlight"><pre><span></span><code>setup<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>admin@example.com<span class="w"> </span>passwd123
-setup<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>info@example.com<span class="w"> </span>passwd123
+<p>Create an email account and aliases:</p>
+<div class="highlight"><pre><span></span><code>setup<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>submission@example.com<span class="w"> </span>passwd123
 setup<span class="w"> </span><span class="nb">alias</span><span class="w"> </span>add<span class="w"> </span>admin@example.com<span class="w"> </span>external-account@gmail.com
 setup<span class="w"> </span><span class="nb">alias</span><span class="w"> </span>add<span class="w"> </span>info@example.com<span class="w"> </span>external-account@gmail.com
 setup<span class="w"> </span>email<span class="w"> </span>list
 setup<span class="w"> </span><span class="nb">alias</span><span class="w"> </span>list
 </code></pre></div>
-<p>Aliases make sure that any email that comes to these accounts is forwarded to your third-party email address (<code>external-account@gmail.com</code>), where they are retrieved (<em>eg: via third-party web or mobile app</em>), instead of connecting directly to <code>docker-mailserer</code> with POP3 / IMAP.</p>
-</div>
-<div class="admonition example">
-<p class="admonition-title">With <code>DMS_SPOOF_PROTECTION=1</code></p>
-<div class="highlight"><pre><span></span><code>setup<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>admin.gmail@example.com<span class="w"> </span>passwd123
-setup<span class="w"> </span>email<span class="w"> </span>add<span class="w"> </span>info.gmail@example.com<span class="w"> </span>passwd123
-setup<span class="w"> </span><span class="nb">alias</span><span class="w"> </span>add<span class="w"> </span>admin@example.com<span class="w"> </span>admin.gmail@example.com
-setup<span class="w"> </span><span class="nb">alias</span><span class="w"> </span>add<span class="w"> </span>info@example.com<span class="w"> </span>info.gmail@example.com
-setup<span class="w"> </span><span class="nb">alias</span><span class="w"> </span>add<span class="w"> </span>admin.gmail@example.com<span class="w"> </span>external-account@gmail.com
-setup<span class="w"> </span><span class="nb">alias</span><span class="w"> </span>add<span class="w"> </span>info.gmail@example.com<span class="w"> </span>external-account@gmail.com
-setup<span class="w"> </span>email<span class="w"> </span>list
-setup<span class="w"> </span><span class="nb">alias</span><span class="w"> </span>list
+<p>The aliases forward any email for these addresses to your third-party email address (<code>external-account@gmail.com</code>), where it is retrieved (<em>eg: via third-party web or mobile app</em>), instead of connecting directly to <code>docker-mailserver</code> with POP3 / IMAP.</p>
+<p>To also send mail from these addresses (<em>eg: with the "Send mail as" feature of Gmail</em>), log in with the account <code>submission@example.com</code>. By default, an account may only send from its own address and its aliases. Allow the other addresses in the config file <a href="../../../config/account-management/provisioner/file/#additional-sender-addresses"><code>postfix-senders.cf</code></a>, otherwise DMS rejects the mail with <code>553 5.7.1 Sender address rejected: not owned by user</code>:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/postfix-senders.cf</span><pre><span></span><code>admin@example.com submission@example.com
+info@example.com submission@example.com
 </code></pre></div>
-<p>This extra step is required to avoid the <code>553 5.7.1 Sender address rejected: not owned by user</code> error (<em>the accounts used for submitting mail to Gmail are <code>admin.gmail@example.com</code> and <code>info.gmail@example.com</code></em>)</p>
-</div>
 </li>
 <li>
 <p>Send some test emails to these addresses and make other tests. Once everything is working well, stop the container with <code>ctrl+c</code> and start it again as a daemon: <code>docker compose up -d</code>.</p>

@@ -3154,7 +3154,7 @@ alias2@example.com external-account@gmail.com
 <p class="admonition-title">Info</p>
 <p><strong>Config file:</strong> <code>docker-data/dms/config/postfix-senders.cf</code></p>
 <hr />
-<p>With <a href="../../../environment/#dms_spoof_protection"><code>DMS_SPOOF_PROTECTION=1</code></a>, an account may only send from its own address and its aliases (<em>a wildcard alias like <code>@example.com</code> does not count, add the domain to this file instead</em>). This file allows additional sender addresses. It has no effect with <code>DMS_SPOOF_PROTECTION=0</code>, where accounts may use any sender address.</p>
+<p>With <a href="../../../environment/#dms_spoof_protection"><code>DMS_SPOOF_PROTECTION=1</code></a> (<em>default</em>), an account may only send from its own address and its aliases (<em>a wildcard alias like <code>@example.com</code> does not count, add the domain to this file instead</em>). This file allows additional sender addresses. It has no effect with <code>DMS_SPOOF_PROTECTION=0</code>, where accounts may use any sender address.</p>
 <p>The config format is line-based with key value pairs (<strong>sender address</strong> --&gt; <strong>account</strong>), with white-space as a delimiter:</p>
 <ul>
 <li><strong>Sender address:</strong> A full address, or <code>@example.com</code> for every address of that domain (<em>without its subdomains</em>).</li>

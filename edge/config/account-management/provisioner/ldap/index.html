@@ -3175,10 +3175,14 @@
 </ul>
 </li>
 <li>...for outgoing email, the sender address is put through the <code>SENDERS</code> filter, and only if the authenticated user is one of the returned entries, the email can be sent.<ul>
-<li>This only applies if <code>DMS_SPOOF_PROTECTION=1</code>.</li>
+<li>This only applies if <code>DMS_SPOOF_PROTECTION=1</code> (<em>default</em>).</li>
 <li>If the <code>SENDERS</code> filter is missing, the <code>USERS</code>, <code>ALIASES</code> and <code>GROUPS</code> lookup tables are used instead.</li>
 <li>To for example allow users from the <code>admin</code> group to spoof any sender email address, and to force everyone else to only use their personal mailbox address for outgoing email, you can use something like this: <code>(|(memberOf=cn=admin,*)(mail=%s))</code></li>
-<li>The returned values are compared to the login name of the authenticated user, as it is known to Postfix. The <code>SENDERS</code> lookup table returns <code>mail</code> and <code>uid</code> by default, the <code>USERS</code>, <code>ALIASES</code> and <code>GROUPS</code> lookup tables only return <code>mail</code>.</li>
+<li>The returned values are compared to the login name of the authenticated user, as it is known to Postfix. The <code>SENDERS</code> lookup table returns <code>mail</code> and <code>uid</code> by default, the <code>USERS</code>, <code>ALIASES</code> and <code>GROUPS</code> lookup tables only return <code>mail</code>. If no returned value is the login name, the user cannot send any mail. The login name depends on the service that authenticates the user:<ul>
+<li>Dovecot (<em>default</em>): the attribute that <code>DMS_DOVECOT_PASS_ATTRS</code> maps to <code>user</code> (<em>default: <code>uid</code></em>), regardless of what the user typed. If this is not <code>mail</code>, set a <code>SENDERS</code> filter. If it is not <code>uid</code> either (<em>e.g. <code>uniqueIdentifier</code></em>), also set <code>DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE</code>.</li>
+<li><code>DMS_ENABLE_SASLAUTHD=1</code>: what the user typed. Without a domain, the domain of the DMS hostname is added (<em>e.g. <code>jane</code> =&gt; <code>jane@example.org</code></em>). If this is not the <code>mail</code> attribute, set a <code>SENDERS</code> filter with <code>DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE</code> and <code>DMS_POSTFIX_SENDERS_RESULT_FORMAT</code> (<em>e.g. <code>uid</code> and <code>%s@example.org</code></em>).</li>
+</ul>
+</li>
 <li>To allow members of a mail group to send with the group address, see <a href="#sending-as-a-group-address">Sending as a group address</a>.</li>
 </ul>
 </li>
@@ -3479,6 +3483,10 @@ update-ca-certificates<span class="w"> </span>&gt;/dev/null
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_GROUPS_QUERY_FILTER=(&amp;(objectclass=group)(mail=%s))</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_ALIASES_QUERY_FILTER=(&amp;(objectClass=user)(otherMailbox=%s))</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_DOMAINS_QUERY_FILTER=(&amp;(|(mail=*@%s)(mailalias=*@%s)(mailGroupMember=*@%s))(mailEnabled=TRUE))</span>
+<span class="w">      </span><span class="c1"># Users may send from their own address and their aliases. They log in as `&lt;sAMAccountName&gt;` or `&lt;sAMAccountName&gt;@example.com`:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_QUERY_FILTER=(&amp;(objectClass=user)(|(mail=%s)(otherMailbox=%s)))</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE=sAMAccountName</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_RESULT_FORMAT=%s@example.com</span>
 <span class="w">      </span><span class="c1"># &lt;&lt;&lt; Postfix Ldap Integration</span>
 
 <span class="w">      </span><span class="c1"># &gt;&gt;&gt; Kopano Integration</span>

@@ -3016,7 +3016,7 @@
 <ul>
 <li>When DMS <strong>receives mail</strong> for that address as the recipient (<em>or an alias that resolves to it</em>), to identify which mailbox to deliver into.</li>
 <li>With <strong>mail submission</strong>:<ul>
-<li><code>DMS_SPOOF_PROTECTION=1</code> <strong>restricts the sender address</strong> to the DMS account email address (<em>unless additional sender addresses have been permitted via <a href=".././provisioner/file/#additional-sender-addresses">supported config</a></em>).</li>
+<li><code>DMS_SPOOF_PROTECTION=1</code> (<em>default</em>) <strong>restricts the sender address</strong> to the DMS account email address (<em>unless additional sender addresses have been permitted via <a href=".././provisioner/file/#additional-sender-addresses">supported config</a></em>).</li>
 <li><code>DMS_SPOOF_PROTECTION=0</code> allows DMS accounts to <strong>use any sender address</strong> (<em>only a single DMS account is necessary to send mail with different sender addresses</em>).</li>
 </ul>
 </li>
@@ -3174,7 +3174,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <details class="warning">
 <summary>Only for receiving, not sending</summary>
 <p>Do not attempt to send mail from these tagged addresses, they are not equivalent to aliases.</p>
-<p>This feature is only intended to be used when a mail client sends to a DMS managed recipient address. While DMS does not restrict the sender address you choose to send mail from (<em>provided <code>DMS_SPOOF_PROTECTION</code> has not been enabled</em>), it is often <a href="https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online#using-plus-addresses">forbidden by mail services</a>.</p>
+<p>This feature is only intended to be used when a mail client sends to a DMS managed recipient address. While DMS does not restrict the sender address you choose to send mail from (<em>provided <code>DMS_SPOOF_PROTECTION=0</code> is set</em>), it is often <a href="https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online#using-plus-addresses">forbidden by mail services</a>.</p>
 </details>
 <details class="abstract">
 <summary>Technical Details</summary>
