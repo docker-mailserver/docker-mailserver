@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file. The format 
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
+### Documentation
+
+- **Debugging**
+  - Added a warning about ACLs that make every new file executable (_e.g. on TrueNAS_). They can cause Postfix to move mail to the `corrupt` queue ([#5006](https://github.com/docker-mailserver/docker-mailserver/issues/5006), [#5011](https://github.com/docker-mailserver/docker-mailserver/pull/5011))
+
 ## [v18.1.0](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.0)
 
 > [!note]
