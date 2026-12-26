@@ -24,9 +24,10 @@
     # JSON inlined via HereDoc string feature:
     # Dovecot OAuth2 defaults to `username_attribute = email`, which must be returned in the response to match
     # with the `user` credentials field that Dovecot received via base64 encoded IMAP `AUTHENTICATE` value.
+    # The ENV `OAUTH2_EMAIL` replaces the address (used by `mail_with_ldap.bats`).
     respond <<EOF
     {
-      "email": "user1@localhost.localdomain",
+      "email": "{$OAUTH2_EMAIL:user1@localhost.localdomain}",
       "email_verified": true
     }
     EOF

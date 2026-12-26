@@ -10,9 +10,12 @@ This feature enables support for delegating DMS account authentication through t
 
 /// warning | Receiving mail requires a DMS account to exist
 
-If you expect DMS to receive mail, you must provision an account into DMS in advance. Otherwise DMS has no awareness of your externally manmaged users and will reject delivery.
+OAuth2 only verifies a login. If you expect DMS to receive mail, DMS must also know the accounts, otherwise it rejects delivery. Provide them with your configured [`DMS_ACCOUNT_PROVISIONER`][docs::env::account-provisioner]:
 
-There are [plans to implement support to provision users through a SCIM 2.0 API][dms-feature-request::scim-api]. An IdP that can operate as a SCIM Client (eg: Authentik) would then integrate with DMS for user provisioning. Until then you must keep your user accounts in sync manually via your configured [`DMS_ACCOUNT_PROVISIONER`][docs::env::account-provisioner].
+- `LDAP`: If your IdP provides an LDAP server, or reads its users from one, DMS can look up the accounts there. New users receive mail before their first login. See [Accounts from the LDAP server of an IdP](#accounts-from-the-ldap-server-of-an-idp).
+- `FILE`: Keep the accounts in sync with your IdP yourself (_`setup email add` and `setup email del`_). An account needs a password, which can be a random one if it is never used to log in.
+
+DMS does not provide an API for provisioning, such as SCIM.
 ///
 
 //// details | How the feature works
@@ -155,6 +158,61 @@ $config['oauth_login_redirect'] = false;
 ///
 ////
 
+### Accounts from the LDAP server of an IdP
+
+With [`DMS_ACCOUNT_PROVISIONER=LDAP`][docs::account-provisioner::ldap], DMS looks up the accounts in LDAP, while users log in with OAuth2. Mail clients without support for your IdP can still log in with a password, which DMS verifies with the LDAP server.
+
+This example uses the [LDAP provider of Authentik][authentik::docs::ldap-provider]. It requires:
+
+- An Authentik LDAP provider with its outpost, which DMS can reach as `authentik-ldap` in the same container network. For a connection through other networks, [use LDAPS or StartTLS][docs::ldap::tls].
+- A service account in Authentik (_here `ldapservice`_) with access to the LDAP application and the permission _Search full LDAP directory_.
+- The OAuth2 setup from the [Authentik with Roundcube](#authentik-with-roundcube) example.
+
+```yaml title="compose.yaml"
+services:
+  mailserver:
+    environment:
+      - DMS_ENABLE_OAUTH2=1
+      - DMS_OAUTH2_INTROSPECTION_URL=https://authentik.example.com/application/o/userinfo/
+
+      - DMS_ACCOUNT_PROVISIONER=LDAP
+      - DMS_LDAP_SERVER_HOST=ldap://authentik-ldap:3389
+      # The Base DN of the LDAP provider, prefixed with `ou=users`:
+      - DMS_LDAP_SEARCH_BASE=ou=users,dc=ldap,dc=goauthentik,dc=io
+      - DMS_LDAP_BIND_DN=cn=ldapservice,ou=users,dc=ldap,dc=goauthentik,dc=io
+      - DMS_LDAP_BIND_PW=mypassword
+
+      # Postfix: which domains and accounts receive mail, and who may send with an address
+      - DMS_POSTFIX_DOMAINS_QUERY_FILTER=(mail=*@%s)
+      - DMS_POSTFIX_USERS_QUERY_FILTER=(&(mail=%s)(ak-active=TRUE))
+      - DMS_POSTFIX_SENDERS_QUERY_FILTER=(mail=%s)
+
+      # Dovecot: the login name is the email address, like the `email` field that OAuth2 returns
+      - DMS_DOVECOT_USERDB_LDAP_FILTER=(&(mail=%{user})(ak-active=TRUE))
+      - DMS_DOVECOT_PASS_ATTRS=mail=user
+      # Same location as with `DMS_ACCOUNT_PROVISIONER=FILE`:
+      - DMS_DOVECOT_USER_ATTRS==home=/var/mail/%{user | domain}/%{user | username}/home
+      # Authentik does not reveal passwords, so verify them by logging in to the LDAP server:
+      - DMS_DOVECOT_PASSDB_LDAP_BIND=yes
+```
+
+- `ak-active` is specific to Authentik. Remove this condition for other LDAP servers, or replace it with their equivalent.
+- Every domain in the `mail` attribute of any user is treated as local. If some users have an external address (_e.g. `jane@gmail.com`_), [restrict the filter for domains][docs::ldap::query-filter].
+- Keep `DMS_ENABLE_SASLAUTHD=0` (_default_). `saslauthd` does not support OAuth2, so sending mail would fail.
+- For aliases, add a custom attribute such as `mailAlias` to the users in Authentik. Then set these filters:
+    - `DMS_POSTFIX_ALIASES_QUERY_FILTER=(&(mailAlias=%s)(ak-active=TRUE))`
+    - `DMS_POSTFIX_SENDERS_QUERY_FILTER=(|(mail=%s)(mailAlias=%s))` to allow aliases as sender addresses
+    - `DMS_POSTFIX_DOMAINS_QUERY_FILTER=(|(mail=*@%s)(mailAlias=*@%s))` if an alias has a domain that no `mail` attribute uses
+- For login with a password, an [app password][authentik::docs::ldap-provider] of Authentik avoids sharing the main password with a mail client. The bind flow of the LDAP provider must allow app passwords, and any MFA that it requires still applies.
+- With many users, set the search mode of the LDAP provider to _Cached_. In the default mode, Authentik loads all users for each lookup of a domain or alias. With the cache, new and deactivated users are recognized with a delay.
+
+/// warning | The email address decides which mailbox a user can access
+
+The addresses in the IdP must be lowercase. DMS converts the login name to lowercase, so OAuth2 logins fail for an address like `Jane@example.com`.
+
+Do not allow users to change their email address in the IdP on their own. Otherwise they can set the address of another account and read its mail. Each address must belong to only one user.
+///
+
 ### Token introspection endpoint with client credentials
 
 An IdP can offer an [RFC 7662][rfc::7662] `/introspect` endpoint. Unlike `/userinfo`, it requires client credentials (_the client ID and secret you issued to DMS_) via HTTP Basic authentication, and expects a `POST` request with the token.
@@ -186,7 +244,9 @@ The credentials must be in the URL as shown above. Percent-encode reserved chara
 [dms-feature::oidc-issues]: https://github.com/docker-mailserver/docker-mailserver/issues?q=label%3Afeature%2Fauth-oidc
 [docs::env::account-provisioner]: ../../environment.md#dms_account_provisioner
 [docs::override-dovecot]: ../../advanced/override-defaults/dovecot.md
-[dms-feature-request::scim-api]: https://github.com/docker-mailserver/docker-mailserver/issues/4090
+[docs::account-provisioner::ldap]: ../provisioner/ldap.md
+[docs::ldap::query-filter]: ../provisioner/ldap.md#dms_postfix_kind_query_filter
+[docs::ldap::tls]: ../provisioner/ldap.md#secure-connection-with-ldaps-or-starttls
 
 [dovecot::docs::oauth2]: https://doc.dovecot.org/2.4.1/core/config/auth/databases/oauth2.html
 [google::xoauth2-docs]: https://developers.google.com/workspace/gmail/imap/xoauth2-protocol#the_sasl_xoauth2_mechanism
@@ -195,6 +255,7 @@ The credentials must be in the URL as shown above. Percent-encode reserved chara
 [rfc::7662]: https://datatracker.ietf.org/doc/html/rfc7662
 [gh-issue::curl::xoauth2-bug]: https://github.com/curl/curl/issues/10259#issuecomment-1907192556
 
+[authentik::docs::ldap-provider]: https://docs.goauthentik.io/add-secure-apps/providers/ldap
 [authentik::docs::install]: https://docs.goauthentik.io/install-config/
 [roundcube::dockerhub-image]: https://hub.docker.com/r/roundcube/roundcubemail
 [roundcube::docs::install]: https://github.com/roundcube/roundcubemail/wiki/Installation
