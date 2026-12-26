@@ -1491,6 +1491,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#forward-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Forward Logs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3051,6 +3062,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#forward-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Forward Logs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3228,6 +3250,42 @@
 <li><code>/var/log/supervisor/&lt;SERVICE&gt;.log</code></li>
 </ul>
 <p>You may use <code>nano</code> (a text editor) to edit files, while <code>less</code> (a file viewer) and <code>tail</code>/<code>cat</code> are useful tools to inspect the contents of logs.</p>
+<h4 id="forward-logs">Forward Logs</h4>
+<p>DMS uses rsyslog, which can <a href="https://docs.rsyslog.com/doc/configuration/modules/omfwd.html">forward the logs</a> to another service (<em>e.g. a syslog server, or <a href="https://vector.dev/docs/reference/configuration/sources/syslog/">Vector</a> in a separate container</em>). Unlike <code>docker logs</code>, this keeps the service and the severity of messages sent to syslog, and can include the log of Rspamd.</p>
+<ol>
+<li>
+<p>Create <code>docker-data/dms/config/rsyslog-forward.conf</code>, and replace <code>logs.example.com</code> and <code>514</code> with the address and port of your log receiver:</p>
+<div class="highlight"><pre><span></span><code>ruleset(name="forward") {
+  # The queue keeps up to 10000 messages in memory while the receiver is unavailable, and discards new ones when it is full
+  action(type="omfwd" target="logs.example.com" port="514" protocol="tcp"
+    template="RSYSLOG_ForwardFormat" action.resumeRetryCount="-1"
+    queue.type="LinkedList" queue.size="10000" queue.timeoutEnqueue="0")
+}
+
+# All messages sent to syslog, such as those of Postfix and Dovecot
+*.* call forward
+
+# Rspamd writes to a file instead of syslog
+module(load="imfile")
+input(type="imfile" File="/var/log/mail/rspamd.log" Tag="rspamd:" Facility="mail"
+  reopenOnTruncate="on" freshStartTail="on" ruleset="forward")
+</code></pre></div>
+</li>
+<li>
+<p>Mount this file in <code>compose.yaml</code>, then run <code>docker compose up -d --force-recreate</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./docker-data/dms/config/rsyslog-forward.conf:/etc/rsyslog.d/forward.conf:ro</span>
+</code></pre></div>
+</li>
+</ol>
+<p>Other services that write to a file, such as ClamAV (<em><code>clamav.log</code></em>) and Fail2Ban (<em><code>fail2ban.log</code></em>), need their own <code>input(...)</code>. Messages read from a file all have the severity <code>notice</code>.</p>
+<p>DMS still writes its own log files, so <code>docker logs</code>, Fail2Ban and the reports of pflogsumm and logwatch work as before.</p>
+<div class="admonition warning">
+<p class="admonition-title">Logs are forwarded without encryption</p>
+<p>The logs contain personal data, such as mail and IP addresses. Only forward them within a network that you trust.</p>
+</div>
 <h2 id="compatibility">Compatibility</h2>
 <p>It's possible that the issue you're experiencing is due to a compatibility conflict.</p>
 <p>This could be from outdated software, or running a system that isn't able to provide you newer software and kernels. You may want to verify if you can reproduce the issue on a system that is not affected by these concerns.</p>
