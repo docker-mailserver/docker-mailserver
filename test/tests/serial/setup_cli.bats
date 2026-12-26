@@ -390,6 +390,13 @@ function teardown_file() { _default_teardown ; }
   ./setup.sh -c "${CONTAINER_NAME}" alias del spaced@example.com target1@forward.com
   run grep '^spaced@' "${DATABASE_VIRTUAL}"
   assert_output 'spaced@example.com target3@forward.com'
+
+  # Postfix also accepts a list with only white-space between the recipients:
+  echo 'nocomma@example.com target1@forward.com target2@forward.com  target3@forward.com target4@forward.com' >>"${DATABASE_VIRTUAL}"
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del nocomma@example.com 'target1@forward.com target3@forward.com target4@forward.com'
+  assert_success
+  run grep '^nocomma@' "${DATABASE_VIRTUAL}"
+  assert_output 'nocomma@example.com target2@forward.com'
 }
 
 @test "alias add + del (addresses in a different case)" {
@@ -419,6 +426,23 @@ function teardown_file() { _default_teardown ; }
   assert_output '# comment_user@example.com'
 }
 
+# If the aliases cannot be updated, the command fails after it already deleted the mailbox:
+@test "email del -y (address in a different case, recipients separated by white-space)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" email add shared_user@example.com test_password
+  _wait_until_account_maildir_exists 'shared_user@example.com'
+  echo 'shared@example.com shared_user@example.com target1@forward.com' >>"${DATABASE_VIRTUAL}"
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email del -y Shared_User@Example.com
+  assert_success
+  _run_in_container_bash '[[ ! -d /var/mail/example.com/shared_user ]]'
+  assert_success
+  run grep '^shared_user@' "${TEST_TMP_CONFIG}/postfix-accounts.cf"
+  assert_failure
+  run grep '^shared@' "${DATABASE_VIRTUAL}"
+  assert_output 'shared@example.com target1@forward.com'
+}
+
 @test "email list (aliases of an address with a plus sign)" {
   local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
   ./setup.sh -c "${CONTAINER_NAME}" email add plus+tag@example.com test_password
@@ -428,6 +452,22 @@ function teardown_file() { _default_teardown ; }
   assert_success
   assert_output --partial '[ aliases -> plus@example.com ]'
   ./setup.sh -c "${CONTAINER_NAME}" email del -n plus+tag@example.com
+}
+
+@test "email list (recipients separated by white-space, aliases in comments)" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  ./setup.sh -c "${CONTAINER_NAME}" email add listed_user@example.com test_password
+  {
+    echo '#disabled@example.com listed_user@example.com'
+    echo 'first@example.com listed_user@example.com target1@forward.com'
+    echo 'last@example.com target1@forward.com listed_user@example.com'
+    echo 'other@example.com unlisted_user@example.com'
+  } >>"${DATABASE_VIRTUAL}"
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email list
+  assert_success
+  assert_output --partial '[ aliases -> first@example.com, last@example.com ]'
+  ./setup.sh -c "${CONTAINER_NAME}" email del -n listed_user@example.com
 }
 
 # quota

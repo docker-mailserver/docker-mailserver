@@ -113,7 +113,10 @@ function _maildel_request_if_missing() {
 }
 
 function _remove_maildir() {
-  local MAIL_ACCOUNT=${1}
+  # The directory is named after the account in the config file, which may differ in case from the given one:
+  local MAIL_ACCOUNT
+  MAIL_ACCOUNT=$(grep --ignore-case --max-count=1 "^$(_escape "${1}")|" "${DATABASE_ACCOUNTS}" | cut -d '|' -f 1)
+  [[ -z ${MAIL_ACCOUNT} ]] && _exit_with_error "'${1}' does not exist"
 
   local LOCAL_PART="${MAIL_ACCOUNT%@*}"
   local DOMAIN_PART="${MAIL_ACCOUNT#*@}"
