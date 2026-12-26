@@ -2,9 +2,18 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.0...HEAD)
+## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.1...HEAD)
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
+
+## [v18.1.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.1)
+
+> [!note]
+>
+> This release only contains bug fixes and documentation. It does not repair entries that the fixed bugs left in your config files, so check these cases:
+>
+> - **`setup email restrict`**: If `postfix-send-access.cf` or `postfix-receive-access.cf` had no final newline (_e.g. after editing it by hand_), `add` merged the new address with the last line. Look for lines with two addresses in the output of `setup email restrict list send` and `setup email restrict list receive`, and split them in the file. See "Configuration files without a final newline" under "Fixed".
+> - **`setup alias del` / `setup email del`**: If a recipient was listed several times in a row for an alias, it could still receive mail for the alias after it was removed. Check `postfix-virtual.cf` for recipients that you removed. See "Setup" under "Fixed".
 
 ### Fixed
 
