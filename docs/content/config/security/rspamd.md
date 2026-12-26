@@ -254,6 +254,34 @@ DMS disables certain modules (`clickhouse`, `elastic`, `neural`, `reputation`, `
 
 You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable `ENABLE_CLAMAV=1`.
 
+//// note | Mail is deferred while ClamAV is unavailable
+
+When a virus scan fails, DMS answers with the temporary error `451 4.7.1 Virus scan failed, try again later`, and the sending server tries again later. This is normal for a short time after each start, while ClamAV loads its signatures. If ClamAV stays down (_e.g. because it runs out of memory_), DMS accepts no mail that Rspamd has to scan until you fix ClamAV or disable it.
+
+The rule is defined in `/etc/rspamd/local.d/force_actions.conf`. If you have your own `rules` in `rspamd/override.d/force_actions.conf`, they replace this rule. Add it to your file to keep it:
+
+```cpp title="rspamd/override.d/force_actions.conf"
+rules {
+    VIRUS_SCAN_FAILED {
+        action = "soft reject";
+        expression = "CLAM_VIRUS_FAIL";
+        honor_action = ["reject"];
+        message = "Virus scan failed, try again later";
+    }
+}
+```
+
+/// details | Deliver mail without a virus scan instead
+    type: warning
+
+To deliver mail that could not be scanned, use a file without this rule:
+
+```cpp title="rspamd/override.d/force_actions.conf"
+rules {}
+```
+///
+////
+
 #### RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists) { #rspamd-module-rbl }
 
 The [RBL module][rspamd-docs::modules::rbl] is enabled by default. As a consequence, Rspamd will perform DNS lookups to various blacklists. Whether an RBL or a DNSBL is queried depends on where the domain name was obtained: RBL servers are queried with IP addresses extracted from message headers, DNSBL server are queried with domains and IP addresses extracted from the message body ([source][www::rbl-vs-dnsbl]).
