@@ -74,9 +74,13 @@ function _handle_changes() {
 
   _ssl_changes
 
-  # `acme.json` also stores the certificates of the other services that Traefik manages. When it is the only
-  # changed file, the certificate extracted for DMS is the same as before, and there is nothing to apply:
-  if [[ $(_get_changed_files "${CHKSUM_FILE}" "${CHKSUM_FILE}.new") == '/etc/letsencrypt/acme.json' ]]; then
+  # `acme.json` also stores the certificates of the other services that Traefik manages. When no other checksum
+  # differs (changed, new or deleted file), the certificate of DMS is the same as before and there is nothing to apply:
+  local REGEX_ACME_JSON=' /etc/letsencrypt/acme\.json$'
+  if cmp --silent -- \
+    <(grep -v "${REGEX_ACME_JSON}" "${CHKSUM_FILE}") \
+    <(grep -v "${REGEX_ACME_JSON}" "${CHKSUM_FILE}.new")
+  then
     _log 'debug' "The certificate from '/etc/letsencrypt/acme.json' has not changed - not reloading services"
     return 0
   fi
