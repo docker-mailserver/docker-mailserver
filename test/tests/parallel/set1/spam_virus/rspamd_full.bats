@@ -33,6 +33,9 @@ function setup_file() {
   )
 
   cp -R "${TEST_TMP_CONFIG}"/rspamd_full/* "${TEST_TMP_CONFIG}/"
+  # Both files have no final newline, `custom-commands.conf` adds an option / a line to them:
+  printf '# some comment' >"${TEST_TMP_CONFIG}/rspamd/override.d/testmodule_no_newline.conf"
+  printf '# some comment' >"${TEST_TMP_CONFIG}/rspamd/override.d/testmodule_no_newline.something"
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
   # wait for ClamAV to be fully setup or we will get errors on the log
@@ -234,6 +237,16 @@ function teardown_file() { _default_teardown ; }
   # check whether an option is not mistaken for another one with a longer name
   _run_in_container grep '^Option =' "${MODULE_PATH}"
   assert_output 'Option = /d|e&f/;'
+
+  # check whether an option or a line is not merged with the last line of a file without a final newline
+  _run_in_container cat '/etc/rspamd/override.d/testmodule_no_newline.conf'
+  assert_success
+  assert_line '# some comment'
+  assert_line 'someoption = somevalue;'
+  _run_in_container cat '/etc/rspamd/override.d/testmodule_no_newline.something'
+  assert_success
+  assert_line '# some comment'
+  assert_line 'some line'
 
   # check whether controller option was written properly
   MODULE_PATH='/etc/rspamd/override.d/worker-controller.inc'

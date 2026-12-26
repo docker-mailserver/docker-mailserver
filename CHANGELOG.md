@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file. The format 
   - `postfix-relaymap.cf` with `RELAY_HOST` - The last sender domain of the file got an invalid relay host, and another domain did not use `RELAY_HOST` ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
   - `postfix-send-access.cf` and `postfix-receive-access.cf` - `setup email restrict add` reported success, but did not restrict the address ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
   - `opendkim/TrustedHosts` with `DMS_TRUSTED_NETWORKS` - OpenDKIM did not trust the first network ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
+  - `rspamd/override.d/*` with `rspamd/custom-commands.conf` - The first option or line that was added to the file was lost (_e.g. when the file ended with a comment_) ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
   - `getmailrc_general.cf` - Getmail did not fetch mail, because the configuration of each account was invalid ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
 
 ### Documentation
