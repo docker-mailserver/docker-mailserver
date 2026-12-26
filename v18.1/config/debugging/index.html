@@ -3233,6 +3233,14 @@
 <p class="admonition-title">Network storage (NFS, SMB / CIFS)</p>
 <p>Network storage is not tested by the DMS project and has caused various problems, such as denied <code>chown</code> calls or misbehaving services. Prefer local bind mounts or named volumes (<em>in particular for <code>/var/mail-state</code></em>), and copy backups to the remote storage instead. If you need NFS for mail storage, read the <a href="https://doc.dovecot.org/main/core/config/nfs.html">Dovecot documentation on NFS</a> first.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">ACLs that make new files executable (<em>e.g. on TrueNAS</em>)</p>
+<p>Postfix marks a queue file as complete by making it executable. If an ACL on the volume makes every new file executable, Postfix can read mail before it is complete. Such mail can end up in the <code>corrupt</code> queue instead of the mailbox, and the log then contains <code>invalid size record</code> (<a href="https://github.com/docker-mailserver/docker-mailserver/issues/5006">#5006</a>).</p>
+<p>To check this, run the following command. It must print <code>-rw-------</code>:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'cd /var/mail-state/spool-postfix/incoming &amp;&amp; umask 077 &amp;&amp; touch dms-test &amp;&amp; stat -c %A dms-test; rm -f dms-test'</span>
+</code></pre></div>
+<p>Otherwise, use storage without such an ACL for <code>/var/mail-state</code>.</p>
+</div>
 <h3 id="system">System</h3>
 <ul>
 <li><strong>macOS:</strong> DMS has limited support for macOS. Often an issue encountered is due to permissions related to the <code>volumes</code> config in <code>compose.yaml</code>. You may have luck <a href="https://github.com/docker-mailserver/docker-mailserver/issues/3648#issuecomment-1822774080">trying <code>gRPC FUSE</code></a> as the file sharing implementation; <a href="https://www.docker.com/blog/speed-boost-achievement-unlocked-on-docker-desktop-4-6-for-mac/"><code>VirtioFS</code> is the successor</a> but presently appears incompatible with DMS.</li>
