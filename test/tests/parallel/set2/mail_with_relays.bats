@@ -58,6 +58,13 @@ function teardown_file() { _default_teardown ; }
   assert_output --regexp '^@domain1.tld[[:space:]]+\[default.relay.com\]:2525$'
 }
 
+# Before any change is detected, as DMS adds the missing newline to the file once the map was created:
+@test 'custom mapping is added from file (without a final newline)' {
+  _run_in_container grep 'no-newline.tld' /etc/postfix/relayhost_map
+  assert_success
+  assert_output '@no-newline.tld [other.relay.com]:587'
+}
+
 @test 'default mapping is added from ENV variables for new user entry' {
   _run_in_container grep 'domainzero.tld' /etc/postfix/relayhost_map
   assert_failure
@@ -83,12 +90,6 @@ function teardown_file() { _default_teardown ; }
   _run_in_container grep 'domaintwo.tld' /etc/postfix/relayhost_map
   assert_success
   assert_output --regexp '^@domaintwo.tld[[:space:]]+\[other.relay.com\]:587$'
-}
-
-@test 'custom mapping is added from file (without a final newline)' {
-  _run_in_container grep 'no-newline.tld' /etc/postfix/relayhost_map
-  assert_success
-  assert_output '@no-newline.tld [other.relay.com]:587'
 }
 
 @test 'ignored domain is not added' {
