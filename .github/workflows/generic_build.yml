@@ -23,7 +23,7 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: string
         default: ''
-      # Ignore cached layers so `apt-get upgrade` in `build.sh` runs again:
+      # Ignore cached layers so `apt-get upgrade` in the `Containerfile` runs again:
       no-cache:
         required: false
         type: boolean
@@ -71,6 +71,8 @@ jobs:
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
+          # Releases before v19 have a `Dockerfile`:
+          file: ${{ hashFiles('Containerfile') && 'Containerfile' || 'Dockerfile' }}
           platforms: ${{ inputs.platforms }}
           no-cache: ${{ inputs.no-cache }}
           # Per-platform GHA scope. BuildKit matches at the layer level, so the

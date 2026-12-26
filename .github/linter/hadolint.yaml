@@ -1,5 +1,8 @@
 ---
-ignored: [DL3008]
+ignored:
+  - DL3008
+  # Only `SHELL` satisfies this rule, but it is not part of the OCI image specification:
+  - DL4006
 trustedRegistries:
   - docker.io
   - ghcr.io

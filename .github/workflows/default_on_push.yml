@@ -10,8 +10,7 @@ on: # yamllint disable-line rule:truthy
       - rootfs/**
       - .dockerignore
       - .gitmodules
-      - build.sh
-      - Dockerfile
+      - Containerfile
       - setup.sh
     tags:
       - '*.*.*'

@@ -18,7 +18,7 @@ BATS_PARALLEL_JOBS     ?= 2
 all: lint build generate-accounts tests clean
 
 build: ALWAYS_RUN
-	@ docker build --tag $(IMAGE_NAME) .
+	@ docker build --file Containerfile --tag $(IMAGE_NAME) .
 
 # `docker ps`:  Remove any lingering test containers
 # `.gitignore`: Remove `test/duplicate_configs` and files copied via `make generate-accounts`

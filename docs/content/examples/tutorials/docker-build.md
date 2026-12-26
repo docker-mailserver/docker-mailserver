@@ -30,7 +30,7 @@ You'll need to retrieve the git submodules prior to building your own Docker ima
 
 ```sh
 git submodule update --init --recursive
-docker build --tag <YOUR CUSTOM IMAGE NAME> .
+docker build --file Containerfile --tag <YOUR CUSTOM IMAGE NAME> .
 ```
 
 Or, you can clone and retrieve the submodules in one command:
@@ -38,6 +38,10 @@ Or, you can clone and retrieve the submodules in one command:
 ```sh
 git clone --recurse-submodules https://github.com/docker-mailserver/docker-mailserver
 ```
+
+### Containerfile
+
+Docker only finds a file named `Dockerfile` by itself, so `--file` is required. With Compose, set `dockerfile: Containerfile` under `build`. Podman 5 or newer finds the `Containerfile` without the option.
 
 ### About Docker
 
@@ -50,7 +54,7 @@ We make use of build features that require a recent version of Docker. v23.0 or 
 
 #### Build Arguments (Optional)
 
-The `Dockerfile` includes several build [`ARG`][docker-docs::builder-arg] instructions that can be configured:
+The `Containerfile` includes several build [`ARG`][docker-docs::builder-arg] instructions that can be configured:
 
 - `DOVECOT_COMMUNITY_REPO`: Install Dovecot from the community repo instead of from Debian (default = 0) 
 - `DMS_RELEASE`: The image version (default = edge)

@@ -135,6 +135,8 @@ jobs:
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
+          # Releases before v19 have a `Dockerfile`:
+          file: ${{ hashFiles('Containerfile') && 'Containerfile' || 'Dockerfile' }}
           build-args: |
             DMS_RELEASE=${{ steps.release.outputs.tag || 'edge' }}
             VCS_REVISION=${{ steps.revision.outputs.sha }}
