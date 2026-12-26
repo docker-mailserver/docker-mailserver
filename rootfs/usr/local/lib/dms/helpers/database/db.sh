@@ -86,17 +86,16 @@ function _db_operation() {
         else # Remove target VALUE from entry:
           __db_list_already_contains_value || return 0
 
-          # The delimiter between key and first value may differ from
-          # the delimiter between multiple values (value list):
-          local LEFT_DELIMITER="\(${K_DELIMITER}\|${V_DELIMITER}\)\s*"
+          # Postfix accepts V_DELIMITER, white-space or both between the values of a list:
+          local SEPARATOR="[[:space:]${V_DELIMITER}]"
           # If an entry for KEY contains an exact match for VALUE:
           # - If VALUE is the only value => Remove entry (line)
           # - If VALUE is the last value => Remove VALUE
-          # - Otherwise => Collapse value to LEFT_DELIMITER (\1)
+          # - Otherwise => Collapse value to the SEPARATOR in front of it (\1)
           sedfile --strict -i \
             -e "/^${KEY_LOOKUP}\+\s*${_VALUE_}\s*$/Id" \
-            -e "/^${KEY_LOOKUP}/Is/\s*${V_DELIMITER}\s*${_VALUE_}\s*$//I" \
-            -e "/^${KEY_LOOKUP}/Is/${LEFT_DELIMITER}${_VALUE_}\s*${V_DELIMITER}\s*/\1/Ig" \
+            -e "/^${KEY_LOOKUP}/Is/${SEPARATOR}\+${_VALUE_}\s*$//I" \
+            -e "/^${KEY_LOOKUP}/Is/\(${SEPARATOR}\)${_VALUE_}${SEPARATOR}\+/\1/Ig" \
             "${DATABASE}"
           fi
         ;;

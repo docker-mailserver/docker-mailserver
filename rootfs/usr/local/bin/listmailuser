@@ -92,6 +92,7 @@ function _alias_list_for_account() {
   # all@example.com foo@example.com,another@example.com
   # all@example.com another@example.com,foo@example.com,yetanother@example.com
   # all@example.com another@example.com,foo@example.com
+  # all@example.com another@example.com foo@example.com
 
   local ACCOUNT_PATTERN
   ACCOUNT_PATTERN=$(_escape_for_sed "${MAIL_ACCOUNT}")
@@ -99,8 +100,8 @@ function _alias_list_for_account() {
   GREP_OPTIONS=(
     --ignore-case
     --extended-regexp
-    -e "\s${ACCOUNT_PATTERN}($|,)" # match first and second sample line
-    -e  ",${ACCOUNT_PATTERN}($|,)" # match third and fourth sample line
+    # An alias (not a comment), optionally other recipients, and the account as a whole recipient:
+    -e "^[^#[:space:]]\S*\s(.*[[:space:],])?${ACCOUNT_PATTERN}([[:space:],]|$)"
     "${DATABASE_VIRTUAL}"
   )
 

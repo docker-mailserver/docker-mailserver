@@ -17,6 +17,10 @@ All notable changes to this project will be documented in this file. The format 
   - `opendkim/TrustedHosts` with `DMS_TRUSTED_NETWORKS` - OpenDKIM did not trust the first network ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
   - `rspamd/override.d/*` with `rspamd/custom-commands.conf` - The first option or line that was added to the file was lost (_e.g. when the file ended with a comment_) ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
   - `getmailrc_general.cf` - Getmail did not fetch mail, because the configuration of each account was invalid ([#5022](https://github.com/docker-mailserver/docker-mailserver/pull/5022))
+- **Setup**
+  - `setup email del` / `setup alias del` - Recipients in `postfix-virtual.cf` that are separated only by white-space (_e.g. `alias@example.com user1@example.com user2@example.com`_) can now be removed. Previously, the command failed, and `setup email del -y` had already deleted the mailbox by then, but kept the account ([#5021](https://github.com/docker-mailserver/docker-mailserver/pull/5021))
+  - `setup email del -y` now finds the mailbox when the address is given in a different case than in `postfix-accounts.cf` ([#5021](https://github.com/docker-mailserver/docker-mailserver/pull/5021))
+  - `setup email list` no longer shows aliases that are commented out in `postfix-virtual.cf`, and also shows aliases with recipients that are separated only by white-space ([#5021](https://github.com/docker-mailserver/docker-mailserver/pull/5021))
 
 ### Documentation
 
