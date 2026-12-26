@@ -128,6 +128,7 @@ Changes made to it inside the container, for example with `setup email add`, are
 - **fail2ban-jail.cf:** Additional config options for fail2ban's jail behavior. (Docs: [Fail2Ban][docs-fail2ban])
 - **amavis.cf:** replaces the `/etc/amavis/conf.d/50-user` file
 - **dovecot.cf:** replaces `/etc/dovecot/local.conf`. (Docs: [Override Dovecot Defaults][docs-override-dovecot])
+- **dovecot-app-passwords.cf:** app-specific passwords, only used if you configure them in `dovecot.cf`. (Docs: [App-Specific Passwords][docs-app-passwords])
 - **dovecot-quotas.cf:** list of custom quotas per mailbox. (Docs: [Accounts][docs-accounts-quota])
 - **dovecot-shares.cf:** list of shared mailbox rights. (Docs: [Shared Mailboxes][docs-shared-mailboxes])
 - **user-patches.sh:** this file will be run after all configuration files are set up, but before the postfix, amavis and other daemons are started. (Docs: [FAQ - How to adjust settings with the `user-patches.sh` script][docs-faq-userpatches])
@@ -146,6 +147,7 @@ Changes made to it inside the container, for example with `setup email add`, are
 [docs-faq-userpatches]: ../../faq.md#how-to-adjust-settings-with-the-user-patchessh-script
 [docs-override-postfix]: ./override-defaults/postfix.md
 [docs-restrict-access]: ../../config/account-management/supplementary/restrict-access.md
+[docs-app-passwords]: ../account-management/supplementary/app-passwords.md
 [docs-override-dovecot]: ./override-defaults/dovecot.md
 [docs::relay-hosts::advanced]: ./mail-forwarding/relay-hosts.md#advanced-configuration
 [docs-sieve]: ./mail-sieve.md
