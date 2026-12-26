@@ -68,7 +68,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Documentation
 
 - **Logging**
-  - The debugging page now explains how to [forward the logs](https://docker-mailserver.github.io/docker-mailserver/edge/config/debugging/#forward-logs), including the one of Rspamd, to another service with rsyslog ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#PRNUM](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUM))
+  - The debugging page now explains how to [forward the logs](https://docker-mailserver.github.io/docker-mailserver/edge/config/debugging/#forward-logs), including the one of Rspamd, to another service with rsyslog ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#5031](https://github.com/docker-mailserver/docker-mailserver/pull/5031))
 - **Environment Variables**
   - `DMS_SA_SHORTCIRCUIT_BAYES_SPAM` and `DMS_SA_SHORTCIRCUIT_BAYES_HAM` are disabled by default. The documentation claimed the opposite ([#3791](https://github.com/docker-mailserver/docker-mailserver/issues/3791), [#5026](https://github.com/docker-mailserver/docker-mailserver/pull/5026))
 
