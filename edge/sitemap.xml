@@ -13,6 +13,9 @@
         <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/provisioner/ldap/</loc>
       </url>
       <url>
+        <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/app-passwords/</loc>
+      </url>
+      <url>
         <loc>https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/master-accounts/</loc>
       </url>
       <url>
