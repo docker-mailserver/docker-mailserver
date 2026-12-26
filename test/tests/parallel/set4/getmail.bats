@@ -39,6 +39,8 @@ function setup_file() {
     --env GETMAIL_PARALLEL=1
   )
   _init_with_defaults
+  # Custom general config that lacks a final newline:
+  printf '[options]\nverbose = 1' >"${TEST_TMP_CONFIG}/getmail/getmailrc_general.cf"
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 }
 
@@ -114,6 +116,15 @@ function teardown_file() {
   assert_line '    to_oldmail_on_each_mail : False'
   assert_line '    use_netrc : False'
   assert_line '    verbose : 0'
+}
+
+@test 'custom general configuration without a final newline is not merged with the first line of an account config' {
+  export CONTAINER_NAME=${CONTAINER4_NAME}
+
+  _run_in_container cat /etc/getmailrc.d/user3
+  assert_success
+  assert_line 'verbose = 1'
+  assert_line '[retriever]'
 }
 
 @test "(ENV GETMAIL_PARALLEL=1, GETMAIL_IDLE=auto) should create separate services and start idle on all IMAP configs" {

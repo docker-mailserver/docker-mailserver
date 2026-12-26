@@ -75,6 +75,10 @@ function teardown() { _default_teardown ; }
     --env ENABLE_RSPAMD=1
   )
   _init_with_defaults
+  # A config of the user, the networks are appended after the last line (lacks a newline):
+  mkdir "${TEST_TMP_CONFIG}/opendkim"
+  touch "${TEST_TMP_CONFIG}/opendkim/"{KeyTable,SigningTable}
+  printf '%s' 'localhost' >"${TEST_TMP_CONFIG}/opendkim/TrustedHosts"
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
 
   _run_in_container postconf -h mynetworks
@@ -93,6 +97,9 @@ function teardown() { _default_teardown ; }
     _run_in_container grep -F -e '192.0.2.77' -e 'DB8' "${FILE}"
     assert_failure
   done
+
+  _run_in_container grep -Fx 'localhost' /etc/opendkim/TrustedHosts
+  assert_success
 
   local RSPAMD_LOCAL_NETWORKS='local_networks = "127.0.0.0/8, ::1/128, 192.0.2.0/24, 2001:db8::/32, 198.51.100.0/24";'
   _run_in_container grep -Fx "${RSPAMD_LOCAL_NETWORKS}" /etc/rspamd/local.d/options.inc

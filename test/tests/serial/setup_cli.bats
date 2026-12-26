@@ -249,6 +249,22 @@ function teardown_file() { _default_teardown ; }
   assert_success
 }
 
+@test "email restrict add (file without a final newline)" {
+  local DATABASE_ACCESS='/tmp/docker-mailserver/postfix-send-access.cf'
+  _run_in_container_bash "printf '%s' 'newline@impsum.org REJECT' >>${DATABASE_ACCESS}"
+  assert_success
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email restrict add send newline2@impsum.org
+  assert_success
+  _run_in_container postmap -q newline@impsum.org "texthash:${DATABASE_ACCESS}"
+  assert_output 'REJECT'
+  _run_in_container postmap -q newline2@impsum.org "texthash:${DATABASE_ACCESS}"
+  assert_output 'REJECT'
+
+  ./setup.sh -c "${CONTAINER_NAME}" email restrict del send newline@impsum.org
+  ./setup.sh -c "${CONTAINER_NAME}" email restrict del send newline2@impsum.org
+}
+
 @test "email restrict add fails when the Postfix parameter is missing" {
   _run_in_container cp /etc/postfix/main.cf /tmp/main.cf.bak
   _run_in_container sed -i '/^smtpd_recipient_restrictions =/d' /etc/postfix/main.cf

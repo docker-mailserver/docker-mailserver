@@ -173,7 +173,8 @@ function _multiple_relayhosts() {
 
     # Copy over lines which are not a comment *and* have a relay destination.
     # Extra condition is due to legacy support (due to opt-out feature), otherwise `_get_valid_lines_from_file()` would be valid.
-    sed -n -r "/${MATCH_VALID}${MATCH_VALUE_PAIR}/p" "${DATABASE_RELAYHOSTS}" >> /etc/postfix/relayhost_map
+    # `grep` also ends the last line with a newline if the file lacks one, `_legacy_support()` appends more entries.
+    grep -E "${MATCH_VALID}${MATCH_VALUE_PAIR}" "${DATABASE_RELAYHOSTS}" >> /etc/postfix/relayhost_map
   fi
 }
 
