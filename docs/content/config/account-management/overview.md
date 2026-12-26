@@ -12,6 +12,7 @@ Each [`DMS_ACCOUNT_PROVISIONER`][docs::env::account-provisioner] has a separate 
 Authentication from the provisioner can be supplemented with additional methods:
 
 - [OAuth2 / OIDC][docs::account-auth::oauth2] (_allow login from an external authentication service_)
+- [App-Specific Passwords][docs::account-auth::app-passwords] (_a separate, revocable password for each device_)
 - [Master Accounts][docs::account-auth::master-accounts] (_access the mailbox of any DMS account_)
 
 ---
@@ -289,6 +290,7 @@ Dovecot splits all authentication lookups into two categories:
 [docs::account-provisioner::file::senders]: ./provisioner/file.md#additional-sender-addresses
 [docs::account-provisioner::ldap]: ./provisioner/ldap.md
 [docs::account-auth::oauth2]: ./supplementary/oauth2.md
+[docs::account-auth::app-passwords]: ./supplementary/app-passwords.md
 [docs::account-auth::master-accounts]: ./supplementary/master-accounts.md
 [docs::examples::auth-lua]: ../../examples/use-cases/auth-lua.md
 [email-syntax::valid-charset-format]: https://stackoverflow.com/questions/2049502/what-characters-are-allowed-in-an-email-address/2049510#2049510
