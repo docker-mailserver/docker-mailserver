@@ -3667,6 +3667,26 @@
 <p>DMS disables certain modules (<code>clickhouse</code>, <code>elastic</code>, <code>neural</code>, <code>reputation</code>, <code>spamassassin</code>, <code>url_redirector</code>, <code>metric_exporter</code>) by default. We believe these are not required in a standard setup, and they would otherwise needlessly use system resources.</p>
 <h4 id="anti-virus-clamav">Anti-Virus (ClamAV)</h4>
 <p>You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable <code>DMS_ENABLE_CLAMAV=1</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Mail is deferred while ClamAV is unavailable</p>
+<p>When a virus scan fails, DMS answers with the temporary error <code>451 4.7.1 Virus scan failed, try again later</code>, and the sending server tries again later. This is normal for a short time after each start, while ClamAV loads its signatures. If ClamAV stays down (<em>e.g. because it runs out of memory</em>), DMS accepts no mail that Rspamd has to scan until you fix ClamAV or disable it.</p>
+<p>The rule is defined in <code>/etc/rspamd/local.d/force_actions.conf</code>. If you have your own <code>rules</code> in <code>rspamd/override.d/force_actions.conf</code>, they replace this rule. Add it to your file to keep it:</p>
+<div class="highlight"><span class="filename">rspamd/override.d/force_actions.conf</span><pre><span></span><code><span class="n">rules</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">VIRUS_SCAN_FAILED</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">action</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"soft reject"</span><span class="p">;</span>
+<span class="w">        </span><span class="n">expression</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"CLAM_VIRUS_FAIL"</span><span class="p">;</span>
+<span class="w">        </span><span class="n">honor_action</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s">"reject"</span><span class="p">];</span>
+<span class="w">        </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Virus scan failed, try again later"</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<details class="warning">
+<summary>Deliver mail without a virus scan instead</summary>
+<p>To deliver mail that could not be scanned, use a file without this rule:</p>
+<div class="highlight"><span class="filename">rspamd/override.d/force_actions.conf</span><pre><span></span><code><span class="n">rules</span><span class="w"> </span><span class="p">{}</span>
+</code></pre></div>
+</details>
+</div>
 <h5 id="external-clamav">Using an External ClamAV</h5>
 <p>Rspamd can also use a ClamAV instance that runs outside of the DMS container, for example to give ClamAV its own memory limit, or to share one instance between several mail servers. It does not save memory: <code>clamd</code> needs about 1 GB wherever it runs, and about twice as much for a short time when it reloads its signatures.</p>
 <ol>
@@ -3716,8 +3736,8 @@
 <p class="admonition-title">Differences to the built-in ClamAV</p>
 <ul>
 <li>This section only covers Rspamd. DMS configures Amavis for the built-in ClamAV only.</li>
-<li><code>DMS_CLAMAV_MESSAGE_SIZE_LIMIT</code> has no effect. When you raise <a href="../../environment/#dms_postfix_message_size_limit"><code>DMS_POSTFIX_MESSAGE_SIZE_LIMIT</code></a>, also raise <code>max_size</code> above (<em>in bytes</em>), because Rspamd does not scan larger mail. The limits <code>StreamMaxLength</code>, <code>MaxFileSize</code> and <code>MaxScanSize</code> in the <code>clamd.conf</code> of ClamAV must not be lower (<em>the official image defaults to 100 MiB or more</em>).</li>
-<li>The health check of DMS does not cover an external ClamAV, so monitor it yourself. While Rspamd cannot connect to <code>clamd</code> (<em>e.g. because it was stopped</em>), and for up to a few minutes after it is back, mail is delivered without a virus scan (<a href="https://github.com/docker-mailserver/docker-mailserver/issues/5035">#5035</a>).</li>
+<li><code>DMS_CLAMAV_MESSAGE_SIZE_LIMIT</code> has no effect. When you raise <a href="../../environment/#dms_postfix_message_size_limit"><code>DMS_POSTFIX_MESSAGE_SIZE_LIMIT</code></a>, also raise <code>max_size</code> above (<em>in bytes</em>), because Rspamd does not scan larger mail. The limits <code>StreamMaxLength</code>, <code>MaxFileSize</code> and <code>MaxScanSize</code> in the <code>clamd.conf</code> of ClamAV must not be lower (<em>the official image defaults to 100 MiB or more</em>). Otherwise, mail above <code>StreamMaxLength</code> is deferred on every attempt, until the sender gives up.</li>
+<li>The health check of DMS does not cover an external ClamAV, so monitor it yourself. Mail is <a href="#anti-virus-clamav">deferred</a> while Rspamd cannot connect to <code>clamd</code> (<em>e.g. because it was stopped</em>), and for up to a few minutes after it is back. This requires <code>symbol = "CLAM_VIRUS"</code> as shown above.</li>
 </ul>
 </div>
 <h4 id="rspamd-module-rbl">RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists)</h4>
