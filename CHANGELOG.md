@@ -71,6 +71,8 @@ All notable changes to this project will be documented in this file. The format 
   - Added a guide for [app-specific passwords](https://docker-mailserver.github.io/docker-mailserver/edge/config/account-management/supplementary/app-passwords/), a separate password for each device that you can revoke ([#3198](https://github.com/docker-mailserver/docker-mailserver/issues/3198), [#5030](https://github.com/docker-mailserver/docker-mailserver/pull/5030))
 - **Environment Variables**
   - `DMS_SA_SHORTCIRCUIT_BAYES_SPAM` and `DMS_SA_SHORTCIRCUIT_BAYES_HAM` are disabled by default. The documentation claimed the opposite ([#3791](https://github.com/docker-mailserver/docker-mailserver/issues/3791), [#5026](https://github.com/docker-mailserver/docker-mailserver/pull/5026))
+- **Rspamd**
+  - Added a section about [using an external ClamAV](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#external-clamav), e.g. the official image in a separate container ([#5036](https://github.com/docker-mailserver/docker-mailserver/pull/5036))
 
 ## [v18.1.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.1)
 
