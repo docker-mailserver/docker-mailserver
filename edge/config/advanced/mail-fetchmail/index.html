@@ -1868,17 +1868,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-container-hostname" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        The Container Hostname
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#debugging" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2857,17 +2846,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-container-hostname" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        The Container Hostname
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#debugging" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3008,8 +2986,6 @@ poll 'mail.somewhere-else.com' with proto pop3 wants:
 poll 'mail.somewhere.com' proto imap
   user 'jane.doe' pass 'secret' is 'jane@example.com' idle
 </code></pre></div>
-<h2 id="the-container-hostname">The Container Hostname</h2>
-<p><code>fetchmail</code> delivers mail to Postfix and introduces itself with the hostname of the container. Set a fully qualified <code>hostname</code> (<em>eg: <code>hostname: mail.example.com</code></em>) in your <code>compose.yaml</code>. <code>DMS_FQDN</code> is not enough, as <code>fetchmail</code> does not use it: Postfix then rejects the delivery with <code>Helo command rejected: need fully-qualified hostname</code>.</p>
 <h2 id="debugging">Debugging</h2>
 <p>To debug your <code>fetchmail.cf</code> configuration run this <code>setup debug</code> command:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>dms-container-name<span class="w"> </span>setup<span class="w"> </span>debug<span class="w"> </span>fetchmail
@@ -3061,8 +3037,8 @@ fetchmail: normal termination, status 1
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">dms-fetch</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/docker-mailserver/docker-mailserver:latest</span>
-<span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.test</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">DMS_FQDN</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.test</span>
 <span class="w">      </span><span class="nt">DMS_ENABLE_FETCHMAIL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
 <span class="w">      </span><span class="c1"># Shortened for quicker testing:</span>
 <span class="w">      </span><span class="nt">DMS_FETCHMAIL_POLL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
@@ -3085,8 +3061,8 @@ fetchmail: normal termination, status 1
 
 <span class="w">  </span><span class="nt">dms-remote</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/docker-mailserver/docker-mailserver:latest</span>
-<span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.remote.test</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">DMS_FQDN</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.remote.test</span>
 <span class="w">      </span><span class="c1"># Trust any mail client run within this container (`swaks`), to send a test mail easily:</span>
 <span class="w">      </span><span class="nt">DMS_TRUSTED_NETWORKS</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
 <span class="w">      </span><span class="nt">DMS_SSL_TYPE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">none</span>

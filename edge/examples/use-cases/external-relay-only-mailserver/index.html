@@ -3098,7 +3098,7 @@ mail  IN  A      192.0.2.3
 <h2 id="private-server-running-dms">Private Server (Running DMS)</h2>
 <p>You can set up your DMS instance as you normally would.</p>
 <ul>
-<li>Be careful not to give it a hostname of <code>mail.example.com</code>. Instead, use <code>internal-mail.example.com</code> or something similar.</li>
+<li>Be careful not to set <code>DMS_FQDN</code> to <code>mail.example.com</code>. Instead, use <code>internal-mail.example.com</code> or something similar.</li>
 <li>DKIM can be setup as usual since it considers checks whether the message body has been tampered with, which our public relay doesn't do. Set DKIM up for <code>mail.example.com</code>.</li>
 </ul>
 <p>Next, we need to configure our <em>private server</em> to relay all outbound mail through the <em>public server</em> (or a separate smarthost service). The setup is <a href="../../../config/advanced/mail-forwarding/relay-hosts/#technical-details">similar to the default relay setup</a>.</p>

@@ -3029,7 +3029,7 @@
 <p>No extra configuration in DMS is required after provisioning an account with an email address.</p>
 <ul>
 <li>The DNS records for a domain should direct mail to DMS and allow DMS to send mail on behalf of that domain.</li>
-<li>DMS does not need TLS certificates for your mail domains, only for the DMS FQDN (<em>the <code>hostname</code> setting</em>).</li>
+<li>DMS does not need TLS certificates for your mail domains, only for the DMS FQDN (<em><code>DMS_FQDN</code></em>).</li>
 </ul>
 </details>
 <details class="warning">
@@ -3058,7 +3058,7 @@
 <li>You rarely need to configure this. It is used internally for system unix accounts belonging to the services running in DMS (<em>including <code>root</code></em>).</li>
 <li><code>postmaster</code> may be a local alias to <code>root</code>, and <code>root</code> to a virtual alias or real email address.</li>
 <li>Any mail sent through the <code>local</code> delivery agent will not be delivered to an inbox managed by Dovecot (<em>unless you have configured a local alias to redirect mail to a valid address or alias</em>).</li>
-<li>The domain-part of an these aliases belongs to your DMS FQDN (<em><code>hostname: mail.example.com</code>, thus <code>user@mail.example.com</code></em>). Technically there is no domain-part at this point, that context is used when routing delivery, the local delivery agent only knows of the local-part (<em>an alias or unix account</em>).</li>
+<li>The domain-part of an these aliases belongs to your DMS FQDN (<em><code>DMS_FQDN=mail.example.com</code>, thus <code>user@mail.example.com</code></em>). Technically there is no domain-part at this point, that context is used when routing delivery, the local delivery agent only knows of the local-part (<em>an alias or unix account</em>).</li>
 </ul>
 </li>
 <li><a href="http://www.postfix.org/VIRTUAL_README.html#virtual_alias"><strong>Virtual aliases</strong></a> are for mail routed to the <a href="https://www.postfix.org/virtual.8.html"><code>virtual</code> delivery agent</a> (see <a href="https://www.postfix.org/virtual.5.html">associated alias config format</a>)<ul>

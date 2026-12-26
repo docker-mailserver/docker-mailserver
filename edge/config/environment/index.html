@@ -2231,28 +2231,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#dms_relay_host" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_RELAY_HOST
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dms_relay_port" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_RELAY_PORT
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -6082,28 +6060,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#dms_relay_host" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_RELAY_HOST
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dms_relay_port" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        DMS_RELAY_PORT
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -6202,22 +6158,563 @@
 <p class="admonition-title">Names without the prefix <code>DMS_</code></p>
 <p>Since DMS v19, the name of every environment variable starts with <code>DMS_</code>, except for <a href="#tz"><code>TZ</code></a>. DMS refuses to start when a variable with an old name is set (<em>even to an empty value</em>), and logs the new name of each.</p>
 </div>
+<details class="abstract">
+<summary>Overview of all variables and their defaults</summary>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Variable</th>
+<th style="text-align: left;">Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="#dms_fqdn"><code>DMS_FQDN</code></a></td>
+<td style="text-align: left;"><em>none, mandatory</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_log_level"><code>DMS_LOG_LEVEL</code></a></td>
+<td style="text-align: left;"><code>info</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_supervisor_loglevel"><code>DMS_SUPERVISOR_LOGLEVEL</code></a></td>
+<td style="text-align: left;"><code>warn</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_vmail_uid"><code>DMS_VMAIL_UID</code></a></td>
+<td style="text-align: left;"><code>5000</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_vmail_gid"><code>DMS_VMAIL_GID</code></a></td>
+<td style="text-align: left;"><code>5000</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_account_provisioner"><code>DMS_ACCOUNT_PROVISIONER</code></a></td>
+<td style="text-align: left;"><code>FILE</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a></td>
+<td style="text-align: left;"><code>none</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_proxy_protocol_trusted_networks"><code>DMS_PROXY_PROTOCOL_TRUSTED_NETWORKS</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_proxy_protocol_firewall"><code>DMS_PROXY_PROTOCOL_FIREWALL</code></a></td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#tz"><code>TZ</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_amavis"><code>DMS_ENABLE_AMAVIS</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_amavis_loglevel"><code>DMS_AMAVIS_LOGLEVEL</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_dnsbl"><code>DMS_ENABLE_DNSBL</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_mta_sts"><code>DMS_ENABLE_MTA_STS</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_opendkim"><code>DMS_ENABLE_OPENDKIM</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_opendmarc"><code>DMS_ENABLE_OPENDMARC</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_policyd_spf"><code>DMS_ENABLE_POLICYD_SPF</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_pop3"><code>DMS_ENABLE_POP3</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_imap"><code>DMS_ENABLE_IMAP</code></a></td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_clamav"><code>DMS_ENABLE_CLAMAV</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_fail2ban"><code>DMS_ENABLE_FAIL2BAN</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_fail2ban_blocktype"><code>DMS_FAIL2BAN_BLOCKTYPE</code></a></td>
+<td style="text-align: left;"><code>drop</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_smtp_only"><code>DMS_SMTP_ONLY</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ssl_type"><code>DMS_SSL_TYPE</code></a></td>
+<td style="text-align: left;"><em>none, mandatory</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ssl_type"><code>DMS_SSL_CERT_PATH</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ssl_type"><code>DMS_SSL_KEY_PATH</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ssl_type"><code>DMS_SSL_ALT_CERT_PATH</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ssl_type"><code>DMS_SSL_ALT_KEY_PATH</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_tls_level"><code>DMS_TLS_LEVEL</code></a></td>
+<td style="text-align: left;"><code>modern</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_spoof_protection"><code>DMS_SPOOF_PROTECTION</code></a></td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_srs"><code>DMS_ENABLE_SRS</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_virusmails_delete_delay"><code>DMS_VIRUSMAILS_DELETE_DELAY</code></a></td>
+<td style="text-align: left;"><code>7</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_dagent"><code>DMS_POSTFIX_DAGENT</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_mailbox_size_limit"><code>DMS_POSTFIX_MAILBOX_SIZE_LIMIT</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_quotas"><code>DMS_ENABLE_QUOTAS</code></a></td>
+<td style="text-align: left;"><code>1</code> (<em><code>0</code> with <code>DMS_ACCOUNT_PROVISIONER=LDAP</code> or <code>DMS_SMTP_ONLY=1</code></em>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_shared_mailboxes"><code>DMS_ENABLE_SHARED_MAILBOXES</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_message_size_limit"><code>DMS_POSTFIX_MESSAGE_SIZE_LIMIT</code></a></td>
+<td style="text-align: left;"><code>25000000</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_clamav_message_size_limit"><code>DMS_CLAMAV_MESSAGE_SIZE_LIMIT</code></a></td>
+<td style="text-align: left;"><code>25M</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_managesieve"><code>DMS_ENABLE_MANAGESIEVE</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postmaster_address"><code>DMS_POSTMASTER_ADDRESS</code></a></td>
+<td style="text-align: left;"><code>postmaster@&lt;domain name of DMS&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_update_check"><code>DMS_ENABLE_UPDATE_CHECK</code></a></td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_update_check_interval"><code>DMS_UPDATE_CHECK_INTERVAL</code></a></td>
+<td style="text-align: left;"><code>1d</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postscreen_action"><code>DMS_POSTSCREEN_ACTION</code></a></td>
+<td style="text-align: left;"><code>enforce</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_mailbox_format"><code>DMS_DOVECOT_MAILBOX_FORMAT</code></a></td>
+<td style="text-align: left;"><code>maildir</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_reject_unknown_client_hostname"><code>DMS_POSTFIX_REJECT_UNKNOWN_CLIENT_HOSTNAME</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_inet_protocols"><code>DMS_POSTFIX_INET_PROTOCOLS</code></a></td>
+<td style="text-align: left;"><code>all</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_inet_protocols"><code>DMS_DOVECOT_INET_PROTOCOLS</code></a></td>
+<td style="text-align: left;"><code>all</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_move_spam_to_junk"><code>DMS_MOVE_SPAM_TO_JUNK</code></a></td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_mark_spam_as_read"><code>DMS_MARK_SPAM_AS_READ</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_spam_subject"><code>DMS_SPAM_SUBJECT</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_config_poll"><code>DMS_CONFIG_POLL</code></a></td>
+<td style="text-align: left;"><code>2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_rspamd"><code>DMS_ENABLE_RSPAMD</code></a></td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_rspamd_valkey"><code>DMS_ENABLE_RSPAMD_VALKEY</code></a></td>
+<td style="text-align: left;">same as <code>DMS_ENABLE_RSPAMD</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_rspamd_check_authenticated"><code>DMS_RSPAMD_CHECK_AUTHENTICATED</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_rspamd_dmarc_reports"><code>DMS_RSPAMD_DMARC_REPORTS</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_rspamd_greylisting"><code>DMS_RSPAMD_GREYLISTING</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_rspamd_learn"><code>DMS_RSPAMD_LEARN</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_rspamd_hfilter"><code>DMS_RSPAMD_HFILTER</code></a></td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_rspamd_hfilter_hostname_unknown_score"><code>DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE</code></a></td>
+<td style="text-align: left;"><code>6</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_rspamd_neural"><code>DMS_RSPAMD_NEURAL</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_pflogsumm_trigger"><code>DMS_PFLOGSUMM_TRIGGER</code></a></td>
+<td style="text-align: left;"><code>none</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_logwatch_interval"><code>DMS_LOGWATCH_INTERVAL</code></a></td>
+<td style="text-align: left;"><code>none</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_report_recipient"><code>DMS_REPORT_RECIPIENT</code></a></td>
+<td style="text-align: left;">same as <code>DMS_POSTMASTER_ADDRESS</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_report_sender"><code>DMS_REPORT_SENDER</code></a></td>
+<td style="text-align: left;"><code>mailserver-report@&lt;DMS_FQDN&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_logrotate_interval"><code>DMS_LOGROTATE_INTERVAL</code></a></td>
+<td style="text-align: left;"><code>weekly</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_logrotate_count"><code>DMS_LOGROTATE_COUNT</code></a></td>
+<td style="text-align: left;"><code>4</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_spamassassin"><code>DMS_ENABLE_SPAMASSASSIN</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_spamassassin_kam"><code>DMS_ENABLE_SPAMASSASSIN_KAM</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_spamassassin_spam_to_inbox"><code>DMS_SPAMASSASSIN_SPAM_TO_INBOX</code></a></td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_sa_tag"><code>DMS_SA_TAG</code></a></td>
+<td style="text-align: left;"><code>2.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_sa_tag2"><code>DMS_SA_TAG2</code></a></td>
+<td style="text-align: left;"><code>6.31</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_sa_kill"><code>DMS_SA_KILL</code></a></td>
+<td style="text-align: left;"><code>10.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_sa_shortcircuit_bayes_spam"><code>DMS_SA_SHORTCIRCUIT_BAYES_SPAM</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_sa_shortcircuit_bayes_ham"><code>DMS_SA_SHORTCIRCUIT_BAYES_HAM</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_fetchmail"><code>DMS_ENABLE_FETCHMAIL</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_fetchmail_poll"><code>DMS_FETCHMAIL_POLL</code></a></td>
+<td style="text-align: left;"><code>300</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_fetchmail_parallel"><code>DMS_FETCHMAIL_PARALLEL</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_getmail"><code>DMS_ENABLE_GETMAIL</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_getmail_poll"><code>DMS_GETMAIL_POLL</code></a></td>
+<td style="text-align: left;"><code>5</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_getmail_parallel"><code>DMS_GETMAIL_PARALLEL</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_getmail_idle"><code>DMS_GETMAIL_IDLE</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_oauth2"><code>DMS_ENABLE_OAUTH2</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_oauth2_introspection_url"><code>DMS_OAUTH2_INTROSPECTION_URL</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ldap_start_tls"><code>DMS_LDAP_START_TLS</code></a></td>
+<td style="text-align: left;"><code>no</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ldap_tls_require_cert"><code>DMS_LDAP_TLS_REQUIRE_CERT</code></a></td>
+<td style="text-align: left;"><code>yes</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ldap_server_host"><code>DMS_LDAP_SERVER_HOST</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ldap_search_base"><code>DMS_LDAP_SEARCH_BASE</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ldap_bind_dn"><code>DMS_LDAP_BIND_DN</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_ldap_bind_pw"><code>DMS_LDAP_BIND_PW</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_users_query_filter"><code>DMS_POSTFIX_USERS_QUERY_FILTER</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_groups_query_filter"><code>DMS_POSTFIX_GROUPS_QUERY_FILTER</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_aliases_query_filter"><code>DMS_POSTFIX_ALIASES_QUERY_FILTER</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_domains_query_filter"><code>DMS_POSTFIX_DOMAINS_QUERY_FILTER</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postfix_senders_query_filter"><code>DMS_POSTFIX_SENDERS_QUERY_FILTER</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_tls"><code>DMS_DOVECOT_TLS</code></a></td>
+<td style="text-align: left;"><code>no</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_base"><code>DMS_DOVECOT_BASE</code></a></td>
+<td style="text-align: left;">same as <code>DMS_LDAP_SEARCH_BASE</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_default_pass_scheme"><code>DMS_DOVECOT_DEFAULT_PASS_SCHEME</code></a></td>
+<td style="text-align: left;"><code>SSHA</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_dn"><code>DMS_DOVECOT_DN</code></a></td>
+<td style="text-align: left;">same as <code>DMS_LDAP_BIND_DN</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_dnpass"><code>DMS_DOVECOT_DNPASS</code></a></td>
+<td style="text-align: left;">same as <code>DMS_LDAP_BIND_PW</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_uris"><code>DMS_DOVECOT_URIS</code></a></td>
+<td style="text-align: left;">same as <code>DMS_LDAP_SERVER_HOST</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_ldap_version"><code>DMS_DOVECOT_LDAP_VERSION</code></a></td>
+<td style="text-align: left;"><code>3</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_passdb_ldap_bind"><code>DMS_DOVECOT_PASSDB_LDAP_BIND</code></a></td>
+<td style="text-align: left;"><code>no</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_userdb_ldap_filter"><code>DMS_DOVECOT_USERDB_LDAP_FILTER</code></a></td>
+<td style="text-align: left;"><code>(&amp;(objectClass=PostfixBookMailAccount)(uid=%{user | username}))</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_user_attrs"><code>DMS_DOVECOT_USER_ATTRS</code></a></td>
+<td style="text-align: left;"><code>mailHomeDirectory=home,mailStorageDirectory=mail</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_passdb_ldap_filter"><code>DMS_DOVECOT_PASSDB_LDAP_FILTER</code></a></td>
+<td style="text-align: left;">same as <code>DMS_DOVECOT_USERDB_LDAP_FILTER</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_dovecot_pass_attrs"><code>DMS_DOVECOT_PASS_ATTRS</code></a></td>
+<td style="text-align: left;"><code>uid=user,userPassword=password</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_postgrey"><code>DMS_ENABLE_POSTGREY</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postgrey_delay"><code>DMS_POSTGREY_DELAY</code></a></td>
+<td style="text-align: left;"><code>300</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postgrey_max_age"><code>DMS_POSTGREY_MAX_AGE</code></a></td>
+<td style="text-align: left;"><code>35</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postgrey_auto_whitelist_clients"><code>DMS_POSTGREY_AUTO_WHITELIST_CLIENTS</code></a></td>
+<td style="text-align: left;"><code>5</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_postgrey_text"><code>DMS_POSTGREY_TEXT</code></a></td>
+<td style="text-align: left;"><code>Delayed by Postgrey</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_enable_saslauthd"><code>DMS_ENABLE_SASLAUTHD</code></a></td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_mechanisms"><code>DMS_SASLAUTHD_MECHANISMS</code></a></td>
+<td style="text-align: left;"><code>ldap</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_mech_options"><code>DMS_SASLAUTHD_MECH_OPTIONS</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_server"><code>DMS_SASLAUTHD_LDAP_SERVER</code></a></td>
+<td style="text-align: left;">same as <code>DMS_LDAP_SERVER_HOST</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_start_tls"><code>DMS_SASLAUTHD_LDAP_START_TLS</code></a></td>
+<td style="text-align: left;"><code>no</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_tls_check_peer"><code>DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER</code></a></td>
+<td style="text-align: left;"><code>yes</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_tls_cacert_dir"><code>DMS_SASLAUTHD_LDAP_TLS_CACERT_DIR</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_tls_cacert_file"><code>DMS_SASLAUTHD_LDAP_TLS_CACERT_FILE</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_bind_dn"><code>DMS_SASLAUTHD_LDAP_BIND_DN</code></a></td>
+<td style="text-align: left;">same as <code>DMS_LDAP_BIND_DN</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_password"><code>DMS_SASLAUTHD_LDAP_PASSWORD</code></a></td>
+<td style="text-align: left;">same as <code>DMS_LDAP_BIND_PW</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_search_base"><code>DMS_SASLAUTHD_LDAP_SEARCH_BASE</code></a></td>
+<td style="text-align: left;">same as <code>DMS_LDAP_SEARCH_BASE</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_filter"><code>DMS_SASLAUTHD_LDAP_FILTER</code></a></td>
+<td style="text-align: left;"><code>(&amp;(uid=%U)(mailEnabled=TRUE))</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_password_attr"><code>DMS_SASLAUTHD_LDAP_PASSWORD_ATTR</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_auth_method"><code>DMS_SASLAUTHD_LDAP_AUTH_METHOD</code></a></td>
+<td style="text-align: left;"><code>bind</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_saslauthd_ldap_mech"><code>DMS_SASLAUTHD_LDAP_MECH</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_srs_sender_classes"><code>DMS_SRS_SENDER_CLASSES</code></a></td>
+<td style="text-align: left;"><code>envelope_sender</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_srs_exclude_domains"><code>DMS_SRS_EXCLUDE_DOMAINS</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_srs_secret"><code>DMS_SRS_SECRET</code></a></td>
+<td style="text-align: left;"><em>generated on the first start</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_srs_domainname"><code>DMS_SRS_DOMAINNAME</code></a></td>
+<td style="text-align: left;"><em>domain name of DMS</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_default_relay_host"><code>DMS_DEFAULT_RELAY_HOST</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_relay_user"><code>DMS_RELAY_USER</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#dms_relay_password"><code>DMS_RELAY_PASSWORD</code></a></td>
+<td style="text-align: left;"><em>empty</em></td>
+</tr>
+</tbody>
+</table>
+<p>Each Postfix LDAP lookup table has <a href="#ldap">more settings</a> than listed here.</p>
+</details>
 <h4 id="general">General</h4>
 <h5 id="dms_fqdn">DMS_FQDN</h5>
-<p>If you cannot set your DMS FQDN as your hostname (<em>eg: you're in a container runtime lacks the equivalent of Docker's <code>--hostname</code></em>), specify it via this environment variable.</p>
+<p><strong>Mandatory</strong>. The FQDN (<em>fully-qualified domain name</em>) of your mail server, e.g. <code>mail.example.com</code>. The MX record of your mail domains should point to it. DMS refuses to start without a valid value.</p>
 <ul>
-<li><strong>empty</strong> =&gt; Internally uses the <code>hostname --fqdn</code> command to get the canonical hostname assigned to the DMS container.</li>
-<li>=&gt; Specify an FQDN (fully-qualified domain name) to serve mail for. The hostname is required for DMS to function correctly.</li>
+<li>DMS derives its domain name from it by removing the first label (<em><code>example.com</code> for <code>mail.example.com</code></em>). A <a href="../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a> such as <code>example.com</code> is used as is.</li>
+<li>DMS does not use the hostname of the container (<em>e.g. <code>hostname</code> in <code>compose.yaml</code> or <code>docker run --hostname</code></em>), you do not need to set it.</li>
 </ul>
 <div class="admonition info">
-<p class="admonition-title">Info</p>
-<p><code>DMS_FQDN</code> is checked early during DMS container setup. When set it will be preferred over querying the containers hostname via the <code>hostname --fqdn</code> command (<em>configured via <code>docker run --hostname</code> or the equivalent <code>hostname:</code> field in <code>compose.yaml</code></em>).</p>
-</div>
-<div class="admonition warning">
-<p class="admonition-title">Compatibility may differ</p>
-<p><code>DMS_FQDN</code> is not a complete replacement for adjusting the containers configured hostname. It is a best effort workaround for supporting deployment environments like Kubernetes or when using Docker with <code>--network=host</code>.</p>
-<p>Typically this feature is only useful when software supports configuring a specific hostname to use, instead of a default fallback that infers the hostname (such as retrieving the hostname via libc / NSS). [Fetchmail is known to be incompatible][gh--issue::hostname-compatibility] with this ENV, requiring manual workarounds.</p>
-<p>Compatibility differences are being <a href="https://github.com/docker-mailserver/docker-mailserver/issues/3520#issuecomment-1700191973">tracked here</a> as they become known.</p>
+<p class="admonition-title">Entry in <code>/etc/hosts</code></p>
+<p>Some software in the container (<em>e.g. Fetchmail</em>) has no setting for its hostname, and asks the system for it. DMS adds <code>DMS_FQDN</code> to the entry of the container in <code>/etc/hosts</code>, so that this software uses it too. Hence, <code>DMS_FQDN</code> resolves to the container itself within the container.</p>
+<p>If <code>/etc/hosts</code> is not writable, DMS logs a warning. If you set the hostname of the container anyway, use the same value as for <code>DMS_FQDN</code>: some software uses a hostname that contains a dot without looking at <code>/etc/hosts</code>.</p>
 </div>
 <h5 id="dms_log_level">DMS_LOG_LEVEL</h5>
 <p>Set the log level for DMS. This is mostly relevant for container startup scripts and change detection event feedback.</p>
@@ -6564,12 +7061,12 @@ ClamAV must be enabled (DMS_ENABLE_CLAMAV=1) for this.</p>
 </ul>
 <h5 id="dms_postmaster_address">DMS_POSTMASTER_ADDRESS</h5>
 <ul>
-<li><strong>empty</strong> =&gt; <code>postmaster@</code> followed by the domain name of DMS (<em><code>postmaster@example.com</code> for the hostname <code>mail.example.com</code></em>)</li>
+<li><strong>empty</strong> =&gt; <code>postmaster@</code> followed by the domain name of DMS (<em><code>postmaster@example.com</code> for <code>DMS_FQDN=mail.example.com</code></em>)</li>
 <li>=&gt; Specify the postmaster address</li>
 </ul>
 <p>DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (<em>e.g. <code>setup alias add postmaster@example.com user@example.com</code></em>), or an address on another server. With <code>DMS_ACCOUNT_PROVISIONER=FILE</code>, DMS logs a warning at startup if it manages the domain of this address, but has no account or alias for it.</p>
 <p>It receives update notifications, reports (<em>unless <a href="#dms_report_recipient"><code>DMS_REPORT_RECIPIENT</code></a> is set</em>) and mail for the local aliases <code>root</code>, <code>postmaster</code>, <code>amavis</code> and <code>clamav</code> (<em>e.g. <code>postmaster@mail.example.com</code></em>). It is also used by Dovecot as the sender of rejection notices and by Rspamd as the sender of DMARC reports. It does not add a <code>postmaster@</code> address for your other mail domains.</p>
-<p>If it is <code>postmaster@</code> on a domain that is local to DMS (<em>e.g. with a <a href="../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a> as hostname, before you changed <code>mydestination</code></em>), DMS does not add the alias <code>postmaster</code>, as it would point back to itself: mail for <code>root</code> and <code>postmaster</code> is then discarded.</p>
+<p>If it is <code>postmaster@</code> on a domain that is local to DMS (<em>e.g. with a <a href="../../faq/#can-i-use-a-nakedbare-domain-ie-no-hostname">bare domain</a> as <code>DMS_FQDN</code>, before you changed <code>mydestination</code></em>), DMS does not add the alias <code>postmaster</code>, as it would point back to itself: mail for <code>root</code> and <code>postmaster</code> is then discarded.</p>
 <h5 id="dms_enable_update_check">DMS_ENABLE_UPDATE_CHECK</h5>
 <p>Check for updates on container start and then once a day. If an update is available, a mail is send to DMS_POSTMASTER_ADDRESS.</p>
 <ul>
@@ -6645,9 +7142,13 @@ ClamAV must be enabled (DMS_ENABLE_CLAMAV=1) for this.</p>
 <h5 id="dms_spam_subject">DMS_SPAM_SUBJECT</h5>
 <p>This variable defines a prefix for e-mails tagged with the <code>X-Spam: Yes</code> (Rspamd) or <code>X-Spam-Flag: YES</code> (SpamAssassin/Amavis) header.</p>
 <p>Default: empty (no prefix will be added to e-mails)</p>
+<p>The prefix is mostly useful when spam is not moved to the Junk folder (<em><a href="#dms_move_spam_to_junk"><code>DMS_MOVE_SPAM_TO_JUNK=0</code></a>, or mailboxes that are only read with POP3</em>).</p>
 <details class="example">
 <summary>Including trailing white-space</summary>
-<p>Add trailing white-space by quote wrapping the value: <code>DMS_SPAM_SUBJECT='[SPAM] '</code></p>
+<p>Quote the whole entry in <code>compose.yaml</code> to keep trailing white-space:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">environment</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'DMS_SPAM_SUBJECT=[SPAM]</span><span class="nv"> </span><span class="s">'</span>
+</code></pre></div>
 </details>
 <h5 id="dms_config_poll">DMS_CONFIG_POLL</h5>
 <p>Defines how often DMS polls <a href="https://github.com/docker-mailserver/docker-mailserver/blob/v18.0.0/rootfs/usr/local/lib/dms/helpers/change-detection.sh#L30-L44">monitored config files</a> for changes in the DMS Config Volume. This also includes TLS certificates and is often relied on for applying changes managed via <code>setup</code> CLI commands.</p>
@@ -6972,7 +7473,8 @@ X-Spam-Status: No, score=4.162 tagged_above=2 required=6.31
 </details>
 <h5 id="dms_sa_shortcircuit_bayes_spam">DMS_SA_SHORTCIRCUIT_BAYES_SPAM</h5>
 <ul>
-<li><strong>1</strong> =&gt; will activate SpamAssassin short circuiting for bayes spam detection.</li>
+<li><strong>0</strong> =&gt; Disabled</li>
+<li>1 =&gt; will activate SpamAssassin short circuiting for bayes spam detection.</li>
 </ul>
 <p>This will uncomment the respective line in <code>/etc/spamassassin/local.cf</code></p>
 <div class="admonition warning">
@@ -6981,7 +7483,8 @@ X-Spam-Status: No, score=4.162 tagged_above=2 required=6.31
 </div>
 <h5 id="dms_sa_shortcircuit_bayes_ham">DMS_SA_SHORTCIRCUIT_BAYES_HAM</h5>
 <ul>
-<li><strong>1</strong> =&gt; will activate SpamAssassin short circuiting for bayes ham detection</li>
+<li><strong>0</strong> =&gt; Disabled</li>
+<li>1 =&gt; will activate SpamAssassin short circuiting for bayes ham detection</li>
 </ul>
 <p>This will uncomment the respective line in <code>/etc/spamassassin/local.cf</code></p>
 <div class="admonition warning">
@@ -7248,7 +7751,7 @@ Spaces are not trimmed, so <code>user1, user2</code> does not select <code>user2
 <h5 id="dms_saslauthd_ldap_start_tls">DMS_SASLAUTHD_LDAP_START_TLS</h5>
 <ul>
 <li><strong>empty</strong> =&gt; <code>no</code></li>
-<li><code>yes</code> =&gt; Enable <code>ldap_start_tls</code> option</li>
+<li><code>yes</code> =&gt; Enable <code>ldap_start_tls</code> option (<em>requires <code>ldap://</code> in <code>DMS_SASLAUTHD_LDAP_SERVER</code></em>)</li>
 </ul>
 <h5 id="dms_saslauthd_ldap_tls_check_peer">DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER</h5>
 <ul>
@@ -7333,81 +7836,39 @@ you to replace both instead of just the envelope sender.</p>
 </ul>
 <h5 id="dms_srs_domainname">DMS_SRS_DOMAINNAME</h5>
 <ul>
-<li><strong>empty</strong> =&gt; Derived from <a href="#dms_fqdn"><code>DMS_FQDN</code></a>, <code>$DOMAINNAME</code> (internal), or the container's hostname</li>
+<li><strong>empty</strong> =&gt; The domain name of DMS (<em><code>example.com</code> for <a href="#dms_fqdn"><code>DMS_FQDN=mail.example.com</code></a></em>)</li>
 <li>Set this if auto-detection fails, isn't what you want, or you wish to have a separate container handle DSNs</li>
 </ul>
 <h4 id="relay-host">Relay Host</h4>
 <p>Supported ENV for the <a href=".././advanced/mail-forwarding/relay-hosts/">Relay Host</a> feature.</p>
-<div class="admonition note">
-<p class="admonition-title">Prefer <code>DMS_DEFAULT_RELAY_HOST</code> instead of <code>DMS_RELAY_HOST</code></p>
-<p>This is advised unless you need support for sender domain opt-out (via <code>setup relay exclude-domain</code>).</p>
-<p>The implementation for <code>DMS_RELAY_HOST</code> is not compatible with LDAP.</p>
-</div>
-<div class="admonition tip">
-<p class="admonition-title">Opt-in for relay host support</p>
-<p>Enable relaying only for specific sender domains instead by using <code>setup relay add-domain</code>.</p>
-<p><strong>NOTE:</strong> With relay host credentials configured, mail from other sender domains still requires TLS, unless you exclude them with <code>setup relay exclude-domain</code>.</p>
-</div>
 <h5 id="dms_default_relay_host">DMS_DEFAULT_RELAY_HOST</h5>
-<p>Configures a default relay host.</p>
-<div class="admonition info">
-<p class="admonition-title">Info</p>
 <ul>
-<li>All mail sent outbound from DMS will be relayed through the configured host, unless sender-dependent relayhost maps have been configured (<em>which have precedence</em>).</li>
-<li>The host value may optionally be wrapped in brackets (<em>skips DNS query for MX record</em>): <code>[mail.example.com]:587</code> vs <code>example.com:587</code></li>
+<li><strong>empty</strong> =&gt; Mail is delivered directly, unless you add relay hosts for sender domains with <code>setup relay add-domain</code>.</li>
+<li>Relays all outbound mail through the configured host, whatever the sender.</li>
 </ul>
+<p>The value has the format <code>&lt;HOST&gt;[:&lt;PORT&gt;]</code>. Wrap the host in brackets to connect to it directly, otherwise Postfix looks up its MX records: <code>[mail.example.com]:587</code> vs <code>example.com:587</code>.</p>
+<div class="admonition tip">
+<p class="admonition-title">Exceptions for sender domains</p>
+<p>Use <code>setup relay add-domain</code> to select another relay host for a sender domain, or <code>setup relay exclude-domain</code> to deliver its mail directly.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">Technical Details</p>
-<p>This ENV internally configures the Postfix <code>main.cf</code> setting: <a href="https://www.postfix.org/postconf.5.html#relayhost"><code>relayhost</code></a></p>
-</div>
-<h5 id="dms_relay_host">DMS_RELAY_HOST</h5>
-<p>Configures a default relay host.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Expects a value like <code>mail.example.com</code>. Internally this will be wrapped to <code>[mail.example.com]</code>, so it should resolve to the MTA directly.</p>
-<div class="admonition warning">
-<p class="admonition-title">Do not use with <code>DMS_DEFAULT_RELAY_HOST</code></p>
-<p><code>DMS_RELAY_HOST</code> has precedence as it is configured with <code>sender_dependent_relayhost_maps</code>.</p>
-</div>
-</div>
-<div class="admonition info">
-<p class="admonition-title">Info</p>
-<ul>
-<li>This is a legacy ENV. It is however required for the opt-out feature of <code>postfix-relaymap.cf</code> to work.</li>
-<li>Internal configuration however differs from <code>DMS_DEFAULT_RELAY_HOST</code>.</li>
-</ul>
-</div>
-<div class="admonition abstract">
-<p class="admonition-title">Technical Details</p>
-<p>This feature is configured internally using the:</p>
-<ul>
-<li>Postfix setting with config: <a href="https://www.postfix.org/postconf.5.html#sender_dependent_relayhost_maps"><code>sender_dependent_relayhost_maps = texthash:/etc/postfix/relayhost_map</code></a></li>
-<li>DMS Config volume support via: <code>postfix-relaymap.cf</code> (<em>generates <code>/etc/postfix/relayhost_map</code></em>)</li>
-</ul>
-<p>All known mail domains managed by DMS will be configured to relay outbound mail to <code>DMS_RELAY_HOST</code> by adding them implicitly to <code>/etc/postfix/relayhost_map</code>, except for domains using the opt-out feature of <code>postfix-relaymap.cf</code>.</p>
-</div>
-<h5 id="dms_relay_port">DMS_RELAY_PORT</h5>
-<p>Default =&gt; 25</p>
-<p>Support for configuring a different port than 25 for <code>DMS_RELAY_HOST</code> to use.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Requires <code>DMS_RELAY_HOST</code>.</p>
+<p>This ENV internally configures the Postfix <code>main.cf</code> setting <a href="https://www.postfix.org/postconf.5.html#default_transport"><code>default_transport</code></a> (<em>not <a href="https://www.postfix.org/postconf.5.html#relayhost"><code>relayhost</code></a>, which does not support excluding senders</em>).</p>
 </div>
 <h4 id="relay-host-credentials">Relay Host Credentials</h4>
 <div class="admonition warning">
 <p class="admonition-title">Configuring relay host credentials enforces TLS</p>
-<p>When <code>DMS_RELAY_USER</code> + <code>DMS_RELAY_PASSWORD</code> or <code>postfix-sasl-password.cf</code> are configured, all outbound mail requires TLS. The exception is mail from domains that you exclude with <code>setup relay exclude-domain</code> (<em>not with <code>DMS_DEFAULT_RELAY_HOST</code></em>).</p>
+<p>When <code>DMS_RELAY_USER</code> + <code>DMS_RELAY_PASSWORD</code> or <code>postfix-sasl-password.cf</code> are configured, mail that goes through a relay host requires TLS. For mail that is delivered directly, TLS remains optional.</p>
 </div>
 <h5 id="dms_relay_user">DMS_RELAY_USER</h5>
 <h5 id="dms_relay_password">DMS_RELAY_PASSWORD</h5>
-<p>Provide the credentials to use with <code>DMS_RELAY_HOST</code> or <code>DMS_DEFAULT_RELAY_HOST</code>.</p>
+<p>Provide the credentials to use with <code>DMS_DEFAULT_RELAY_HOST</code>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Alternative credentials config</p>
 <p>You may prefer to use <code>setup relay add-auth</code> to avoid risking ENV exposing secrets.</p>
 <ul>
 <li>With the CLI command, you must provide relay credentials for each of your sender domains.</li>
-<li>Alternatively manually edit <code>postfix-sasl-password.cf</code> with the correct relayhost entry (<em><code>DMS_DEFAULT_RELAY_HOST</code> value, or as defined in <code>/etc/postfix/relayhost_map</code></em>) to provide credentials per relayhost configured.</li>
+<li>Alternatively manually edit <code>postfix-sasl-password.cf</code> with the correct relayhost entry (<em><code>DMS_DEFAULT_RELAY_HOST</code> value, or as defined in <code>postfix-relaymap.cf</code></em>) to provide credentials per relayhost configured.</li>
 </ul>
 </div>
 <div class="admonition abstract">
@@ -7422,11 +7883,10 @@ you to replace both instead of just the envelope sender.</p>
 <ul>
 <li>DMS provides support for mapping credentials by sender domain:<ul>
 <li>Explicitly via <code>setup relay add-auth</code> (<em>creates / updates <code>postfix-sasl-password.cf</code></em>).</li>
-<li>Implicitly via the relay ENV support (<em>configures all known DMS managed domains to use the relay ENV</em>).</li>
 </ul>
 </li>
 <li>Credentials can be explicitly configured for specific relay hosts instead of sender domains:<ul>
-<li>Add the exact relayhost value (<code>host:port</code> / <code>[host]:port</code>) from the generated <code>/etc/postfix/relayhost_map</code>, or <code>main.cf:relayhost</code> (<code>DMS_DEFAULT_RELAY_HOST</code>).</li>
+<li>Add the exact relayhost value (<code>host:port</code> / <code>[host]:port</code>) from <code>postfix-relaymap.cf</code> or <code>DMS_DEFAULT_RELAY_HOST</code>.</li>
 <li><code>setup relay ...</code> is missing support, you must instead add these manually to <code>postfix-sasl-password.cf</code>.</li>
 </ul>
 </li>

@@ -601,10 +601,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#get-all-files" class="md-nav__link">
+  <a href="#get-composeyaml" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Get All Files
+        Get <code>compose.yaml</code>
       </span>
     </span>
   </a>
@@ -3011,10 +3011,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#get-all-files" class="md-nav__link">
+  <a href="#get-composeyaml" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Get All Files
+        Get <code>compose.yaml</code>
       </span>
     </span>
   </a>
@@ -3252,26 +3252,25 @@ gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="
 </code></pre></div>
 <p>Release rebuilds (<em><code>X.Y.Z-rN</code> with <code>N</code> &gt; 0</em>) run from <code>master</code>, so their attestation names <code>master</code> and its commit as the source instead of the release tag. Do not verify them with <code>--source-ref</code>. The commit an image was built from is its <code>org.opencontainers.image.revision</code> label.</p>
 </div>
-<h3 id="get-all-files">Get All Files</h3>
-<p>Issue the following commands to acquire the necessary files:</p>
+<h3 id="get-composeyaml">Get <code>compose.yaml</code></h3>
+<p>Issue the following commands to download our example:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">DMS_GITHUB_URL</span><span class="o">=</span><span class="s2">"https://raw.githubusercontent.com/docker-mailserver/docker-mailserver/master"</span>
 wget<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DMS_GITHUB_URL</span><span class="si">}</span><span class="s2">/compose.yaml"</span>
-wget<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DMS_GITHUB_URL</span><span class="si">}</span><span class="s2">/mailserver.env"</span>
 </code></pre></div>
 <h3 id="configuration-steps">Configuration Steps</h3>
 <ol>
 <li>First edit <code>compose.yaml</code> to your liking<ul>
-<li>Substitute <code>mail.example.com</code> according to your FQDN.</li>
+<li>Substitute <code>mail.example.com</code> in <a href=".././config/environment/#dms_fqdn"><code>DMS_FQDN</code></a> according to your FQDN.</li>
 <li>If you want to use SELinux for the <code>./docker-data/dms/config/:/tmp/docker-mailserver/</code> mount, append <code>:z</code> or <code>:Z</code>.</li>
 </ul>
 </li>
-<li>Then configure the environment specific to the mail server by editing <a href=".././config/environment/"><code>mailserver.env</code></a>, but keep in mind that:<ul>
-<li>only <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/">basic <code>VAR=VAL</code></a> is supported</li>
-<li>do not quote your values</li>
-<li>variable substitution is not supported, e.g. <code>DMS_FQDN=$HOSTNAME.$DOMAINNAME</code> does not work</li>
+<li>Then configure DMS with <a href=".././config/environment/">environment variables</a> in the section <code>environment</code> of <code>compose.yaml</code>. Only add those whose default you want to change, and keep in mind that:<ul>
+<li>a literal <code>$</code> must be written as <code>$$</code>, otherwise Docker Compose <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/">substitutes a variable</a></li>
+<li>a value that contains a <code>#</code> after a space or a <code>:</code> before a space, or ends with white-space, needs quotes around the whole entry (<em>not only the value</em>): <code>- 'DMS_SPAM_SUBJECT=[SPAM] '</code></li>
+<li>you can move the variables to a file of your own with <a href="https://docs.docker.com/reference/compose-file/services/#env_file"><code>env_file</code></a>. Its syntax differs, and <code>environment</code> takes precedence: remove a variable there when you move it, even if it is empty</li>
 </ul>
 </li>
-<li>Set up TLS: choose a value for <code>DMS_SSL_TYPE</code> in <code>mailserver.env</code> and provide a certificate, see <a href=".././config/security/ssl/">our documentation about TLS</a>. DMS does not start without this setting.</li>
+<li>Set up TLS: choose a value for <code>DMS_SSL_TYPE</code> in <code>compose.yaml</code> and provide a certificate, see <a href=".././config/security/ssl/">our documentation about TLS</a>. DMS does not start without this setting.</li>
 </ol>
 <h3 id="get-up-and-running">Get Up and Running</h3>
 <div class="admonition danger">

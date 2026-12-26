@@ -2789,20 +2789,19 @@
 <p class="admonition-title">Configuration via ENV</p>
 <p><a href=".././relay-hosts/">Configure a relay host in DMS</a>. This example shows how the related ENV settings map to the Gmail service config:</p>
 <ul>
-<li><code>DMS_RELAY_HOST</code> should be configured as <a href="https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app">advised by Gmail</a>, there are two SMTP endpoints to choose:<ul>
+<li><code>DMS_DEFAULT_RELAY_HOST</code> should be set to <code>[&lt;HOST&gt;]:&lt;PORT&gt;</code>:<ul>
+<li>The host should be configured as <a href="https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app">advised by Gmail</a>, there are two SMTP endpoints to choose:<ul>
 <li><code>smtp.gmail.com</code> (<em>for a personal Gmail account</em>)</li>
 <li><code>smtp-relay.gmail.com</code> (<em>when using Google Workspace</em>)</li>
 </ul>
 </li>
-<li><code>DMS_RELAY_PORT</code> should be set to <a href="https://knowledge.workspace.google.com/admin/gmail/advanced/route-outgoing-smtp-relay-messages-through-google">one of the supported Gmail SMTP ports</a> (<em>eg: 587 for STARTTLS</em>).</li>
+<li>The port should be <a href="https://knowledge.workspace.google.com/admin/gmail/advanced/route-outgoing-smtp-relay-messages-through-google">one of the supported Gmail SMTP ports</a> (<em>eg: 587 for STARTTLS</em>).</li>
+</ul>
+</li>
 <li><code>DMS_RELAY_USER</code> should be your gmail address (<code>user@gmail.com</code>).</li>
 <li><code>DMS_RELAY_PASSWORD</code> should be your <a href="https://support.google.com/accounts/answer/185833">App Password</a>, <strong>not</strong> your personal gmail account password.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="na">DMS_RELAY_HOST</span><span class="o">=</span><span class="s">smtp.gmail.com</span>
-<span class="na">DMS_RELAY_PORT</span><span class="o">=</span><span class="s">587</span>
-<span class="c1"># Alternative to DMS_RELAY_HOST + DMS_RELAY_PORT which is compatible with LDAP:</span>
-<span class="na">DMS_DEFAULT_RELAY_HOST</span><span class="o">=</span><span class="s">[smtp.gmail.com]:587</span>
-
+<div class="highlight"><pre><span></span><code><span class="na">DMS_DEFAULT_RELAY_HOST</span><span class="o">=</span><span class="s">[smtp.gmail.com]:587</span>
 <span class="na">DMS_RELAY_USER</span><span class="o">=</span><span class="s">username@gmail.com</span>
 <span class="na">DMS_RELAY_PASSWORD</span><span class="o">=</span><span class="s">secret</span>
 </code></pre></div>

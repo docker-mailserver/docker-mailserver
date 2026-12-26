@@ -3140,7 +3140,7 @@ podman<span class="w"> </span>compose<span class="w"> </span>ps
 <summary>Example</summary>
 <ol>
 <li>Create your DMS Quadlet at <code>~/.config/containers/systemd/dms.container</code> with the example content shown below.<ul>
-<li>Adjust settings like <code>HostName</code> as needed. You may prefer a different convention for your <code>Volume</code> host paths.</li>
+<li>Adjust settings like <code>DMS_FQDN</code> as needed. You may prefer a different convention for your <code>Volume</code> host paths.</li>
 <li>The example publishes ports below 1024, which you have to <a href="#ports-below-1024">allow first</a>.</li>
 <li>Some syntax like systemd specifiers and Podman's <code>UIDMap</code> value are explained in detail after this example.</li>
 </ul>
@@ -3167,7 +3167,7 @@ podman<span class="w"> </span>compose<span class="w"> </span>ps
 
 <span class="k">[Container]</span>
 <span class="na">ContainerName</span><span class="o">=</span><span class="s">%N</span>
-<span class="na">HostName</span><span class="o">=</span><span class="s">mail.example.com</span>
+<span class="na">Environment</span><span class="o">=</span><span class="s">DMS_FQDN=mail.example.com</span>
 <span class="na">Image</span><span class="o">=</span><span class="s">docker.io/mailserver/docker-mailserver:latest</span>
 
 <span class="na">PublishPort</span><span class="o">=</span><span class="s">25:25</span>

@@ -2998,10 +2998,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#creating-an-alias-or-account-with-an-address-for-hostname" class="md-nav__link">
+  <a href="#creating-an-alias-or-account-with-an-address-for-dms_fqdn" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Creating an alias or account with an address for <code>hostname</code>
+        Creating an alias or account with an address for <code>DMS_FQDN</code>
       </span>
     </span>
   </a>
@@ -3628,10 +3628,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#creating-an-alias-or-account-with-an-address-for-hostname" class="md-nav__link">
+  <a href="#creating-an-alias-or-account-with-an-address-for-dms_fqdn" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Creating an alias or account with an address for <code>hostname</code>
+        Creating an alias or account with an address for <code>DMS_FQDN</code>
       </span>
     </span>
   </a>
@@ -3956,17 +3956,17 @@ find<span class="w"> </span><span class="s2">"</span><span class="si">${</span><
 <li>From: <code>mydestination = $myhostname, localhost.$mydomain, localhost</code></li>
 <li>To: <code>mydestination = localhost.$mydomain, localhost</code></li>
 </ul>
-<p>Add the latter line to <code>docker-data/dms/config/postfix-main.cf</code>. If that doesn't work, make sure that <a href="https://github.com/docker-mailserver/docker-mailserver/issues/1731#issuecomment-753968425"><code>DMS_FQDN</code> is blank in your <code>mailserver.env</code> file</a>. Without these changes there will be warnings in the logs like:</p>
+<p>Add the latter line to <code>docker-data/dms/config/postfix-main.cf</code>. Without these changes there will be warnings in the logs like:</p>
 <div class="highlight"><pre><span></span><code>warning: do not list domain example.com in BOTH mydestination and virtual_mailbox_domains
 </code></pre></div>
 <p>Plus of course mail delivery fails.</p>
-<p>Also you need to define <code>hostname: example.com</code> in your <code>compose.yaml</code>.</p>
+<p>Also you need to set <code>DMS_FQDN=example.com</code> in your <code>compose.yaml</code>.</p>
 <div class="admonition tip">
 <p class="admonition-title">You might not want a bare domain</p>
 <p>We encourage you to consider using a subdomain where possible.</p>
 <ul>
 <li>There are <a href="https://github.com/docker-mailserver/docker-mailserver/issues/3048#issuecomment-1432358353">benefits</a> to preferring a subdomain.</li>
-<li>A bare domain is not required to have <code>user@example.com</code>, that is distinct from your hostname which is identified by a DNS MX record.</li>
+<li>A bare domain is not required to have <code>user@example.com</code>, that is distinct from your <code>DMS_FQDN</code> which is identified by a DNS MX record.</li>
 </ul>
 </div>
 <h3 id="how-can-i-configure-a-catch-all">How can I configure a catch-all?</h3>
@@ -4032,8 +4032,8 @@ Few examples of symptoms can be found <a href="https://github.com/docker-mailser
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/docker-mailserver/docker-mailserver:latest</span>
-<span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.com</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_FQDN=mail.example.com</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SMTP_ONLY=1</span>
 <span class="w">      </span><span class="c1"># Only disables TLS for your applications, the connection to the relay host is encrypted:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SSL_TYPE=none</span>
@@ -4070,8 +4070,8 @@ jane.doe@example.com  OK
 <p>List every valid address. With a wildcard entry (<code>@example.com</code>), DMS accepts mail for addresses that do not exist, and later sends bounces to forged senders (<em>backscatter</em>). Run <code>docker compose restart</code> after changing the list.</p>
 <p>The other server receives this mail from the IP of DMS, so it should not reject it by SPF checks.</p>
 <h3 id="common-errors">Common Errors</h3>
-<h4 id="creating-an-alias-or-account-with-an-address-for-hostname">Creating an alias or account with an address for <code>hostname</code></h4>
-<p>Normally you will assign DMS a <code>hostname</code> such as <code>mail.example.com</code>. If you instead use a bare domain (<em>such as <code>example.com</code></em>) or add an alias / account with the same value as your <code>hostname</code>, this can cause a conflict for mail addressed to <code>@hostname</code> as Postfix gets confused where to deliver the mail (<em><code>hostname</code> is configured for only system accounts via the Postfix <code>main.cf</code> setting <code>mydestination</code></em>).</p>
+<h4 id="creating-an-alias-or-account-with-an-address-for-dms_fqdn">Creating an alias or account with an address for <code>DMS_FQDN</code></h4>
+<p>Normally you will set <code>DMS_FQDN</code> to an FQDN such as <code>mail.example.com</code>. If you instead use a bare domain (<em>such as <code>example.com</code></em>) or add an alias / account with the same value as <code>DMS_FQDN</code>, this can cause a conflict for mail addressed to that domain as Postfix gets confused where to deliver the mail (<em><code>DMS_FQDN</code> is configured for only system accounts via the Postfix <code>main.cf</code> setting <code>mydestination</code></em>).</p>
 <p>When this conflict is detected you'll find logs similar to this:</p>
 <div class="highlight"><pre><span></span><code>warning: do not list domain mail.example.com in BOTH mydestination and virtual_mailbox_domains
 ...

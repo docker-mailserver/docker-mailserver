@@ -2879,9 +2879,10 @@
   <h1>Forward-Only Mail-Server with LDAP</h1>
 
 <h2 id="building-a-forward-only-mail-server">Building a Forward-Only Mail Server</h2>
-<p>A <strong>forward-only</strong> mail server uses aliases to forward incoming mail to external accounts. Set <code>DMS_SMTP_ONLY=1</code> in <code>mailserver.env</code> to disable Dovecot, and leave <code>DMS_POSTFIX_DAGENT</code> unset.</p>
-<div class="highlight"><pre><span></span><code><span class="na">DMS_SMTP_ONLY</span><span class="o">=</span><span class="s">1</span>
-<span class="c1"># DMS_TRUSTED_NETWORKS=subnet</span>
+<p>A <strong>forward-only</strong> mail server uses aliases to forward incoming mail to external accounts. Set <code>DMS_SMTP_ONLY=1</code> in <code>compose.yaml</code> to disable Dovecot, and leave <code>DMS_POSTFIX_DAGENT</code> unset.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">environment</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SMTP_ONLY=1</span>
+<span class="w">  </span><span class="c1"># - DMS_TRUSTED_NETWORKS=subnet</span>
 </code></pre></div>
 <p>Inbound forwarding does not require <a href="../../../config/environment/#dms_trusted_networks"><code>DMS_TRUSTED_NETWORKS</code></a>. The optional <code>subnet</code> setting allows containers on directly connected networks to relay without authentication on port 25. Leave it at the default (<code>none</code>) unless you trust every client on those networks.</p>
 <p>Add an alias that points to an external address:</p>
@@ -2890,20 +2891,21 @@
 <p>Postfix treats managed virtual domains as alias-only. A recipient at one of these domains without a matching alias is rejected at <code>RCPT TO</code> (<code>550 5.1.1 ... User unknown in virtual alias table</code>). The <a href="https://github.com/docker-mailserver/docker-mailserver/issues/4133#issuecomment-2259617725">old <code>postfix-main.cf</code> workaround</a> is unnecessary on DMS versions that include the <a href="https://github.com/docker-mailserver/docker-mailserver/pull/4895">alias domain fix</a>.</p>
 <h2 id="authenticating-with-ldap">Authenticating with LDAP</h2>
 <p>To let users submit mail on port 465 or 587, use <code>saslauthd</code> with an external LDAP directory. Keep <code>DMS_SMTP_ONLY=1</code> and configure <a href="../../../config/security/ssl/">TLS for SMTP</a>. This example uses <code>mail.example.org</code> as the DMS hostname, so the LDAP provisioner includes <code>example.org</code> as a managed domain.</p>
-<p>Add these settings to <code>mailserver.env</code>. Replace the bind password and use an LDAP server that supports StartTLS with a certificate trusted by DMS:</p>
-<div class="highlight"><pre><span></span><code><span class="na">DMS_ACCOUNT_PROVISIONER</span><span class="o">=</span><span class="s">LDAP</span>
-<span class="na">DMS_LDAP_SERVER_HOST</span><span class="o">=</span><span class="s">ldap://ldap.example.org</span>
-<span class="na">DMS_LDAP_START_TLS</span><span class="o">=</span><span class="s">yes</span>
-<span class="na">DMS_LDAP_SEARCH_BASE</span><span class="o">=</span><span class="s">ou=users,dc=example,dc=org</span>
-<span class="na">DMS_LDAP_BIND_DN</span><span class="o">=</span><span class="s">cn=mailserver,dc=example,dc=org</span>
-<span class="na">DMS_LDAP_BIND_PW</span><span class="o">=</span><span class="s">&lt;bind-password&gt;</span>
+<p>Add these settings to <code>compose.yaml</code>. Replace the bind password and use an LDAP server that supports StartTLS with a certificate trusted by DMS:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">environment</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_ACCOUNT_PROVISIONER=LDAP</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_SERVER_HOST=ldap://ldap.example.org</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_START_TLS=yes</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_SEARCH_BASE=ou=users,dc=example,dc=org</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_BIND_DN=cn=mailserver,dc=example,dc=org</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_LDAP_BIND_PW=&lt;bind-password&gt;</span>
 
-<span class="na">DMS_ENABLE_SASLAUTHD</span><span class="o">=</span><span class="s">1</span>
-<span class="na">DMS_SASLAUTHD_MECHANISMS</span><span class="o">=</span><span class="s">ldap</span>
-<span class="na">DMS_SASLAUTHD_LDAP_START_TLS</span><span class="o">=</span><span class="s">yes</span>
-<span class="na">DMS_SASLAUTHD_LDAP_FILTER</span><span class="o">=</span><span class="s">(&amp;(uid=%U)(objectClass=inetOrgPerson))</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_ENABLE_SASLAUTHD=1</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_MECHANISMS=ldap</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_START_TLS=yes</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SASLAUTHD_LDAP_FILTER=(&amp;(uid=%U)(objectClass=inetOrgPerson))</span>
 
-<span class="na">DMS_SPOOF_PROTECTION</span><span class="o">=</span><span class="s">1</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SPOOF_PROTECTION=1</span>
 </code></pre></div>
 <p>The LDAP entry uses <code>uid</code> for the login name and <code>mail</code> for the external forwarding address:</p>
 <div class="highlight"><pre><span></span><code><span class="k">dn</span><span class="p">:</span><span class="w"> </span><span class="na">uid</span><span class="o">=</span><span class="s">username</span><span class="p">,</span><span class="na">ou</span><span class="o">=</span><span class="s">users</span><span class="p">,</span><span class="na">dc</span><span class="o">=</span><span class="s">example</span><span class="p">,</span><span class="na">dc</span><span class="o">=</span><span class="s">org</span>
@@ -2914,15 +2916,16 @@
 <span class="na">userPassword</span><span class="p">:</span><span class="w"> </span><span class="s">&lt;password-hash&gt;</span>
 <span class="na">mail</span><span class="p">:</span><span class="w"> </span><span class="s">external-account@example.net</span>
 </code></pre></div>
-<p>Configure two Postfix LDAP lookups in <code>mailserver.env</code>: <code>aliases</code> resolves incoming <code>username@example.org</code> to the external address, while <code>senders</code> tells <code>DMS_SPOOF_PROTECTION=1</code> that only the authenticated login <code>username@example.org</code> may submit mail with that envelope sender. The other LDAP lookup tables are not needed for this example.</p>
-<div class="highlight"><pre><span></span><code><span class="na">DMS_POSTFIX_ALIASES_DOMAIN</span><span class="o">=</span><span class="s">example.org</span>
-<span class="na">DMS_POSTFIX_ALIASES_QUERY_FILTER</span><span class="o">=</span><span class="s">(&amp;(uid=%u)(objectClass=inetOrgPerson))</span>
-<span class="na">DMS_POSTFIX_ALIASES_RESULT_ATTRIBUTE</span><span class="o">=</span><span class="s">mail</span>
+<p>Configure two Postfix LDAP lookups in <code>compose.yaml</code>: <code>aliases</code> resolves incoming <code>username@example.org</code> to the external address, while <code>senders</code> tells <code>DMS_SPOOF_PROTECTION=1</code> that only the authenticated login <code>username@example.org</code> may submit mail with that envelope sender. The other LDAP lookup tables are not needed for this example.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">environment</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_ALIASES_DOMAIN=example.org</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_ALIASES_QUERY_FILTER=(&amp;(uid=%u)(objectClass=inetOrgPerson))</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_ALIASES_RESULT_ATTRIBUTE=mail</span>
 
-<span class="na">DMS_POSTFIX_SENDERS_DOMAIN</span><span class="o">=</span><span class="s">example.org</span>
-<span class="na">DMS_POSTFIX_SENDERS_QUERY_FILTER</span><span class="o">=</span><span class="s">(&amp;(uid=%u)(objectClass=inetOrgPerson))</span>
-<span class="na">DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE</span><span class="o">=</span><span class="s">uid</span>
-<span class="na">DMS_POSTFIX_SENDERS_RESULT_FORMAT</span><span class="o">=</span><span class="s">%s@example.org</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_DOMAIN=example.org</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_QUERY_FILTER=(&amp;(uid=%u)(objectClass=inetOrgPerson))</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_RESULT_ATTRIBUTE=uid</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_POSTFIX_SENDERS_RESULT_FORMAT=%s@example.org</span>
 </code></pre></div>
 <p>The LDAP alias lookup replaces the default file-based alias map. To also use aliases created with <code>setup alias add</code>, add this <a href="../../../config/advanced/override-defaults/user-patches/">startup script</a> at <code>docker-data/dms/config/user-patches.sh</code>. Postfix checks LDAP first, then the file:</p>
 <div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>

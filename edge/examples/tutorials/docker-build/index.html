@@ -2994,7 +2994,8 @@
 <p>To add a package or a file to DMS you do not need to build from source. Compose can build an image on top of an official release with <a href="https://docs.docker.com/reference/compose-file/build/#dockerfile_inline"><code>dockerfile_inline</code></a> (<em>Docker Compose <code>v2.17</code> or newer</em>). This adds PostgreSQL lookup tables to Postfix:</p>
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">mailserver</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.com</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_FQDN=mail.example.com</span>
 <span class="w">    </span><span class="c1"># The name for the image that is built locally</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local/docker-mailserver:latest</span>
 <span class="w">    </span><span class="nt">pull_policy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">build</span>

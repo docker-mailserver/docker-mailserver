@@ -3023,7 +3023,7 @@
 <p>If your relay host requires implicit TLS, set its port in <code>DMS_DEFAULT_RELAY_HOST</code> (<em>eg: <code>[smtp.relay-service.example]:465</code></em>) and add this line:</p>
 <div class="highlight"><span class="filename">docker-data/dms/config/postfix-master.cf</span><pre><span></span><code>smtp/unix/smtp_tls_wrappermode=yes
 </code></pre></div>
-<p>This applies to every delivery by the Postfix <code>smtp</code> service, so all outbound mail must then go to a relay host that accepts implicit TLS. Mail from <a href="#advanced-configuration">excluded domains</a> is not affected.</p>
+<p>This applies to every relay host, so all of them must then accept implicit TLS. Mail that is <a href="#advanced-configuration">delivered directly</a> is not affected.</p>
 <h2 id="advanced-configuration">Different Settings per Sender Domain</h2>
 <p>Skip this if the ENV above are enough for you. To use another relay host or other credentials for some sender domains, use these commands:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Use a specific relay host for a sender domain:</span>
@@ -3032,7 +3032,7 @@ setup<span class="w"> </span>relay<span class="w"> </span>add-domain<span class=
 <span class="c1"># Relay host credentials for a sender domain:</span>
 setup<span class="w"> </span>relay<span class="w"> </span>add-auth<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>&lt;username&gt;<span class="w"> </span><span class="o">[</span>&lt;password&gt;<span class="o">]</span>
 
-<span class="c1"># Do not relay mail from this sender domain (not with the `DMS_DEFAULT_RELAY_HOST` ENV):</span>
+<span class="c1"># Do not relay mail from this sender domain, deliver it directly:</span>
 setup<span class="w"> </span>relay<span class="w"> </span>exclude-domain<span class="w"> </span>&lt;domain&gt;
 
 <span class="c1"># Remove the relay host (or the opt-out) and the credentials of a sender domain:</span>
@@ -3045,7 +3045,7 @@ setup<span class="w"> </span>relay<span class="w"> </span>list
 <div class="highlight"><span class="filename">docker-data/dms/config/postfix-relaymap.cf</span><pre><span></span><code>@domain1.com        [smtp.mailgun.org]:587
 @domain2.com        [smtp.sendgrid.net]:2525
 
-# Opt-out (not with the `DMS_DEFAULT_RELAY_HOST` ENV):
+# Opt-out:
 @domain3.com
 </code></pre></div>
 <div class="highlight"><span class="filename">docker-data/dms/config/postfix-sasl-password.cf</span><pre><span></span><code>@domain1.com        mailgun-user:secret
@@ -3055,14 +3055,17 @@ setup<span class="w"> </span>relay<span class="w"> </span>list
 # as in `postfix-relaymap.cf` (not supported by `setup relay`):
 [email-smtp.us-west-2.amazonaws.com]:2587 aws-user:secret
 </code></pre></div>
-<p>With credentials configured, TLS is mandatory for outbound mail. The exception is mail from domains that you exclude with <code>exclude-domain</code>, which DMS delivers directly to the mail server of the recipient (<em>TLS is used when available, and credentials are never sent</em>).</p>
+<p>Mail that does not go through a relay host is delivered directly to the mail server of the recipient:</p>
+<ul>
+<li>Mail from sender domains that you exclude with <code>exclude-domain</code>.</li>
+<li>Without <code>DMS_DEFAULT_RELAY_HOST</code>, mail from all senders without a relay host. This includes bounces, and mail that an alias forwards from an external sender.</li>
+</ul>
+<p>With credentials configured, TLS is mandatory for mail to a relay host. For mail that is delivered directly, TLS is used when available, and credentials are never sent.</p>
 <div class="admonition note">
-<p class="admonition-title">Other mail that does not go through a relay host</p>
-<p>Without <code>DMS_DEFAULT_RELAY_HOST</code>, mail from senders that have neither a relay host nor an opt-out is delivered directly too, such as bounces or mail that an alias forwards from an external sender. TLS stays mandatory for this mail, so it is not delivered to servers without TLS support.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Overrides for excluded domains</p>
-<p>Mail from excluded domains is sent by the Postfix service <code>smtp-direct</code> when credentials are configured. Overrides for only the <code>smtp</code> service do not apply to it, repeat them if needed: <code>smtp-direct/unix/...</code> in <code>postfix-master.cf</code>, and <code>smtp-direct_destination_...</code> for <code>smtp_destination_...</code> in <code>postfix-main.cf</code>.</p>
+<p class="admonition-title">Postfix overrides for mail that is delivered directly</p>
+<p>When relay hosts are configured, the Postfix service <code>smtp</code> sends mail to relay hosts, and <code>smtp-direct</code> delivers mail directly. Overrides for only the <code>smtp</code> service do not apply to <code>smtp-direct</code>, repeat them if needed: <code>smtp-direct/unix/...</code> in <code>postfix-master.cf</code>, and <code>smtp-direct_destination_...</code> for <code>smtp_destination_...</code> in <code>postfix-main.cf</code>.</p>
+<p>Without <code>DMS_DEFAULT_RELAY_HOST</code> and <code>postfix-relaymap.cf</code>, only <code>smtp</code> is used.</p>
+<p>Mail to domains that you add to <code>relay_domains</code> in <code>postfix-main.cf</code> is sent by the service <code>relay</code> instead, with the same credentials and TLS requirement as mail to relay hosts. To deliver it without them, select <code>smtp-direct</code> with <code>transport_maps</code>.</p>
 </div>
 <h2 id="combining-env-and-config-files">Combining ENV and Config Files</h2>
 <p>Both are merged into the same Postfix tables, which can be surprising:</p>
@@ -3083,12 +3086,8 @@ setup<span class="w"> </span>relay<span class="w"> </span>list
 <td style="text-align: left;">Mail from that domain goes to the host of <code>add-domain</code>. <code>DMS_RELAY_USER</code> is not used for it, add credentials with <code>add-auth</code>.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>DMS_RELAY_HOST</code> and <code>DMS_DEFAULT_RELAY_HOST</code></td>
-<td style="text-align: left;">Do not combine them. Mail from your domains goes to <code>DMS_RELAY_HOST</code>, but <code>DMS_RELAY_USER</code> is only used for <code>DMS_DEFAULT_RELAY_HOST</code>.</td>
-</tr>
-<tr>
 <td style="text-align: left;"><code>setup relay exclude-domain</code> with <code>DMS_DEFAULT_RELAY_HOST</code></td>
-<td style="text-align: left;">No effect, the mail is still relayed through <code>DMS_DEFAULT_RELAY_HOST</code>.</td>
+<td style="text-align: left;">Mail from that domain is delivered directly, all other mail is relayed.</td>
 </tr>
 </tbody>
 </table>
@@ -3100,8 +3099,8 @@ setup<span class="w"> </span>relay<span class="w"> </span>list
 <div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">dms-sender</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/docker-mailserver/docker-mailserver:latest</span>
-<span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mail.example.test</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_FQDN=mail.example.test</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_DEFAULT_RELAY_HOST=[smtp.relay-service.test]:587</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_RELAY_USER=relay-user@relay-service.test</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_RELAY_PASSWORD=secret</span>
@@ -3114,8 +3113,8 @@ setup<span class="w"> </span>relay<span class="w"> </span>list
 
 <span class="w">  </span><span class="nt">dms-relay</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/docker-mailserver/docker-mailserver:latest</span>
-<span class="w">    </span><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">smtp.relay-service.test</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_FQDN=smtp.relay-service.test</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DMS_SSL_TYPE=none</span>
 <span class="w">    </span><span class="nt">configs</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">relay-accounts</span>
@@ -3148,9 +3147,10 @@ docker<span class="w"> </span>compose<span class="w"> </span>logs<span class="w"
 <div class="admonition abstract">
 <p class="admonition-title">Postfix Settings</p>
 <p>This feature is implemented by <a href="https://github.com/docker-mailserver/docker-mailserver/blob/v18.0.0/rootfs/usr/local/lib/dms/helpers/relay.sh"><code>relay.sh</code></a>, which configures these Postfix settings:</p>
-<div class="highlight"><pre><span></span><code># `DMS_DEFAULT_RELAY_HOST`:
-relayhost = [smtp.relay-service.example]:587
-# Sender dependent relay hosts (`postfix-relaymap.cf` and `DMS_RELAY_HOST`):
+<div class="highlight"><pre><span></span><code># `DMS_DEFAULT_RELAY_HOST` (`smtp-direct` when it is not set):
+default_transport = smtp:[smtp.relay-service.example]:587
+# Senders in `postfix-relaymap.cf` (`smtp:` with a relay host, `smtp-direct:` for the opt-out):
+sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map
 sender_dependent_relayhost_maps = texthash:/etc/postfix/relayhost_map
 
 # Only when credentials are configured:
@@ -3159,8 +3159,6 @@ smtp_sasl_auth_enable = yes
 smtp_sasl_security_options = noanonymous
 # `encrypt`, or `may` for the service `smtp-direct`:
 smtp_tls_security_level = ${{$smtp_sasl_auth_enable} == {no} ? {may} : {encrypt}}
-# Excluded domains use the service `smtp-direct` (not with `DMS_DEFAULT_RELAY_HOST`):
-sender_dependent_default_transport_maps = texthash:/etc/postfix/sender_transport_map
 # Only with `postfix-sasl-password.cf`:
 smtp_sender_dependent_authentication = yes
 </code></pre></div>
