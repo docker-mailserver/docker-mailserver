@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file. The format 
 - **TLS**
   - `SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - Postfix and Dovecot are no longer reloaded when `acme.json` changes, but the certificate of DMS is the same as before (_e.g. when Traefik renews the certificate of another service_) ([#5012](https://github.com/docker-mailserver/docker-mailserver/pull/5012))
   - `SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - A change of `acme.json` is no longer applied twice (_with two reloads of Postfix and Dovecot_) when `SSL_DOMAIN` is the hostname or the domain name of DMS, when `SSL_DOMAIN` is a wildcard for another domain (_e.g. `*.example.com` with the hostname `mail.internal.lan`_), or when the hostname of DMS has no subdomain (_e.g. `example.com`_) ([#5012](https://github.com/docker-mailserver/docker-mailserver/pull/5012))
+- **Configuration files without a final newline** - The next entry is no longer merged with the last line of the file:
+  - `postfix-relaymap.cf` with `RELAY_HOST` - The last sender domain of the file got an invalid relay host, and another domain did not use `RELAY_HOST` ([#PRNUMBER](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUMBER))
+  - `postfix-send-access.cf` and `postfix-receive-access.cf` - `setup email restrict add` reported success, but did not restrict the address ([#PRNUMBER](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUMBER))
+  - `opendkim/TrustedHosts` with `DMS_TRUSTED_NETWORKS` - OpenDKIM did not trust the first network ([#PRNUMBER](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUMBER))
+  - `getmailrc_general.cf` - Getmail did not fetch mail, because the configuration of each account was invalid ([#PRNUMBER](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUMBER))
 
 ### Documentation
 

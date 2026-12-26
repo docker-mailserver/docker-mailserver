@@ -40,6 +40,8 @@ case "${COMMAND}" in
       _exit_with_error "User '${USER}' already denied to ${DIRECTION} mails"
     fi
 
+    # Without a final newline, the new entry would become part of the last line:
+    [[ -s ${DATABASE} ]] && _append_final_newline_if_missing "${DATABASE}"
     echo -e "${USER} \t\t REJECT" >>"${DATABASE}"
 
     if [[ ${DIRECTION} == 'send' ]]; then

@@ -23,6 +23,8 @@ function _setup_opendkim() {
     # check if any keys are available
     if [[ -e /tmp/docker-mailserver/opendkim/KeyTable ]]; then
       cp -a /tmp/docker-mailserver/opendkim/* /etc/opendkim/
+      # `_setup_trusted_networks` appends to this file:
+      [[ -s /etc/opendkim/TrustedHosts ]] && _append_final_newline_if_missing /etc/opendkim/TrustedHosts
 
       local DKIM_DOMAINS
       DKIM_DOMAINS=$(find /etc/opendkim/keys/ -maxdepth 1 -type f -printf '%f ')

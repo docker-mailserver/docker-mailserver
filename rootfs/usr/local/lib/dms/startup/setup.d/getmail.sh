@@ -18,6 +18,8 @@ function _setup_getmail() {
     if [[ -f "${GETMAIL_RC_GENERAL_CF}" ]]; then
       _log 'debug' "Custom 'getmailrc_general.cf' found"
       cp "${GETMAIL_RC_GENERAL_CF}" "${GETMAIL_RC_GENERAL}"
+      # The config of each account is appended to it:
+      _append_final_newline_if_missing "${GETMAIL_RC_GENERAL}"
     fi
 
     # Generate getmailrc configs, starting with the `/etc/getmailrc_general` base config, then appending users own config to the end.
