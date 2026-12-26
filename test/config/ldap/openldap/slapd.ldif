@@ -4,6 +4,8 @@ dn: cn=config
 objectClass: olcGlobal
 cn: config
 olcPidFile: /run/slapd/slapd.pid
+olcTLSCertificateFile: /tls/wildcard/cert.ecdsa.pem
+olcTLSCertificateKeyFile: /tls/wildcard/key.ecdsa.pem
 
 dn: cn=module{0},cn=config
 objectClass: olcModuleList

@@ -112,13 +112,13 @@ namespace shared {
 }
 ```
 
-Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `user` field of the passdb, `uniqueIdentifier` by default), not necessarily an address. `setup share` checks them against the userdb and stores the username that the passdb returns, so any name that can be used to login works as input.
+Owners and users are Dovecot usernames, i.e. the name a login resolves to (the `user` field of the passdb, `uid` by default), not necessarily an address. `setup share` checks them against the userdb and stores the username that the passdb returns, so any name that can be used to login works as input.
 
 /// warning | Usernames must be lower case
 `setup share` and `dovecot-shares.cf` use lower case names, and Dovecot compares the user of a grant case-sensitively. If the directory returns `John.Doe` as the username, a grant to `john.doe` has no effect for that login. Use lower case values in the directory, or convert the username at login:
 
 ```yaml
-- DMS_DOVECOT_PASS_ATTRS==user=%{ldap:uniqueIdentifier | lower},userPassword=password
+- DMS_DOVECOT_PASS_ATTRS==user=%{ldap:uid | lower},userPassword=password
 ```
 ///
 

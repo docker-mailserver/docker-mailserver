@@ -1012,7 +1012,7 @@ Spaces are not trimmed, so `user1, user2` does not select `user2`.
 
 The Postfix LDAP configs `/etc/postfix/ldap/{users,groups,aliases,domains,senders}.cf` are generated at startup. Each [`ldap_table(5)`][postfix-docs::ldap-table] setting can be configured via ENV, where later sources take precedence:
 
-1. Defaults: `version = 3`, `result_attribute = mail` (`senders`: `mail, uid`).
+1. Defaults: `version = 3`, `result_attribute = mail` (`senders`: `mail, uid`), `tls_require_cert = yes`.
 2. `DMS_LDAP_<SETTING>` for all configs (_e.g. `DMS_LDAP_SERVER_HOST` => `server_host`_).
 3. A custom config `ldap-<KIND>.cf` in your DMS config volume (_e.g. `docker-data/dms/config/ldap-groups.cf`_).
 4. `DMS_POSTFIX_<KIND>_<SETTING>` for a single config (_e.g. `DMS_POSTFIX_GROUPS_LEAF_RESULT_ATTRIBUTE` => `leaf_result_attribute` in `groups.cf`_).
@@ -1020,12 +1020,18 @@ The Postfix LDAP configs `/etc/postfix/ldap/{users,groups,aliases,domains,sender
 A config without a `query_filter` is not generated, and its lookup table is not configured in Postfix.
 ///
 
+[docs::ldap::private-ca]: ./account-management/provisioner/ldap.md#private-ca
 [postfix-docs::ldap-table]: https://www.postfix.org/ldap_table.5.html
 
 ##### DMS_LDAP_START_TLS
 
 - **empty** => no
 - yes => LDAP over TLS enabled for Postfix
+
+##### DMS_LDAP_TLS_REQUIRE_CERT
+
+- **empty** => yes
+- no => Postfix accepts any certificate of the LDAP server (_insecure, see [Private CA][docs::ldap::private-ca] for the alternative_)
 
 ##### DMS_LDAP_SERVER_HOST
 
@@ -1127,7 +1133,7 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 
 ##### DMS_DOVECOT_USERDB_LDAP_FILTER
 
-- e.g. `(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))`
+- **empty** => default filter `(&(objectClass=PostfixBookMailAccount)(uid=%{user | username}))`
 
 ##### DMS_DOVECOT_USER_ATTRS
 
@@ -1140,7 +1146,6 @@ The following variables overwrite the default values for ```/etc/dovecot/feature
 
 ##### DMS_DOVECOT_PASSDB_LDAP_FILTER
 
-- e.g. `(&(objectClass=PostfixBookMailAccount)(uniqueIdentifier=%{user | username}))`
 - **empty** => same as `DMS_DOVECOT_USERDB_LDAP_FILTER`
 
 ##### DMS_DOVECOT_PASS_ATTRS
@@ -1222,8 +1227,8 @@ You must include the desired URI scheme (`ldap://`, `ldaps://`, `ldapi://`).
 
 ##### DMS_SASLAUTHD_LDAP_TLS_CHECK_PEER
 
-- **empty** => `no`
-- `yes` => Enable `ldap_tls_check_peer` option
+- **empty** => `yes`
+- `no` => `saslauthd` accepts any certificate of the LDAP server (_insecure, see [Private CA][docs::ldap::private-ca] for the alternative_)
 
 ##### DMS_SASLAUTHD_LDAP_TLS_CACERT_DIR
 
@@ -1257,7 +1262,7 @@ File containing CA (Certificate Authority) certificate(s).
 
 ##### DMS_SASLAUTHD_LDAP_FILTER
 
-- **empty** => default filter `(&(uniqueIdentifier=%u)(mailEnabled=TRUE))`
+- **empty** => default filter `(&(uid=%U)(mailEnabled=TRUE))`
 - e.g. for active directory: `(&(sAMAccountName=%U)(objectClass=person))`
 - e.g. for openldap: `(&(uid=%U)(objectClass=person))`
 
