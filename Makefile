@@ -41,6 +41,7 @@ run-local-instance: ALWAYS_RUN
 		--env DMS_ENABLE_OPENDMARC=0 \
 		--env DMS_ENABLE_POLICYD_SPF=0 \
 		--env DMS_ENABLE_SPAMASSASSIN=0 \
+		--env DMS_SSL_TYPE=none \
 		--env DMS_LOG_LEVEL=trace \
 		$(IMAGE_NAME)
 

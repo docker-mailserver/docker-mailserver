@@ -120,6 +120,7 @@ services:
       - DMS_DEFAULT_RELAY_HOST=[smtp.relay-service.test]:587
       - DMS_RELAY_USER=relay-user@relay-service.test
       - DMS_RELAY_PASSWORD=secret
+      - DMS_SSL_TYPE=none
     configs:
       - source: sender-accounts
         target: /tmp/docker-mailserver/postfix-accounts.cf
@@ -129,6 +130,8 @@ services:
   dms-relay:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     hostname: smtp.relay-service.test
+    environment:
+      - DMS_SSL_TYPE=none
     configs:
       - source: relay-accounts
         target: /tmp/docker-mailserver/postfix-accounts.cf

@@ -72,12 +72,15 @@ function _handle_changes() {
     VHOST_UPDATED=1
   fi
 
+  local PREVIOUS_CERT_FILES
+  PREVIOUS_CERT_FILES=$(postconf -h smtpd_tls_chain_files)
   _ssl_changes
 
   # `acme.json` also stores the certificates of the other services that Traefik manages. When no other checksum
-  # differs (changed, new or deleted file), the certificate of DMS is the same as before and there is nothing to apply:
+  # differs (changed, new or deleted file), the certificate of DMS is the same as before and there is nothing to apply
+  # (unless DMS switched to the certificate of another folder, which may have been extracted before without a change since):
   local REGEX_ACME_JSON=' /etc/letsencrypt/acme\.json$'
-  if cmp --silent -- \
+  if [[ $(postconf -h smtpd_tls_chain_files) == "${PREVIOUS_CERT_FILES}" ]] && cmp --silent -- \
     <(grep -v "${REGEX_ACME_JSON}" "${CHKSUM_FILE}") \
     <(grep -v "${REGEX_ACME_JSON}" "${CHKSUM_FILE}.new")
   then
