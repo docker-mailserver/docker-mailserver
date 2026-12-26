@@ -97,7 +97,7 @@ You may use `nano` (a text editor) to edit files, while `less` (a file viewer) a
 
 #### Forward Logs
 
-DMS uses rsyslog, which can [forward the logs][rsyslog-docs::omfwd] to another service (_e.g. a syslog server, or [Vector][vector-docs::syslog-source] in a separate container_). Unlike `docker logs`, this keeps the service and the severity of each message, and can include the log of Rspamd.
+DMS uses rsyslog, which can [forward the logs][rsyslog-docs::omfwd] to another service (_e.g. a syslog server, or [Vector][vector-docs::syslog-source] in a separate container_). Unlike `docker logs`, this keeps the service and the severity of messages sent to syslog, and can include the log of Rspamd.
 
 1. Create `docker-data/dms/config/rsyslog-forward.conf`, and replace `logs.example.com` and `514` with the address and port of your log receiver:
 
@@ -105,8 +105,8 @@ DMS uses rsyslog, which can [forward the logs][rsyslog-docs::omfwd] to another s
     ruleset(name="forward") {
       # The queue keeps up to 10000 messages in memory while the receiver is unavailable, and discards new ones when it is full
       action(type="omfwd" target="logs.example.com" port="514" protocol="tcp"
-             template="RSYSLOG_ForwardFormat" action.resumeRetryCount="-1"
-             queue.type="LinkedList" queue.size="10000" queue.timeoutEnqueue="0")
+        template="RSYSLOG_ForwardFormat" action.resumeRetryCount="-1"
+        queue.type="LinkedList" queue.size="10000" queue.timeoutEnqueue="0")
     }
 
     # All messages sent to syslog, such as those of Postfix and Dovecot
@@ -115,7 +115,7 @@ DMS uses rsyslog, which can [forward the logs][rsyslog-docs::omfwd] to another s
     # Rspamd writes to a file instead of syslog
     module(load="imfile")
     input(type="imfile" File="/var/log/mail/rspamd.log" Tag="rspamd:" Facility="mail"
-          reopenOnTruncate="on" freshStartTail="on" ruleset="forward")
+      reopenOnTruncate="on" freshStartTail="on" ruleset="forward")
     ```
 
 2. Mount this file in `compose.yaml`, then run `docker compose up -d --force-recreate`:
@@ -126,6 +126,8 @@ DMS uses rsyslog, which can [forward the logs][rsyslog-docs::omfwd] to another s
         volumes:
           - ./docker-data/dms/config/rsyslog-forward.conf:/etc/rsyslog.d/forward.conf:ro
     ```
+
+Other services that write to a file, such as ClamAV (_`clamav.log`_) and Fail2Ban (_`fail2ban.log`_), need their own `input(...)`. Messages read from a file all have the severity `notice`.
 
 DMS still writes its own log files, so `docker logs`, Fail2Ban and the reports of pflogsumm and logwatch work as before.
 
