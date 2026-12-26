@@ -211,13 +211,13 @@ EOF
 # > https://rspamd.com/apt-stable/pool/main/r/rspamd/
 #   https://rspamd.com/downloads.html#debian-and-ubuntu-linux
 function _install_rspamd() {
-  local RSPAMD_VERSION="4.3.0-1~25c9ecc~${VERSION_CODENAME}"
+  local RSPAMD_VERSION="4.3.4-1~861c9d4~${VERSION_CODENAME}"
   local RSPAMD_ARCH RSPAMD_SHA256
 
   RSPAMD_ARCH=$(dpkg --print-architecture)
   case "${RSPAMD_ARCH}" in
-    ( 'amd64' ) RSPAMD_SHA256='f188cc4a2500ac3b14f5ee0da21143556daf4a23c323d17893291e47009453ac' ;;
-    ( 'arm64' ) RSPAMD_SHA256='834b597d49ce0bd78dae7bb4502b494ca48323d416f1f3b1f6c623aee9c21843' ;;
+    ( 'amd64' ) RSPAMD_SHA256='98c38b827cf39bc9d51bd9744a79a8048d11493444cf153b6edd2564b60805bc' ;;
+    ( 'arm64' ) RSPAMD_SHA256='2ffd478f4333a2c9c0cbed4dfa334552bd99550c1afad984159b8b623b9c41ea' ;;
     ( * )
       _log 'error' "Unsupported arch: '${RSPAMD_ARCH}'"
       return 1
