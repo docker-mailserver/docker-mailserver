@@ -32,6 +32,7 @@ nav = [
         { "LDAP Service" = "config/account-management/provisioner/ldap.md" },
       ] },
       { "Supplementary" = [
+        { "App-Specific Passwords" = "config/account-management/supplementary/app-passwords.md" },
         { "Master Accounts" = "config/account-management/supplementary/master-accounts.md" },
         { "Shared Mailboxes" = "config/account-management/supplementary/shared-mailboxes.md" },
         { "OAuth2 Authentication" = "config/account-management/supplementary/oauth2.md" },
