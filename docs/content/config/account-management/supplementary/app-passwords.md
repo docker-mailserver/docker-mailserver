@@ -53,9 +53,9 @@ App-specific passwords give each device or application of a user its own passwor
     docker exec <CONTAINER NAME> sh -c 'chown dovecot:dovecot /tmp/docker-mailserver/dovecot-app-passwords.cf && chmod 600 /tmp/docker-mailserver/dovecot-app-passwords.cf'
     ```
 
-5. Recreate the container to apply `dovecot.cf` (_`docker compose up -d --force-recreate`_). Dovecot applies later changes to `dovecot-app-passwords.cf` immediately. If your editor changes the owner of the file, repeat step 4.
+5. Recreate the container to apply `dovecot.cf` (_`docker compose up -d --force-recreate`_). Dovecot applies later changes to `dovecot-app-passwords.cf` immediately. If your editor changes the owner of the file, repeat step 4. The owner also changes on the host, so you may need `sudo` to edit the file.
 
-6. Verify the login. The output must contain `user=user@example.com`:
+6. Verify the login. The output must contain `auth succeeded` and `user=user@example.com`:
 
     ```bash
     docker exec -it <CONTAINER NAME> doveadm auth test app-user-phone@example.com
@@ -72,10 +72,13 @@ No account in DMS can have an address that starts with `app-`, because it could 
 
 ## Revoke a Password
 
-Delete the line of the device from `dovecot-app-passwords.cf`. Connections that are already open are not closed. To close all connections of the account, run:
+Delete the line of the device from `dovecot-app-passwords.cf`. Connections that are already open are not closed, and an open SMTP connection can still send mail. If the device was lost, close them:
 
 ```bash
+# IMAP and POP3 connections of the account:
 docker exec <CONTAINER NAME> doveadm kick user@example.com
+# SMTP connections (of all accounts):
+docker exec <CONTAINER NAME> supervisorctl restart postfix
 ```
 
 /// warning | Delete the lines of deleted accounts
