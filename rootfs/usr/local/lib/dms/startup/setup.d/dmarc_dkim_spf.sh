@@ -72,8 +72,8 @@ function _setup_opendmarc() {
     _add_to_or_update_postfix_main 'smtpd_milters' '$dmarc_milter'
 
     sedfile -i \
-      -e "s|^AuthservID.*$|AuthservID          ${HOSTNAME}|g" \
-      -e "s|^TrustedAuthservIDs.*$|TrustedAuthservIDs  ${HOSTNAME}|g" \
+      -e "s|^AuthservID.*$|AuthservID          ${DMS_FQDN}|g" \
+      -e "s|^TrustedAuthservIDs.*$|TrustedAuthservIDs  ${DMS_FQDN}|g" \
       /etc/opendmarc.conf
   else
     # Even though we do nothing here and the message suggests we perform some action, the

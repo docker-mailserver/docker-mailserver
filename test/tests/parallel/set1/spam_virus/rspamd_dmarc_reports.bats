@@ -38,7 +38,7 @@ function setup_file() {
   docker run -d --tty \
     --volume "${USER_DMARC_CONF}:/etc/rspamd/local.d/dmarc.conf:ro" \
     --name "${CONTAINER_NAME_NO_VALKEY}" \
-    --hostname mail.example.test \
+    --env DMS_FQDN=mail.example.test \
     --volume "${TEST_TMP_CONFIG_NO_VALKEY}:/tmp/docker-mailserver" \
     --env DMS_ENABLE_RSPAMD=1 \
     --env DMS_ENABLE_RSPAMD_VALKEY=0 \

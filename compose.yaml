@@ -3,8 +3,9 @@ services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     container_name: mailserver
-    # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
-    hostname: mail.example.com
+    environment:
+      # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
+      - DMS_FQDN=mail.example.com
     env_file: mailserver.env
     # > https://docker-mailserver.github.io/docker-mailserver/latest/config/security/understanding-the-ports/
     # ! Quote the mapping when using the short `<HOST>:<CONTAINER>`

@@ -54,7 +54,7 @@ For more details, see the [Technical Overview](#technical-overview) section.
 No extra configuration in DMS is required after provisioning an account with an email address.
 
 - The DNS records for a domain should direct mail to DMS and allow DMS to send mail on behalf of that domain.
-- DMS does not need TLS certificates for your mail domains, only for the DMS FQDN (_the `hostname` setting_).
+- DMS does not need TLS certificates for your mail domains, only for the DMS FQDN (_`DMS_FQDN`_).
 ///
 
 /// details | Choosing a compatible email address
@@ -88,7 +88,7 @@ Aliases are managed through Postfix which supports _local_ and _virtual_ aliases
     - You rarely need to configure this. It is used internally for system unix accounts belonging to the services running in DMS (_including `root`_).
     - `postmaster` may be a local alias to `root`, and `root` to a virtual alias or real email address.
     - Any mail sent through the `local` delivery agent will not be delivered to an inbox managed by Dovecot (_unless you have configured a local alias to redirect mail to a valid address or alias_).
-    - The domain-part of an these aliases belongs to your DMS FQDN (_`hostname: mail.example.com`, thus `user@mail.example.com`_). Technically there is no domain-part at this point, that context is used when routing delivery, the local delivery agent only knows of the local-part (_an alias or unix account_).
+    - The domain-part of an these aliases belongs to your DMS FQDN (_`DMS_FQDN=mail.example.com`, thus `user@mail.example.com`_). Technically there is no domain-part at this point, that context is used when routing delivery, the local delivery agent only knows of the local-part (_an alias or unix account_).
 - [**Virtual aliases**][postfix-docs::virtual-alias] are for mail routed to the [`virtual` delivery agent][postfix::delivery-agent::virtual] (see [associated alias config format][postfix::config-table::virtual-alias])
     - When alias support in DMS is discussed without the context of being a local or virtual alias, it's likely the virtual kind (_but could also be agnostic_).
     - The domain-part of an these aliases belongs to a mail domain managed by DMS (_like `user@example.com`_).

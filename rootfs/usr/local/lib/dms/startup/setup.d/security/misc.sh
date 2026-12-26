@@ -241,7 +241,7 @@ function __setup__security__amavis() {
     postconf 'content_filter = smtp-amavis:[127.0.0.1]:10024'
 
     sedfile -i \
-      "s|^#\$myhostname = \"mail.example.com\";|\$myhostname = \"${HOSTNAME}\";|" \
+      "s|^#\$myhostname = \"mail.example.com\";|\$myhostname = \"${DMS_FQDN}\";|" \
       /etc/amavis/conf.d/05-node_id
   else
     _log 'debug' 'Disabling Amavis'

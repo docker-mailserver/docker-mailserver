@@ -14,16 +14,12 @@ function _check() {
   done
 }
 
-function _check_hostname() {
-  _log 'debug' 'Checking that hostname/domainname is provided or overridden'
-
-  _log 'debug' "Domain has been set to ${DOMAINNAME}"
-  _log 'debug' "Hostname has been set to ${HOSTNAME}"
-
-  # HOSTNAME should be an FQDN (eg: hostname.domain)
-  if ! grep -q -E '^(\S+[.]\S+)$' <<< "${HOSTNAME}"; then
-    _dms_panic__general 'Setting hostname/domainname is required'
+function _check_fqdn() {
+  if [[ ! ${DMS_FQDN} =~ ^[^[:space:]]+[.][^[:space:]]+$ ]]; then
+    _dms_panic__general "DMS_FQDN must be the FQDN of your mail server (e.g. 'mail.example.com'), but is '${DMS_FQDN}' (the hostname of the container is not used)"
   fi
+
+  _log 'debug' "Using the FQDN '${DMS_FQDN}' and the domain '${DOMAINNAME}'"
 }
 
 function _check_ssl_type() {

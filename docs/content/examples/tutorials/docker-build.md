@@ -9,7 +9,8 @@ To add a package or a file to DMS you do not need to build from source. Compose 
 ```yaml title="compose.yaml"
 services:
   mailserver:
-    hostname: mail.example.com
+    environment:
+      - DMS_FQDN=mail.example.com
     # The name for the image that is built locally
     image: local/docker-mailserver:latest
     pull_policy: build

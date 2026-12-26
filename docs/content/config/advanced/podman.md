@@ -94,7 +94,7 @@ Quadlets can [support rootless with a few differences][podman::rootless-differen
     open: True
 
 1. Create your DMS Quadlet at `~/.config/containers/systemd/dms.container` with the example content shown below.
-    - Adjust settings like `HostName` as needed. You may prefer a different convention for your `Volume` host paths.
+    - Adjust settings like `DMS_FQDN` as needed. You may prefer a different convention for your `Volume` host paths.
     - The example publishes ports below 1024, which you have to [allow first](#ports-below-1024).
     - Some syntax like systemd specifiers and Podman's `UIDMap` value are explained in detail after this example.
 2. Run [`systemctl --user daemon-reload`][systemd-docs::systemctl::daemon-reload], which will trigger the Quadlet service generator. This command is required whenever you adjust config in `dms.container`.
@@ -120,7 +120,7 @@ WantedBy=default.target
 
 [Container]
 ContainerName=%N
-HostName=mail.example.com
+Environment=DMS_FQDN=mail.example.com
 Image=docker.io/mailserver/docker-mailserver:latest
 
 PublishPort=25:25

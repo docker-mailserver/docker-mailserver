@@ -39,7 +39,7 @@ function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
     "${ENV_OAUTH2_CONFIG[@]}"
 
-    --hostname "${FQDN_MAIL}"
+    --env DMS_FQDN="${FQDN_MAIL}"
     --network "${DMS_TEST_NETWORK}"
   )
 
@@ -70,7 +70,7 @@ EOF
   local CUSTOM_SETUP_ARGUMENTS_INTROSPECT=(
     --env DMS_ENABLE_OAUTH2=1
 
-    --hostname "${FQDN_MAIL}"
+    --env DMS_FQDN="${FQDN_MAIL}"
     --network "${DMS_TEST_NETWORK}"
   )
 

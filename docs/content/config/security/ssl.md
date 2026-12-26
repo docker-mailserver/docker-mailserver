@@ -38,16 +38,16 @@ An [FQDN](https://en.wikipedia.org/wiki/Fully_qualified_domain_name) (_Fully Qua
 - `mail.example.com` will still use `user@example.com` as the mail address. You do not need a bare domain for that.
 - We usually discourage assigning a bare domain (_When your DNS MX record does not point to a subdomain_) to represent DMS. However, an FQDN of [just `example.com` is also supported][docs-faq-baredomain].
 - DMS only needs a certificate for its own FQDN, not for the domains of your mail addresses: point the MX record of each mail domain to that FQDN. A certificate that covers several domains is discouraged, as it has no benefit for mail delivery.
-- Internally, `hostname -f` will be used to retrieve the FQDN as configured in the below examples.
+- DMS takes the FQDN from the environment variable [`DMS_FQDN`](../environment.md#dms_fqdn).
 - Wildcard certificates (eg: `*.example.com`) are supported for `DMS_SSL_TYPE=letsencrypt`. Your configured FQDN below may be `mail.example.com`, and your wildcard certificate provisioned to `/etc/letsencrypt/live/example.com` which will be checked as a fallback FQDN by DMS.
 
-/// example | Setting the hostname correctly
+/// example | Setting the FQDN correctly
 
 Change `mail.example.com` below to your own FQDN.
 
 ```sh
 # CLI:
-docker run --hostname mail.example.com
+docker run --env DMS_FQDN=mail.example.com
 ```
 
 or
@@ -56,7 +56,8 @@ or
 # compose.yaml
 services:
   mailserver:
-    hostname: mail.example.com
+    environment:
+      - DMS_FQDN=mail.example.com
 ```
 ///
 
@@ -88,8 +89,8 @@ Add these additions to the `mailserver` service in your [`compose.yaml`][github-
 ```yaml
 services:
   mailserver:
-    hostname: mail.example.com
     environment:
+      - DMS_FQDN=mail.example.com
       - DMS_SSL_TYPE=letsencrypt
     volumes:
       - /etc/letsencrypt:/etc/letsencrypt
@@ -120,8 +121,8 @@ Certbot provisions certificates to `/etc/letsencrypt`. Add a volume to store the
     ```yaml
     services:
       mailserver:
-        hostname: mail.example.com
         environment:
+          - DMS_FQDN=mail.example.com
           - DMS_SSL_TYPE=letsencrypt
         volumes:
           - ./docker-data/certbot/certs/:/etc/letsencrypt
@@ -524,8 +525,8 @@ services:
   # Share the Caddy data volume for certs and configure DMS_SSL_TYPE to `letsencrypt`
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.com
     environment:
+      DMS_FQDN: mail.example.com
       DMS_SSL_TYPE: letsencrypt
     # While you could use a named data volume instead of a bind mount volume, it would require the long-syntax to rename cert files:
     # https://docs.docker.com/reference/compose-file/container-spec/#volumes
@@ -581,8 +582,8 @@ services:
   # Use labels to configure Caddy to provision DMS certs
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.com
     environment:
+      DMS_FQDN: mail.example.com
       DMS_SSL_TYPE: letsencrypt
     volumes:
       - ${CADDY_DATA_DIR}/certificates/acme-v02.api.letsencrypt.org-directory/mail.example.com/mail.example.com.crt:/etc/letsencrypt/live/mail.example.com/fullchain.pem
@@ -628,7 +629,7 @@ services:
 
 Traefik's storage format is natively supported if the `acme.json` store is mounted into the container at `/etc/letsencrypt/acme.json`. The file is also monitored for changes. When the certificate of DMS has changed, it will trigger a reload of the mail services (Postfix and Dovecot).
 
-DMS will select it's certificate from `acme.json` prioritizing a match for the DMS FQDN (hostname), while also checking one DNS level up (_eg: `mail.example.com` => `example.com`_). Wildcard certificates are supported, also when the certificate only lists `*.example.com`. If multiple entries match the same FQDN, the one that expires last is used. This includes entries of a Let's Encrypt staging resolver, whose certificates clients do not trust, so remove them from `acme.json` once you switch to the production resolver.
+DMS will select it's certificate from `acme.json` prioritizing a match for the DMS FQDN (`DMS_FQDN`), while also checking one DNS level up (_eg: `mail.example.com` => `example.com`_). Wildcard certificates are supported, also when the certificate only lists `*.example.com`. If multiple entries match the same FQDN, the one that expires last is used. This includes entries of a Let's Encrypt staging resolver, whose certificates clients do not trust, so remove them from `acme.json` once you switch to the production resolver.
 
 This setup only comes with one caveat - The domain has to be configured on another service for Traefik to actually request it from _Let's Encrypt_ (_i.e. Traefik will not issue a certificate without a service / router demanding it_).
 
@@ -643,10 +644,10 @@ services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     container_name: mailserver
-    hostname: mail.example.com
     volumes:
       - ./docker-data/traefik/acme.json:/etc/letsencrypt/acme.json:ro
     environment:
+      DMS_FQDN: mail.example.com
       DMS_SSL_TYPE: letsencrypt
 
   reverse-proxy:

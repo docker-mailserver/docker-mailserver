@@ -17,7 +17,7 @@ function _setup_dovecot() {
   # https://doc.dovecot.org/main/core/config/delivery/lda.html#common-delivery-settings
   sedfile -i -r \
     -e "s|^(postmaster_address =).*|\1 ${DMS_POSTMASTER_ADDRESS}|" \
-    -e "s|^(hostname =).*|\1 ${HOSTNAME}|" \
+    -e "s|^(hostname =).*|\1 ${DMS_FQDN}|" \
     /etc/dovecot/dovecot.conf
 
   # set mail_location according to mailbox format

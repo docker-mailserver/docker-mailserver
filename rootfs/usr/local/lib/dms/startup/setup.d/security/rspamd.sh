@@ -16,6 +16,7 @@ function _setup_rspamd() {
     __rspamd__setup_valkey
     __rspamd__setup_postfix
     __rspamd__setup_clamav
+    __rspamd__setup_milter_headers
     __rspamd__setup_default_modules
     __rspamd__setup_learning
     __rspamd__setup_greylisting
@@ -154,6 +155,12 @@ function __rspamd__setup_clamav() {
   else
     __rspamd__log 'debug' 'Rspamd will not use ClamAV (which has not been enabled)'
   fi
+}
+
+# Uses `DMS_FQDN` in the header `X-Rspamd-Server`, instead of the hostname of the container.
+function __rspamd__setup_milter_headers() {
+  __rspamd__log 'debug' "Setting the hostname for 'X-Rspamd-Server'"
+  sedfile -i -E "s|^( +hostname =).*|\1 \"${DMS_FQDN}\";|" "${RSPAMD_LOCAL_D}/milter_headers.conf"
 }
 
 # Disables certain modules by default. This can be overwritten by the user later.

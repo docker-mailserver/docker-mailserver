@@ -118,8 +118,8 @@ If in doubt, use only the ENV: remove `postfix-relaymap.cf` and `postfix-sasl-pa
 services:
   dms-sender:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.test
     environment:
+      - DMS_FQDN=mail.example.test
       - DMS_DEFAULT_RELAY_HOST=[smtp.relay-service.test]:587
       - DMS_RELAY_USER=relay-user@relay-service.test
       - DMS_RELAY_PASSWORD=secret
@@ -132,8 +132,8 @@ services:
 
   dms-relay:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: smtp.relay-service.test
     environment:
+      - DMS_FQDN=smtp.relay-service.test
       - DMS_SSL_TYPE=none
     configs:
       - source: relay-accounts

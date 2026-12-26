@@ -6,52 +6,39 @@ function _get_label_count() {
   awk -F '.' '{ print NF }' <<< "${1}"
 }
 
-# Sets HOSTNAME and DOMAINNAME globals used throughout the scripts,
-# and any subprocesses called that interact with it.
-function _obtain_hostname_and_domainname() {
-  # Normally this value would match the output of `hostname` which mirrors `/proc/sys/kernel/hostname`,
-  # However for legacy reasons, the system ENV `HOSTNAME` was replaced here with `hostname -f` instead.
-  #
-  # TODO: Consider using `DMS_FQDN` everywhere instead (a more accurate name), and removing the `export`, assuming no
-  # subprocess like postconf would be called that would need access to the same value via `$HOSTNAME` ENV.
-  #
-  # TODO: `DMS_FQDN` was introduced for non-Docker runtimes that could not configure an explicit hostname.
-  # Kubernetes was the particular runtime in 2017. This does not update `/etc/hosts` or other locations, thus risking
-  # inconsistency with expected behaviour. Investigate if it's safe to remove support. (--net=host also uses this as a workaround)
-  export HOSTNAME="${DMS_FQDN:-$(hostname -f)}"
+# Sets the global DOMAINNAME used throughout the scripts: `DMS_FQDN` without its first label (eg: `example.com` for
+# `mail.example.com`), or all of it for a bare domain (eg: `example.com`).
+function _obtain_domainname() {
+  DOMAINNAME=${DMS_FQDN:-}
 
-  # If the container is misconfigured.. `hostname -f` (which derives it's return value from `/etc/hosts` or DNS query),
-  # will result in an error that returns an empty value. This warrants a panic.
-  if [[ -z ${HOSTNAME} ]]; then
-    _dms_panic__misconfigured 'obtain_hostname' '/etc/hosts'
+  if [[ $(_get_label_count "${DOMAINNAME}") -gt 2 ]]; then
+    DOMAINNAME=${DOMAINNAME#*.}
   fi
+}
 
-  # If the `HOSTNAME` is more than 2 labels long (eg: mail.example.com),
-  # We take the FQDN from it, minus the 1st label (aka _short hostname_, `hostname -s`).
-  #
-  # TODO: For some reason we're explicitly separating out a domain name from our FQDN,
-  # `hostname -d` was probably not the correct command for this intention either.
-  # Needs further investigation for relevance, and if `/etc/hosts` is important for consumers
-  # of this variable or if a more deterministic approach with `cut` should be relied on.
-  if [[ $(_get_label_count "${HOSTNAME}") -gt 2 ]]; then
-    if [[ -n ${DMS_FQDN:-} ]]; then
-      # Emulates the intended behaviour of `hostname -d`:
-      # Assign the HOSTNAME value minus everything up to and including the first `.`
-      DOMAINNAME=${HOSTNAME#*.}
-    else
-      # Operates on the FQDN returned from querying `/etc/hosts` or fallback DNS:
-      #
-      # Note if you want the actual NIS `domainname`, use the `domainname` command,
-      # or `cat /proc/sys/kernel/domainname`.
-      # Our usage of `domainname` is under consideration as legacy, and not advised
-      # going forward. In future our docs should drop any mention of it.
+# Makes `DMS_FQDN` the canonical name of the container (`hostname -f`). Software without a setting for its hostname
+# (eg: Fetchmail) asks libc for it, which takes the first name of the line with the container's hostname in `/etc/hosts`.
+#
+# The file is only written to, never replaced, because the container runtime bind mounts it.
+function _add_fqdn_to_etc_hosts() {
+  local HOSTS
+  # The line does not exist with e.g. `--network=host`, then use the address that Debian reserves for this purpose:
+  # shellcheck disable=SC2016
+  HOSTS=$(awk -v hostname="$(hostname)" -v fqdn="${DMS_FQDN}" '
+    ! /^[[:space:]]*#/ {
+      for (i = 2; i <= NF; i++) {
+        if ($i == hostname) {
+          found = 1
+          if ($2 != fqdn) $1 = $1 " " fqdn
+          break
+        }
+      }
+    }
+    { print }
+    END { if (! found) print "127.0.1.1 " fqdn " " hostname }
+  ' /etc/hosts)
 
-      #shellcheck disable=SC2034
-      DOMAINNAME=$(hostname -d)
-    fi
+  if [[ -z ${HOSTS} ]] || ! echo "${HOSTS}" 2>/dev/null >/etc/hosts; then
+    _log 'warn' "Could not add '${DMS_FQDN}' to '/etc/hosts', software like Fetchmail will use the container's hostname instead"
   fi
-
-  # Otherwise we assign the same value (eg: example.com):
-  # Not an else statement in the previous conditional in the event that `hostname -d` fails.
-  DOMAINNAME="${DOMAINNAME:-${HOSTNAME}}"
 }

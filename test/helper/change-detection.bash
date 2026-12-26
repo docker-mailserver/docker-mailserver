@@ -66,7 +66,7 @@ function _wait_until_change_detection_event_completes() {
     _repeat_in_container_until_success_or_timeout 60 "$(__handle_container_name "${2:-}")" /bin/bash -c '
       source /usr/local/lib/dms/helpers/index.sh
       source /etc/dms-settings
-      _obtain_hostname_and_domainname
+      _obtain_domainname
       _rspamd_get_envs
       _monitored_files_checksums | cmp --silent -- - "${CHKSUM_FILE}"'
     return

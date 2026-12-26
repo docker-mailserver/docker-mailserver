@@ -162,6 +162,13 @@ function teardown_file() { _default_teardown ; }
   _count_files_in_directory_in_container /var/mail/localhost.localdomain/user1/new/ 3
 }
 
+# Rspamd does not add this header to mail from local clients (like in these tests), hence only its configuration is checked:
+@test "header 'X-Rspamd-Server' contains DMS_FQDN" {
+  _run_in_container rspamadm configdump milter_headers
+  assert_success
+  assert_output --regexp 'x-rspamd-server \{[[:space:]]+hostname = "mail\.example\.test";'
+}
+
 @test 'detects and rejects spam' {
   _service_log_should_contain_string 'rspamd' 'S (reject)'
   _service_log_should_contain_string 'rspamd' 'reject "Gtube pattern"'

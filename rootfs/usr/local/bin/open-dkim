@@ -206,7 +206,7 @@ function _generate_domains_config() {
   # Generate the default vhost (equivalent to /etc/postfix/vhost),
   # unless CLI arg DMS_DOMAINS provided an alternative list to use instead:
   if [[ -z ${DMS_DOMAINS:-} ]]; then
-    _obtain_hostname_and_domainname
+    _obtain_domainname
     # uses TMP_VHOST:
     _vhost_collect_postfix_domains
   else

@@ -37,7 +37,7 @@ function _register_functions() {
 
   # ? >> Checks
 
-  _register_check_function '_check_hostname'
+  _register_check_function '_check_fqdn'
   _register_check_function '_check_ssl_type'
   _register_check_function '_check_spam_prefix'
   _register_check_function '_check_pop3_spam_to_junk'
@@ -188,6 +188,7 @@ _log 'info' "Welcome to docker-mailserver ${DMS_RELEASE}"
 
 _register_functions
 _check
+_add_fqdn_to_etc_hosts # also needed after a restart, as the container runtime may have written `/etc/hosts` anew
 
 # Ensure DMS only adjusts config files for a new container.
 # Container restarts should skip as they retain the modified config.
@@ -224,5 +225,5 @@ TAIL_START=$(( $(wc -l < "${MAIN_LOGFILE}") + 1 ))
 _start_daemons
 
 # Container start-up scripts completed. `tail` will now pipe the log updates to stdout:
-_log 'info' "${HOSTNAME} is up and running"
+_log 'info' "${DMS_FQDN} is up and running"
 exec tail -Fn "+${TAIL_START}" "${MAIN_LOGFILE}"

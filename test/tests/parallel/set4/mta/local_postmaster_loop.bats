@@ -9,7 +9,7 @@ function setup_file() {
 
   # The default `DMS_POSTMASTER_ADDRESS` is `postmaster@example.test`, which is a local recipient here:
   local CUSTOM_SETUP_ARGUMENTS=(
-    --hostname example.test
+    --env DMS_FQDN=example.test
   )
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container

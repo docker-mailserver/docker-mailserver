@@ -29,7 +29,7 @@ while true; do
       read -r -d '#' MAIL << EOF
 Hello ${DMS_POSTMASTER_ADDRESS}!
 
-There is a docker-mailserver update available on your host: $(hostname -f)
+There is a docker-mailserver update available on your host: ${DMS_FQDN}
 
 Current version: ${VERSION}
 Latest  version: ${LATEST}

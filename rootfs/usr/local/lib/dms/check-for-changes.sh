@@ -12,11 +12,8 @@ _log 'debug' 'Starting changedetector'
 # shellcheck source=/dev/null
 source /etc/dms-settings
 
-# HOSTNAME and DOMAINNAME are used by helpers/ssl.sh and _monitored_files_checksums
-# These are not stored in /etc/dms-settings
-# TODO: It is planned to stop overriding HOSTNAME and replace that
-# usage with DMS_HOSTNAME, which should remove the need to call this:
-_obtain_hostname_and_domainname
+# DOMAINNAME is used by helpers/ssl.sh and _monitored_files_checksums, it is not stored in /etc/dms-settings:
+_obtain_domainname
 
 # This is a helper to properly set all Rspamd-related environment variables
 # correctly and in one place.

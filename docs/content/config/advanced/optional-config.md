@@ -71,8 +71,8 @@ Instead of creating a file in the config volume, you can embed it in `compose.ya
 services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.com
     environment:
+      - DMS_FQDN=mail.example.com
       # Without TLS, only for testing:
       - DMS_SSL_TYPE=none
     configs:

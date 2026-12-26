@@ -184,7 +184,7 @@ Run `postmap /etc/postfix/transport` and `postmap /etc/postfix/relay` after crea
 
 You can set up your DMS instance as you normally would.
 
-- Be careful not to give it a hostname of `mail.example.com`. Instead, use `internal-mail.example.com` or something similar.
+- Be careful not to set `DMS_FQDN` to `mail.example.com`. Instead, use `internal-mail.example.com` or something similar.
 - DKIM can be setup as usual since it considers checks whether the message body has been tampered with, which our public relay doesn't do. Set DKIM up for `mail.example.com`.
 
 Next, we need to configure our _private server_ to relay all outbound mail through the _public server_ (or a separate smarthost service). The setup is [similar to the default relay setup][docs::relay-host-details].

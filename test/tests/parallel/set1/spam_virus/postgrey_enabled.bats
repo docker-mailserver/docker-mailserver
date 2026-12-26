@@ -74,6 +74,12 @@ function teardown_file() { _default_teardown ; }
     'action=pass' \
     'reason=triplet found' \
     'client_address=127.0.0.1, sender=user@external.tld, recipient=user1@localhost.localdomain'
+
+  # Postgrey introduces itself with `DMS_FQDN`, not with the hostname of the container:
+  _wait_for_empty_mail_queue_in_container
+  _run_in_container grep -rh '^X-Greylist: ' /var/mail/localhost.localdomain/user1/new
+  assert_success
+  assert_output --partial ' at mail.example.test'
 }
 
 # NOTE: These two whitelist tests use `test/fixtures/transactions/policy/` instead of `test/fixtures/emails/`.

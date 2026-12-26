@@ -11,8 +11,6 @@ services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     container_name: mailserver
-    # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
-    hostname: mail.example.com
     ports:
       - "25:25"
       - "465:465"
@@ -26,6 +24,8 @@ services:
       - /etc/letsencrypt/:/etc/letsencrypt/:ro
       - /etc/localtime:/etc/localtime:ro
     environment:
+      # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
+      - DMS_FQDN=mail.example.com
       - DMS_SSL_TYPE=letsencrypt
       - DMS_ENABLE_CLAMAV=1
       - DMS_ENABLE_FAIL2BAN=1
@@ -43,8 +43,6 @@ services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
     container_name: mailserver
-    # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
-    hostname: mail.example.com
     ports:
       - "25:25"
       - "465:465"
@@ -58,6 +56,8 @@ services:
       - /etc/letsencrypt/:/etc/letsencrypt/:ro
       - /etc/localtime:/etc/localtime:ro
     environment:
+      # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
+      - DMS_FQDN=mail.example.com
       - DMS_SSL_TYPE=letsencrypt
       - DMS_ACCOUNT_PROVISIONER=LDAP
       - DMS_LDAP_SERVER_HOST=ldap://ldap # your ldap container/IP/ServerName
@@ -106,8 +106,6 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
       mailserver:
         image: ghcr.io/docker-mailserver/docker-mailserver:latest
         container_name: mailserver
-        # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
-        hostname: mail.example.com
         ports:
           - "25:25"
           - "587:587"
@@ -119,6 +117,8 @@ Adding the docker network's gateway to the list of trusted hosts (_eg: using the
           - ./docker-data/dms/config/:/tmp/docker-mailserver/
           - /etc/localtime:/etc/localtime:ro
         environment:
+          # Provide the FQDN of your mail server here (Your DNS MX record should point to this value)
+          - DMS_FQDN=mail.example.com
           - DMS_ENABLE_FAIL2BAN=1
           # Using letsencrypt for SSL/TLS certificates:
           - DMS_SSL_TYPE=letsencrypt

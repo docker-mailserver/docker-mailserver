@@ -21,23 +21,16 @@ Since DMS v19, the name of every environment variable starts with `DMS_`, except
 
 ##### DMS_FQDN
 
-If you cannot set your DMS FQDN as your hostname (_eg: you're in a container runtime lacks the equivalent of Docker's `--hostname`_), specify it via this environment variable.
+**Mandatory**. The FQDN (_fully-qualified domain name_) of your mail server, e.g. `mail.example.com`. The MX record of your mail domains should point to it. DMS refuses to start without a valid value.
 
-- **empty** => Internally uses the `hostname --fqdn` command to get the canonical hostname assigned to the DMS container.
-- => Specify an FQDN (fully-qualified domain name) to serve mail for. The hostname is required for DMS to function correctly.
+- DMS derives its domain name from it by removing the first label (_`example.com` for `mail.example.com`_). A [bare domain](../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname) such as `example.com` is used as is.
+- DMS does not use the hostname of the container (_e.g. `hostname` in `compose.yaml` or `docker run --hostname`_), you do not need to set it.
 
-/// info
+/// info | Entry in `/etc/hosts`
 
-`DMS_FQDN` is checked early during DMS container setup. When set it will be preferred over querying the containers hostname via the `hostname --fqdn` command (_configured via `docker run --hostname` or the equivalent `hostname:` field in `compose.yaml`_).
-///
+Some software in the container (_e.g. Fetchmail_) has no setting for its hostname, and asks the system for it. DMS adds `DMS_FQDN` to the entry of the container in `/etc/hosts`, so that this software uses it too. Hence, `DMS_FQDN` resolves to the container itself within the container.
 
-/// warning | Compatibility may differ
-
-`DMS_FQDN` is not a complete replacement for adjusting the containers configured hostname. It is a best effort workaround for supporting deployment environments like Kubernetes or when using Docker with `--network=host`.
-
-Typically this feature is only useful when software supports configuring a specific hostname to use, instead of a default fallback that infers the hostname (such as retrieving the hostname via libc / NSS). [Fetchmail is known to be incompatible][gh--issue::hostname-compatibility] with this ENV, requiring manual workarounds.
-
-Compatibility differences are being [tracked here][gh-issue::dms-fqdn] as they become known.
+If `/etc/hosts` is not writable, DMS logs a warning. If you set the hostname of the container anyway, use the same value as for `DMS_FQDN`: some software uses a hostname that contains a dot without looking at `/etc/hosts`.
 ///
 
 ##### DMS_LOG_LEVEL
@@ -408,14 +401,14 @@ ClamAV must be enabled (DMS_ENABLE_CLAMAV=1) for this.
 
 ##### DMS_POSTMASTER_ADDRESS
 
-- **empty** => `postmaster@` followed by the domain name of DMS (_`postmaster@example.com` for the hostname `mail.example.com`_)
+- **empty** => `postmaster@` followed by the domain name of DMS (_`postmaster@example.com` for `DMS_FQDN=mail.example.com`_)
 - => Specify the postmaster address
 
 DMS does not create this address. It should be able to receive mail: either an account or alias in DMS (_e.g. `setup alias add postmaster@example.com user@example.com`_), or an address on another server. With `DMS_ACCOUNT_PROVISIONER=FILE`, DMS logs a warning at startup if it manages the domain of this address, but has no account or alias for it.
 
 It receives update notifications, reports (_unless [`DMS_REPORT_RECIPIENT`](#dms_report_recipient) is set_) and mail for the local aliases `root`, `postmaster`, `amavis` and `clamav` (_e.g. `postmaster@mail.example.com`_). It is also used by Dovecot as the sender of rejection notices and by Rspamd as the sender of DMARC reports. It does not add a `postmaster@` address for your other mail domains.
 
-If it is `postmaster@` on a domain that is local to DMS (_e.g. with a [bare domain](../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname) as hostname, before you changed `mydestination`_), DMS does not add the alias `postmaster`, as it would point back to itself: mail for `root` and `postmaster` is then discarded.
+If it is `postmaster@` on a domain that is local to DMS (_e.g. with a [bare domain](../faq.md#can-i-use-a-nakedbare-domain-ie-no-hostname) as `DMS_FQDN`, before you changed `mydestination`_), DMS does not add the alias `postmaster`, as it would point back to itself: mail for `root` and `postmaster` is then discarded.
 
 ##### DMS_ENABLE_UPDATE_CHECK
 
@@ -1289,7 +1282,7 @@ you to replace both instead of just the envelope sender.
 
 ##### DMS_SRS_DOMAINNAME
 
-- **empty** => Derived from [`DMS_FQDN`](#dms_fqdn), `$DOMAINNAME` (internal), or the container's hostname
+- **empty** => The domain name of DMS (_`example.com` for [`DMS_FQDN=mail.example.com`](#dms_fqdn)_)
 - Set this if auto-detection fails, isn't what you want, or you wish to have a separate container handle DSNs
 
 #### Relay Host
@@ -1381,6 +1374,4 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [postfix-config::default_transport]: https://www.postfix.org/postconf.5.html#default_transport
 [postfix-config::relayhost]: https://www.postfix.org/postconf.5.html#relayhost
 [postfix-config::sasl_passwd]: https://www.postfix.org/postconf.5.html#smtp_sasl_password_maps
-[gh-issue::hostname-compatibility]: https://github.com/docker-mailserver/docker-mailserver-helm/issues/168#issuecomment-2911782106
-[gh-issue::dms-fqdn]: https://github.com/docker-mailserver/docker-mailserver/issues/3520#issuecomment-1700191973
 [gh-issue::postsrsd-nofile]: https://github.com/docker-mailserver/docker-mailserver/issues/4864

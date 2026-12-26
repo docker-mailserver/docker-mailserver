@@ -4,9 +4,10 @@ load "${REPOSITORY_ROOT}/test/helper/setup"
 BATS_TEST_NAME_PREFIX='[Network - Hostname] '
 CONTAINER1_NAME='dms-test_hostname_fqdn-with-subdomain'
 CONTAINER2_NAME='dms-test_hostname_bare-domain'
-CONTAINER3_NAME='dms-test_hostname_env-override-hostname'
-CONTAINER4_NAME='dms-test_hostname_with-nis-domain'
+CONTAINER3_NAME='dms-test_hostname_differs-from-fqdn'
+CONTAINER4_NAME='dms-test_hostname_without-hosts-entry'
 CONTAINER5_NAME='dms-test_hostname_env-srs-domainname'
+CONTAINER6_NAME='dms-test_hostname_invalid-fqdn'
 
 # NOTE: Required until postsrsd package updated:
 # `--ulimit` is a workaround for some environments when using DMS_ENABLE_SRS=1:
@@ -17,7 +18,7 @@ function teardown() { _default_teardown ; }
 @test "should update configuration correctly (Standard FQDN setup)" {
   export CONTAINER_NAME="${CONTAINER1_NAME}"
 
-  # Should be using the default `--hostname mail.example.test`
+  # Uses the default `DMS_FQDN=mail.example.test`, and the hostname that Docker assigns (container ID):
   local CUSTOM_SETUP_ARGUMENTS=(
     --env DMS_ENABLE_AMAVIS=1
     --env DMS_ENABLE_OPENDKIM=1
@@ -31,7 +32,7 @@ function teardown() { _default_teardown ; }
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
 
-  _should_have_expected_hostname 'mail.example.test'
+  _should_have_canonical_name 'mail.example.test'
 
   _should_be_configured_to_domainname 'example.test'
   _should_be_configured_to_fqdn 'mail.example.test'
@@ -43,7 +44,7 @@ function teardown() { _default_teardown ; }
   export CONTAINER_NAME="${CONTAINER2_NAME}"
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --hostname 'bare-domain.test'
+    --env DMS_FQDN='bare-domain.test'
     --env DMS_ENABLE_AMAVIS=1
     --env DMS_ENABLE_OPENDKIM=1
     --env DMS_ENABLE_OPENDMARC=1
@@ -56,7 +57,7 @@ function teardown() { _default_teardown ; }
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
 
-  _should_have_expected_hostname 'bare-domain.test'
+  _should_have_canonical_name 'bare-domain.test'
 
   _should_be_configured_to_domainname 'bare-domain.test'
   # Bare domain configured, thus no subdomain:
@@ -65,7 +66,7 @@ function teardown() { _default_teardown ; }
   _should_have_correct_mail_headers 'bare-domain.test'
 }
 
-@test "should update configuration correctly (ENV DMS_FQDN)" {
+@test "should update configuration correctly (--hostname differs from DMS_FQDN)" {
   export CONTAINER_NAME="${CONTAINER3_NAME}"
 
   local CUSTOM_SETUP_ARGUMENTS=(
@@ -83,44 +84,58 @@ function teardown() { _default_teardown ; }
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
   _wait_for_smtp_port_in_container
 
-  # Should be the original `--hostname` (`hostname -f`), not `DMS_FQDN`:
-  _should_have_expected_hostname 'original.example.test'
+  _run_in_container hostname
+  assert_output 'original.example.test'
+  _should_have_canonical_name 'mail.override.test'
 
   _should_be_configured_to_domainname 'override.test'
   _should_be_configured_to_fqdn 'mail.override.test'
 
-  _should_have_correct_mail_headers 'mail.override.test' 'original.example.test'
+  _should_have_correct_mail_headers 'mail.override.test'
   # Container hostname should not be found in received mail (due to `DMS_FQDN`):
   _run_in_container grep -R 'original.example.test' /var/mail/localhost.localdomain/user1/new/
   assert_failure
 }
 
-@test "should update configuration correctly (--hostname + --domainname)" {
+# The container has neither `--hostname` nor an entry for its hostname in `/etc/hosts` (like with `--network host`):
+@test "should make DMS_FQDN the canonical name of the container without an entry in /etc/hosts" {
   export CONTAINER_NAME="${CONTAINER4_NAME}"
 
-  local CUSTOM_SETUP_ARGUMENTS=(
-    --hostname 'mail'
-    --domainname 'example.test'
-    --env DMS_ENABLE_AMAVIS=1
-    --env DMS_ENABLE_OPENDKIM=1
-    --env DMS_ENABLE_OPENDMARC=1
-    --env DMS_ENABLE_POLICYD_SPF=1
-    --env DMS_ENABLE_SRS=1
-    --env DMS_TRUSTED_NETWORKS='host'
-    --ulimit "nofile=$(ulimit -Sn):$(ulimit -Hn)"
-  )
+  local CUSTOM_SETUP_ARGUMENTS=(--network none)
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
-  _wait_for_smtp_port_in_container
 
-  # Differs from the first test case, matches exact `--hostname` value:
-  _should_have_expected_hostname 'mail'
+  _should_have_canonical_name 'mail.example.test'
+  _run_in_container grep -c 'mail.example.test' /etc/hosts
+  assert_output '1'
 
-  _should_be_configured_to_domainname 'example.test'
-  _should_be_configured_to_fqdn 'mail.example.test'
+  # Not every container runtime writes the file anew when the container restarts:
+  _run_in_container_bash 'cp /etc/hosts /tmp/hosts && source /usr/local/lib/dms/helpers/index.sh && _add_fqdn_to_etc_hosts && diff /tmp/hosts /etc/hosts'
+  assert_success
+  assert_output ''
+}
 
-  # Likewise `--hostname` value will always match the second parameter:
-  _should_have_correct_mail_headers 'mail.example.test' 'mail'
+@test "should refuse to start without a valid DMS_FQDN" {
+  export CONTAINER_NAME="${CONTAINER6_NAME}"
+  _init_with_defaults
+
+  local INVALID_FQDN
+  for INVALID_FQDN in '' 'mail'; do
+    # The hostname must not be used as a fallback:
+    local CUSTOM_SETUP_ARGUMENTS=(
+      --hostname 'mail.example.test'
+      --env DMS_FQDN="${INVALID_FQDN}"
+    )
+    _common_container_create 'CUSTOM_SETUP_ARGUMENTS'
+    _common_container_start
+    _repeat_until_success_or_timeout 60 bash -c "[[ \$(docker inspect -f '{{.State.Running}}' ${CONTAINER_NAME}) == 'false' ]]"
+
+    run docker logs "${CONTAINER_NAME}"
+    assert_success
+    assert_output --partial "DMS_FQDN must be the FQDN of your mail server (e.g. 'mail.example.com'), but is '${INVALID_FQDN}'"
+    refute_output --partial 'is up and running'
+    _default_teardown
+  done
 }
 
 # This test is purely for testing the ENV `DMS_SRS_DOMAINNAME` (not relevant to these tests?)
@@ -128,8 +143,6 @@ function teardown() { _default_teardown ; }
   export CONTAINER_NAME="${CONTAINER5_NAME}"
 
   local CUSTOM_SETUP_ARGUMENTS=(
-    --hostname 'mail'
-    --domainname 'example.test'
     --env DMS_ENABLE_SRS=1
     --env DMS_SRS_DOMAINNAME='srs.example.test'
     --env DMS_TRUSTED_NETWORKS='host'
@@ -144,15 +157,11 @@ function teardown() { _default_teardown ; }
   assert_success
 }
 
-function _should_have_expected_hostname() {
-  local EXPECTED_FQDN=${1}
-
-  _run_in_container "hostname"
-  assert_output "${EXPECTED_FQDN}"
+# Software without a setting for its hostname (eg: Fetchmail) uses this name:
+function _should_have_canonical_name() {
+  _run_in_container hostname -f
   assert_success
-
-  _run_in_container grep -E "[[:space:]]+${EXPECTED_FQDN}" /etc/hosts
-  assert_success
+  assert_output "${1}"
 }
 
 function _should_be_configured_to_domainname() {
@@ -213,20 +222,17 @@ function _should_be_configured_to_fqdn() {
 
 function _should_have_correct_mail_headers() {
   local EXPECTED_FQDN=${1}
-  # Required when EXPECTED_FQDN would not match the container hostname:
-  # (eg: DMS_FQDN or `--hostname mail --domainname example.test`)
-  local EXPECTED_HOSTNAME=${2:-${EXPECTED_FQDN}}
 
   _send_email --from 'user@external.tld'
   _should_have_delivered_mail_to 'user1@localhost.localdomain'
   _count_files_in_directory_in_container '/var/mail/localhost.localdomain/user1/new/' '1'
 
-  # MTA hostname (sender?) is used in filename of stored mail:
+  # The hostname of the container (not `DMS_FQDN`) is used in filename of stored mail:
   local MAIL_FILEPATH=$(_exec_in_container find /var/mail/localhost.localdomain/user1/new -maxdepth 1 -type f)
 
   run echo "${MAIL_FILEPATH}"
   assert_success
-  assert_output --partial ".${EXPECTED_HOSTNAME},"
+  assert_output --partial ".$(_exec_in_container hostname),"
 
   # Mail headers should contain EXPECTED_FQDN for lines Received + by + Message-Id
   # `DMS_ENABLE_SRS=1` should not affect the lines Return-Path + envelope-from (local delivery)

@@ -15,11 +15,9 @@ function teardown() { _default_teardown ; }
 @test "should start without an IPv4 address when no network is trusted (default)" {
   export CONTAINER_NAME='dms-test_trusted-networks_no-ipv4-address'
 
-  # Without a network, Docker does not add the hostname to `/etc/hosts`, so `hostname -f` could not resolve it.
   local CUSTOM_SETUP_ARGUMENTS=(
     --network none
     --env DMS_ENABLE_RSPAMD=1
-    --env DMS_FQDN=mail.example.test
   )
   _init_with_defaults
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'

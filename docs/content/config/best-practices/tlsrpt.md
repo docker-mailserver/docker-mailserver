@@ -41,8 +41,8 @@ The reporter is [`tlsrpt-reporter`][gh::tlsrpt-reporter] from the TLSRPT authors
 services:
   mailserver:
     image: ghcr.io/docker-mailserver/docker-mailserver:latest
-    hostname: mail.example.com
     environment:
+      - DMS_FQDN=mail.example.com
       - DMS_TRUSTED_NETWORKS=172.28.250.2/32 # (1)
       - DMS_SSL_TYPE=letsencrypt
     volumes:
