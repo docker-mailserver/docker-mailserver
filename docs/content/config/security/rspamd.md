@@ -80,11 +80,11 @@ The following environment variables are related to Rspamd:
 Read this section carefully if you want to understand how Rspamd is integrated into DMS and how it works (on a surface level).
 ///
 
-Rspamd is integrated as a milter into DMS. When enabled, Postfix's `main.cf` configuration file includes the parameter `rspamd_milter = { inet:localhost:11332, default_action=tempfail }`, which is added to `smtpd_milters`. As a milter, Rspamd can inspect incoming and outgoing e-mails.
+Rspamd is integrated as a milter into DMS. When enabled, Postfix's `main.cf` configuration file includes the parameter `rspamd_milter = { inet:localhost:11332, default_action=shutdown }`, which is added to `smtpd_milters`. As a milter, Rspamd can inspect incoming and outgoing e-mails.
 
 //// note | Mail is deferred while Rspamd is unavailable
 
-When Postfix cannot reach Rspamd, it answers with the temporary error `451 4.7.1 Service unavailable - try again later`, and the sending server tries again later. Mail clients cannot send mail in this time either, they can get the error `454 4.3.0 Try again later` when they log in.
+When Postfix cannot reach Rspamd, it answers new connections with the temporary error `421 <DMS_FQDN> Service unavailable - try again later` and closes them. The sending server tries again later. Mail clients cannot send mail in this time either.
 
 /// details | Accept mail without any checks instead
     type: warning
