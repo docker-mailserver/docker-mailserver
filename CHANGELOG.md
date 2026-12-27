@@ -62,6 +62,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **TLS**
+  - `DMS_SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - DMS no longer keeps using the outdated certificate of its FQDN when `acme.json` changes to a wildcard certificate. It also prefers a wildcard certificate to a separate certificate for the bare domain, which does not cover the FQDN ([#5016](https://github.com/docker-mailserver/docker-mailserver/pull/5016))
 - **Relay hosts**
   - `DMS_RELAY_USER__FILE` and `DMS_RELAY_PASSWORD__FILE` - The credentials of the default relay host are no longer lost when DMS applies a change to the relay configuration (_e.g. after `setup relay add-auth`_), which stopped DMS from logging in to this relay host until the container was recreated. With `DMS_LOG_LEVEL=debug` or `trace`, DMS now hides the values of passwords and secrets when it logs its settings ([#5047](https://github.com/docker-mailserver/docker-mailserver/pull/5047))
 - **Fetchmail**
