@@ -78,7 +78,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Fetchmail**
   - Fetchmail now introduces itself to Postfix with `DMS_FQDN`, so the hostname of the container no longer has to be an FQDN (_it still uses the hostname if that contains a dot_) ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520), [#5018](https://github.com/docker-mailserver/docker-mailserver/pull/5018))
 - **Container Image**
-  - The image can now be built with Podman versions before 6.1 (_5.6 or newer is required_). The build failed with `Error parsing chmod +x`, because they only support numeric modes in `COPY --chmod` ([#PRNUM](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUM))
+  - The image can now be built with Podman versions before 6.1 (_5.6 or newer is required_). The build failed with `Error parsing chmod +x`, because they only support numeric modes in `COPY --chmod` ([#5054](https://github.com/docker-mailserver/docker-mailserver/pull/5054))
 
 ### Documentation
 
