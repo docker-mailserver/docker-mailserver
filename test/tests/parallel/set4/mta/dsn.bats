@@ -10,9 +10,13 @@ CONTAINER3_NAME='dms-test_dsn_send_none'
 # `postfix/bounce[1023]: C943BA6B46: sender delivery status notification: DBF86A6B4CO`
 LOG_DSN='delivery status notification'
 
+# Replies to a raw SMTP transaction:
+REPLY_ACCEPTED='250 2.0.0 Ok: queued as '
+REPLY_DSN_DISABLED='501 5.7.1 DSN support is disabled'
+
 function setup_file() {
   local CUSTOM_SETUP_ARGUMENTS=(
-    # Required only for delivery via nc (_send_email)
+    # Required only for delivery without authentication (port 25)
     --env DMS_TRUSTED_NETWORKS=host
   )
 
@@ -49,8 +53,11 @@ function teardown_file() {
   # TODO replace with _send_email as soon as it supports DSN
   # TODO ref: https://github.com/jetmore/swaks/issues/41
   _send_raw_transaction_smtp 'transactions/smtp/dsn/unauthenticated.txt'
+  assert_output --partial "${REPLY_ACCEPTED}"
   _send_raw_transaction_smtp 'transactions/smtp/dsn/authenticated.txt' '0.0.0.0 465'
+  assert_output --partial "${REPLY_ACCEPTED}"
   _send_raw_transaction_smtp 'transactions/smtp/dsn/authenticated.txt' '0.0.0.0 587'
+  assert_output --partial "${REPLY_ACCEPTED}"
   _wait_for_empty_mail_queue_in_container
 
   _filter_service_log 'mail' "${LOG_DSN}"
@@ -62,6 +69,7 @@ function teardown_file() {
   export CONTAINER_NAME=${CONTAINER2_NAME}
 
   _send_raw_transaction_smtp 'transactions/smtp/dsn/unauthenticated.txt'
+  assert_output --partial "${REPLY_DSN_DISABLED}"
   _wait_for_empty_mail_queue_in_container
 
   # DSN requests can now only be made on ports 465 and 587,
@@ -73,7 +81,9 @@ function teardown_file() {
 
   # These ports are excluded via master.cf.
   _send_raw_transaction_smtp 'transactions/smtp/dsn/authenticated.txt' '0.0.0.0 465'
+  assert_output --partial "${REPLY_ACCEPTED}"
   _send_raw_transaction_smtp 'transactions/smtp/dsn/authenticated.txt' '0.0.0.0 587'
+  assert_output --partial "${REPLY_ACCEPTED}"
   _wait_for_empty_mail_queue_in_container
 
   _service_log_should_contain_string 'mail' "${LOG_DSN}"
@@ -84,8 +94,11 @@ function teardown_file() {
   export CONTAINER_NAME=${CONTAINER3_NAME}
 
   _send_raw_transaction_smtp 'transactions/smtp/dsn/unauthenticated.txt'
+  assert_output --partial "${REPLY_DSN_DISABLED}"
   _send_raw_transaction_smtp 'transactions/smtp/dsn/authenticated.txt' '0.0.0.0 465'
+  assert_output --partial "${REPLY_DSN_DISABLED}"
   _send_raw_transaction_smtp 'transactions/smtp/dsn/authenticated.txt' '0.0.0.0 587'
+  assert_output --partial "${REPLY_DSN_DISABLED}"
   _wait_for_empty_mail_queue_in_container
 
   # DSN requests are rejected regardless of origin.
