@@ -165,8 +165,9 @@ function __setup__security__clamav() {
     # which gets them rate limited (HTTP 429).
     local FRESHCLAM_MINUTE=$(( RANDOM % 59 + 1 ))
     local FRESHCLAM_HOURS="$(( RANDOM % 6 ))-23/6"
+    # `clamav-service.sh` removes `first-download` once it has downloaded the database for the first time.
     _log 'trace' "Scheduling freshclam at minute ${FRESHCLAM_MINUTE} of hours ${FRESHCLAM_HOURS}"
-    echo "${FRESHCLAM_MINUTE} ${FRESHCLAM_HOURS} * * * clamav /usr/bin/freshclam --quiet" >/etc/cron.d/clamav-freshclam
+    echo "${FRESHCLAM_MINUTE} ${FRESHCLAM_HOURS} * * * clamav [ -d /var/lib/clamav/first-download ] || /usr/bin/freshclam --quiet" >/etc/cron.d/clamav-freshclam
 
     if [[ ${DMS_CLAMAV_MESSAGE_SIZE_LIMIT} != '25M' ]]; then
       _log 'trace' "Setting ClamAV message scan size limit to '${DMS_CLAMAV_MESSAGE_SIZE_LIMIT}'"

@@ -203,3 +203,33 @@ function _default_teardown() {
   local TARGET_CONTAINER_NAME=${1:-${CONTAINER_NAME}}
   docker rm -f "${TARGET_CONTAINER_NAME}"
 }
+
+# Sets `CLAMAV_DATABASE` to a directory with the ClamAV signature database, which the DMS image does not contain.
+# It is copied from the official image once and then shared by all tests (CI caches the directory, see `generic_test.yml`),
+# because downloads from the ClamAV servers are rate limited.
+#
+# Mount it with `--volume "${CLAMAV_DATABASE}:/var/lib/clamav:ro"`, so that DMS does not download the database.
+function _provide_clamav_database() {
+  export CLAMAV_DATABASE="${REPOSITORY_ROOT}/test/duplicate_configs/clamav-database"
+
+  # Test files run in parallel, so only one of them may create the directory (this file only serves as the lock)
+  local LOCK
+  exec {LOCK}<"${REPOSITORY_ROOT}/test/helper/setup.bash"
+  flock "${LOCK}"
+
+  if [[ ! -d ${CLAMAV_DATABASE} ]]; then
+    local DATABASE_CONTAINER
+    DATABASE_CONTAINER=$(docker create docker.io/clamav/clamav-debian:latest)
+
+    mkdir -p "${CLAMAV_DATABASE%/*}"
+    rm -rf "${CLAMAV_DATABASE}.tmp"
+    docker cp "${DATABASE_CONTAINER}:/var/lib/clamav" "${CLAMAV_DATABASE}.tmp" || { docker rm --volumes "${DATABASE_CONTAINER}" ; return 1 ; }
+    docker rm --volumes "${DATABASE_CONTAINER}"
+
+    # The user `clamav` of DMS has a different UID than the one in the official image
+    chmod 755 "${CLAMAV_DATABASE}.tmp"
+    mv "${CLAMAV_DATABASE}.tmp" "${CLAMAV_DATABASE}"
+  fi
+
+  exec {LOCK}<&-
+}

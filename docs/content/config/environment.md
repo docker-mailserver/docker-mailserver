@@ -358,6 +358,32 @@ POP3 clients [do not receive mail that was moved to the Junk folder][docs::pop3-
 - **0** (default) => ClamAV is disabled
 - 1 => ClamAV is enabled
 
+////// note | The signature database is downloaded on the first start
+
+The image does not contain the signature database of ClamAV (_about 110 MB_). DMS downloads it in the background on the first start, and updates it every 6 hours. Until the download is done and ClamAV has loaded the database, DMS defers mail that has to be scanned:
+
+- Rspamd answers with a temporary error, and the sending server tries again later.
+- Amavis scans mail after DMS accepted it, so the mail waits in the queue of DMS. It can take more than an hour until Postfix tries again, run `docker exec <CONTAINER NAME> postqueue -f` to deliver it right away. If the download does not succeed within 5 days, the mail is returned to the sender.
+
+The health check does not report a missing database, so check the log after the first start.
+
+- Mount a volume to [`/var/mail-state/`][docs::dms-volumes-state] to keep the database. Otherwise every new container downloads it again, and the ClamAV servers [block clients that download too often][clamav-docs::rate-limit].
+- When the download fails, DMS logs an error and tries again every 5 minutes. `/var/log/mail/freshclam.log` contains the reason.
+
+///// details | Without access to the internet
+
+Either copy `main.cvd`, `daily.cvd` and `bytecode.cvd` to `docker-data/dms/mail-state/lib-clamav/` before the first start, or run a [private mirror][clamav-docs::private-mirror] and configure it in [`user-patches.sh`][docs::user-patches]:
+
+```bash title="docker-data/dms/config/user-patches.sh"
+#!/bin/bash
+
+echo 'PrivateMirror http://clamav-mirror.example.com' >>/etc/clamav/freshclam.conf
+```
+
+The database files are also part of the official ClamAV image: `docker run --rm --entrypoint tar docker.io/clamav/clamav-debian:latest -C /var/lib/clamav -c main.cvd daily.cvd bytecode.cvd >clamav-database.tar`
+/////
+//////
+
 ##### DMS_ENABLE_FAIL2BAN
 
 - **0** (default) => fail2ban service disabled
@@ -1520,6 +1546,9 @@ When `postfix-sasl-password.cf` is present, DMS will copy it internally to `/etc
 [docs::relay-host]: ./advanced/mail-forwarding/relay-hosts.md
 [docs::pop3-spam]: ./pop3.md#spam-and-pop3
 [docs::dms-volumes-state]: ./advanced/optional-config.md#volumes-state
+[docs::user-patches]: ./advanced/override-defaults/user-patches.md
+[clamav-docs::rate-limit]: https://docs.clamav.net/faq/faq-freshclam.html
+[clamav-docs::private-mirror]: https://docs.clamav.net/appendix/CvdPrivateMirror.html
 [postfix-docs::mynetworks]: https://www.postfix.org/postconf.5.html#mynetworks
 [postfix-docs::mynetworks_style]: https://www.postfix.org/postconf.5.html#mynetworks_style
 [postfix-config::default_transport]: https://www.postfix.org/postconf.5.html#default_transport

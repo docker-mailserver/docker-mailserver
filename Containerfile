@@ -77,7 +77,7 @@ RUN <<EOF
   apt-get -y upgrade
 
   EARLY_PACKAGES=(
-    # Required to ensure correct `clamav` ownership (for the associated `COPY` below):
+    # Required to create the `clamav` user with a fixed UID (see below):
     adduser
     # Required to support adding third-party repos (/etc/apt/sources.list.d) as alternative package sources (eg: Dovecot CE):
     ca-certificates curl gnupg
@@ -86,7 +86,7 @@ RUN <<EOF
   )
   apt-get -y install --no-install-recommends "${EARLY_PACKAGES[@]}" 2>/dev/null
 
-  # Ensure ownership is assigned to the `clamav` user/group (sync to the UID 200 ownership from the `COPY` instruction below):
+  # Keep the UID of `clamav` stable, because its files are stored in the state volume:
   # When the `clamav` package is later installed it will use this UID instead (otherwise value assigned would vary when modifying the package list).
   # https://github.com/docker-mailserver/docker-mailserver/issues/2942#issuecomment-1383512079
   adduser --quiet --system --group --disabled-password --home /var/lib/clamav --no-create-home --uid 200 clamav
@@ -286,18 +286,12 @@ COPY rootfs/usr/local/lib/dms/helpers/log.sh /usr/local/lib/dms/helpers/log.sh
 # --- ClamAV & FreshClam ------------------------
 # -----------------------------------------------
 
-# Copy over latest DB updates from official ClamAV image. This is better than running `freshclam`,
-# which would require an extra memory of 500MB+ during an image build.
-# When using `COPY --link`, the `--chown` option is only compatible with numeric ID values.
-# hadolint ignore=DL3021
-COPY --link --chown=200 --from=docker.io/clamav/clamav-debian:latest /var/lib/clamav /var/lib/clamav
-
+# The image does not contain the signature database, `clamav-service.sh` downloads it on the first start.
 RUN <<EOF
   set -e
-  # `COPY --link --chown=200` has a bug when built by the buildx docker-container driver.
-  # Restore ownership of parent dirs (Bug: https://github.com/moby/buildkit/issues/3912)
-  chown root:root /var /var/lib
 
+  # The packages leave this change to systemd:
+  chown clamav:clamav /var/lib/clamav
   chmod 644 /etc/clamav/freshclam.conf
   sedfile -i 's/Foreground false/Foreground true/g' /etc/clamav/clamd.conf
   mkdir /var/run/clamav

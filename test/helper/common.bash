@@ -501,5 +501,81 @@ function _file_does_not_exist_in_container() {
   assert_failure
 }
 
+# Kills a process that is managed by supervisord, and verifies that supervisord starts it again.
+#
+# @param ${1} = name of the process, as matched by `pgrep --full`
+function _should_restart_when_killed() {
+  local PROCESS=${1}
+  local MIN_PROCESS_AGE=4
+
+  # Wait until process has been running for at least MIN_PROCESS_AGE:
+  # (this allows us to more confidently check the process was restarted)
+  _run_until_success_or_timeout 30 _check_if_process_is_running "${PROCESS}" "${MIN_PROCESS_AGE}"
+  # NOTE: refute_output will not have any output to compare against if a `run` failure is caused by a timeout
+  assert_success
+  assert_output --partial "${PROCESS}"
+
+  # Should kill the process successfully:
+  # (which should then get restarted by supervisord)
+  # NOTE: The process name from `pkill --echo` does not always match the equivalent process name from `pgrep --list-full`.
+  # The oldest process returned (if multiple) should be the top-level process launched by supervisord,
+  # the PID will verify the target process was killed correctly:
+  local PID=$(_exec_in_container pgrep --full --oldest "${PROCESS}")
+  _run_in_container pkill --echo --full "${PROCESS}"
+  assert_output --partial "killed (pid ${PID})"
+  assert_success
+
+  # Wait until original process is not running:
+  # (Ignore restarted process by filtering with MIN_PROCESS_AGE, --fatal-test with `false` stops polling on error):
+  run _repeat_until_success_or_timeout --fatal-test "_check_if_process_is_running ${PROCESS} ${MIN_PROCESS_AGE}" 30 false
+  assert_output --partial "'${PROCESS}' is not running"
+  assert_failure
+
+  # Should be running:
+  # (poll as some processes a slower to restart, such as those run by wrapper scripts adding delay via sleep)
+  _run_until_success_or_timeout 30 _check_if_process_is_running "${PROCESS}"
+  assert_success
+  assert_output --partial "${PROCESS}"
+}
+
+# Prints the oldest matching process, or fails if there is none.
+#
+# @param ${1} = name of the process, as matched by `pgrep --full`
+# @param ${2} = minimum age of the process in seconds [OPTIONAL]
+#
+# NOTE: CONTAINER_NAME is implicit; it should have been set prior to calling.
+function _check_if_process_is_running() {
+  local PROCESS=${1}
+  local MIN_SECS_RUNNING
+  [[ -n ${2:-} ]] && MIN_SECS_RUNNING=('--older' "${2}")
+
+  # `--list-full` provides information for matching against (full process path)
+  # `--full` allows matching the process against the full path (required if a process is not the exec command, such as started by python3 command without a shebang)
+  # `--oldest` should select the parent process when there are multiple results, typically the command defined in `dms-services.conf`
+  local IS_RUNNING=$(_exec_in_container pgrep --full --list-full "${MIN_SECS_RUNNING[@]}" --oldest "${PROCESS}")
+
+  # When no matches are found, nothing is returned. Provide something we can assert on (helpful for debugging):
+  if [[ ! ${IS_RUNNING} =~ ${PROCESS} ]]; then
+    echo "'${PROCESS}' is not running"
+    return 1
+  fi
+
+  # Original output (if any) for assertions
+  echo "${IS_RUNNING}"
+}
+
+# The process manager (supervisord) should perform a graceful shutdown:
+# NOTE: Time limit should never be below these configured values:
+# - dms-services.conf:stopwaitsecs
+# - compose.yaml:stop_grace_period
+function _should_stop_cleanly() {
+  run docker stop -t 60 "${CONTAINER_NAME}"
+  assert_success
+
+  # Running `docker rm -f` too soon after `docker stop` can result in failure during teardown with:
+  # "Error response from daemon: removal of container "${CONTAINER_NAME}" is already in progress"
+  sleep 1
+}
+
 # ? << Miscellaneous helper functions
 # ! -------------------------------------------------------------------
