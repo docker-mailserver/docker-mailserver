@@ -130,7 +130,9 @@ EOF
 function __rspamd__setup_postfix() {
   __rspamd__log 'debug' "Adjusting Postfix's configuration"
 
-  postconf 'rspamd_milter = inet:localhost:11332'
+  # Defer mail while Rspamd is unavailable, instead of accepting it unchecked (`milter_default_action`). `tempfail` keeps
+  # the session open, so a client can cause `too many errors`, for which Fail2ban bans it. `shutdown` closes the session.
+  postconf 'rspamd_milter = { inet:localhost:11332, default_action=shutdown }'
   # shellcheck disable=SC2016
   _add_to_or_update_postfix_main 'smtpd_milters' '$rspamd_milter'
   # shellcheck disable=SC2016

@@ -125,6 +125,13 @@ function teardown_file() {
   assert_success
   assert_line 'verbose = 1'
   assert_line '[retriever]'
+
+  # `debug-getmail` generates the configs again:
+  _run_in_container /usr/local/bin/debug-getmail
+  assert_success
+  assert_line '    verbose : 1'
+  refute_output --partial 'command not found'
+  refute_output --partial 'Configuration error'
 }
 
 @test "(ENV GETMAIL_PARALLEL=1, GETMAIL_IDLE=auto) should create separate services and start idle on all IMAP configs" {

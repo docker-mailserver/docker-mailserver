@@ -80,7 +80,22 @@ The following environment variables are related to Rspamd:
 Read this section carefully if you want to understand how Rspamd is integrated into DMS and how it works (on a surface level).
 ///
 
-Rspamd is integrated as a milter into DMS. When enabled, Postfix's `main.cf` configuration file includes the parameter `rspamd_milter = inet:localhost:11332`, which is added to `smtpd_milters`. As a milter, Rspamd can inspect incoming and outgoing e-mails.
+Rspamd is integrated as a milter into DMS. When enabled, Postfix's `main.cf` configuration file includes the parameter `rspamd_milter = { inet:localhost:11332, default_action=shutdown }`, which is added to `smtpd_milters`. As a milter, Rspamd can inspect incoming and outgoing e-mails.
+
+//// note | Mail is deferred while Rspamd is unavailable
+
+When Postfix cannot reach Rspamd, it answers new connections with the temporary error `421 <FQDN> Service unavailable - try again later` and closes them. The sending server tries again later. Mail clients cannot send mail in this time either.
+
+/// details | Accept mail without any checks instead
+    type: warning
+
+To accept mail while Rspamd is unavailable (_unchecked, and outgoing mail without a DKIM signature_), add this to [`postfix-main.cf`][docs::overrides-postfix]:
+
+```cf title="postfix-main.cf"
+rspamd_milter = inet:localhost:11332
+```
+///
+////
 
 Each mail is assigned what Rspamd calls symbols: when an e-mail matches a specific criterion, the e-mail receives a symbol. Afterward, Rspamd applies a _spam score_ (as usual with anti-spam software) to the e-mail.
 
@@ -253,6 +268,34 @@ DMS disables certain modules (`clickhouse`, `elastic`, `neural`, `reputation`, `
 #### Anti-Virus (ClamAV)
 
 You can choose to enable ClamAV, and Rspamd will then use it to check for viruses. Just set the environment variable `ENABLE_CLAMAV=1`.
+
+//// note | Mail is deferred while ClamAV is unavailable
+
+When a virus scan fails, DMS answers with the temporary error `451 4.7.1 Virus scan failed, try again later`, and the sending server tries again later. This is normal for a short time after each start, while ClamAV loads its signatures. If ClamAV stays down (_e.g. because it runs out of memory_), DMS accepts no mail that Rspamd has to scan until you fix ClamAV or disable it.
+
+The rule is defined in `/etc/rspamd/local.d/force_actions.conf`. If you have your own `rules` in `rspamd/override.d/force_actions.conf`, they replace this rule. Add it to your file to keep it:
+
+```cpp title="rspamd/override.d/force_actions.conf"
+rules {
+    VIRUS_SCAN_FAILED {
+        action = "soft reject";
+        expression = "CLAM_VIRUS_FAIL";
+        honor_action = ["reject"];
+        message = "Virus scan failed, try again later";
+    }
+}
+```
+
+/// details | Deliver mail without a virus scan instead
+    type: warning
+
+To deliver mail that could not be scanned, use a file without this rule:
+
+```cpp title="rspamd/override.d/force_actions.conf"
+rules {}
+```
+///
+////
 
 #### RBLs (Real-time Blacklists) / DNSBLs (DNS-based Blacklists) { #rspamd-module-rbl }
 
@@ -595,6 +638,7 @@ While _Abusix_ can be integrated into Postfix, Postscreen and a multitude of oth
 [rspamd-docs::config::global]: https://docs.rspamd.com/configuration/options/
 [rspamd-docs::settings]: https://docs.rspamd.com/configuration/settings/
 [docs::getmail]: ../advanced/mail-getmail.md
+[docs::overrides-postfix]: ../advanced/override-defaults/postfix.md
 [docs::user-patches]: ../advanced/override-defaults/user-patches.md
 [rspamd-docs::multimap]: https://docs.rspamd.com/modules/multimap/
 [rspamd-docs::config::workers]: https://docs.rspamd.com/workers/

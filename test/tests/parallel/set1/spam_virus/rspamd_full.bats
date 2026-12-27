@@ -85,7 +85,7 @@ function teardown_file() { _default_teardown ; }
   assert_output '$rspamd_milter'
   _run_in_container postconf rspamd_milter
   assert_success
-  assert_output 'rspamd_milter = inet:localhost:11332'
+  assert_output 'rspamd_milter = { inet:localhost:11332, default_action=shutdown }'
 }
 
 @test 'Rspamd base configuration is correct' {
@@ -405,6 +405,20 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'groups_enabled = [dkim];'
 }
 
+@test 'defers mail while ClamAV is unavailable' {
+  _run_in_container supervisorctl stop clamav
+  assert_success
+
+  # shellcheck disable=SC2016
+  run _send_email_with_msgid 'rspamd-test-email-clamav-unavailable' --expect-rejection \
+    --body 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+  assert_output --partial '451 4.7.1 Virus scan failed, try again later'
+
+  # Mail that is rejected for another reason is not deferred:
+  run _send_spam --expect-rejection
+  assert_output --partial '554 5.7.1 Gtube pattern'
+}
+
 @test "a change in 'override.d/' does not drop the settings from 'custom-commands.conf'" {
   local MODULE_PATH='/etc/rspamd/override.d/testmodule_complicated.conf'
   _run_in_container grep -F '    anOption = anotherValue;' "${MODULE_PATH}"
@@ -433,4 +447,13 @@ function teardown_file() { _default_teardown ; }
   # The marker is written last, so the `add-line` commands before it have been applied again by now:
   _run_in_container grep -c -F 'and! ano. ther &line' "${ADD_LINE_PATH}"
   assert_output 1
+}
+
+# This must be the last test, because Rspamd stays stopped:
+@test 'defers mail while Rspamd is unavailable' {
+  _run_in_container supervisorctl stop rspamd
+  assert_success
+
+  run _send_email_with_msgid 'rspamd-test-email-rspamd-unavailable' --expect-rejection
+  assert_output --partial '421 mail.example.test Service unavailable - try again later'
 }
