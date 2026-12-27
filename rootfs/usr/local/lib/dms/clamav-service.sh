@@ -21,16 +21,22 @@ function _download_database() {
   # Finished files and `freshclam.dat` are kept from an interrupted download, but freshclam leaves its temporary files behind
   install --directory --owner=clamav --group=clamav "${DOWNLOAD_DIR}"
   rm -rf "${DOWNLOAD_DIR}"/tmp.*
+  # An incomplete database (e.g. one file was deleted) must not stay in use, freshclam only downloads what is missing
+  find "${DATABASE_DIR}" -maxdepth 1 -type f \( -name 'daily.*' -o -name 'main.*' \) -exec mv --force --target-directory="${DOWNLOAD_DIR}" {} +
 
   # The exit status of freshclam is not checked, because it is also 0 when the server limits the rate of downloads.
   # freshclam then waits by itself (it stores the time in `freshclam.dat`), so a retry does not contact the server too early.
-  until freshclam --quiet --datadir="${DOWNLOAD_DIR}"; _database_exists_in "${DOWNLOAD_DIR}"; do
+  # The last check also succeeds when the user provided the database in the meantime, and fails when `mv` failed.
+  until
+    freshclam --quiet --datadir="${DOWNLOAD_DIR}"
+    _database_exists_in "${DOWNLOAD_DIR}" && mv --force "${DOWNLOAD_DIR}"/* "${DATABASE_DIR}/"
+    _database_exists_in "${DATABASE_DIR}"
+  do
     logger --priority mail.err --tag clamav 'The download of the signature database failed, see /var/log/mail/freshclam.log - next attempt in 5 minutes'
     sleep 5m
   done
 
-  mv --force "${DOWNLOAD_DIR}"/* "${DATABASE_DIR}/"
-  logger --priority mail.info --tag clamav 'Downloaded the signature database'
+  logger --priority mail.info --tag clamav 'The signature database is complete'
 }
 
 _database_exists_in "${DATABASE_DIR}" || _download_database

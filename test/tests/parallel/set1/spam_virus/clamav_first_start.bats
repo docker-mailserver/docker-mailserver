@@ -69,7 +69,7 @@ function teardown_file() { _default_teardown ; }
   assert_success
 
   _repeat_in_container_until_success_or_timeout 90 "${CONTAINER_NAME}" test -S /var/run/clamav/clamd.ctl
-  _service_log_should_contain_string 'mail' 'Downloaded the signature database'
+  _service_log_should_contain_string 'mail' 'The signature database is complete'
 
   _run_in_container_bash 'ls /var/mail-state/lib-clamav/{daily,main}.cvd'
   assert_success
