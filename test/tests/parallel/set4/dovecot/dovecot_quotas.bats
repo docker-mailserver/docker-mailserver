@@ -343,3 +343,39 @@ function teardown_file() { _default_teardown ; }
   _run_in_container setup email del -y bob@otherdomain.tld
   assert_success
 }
+
+@test 'quota of an account should also apply to mail for its aliases' {
+  _add_mail_account_then_wait_until_ready 'aliasquota@otherdomain.tld'
+  _run_in_container setup quota set aliasquota@otherdomain.tld 10k
+  assert_success
+  _run_in_container setup alias add orders@otherdomain.tld aliasquota@otherdomain.tld
+  assert_success
+  # Postfix ignores the case of an alias and its recipients, Dovecot looks up accounts in lower case:
+  _run_in_container setup alias add Office@otherdomain.tld AliasQuota@otherdomain.tld
+  assert_success
+  # An account that forwards its mail and keeps a copy is also an alias, but needs only one entry:
+  _run_in_container_bash "echo 'aliasquota@otherdomain.tld aliasquota@otherdomain.tld,user1@localhost.localdomain' >>/tmp/docker-mailserver/postfix-virtual.cf"
+  assert_success
+
+  _repeat_until_success_or_timeout 30 _exec_in_container grep '^office@otherdomain.tld:' /etc/dovecot/userdb
+  _wait_until_change_detection_event_completes
+  _run_in_container grep -c '^aliasquota@otherdomain.tld:' /etc/dovecot/userdb
+  assert_output '1'
+
+  # Fill the mailbox of the account:
+  _run_in_container_bash "{ printf 'Subject: fill\n\n' ; head -c 9000 /dev/zero | tr '\0' 'x' | fold -w 70 ; } | doveadm save -u aliasquota@otherdomain.tld"
+  assert_success
+
+  local ALIAS
+  for ALIAS in 'orders' 'office'; do
+    _run_in_container_bash "printf '%s\n' 'request=smtpd_access_policy' 'protocol_state=RCPT' 'protocol_name=SMTP' 'recipient=${ALIAS}@otherdomain.tld' 'size=5000' '' | nc -q 1 127.0.0.1 65265"
+    assert_success
+    assert_output --partial 'action=552 5.2.2 Mailbox is full'
+  done
+
+  # Cleanup
+  _run_in_container_bash "sed -i '/^aliasquota@otherdomain.tld /d' /tmp/docker-mailserver/postfix-virtual.cf"
+  assert_success
+  _run_in_container setup email del -y aliasquota@otherdomain.tld
+  assert_success
+}

@@ -89,12 +89,15 @@ function _create_dovecot_alias_dummy_accounts() {
   # NOTE: `DATABASE_ACCOUNTS` should be in scope (provided from the expected caller: `_create_accounts()`)
 
   # Add aliases associated to DMS mailbox accounts as dummy entries into Dovecot's userdb,
-  # These will share the same storage as a real account for the `quota-status` check to query.
+  # These will share the same storage as a real account for the `quota-status` check to query (via the field `userdb_user`).
   if [[ -f ${DATABASE_VIRTUAL} ]] && [[ ${DMS_ENABLE_QUOTAS} -eq 1 ]]; then
     local ALIAS ALIASED DOVECOT_USERDB_LINE
     while read -r ALIAS ALIASED; do
       # Skip any alias lacking `@` (aka local-part only) or is a catch-all domain (starts with `@`):
       [[ ! ${ALIAS} =~ .+@.+ ]] && continue
+
+      # Postfix ignores the case of an address, Dovecot looks up accounts in lower case (`auth_username_format`):
+      ALIAS=${ALIAS,,}
 
       # ${REAL_FQUN} is a user's fully-qualified username
       unset REAL_FQUN
@@ -106,9 +109,9 @@ function _create_dovecot_alias_dummy_accounts() {
       for FQUN in ${ALIASED//,/ }
       do
         # Compare the whole address, `jimbob@example.com` must not match `bob@example.com`:
-        REAL_ACC_LINE=$(awk -F '|' -v account="${FQUN}" '$1 == account { print; exit }' "${DATABASE_ACCOUNTS}")
+        REAL_ACC_LINE=$(awk -F '|' -v account="${FQUN}" 'tolower($1) == tolower(account) { print; exit }' "${DATABASE_ACCOUNTS}")
         if [[ -n ${REAL_ACC_LINE} ]]; then
-          REAL_FQUN="${FQUN}"
+          REAL_FQUN="${REAL_ACC_LINE%%|*}"
           REAL_USERNAME=$(cut -d '@' -f 1 <<< "${REAL_FQUN}")
           REAL_DOMAINNAME=$(cut -d '@' -f 2 <<< "${REAL_FQUN}")
           break
@@ -138,9 +141,10 @@ function _create_dovecot_alias_dummy_accounts() {
       # Update user attributes with custom quota if found for the `REAL_FQUN`:
       REAL_ACC[2]="$(_add_attribute_dovecot_quota "${REAL_FQUN}" "${REAL_ACC[2]}")"
 
-      DOVECOT_USERDB_LINE="${ALIAS}:${REAL_ACC[1]}:${DMS_VMAIL_UID}:${DMS_VMAIL_GID}::/var/mail/${REAL_DOMAINNAME}/${REAL_USERNAME}/home::${REAL_ACC[2]:-}"
-      # Match a full line with `-xF` to avoid regex patterns introducing false positives matching `ALIAS`:
-      if grep -qixF "${DOVECOT_USERDB_LINE}" "${DOVECOT_USERDB_FILE}"; then
+      DOVECOT_USERDB_LINE="${ALIAS}:${REAL_ACC[1]}:${DMS_VMAIL_UID}:${DMS_VMAIL_GID}::/var/mail/${REAL_DOMAINNAME}/${REAL_USERNAME}/home::userdb_user=${REAL_FQUN} ${REAL_ACC[2]:-}"
+      # The alias may also be an account (e.g. to keep a copy of forwarded mail), Dovecot only supports one entry per name.
+      # Compare the whole name, `ALIAS` must not match as a substring or regex:
+      if awk -F ':' -v alias="${ALIAS}" 'tolower($1) == alias { found = 1; exit } END { exit !found }' "${DOVECOT_USERDB_FILE}"; then
         _log 'warn' "Alias '${ALIAS}' will not be added to '${DOVECOT_USERDB_FILE}' twice"
       else
         echo "${DOVECOT_USERDB_LINE}" >>"${DOVECOT_USERDB_FILE}"
