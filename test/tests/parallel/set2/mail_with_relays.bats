@@ -1,5 +1,6 @@
 load "${REPOSITORY_ROOT}/test/helper/common"
 load "${REPOSITORY_ROOT}/test/helper/setup"
+load "${REPOSITORY_ROOT}/test/helper/change-detection"
 
 BATS_TEST_NAME_PREFIX='[Relay Host] '
 CONTAINER1_NAME='dms-test_relay-default'
@@ -13,7 +14,7 @@ function setup_file() {
   __setup_container \
     --env DMS_DEFAULT_RELAY_HOST='[tls-mta.test]:12525' \
     --env DMS_RELAY_USER=smtp_user \
-    --env DMS_RELAY_PASSWORD=smtp_password
+    --env DMS_RELAY_PASSWORD__FILE=/tmp/docker-mailserver/relay-password.txt
 
   # Only has the relay hosts and credentials from the config files:
   CONTAINER_NAME=${CONTAINER2_NAME}
@@ -29,6 +30,8 @@ function __setup_container() {
 
   mv "${TEST_TMP_CONFIG}/relay-hosts/"* "${TEST_TMP_CONFIG}/"
   echo '@own-relay.test [tls-mta.test]:12525' >>"${TEST_TMP_CONFIG}/postfix-relaymap.cf"
+
+  echo 'smtp_password' >"${TEST_TMP_CONFIG}/relay-password.txt"
 
   # Two MTAs that receive outbound mail, only one supports TLS (own hostnames avoid Postfix's loop detection):
   cat >"${TEST_TMP_CONFIG}/user-patches.sh" <<'USER_PATCHES'
@@ -179,6 +182,26 @@ EOF
   _run_in_container grep '^\[tls-mta.test\]:12525\s\+smtp_user:smtp_password' /etc/postfix/sasl_passwd
   assert_success
   _should_output_number_of_lines 1
+}
+
+@test 'change detection keeps the default auth entry' {
+  _run_in_container setup relay add-auth domainfive.tld smtp_user_5 smtp_password_5
+  assert_success
+  _wait_until_change_detection_event_completes
+
+  _run_in_container cat /etc/postfix/sasl_passwd
+  assert_success
+  assert_line '@domainfive.tld smtp_user_5:smtp_password_5'
+  assert_line --regexp '^\[tls-mta.test\]:12525\s+smtp_user:smtp_password$'
+}
+
+@test 'the password of the default relay host is not logged with the other settings' {
+  run docker logs "${CONTAINER_NAME}"
+  assert_success
+  assert_line --partial "DMS_RELAY_USER='smtp_user'"
+  assert_line --partial "DMS_RELAY_PASSWORD='<hidden>'"
+  assert_line --partial "DMS_SRS_SECRET=''"
+  refute_output --partial 'smtp_password'
 }
 
 @test 'credentials from file take precedence over ENV for the same relay host' {

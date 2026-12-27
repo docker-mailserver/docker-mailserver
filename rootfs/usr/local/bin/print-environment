@@ -4,4 +4,5 @@
 source /usr/local/lib/dms/helpers/index.sh
 
 _log 'debug' 'Printing environment variables. Make sure no sensitive data is copied.'
-cat /etc/dms-settings
+# Only hide values that are set, whether a secret is empty helps with debugging:
+sed -E "s/^([A-Z0-9_]+_(PASSWORD|PW|SECRET))=.{3,}/\1='<hidden>'/" /etc/dms-settings

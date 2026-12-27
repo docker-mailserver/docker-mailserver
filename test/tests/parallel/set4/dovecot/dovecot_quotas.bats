@@ -282,13 +282,15 @@ function teardown_file() { _default_teardown ; }
   # Postfix and Dovecot have been reloaded
   _wait_until_change_detection_event_completes
 
-  # send some big emails
-  _send_email --to 'quotauser@otherdomain.tld' --data 'quota-exceeded.txt'
-  _send_email --to 'quotauser@otherdomain.tld' --data 'quota-exceeded.txt'
+  # send a big email
   _send_email --to 'quotauser@otherdomain.tld' --data 'quota-exceeded.txt'
   # check for quota warn message existence
   run _repeat_until_success_or_timeout 20 _exec_in_container grep -R 'Subject: quota warning' /var/mail/otherdomain.tld/quotauser/new/
   assert_success
+
+  # Send more only after the first one was delivered: Dovecot does not count mails against each other that it delivers at the same time
+  _send_email --to 'quotauser@otherdomain.tld' --data 'quota-exceeded.txt'
+  _send_email --to 'quotauser@otherdomain.tld' --data 'quota-exceeded.txt'
 
   run _repeat_until_success_or_timeout 20 sh -c "docker logs ${CONTAINER_NAME} | grep 'Quota exceeded (mailbox for user is full)'"
   assert_success
