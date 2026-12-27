@@ -1,9 +1,9 @@
 # syntax=docker.io/docker/dockerfile:1
 
-# This Containerfile provides three stages:
-# - stage-base:  installs all packages and third-party software
-# - stage-main:  adjusts the installed software for DMS and adds `rootfs/`
-# - stage-final: sets the runtime configuration (ENV, EXPOSE, ENTRYPOINT, CMD) and the image labels
+# The `downloads` stages fetch the third-party software, the last stage builds the image.
+#
+# What changes most often comes last, so that an update rebuilds (and users download) as few layers as possible:
+# Debian packages, third-party software, adjustments to the installed software, `rootfs/`, image metadata.
 #
 # Only instructions of the OCI image specification are used (no `SHELL`, no `HEALTHCHECK`), so every OCI
 # compliant builder (Docker, Podman, Buildah, ...) builds the image without warnings (except Buildah and Podman
@@ -14,12 +14,50 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG DOVECOT_COMMUNITY_REPO=0
 
 #
-# base stage installs all packages
+# downloads stages fetch and verify third-party software
+#
+# To update a version, change the URL and the checksum of both architectures.
+#
+# DMS only supports the Rspamd package built by the Rspamd project (AMD64 + ARM64),
+# as the version in Debian stable is a major version behind.
+#
+# The release is pinned: The package index of the Rspamd APT repo only lists the newest
+# release, so the `.deb` of the pinned release is downloaded from the repo's pool instead.
+# The apt repo is not added, so an upgrade of the system packages never replaces Rspamd.
+#
+# https://rspamd.com/apt-stable/pool/main/r/rspamd/
+# https://rspamd.com/downloads.html#debian-and-ubuntu-linux
+#
+
+FROM scratch AS downloads-amd64
+ADD --checksum=sha256:df94e0ce3658897a5677958417347e1109f91f72b9f75b8fe8f028a70c90b766 \
+  https://github.com/01mf02/jaq/releases/download/v3.1.2/jaq-x86_64-unknown-linux-gnu /jaq
+ADD --checksum=sha256:98c38b827cf39bc9d51bd9744a79a8048d11493444cf153b6edd2564b60805bc \
+  https://rspamd.com/apt-stable/pool/main/r/rspamd/rspamd_4.3.4-1~861c9d4~trixie_amd64.deb /rspamd.deb
+
+FROM scratch AS downloads-arm64
+ADD --checksum=sha256:1aa1b9c0a3b73f016f6a8d407fa21a89174d01a8e4b9df449eaad49603426734 \
+  https://github.com/01mf02/jaq/releases/download/v3.1.2/jaq-aarch64-unknown-linux-gnu /jaq
+ADD --checksum=sha256:2ffd478f4333a2c9c0cbed4dfa334552bd99550c1afad984159b8b623b9c41ea \
+  https://rspamd.com/apt-stable/pool/main/r/rspamd/rspamd_4.3.4-1~861c9d4~trixie_arm64.deb /rspamd.deb
+
+# hadolint ignore=DL3006
+FROM downloads-${TARGETARCH} AS downloads
+# upstream1 was withdrawn (wrong install paths); use upstream2:
+# https://github.com/fail2ban/fail2ban/issues/4222
+#
+# Before you update the checksum, verify the signature (`.asc` next to the `.deb`) with the key
+# 8738 559E 26F6 71DF 9E2C  6D9E 683B F1BE BD0A 882C (hkps://keyserver.ubuntu.com).
+ADD --checksum=sha256:3510ee97a0a3cfdf4c1d7dcaeb15a36a1f7aaf6a488f18373c97561c55754019 \
+  https://github.com/fail2ban/fail2ban/releases/download/1.1.1/fail2ban_1.1.1-1.upstream2_all.deb /fail2ban.deb
+
+#
+# last stage builds the image
 #
 # Each step deletes the package lists and documentation it added, otherwise they stay in its layer.
 #
 
-FROM docker.io/debian:13-slim AS stage-base
+FROM docker.io/debian:13-slim
 
 ARG DEBIAN_FRONTEND
 
@@ -39,12 +77,10 @@ RUN <<EOF
   apt-get -y upgrade
 
   EARLY_PACKAGES=(
-    # Avoid logging unnecessary warnings:
-    apt-utils
     # Required to ensure correct `clamav` ownership (for the associated `COPY` below):
     adduser
-    # Required to support adding third-party repos (/etc/apt/sources.list.d) as alternative package sources (eg: Dovecot CE and Rspamd):
-    apt-transport-https ca-certificates curl gnupg
+    # Required to support adding third-party repos (/etc/apt/sources.list.d) as alternative package sources (eg: Dovecot CE):
+    ca-certificates curl gnupg
     # Avoid problems with SA / Amavis (https://github.com/docker-mailserver/docker-mailserver/pull/3403#pullrequestreview-1596689953):
     systemd-standalone-sysusers
   )
@@ -56,53 +92,6 @@ RUN <<EOF
   adduser --quiet --system --group --disabled-password --home /var/lib/clamav --no-create-home --uid 200 clamav
 
   rm -rf /usr/share/doc/* /usr/share/locale/* /usr/share/man/* /var/lib/apt/lists/*
-EOF
-
-# -----------------------------------------------
-# --- Third-Party Commands ----------------------
-# -----------------------------------------------
-
-# hadolint ignore=DL4006
-RUN <<EOF
-#!/bin/bash
-  set -eE -u -o pipefail
-  shopt -s inherit_errexit
-
-  # `*.tar.gz` releases tend to forget to reset UID/GID ownership when archiving. When extracting
-  # with `tar` as `root` the archived UID/GID is kept, unless using `--no-same-owner`. Likewise,
-  # when the binary is in a nested location the full archived path must be provided, and
-  # `--strip-components` to extract the file to the target directory. Doing this avoids the need
-  # for (`mv` + `rm`) or (`--to-stdout` + `chmod +x`)
-
-  ARCH_DPKG=$(dpkg --print-architecture)
-  JAQ_VERSION='v3.1.2'
-  STEP_CLI_VERSION='0.31.0'
-  # To update a version, also change its checksums:
-  case "${ARCH_DPKG}" in
-    ( 'amd64' )
-      JAQ_SHA256='df94e0ce3658897a5677958417347e1109f91f72b9f75b8fe8f028a70c90b766'
-      STEP_CLI_SHA256='82d0a949228b2907ce9550a846cd4b330cfb25ea3617b83ce8b1506f73673272'
-      ;;
-    ( 'arm64' )
-      JAQ_SHA256='1aa1b9c0a3b73f016f6a8d407fa21a89174d01a8e4b9df449eaad49603426734'
-      STEP_CLI_SHA256='0f47f2722b495f2611462661ce530a3ad504cc5cd9648249fef074252fc507f0'
-      ;;
-    ( * )
-      echo "ERROR: Unsupported arch: '${ARCH_DPKG}'" >&2
-      exit 1
-      ;;
-  esac
-
-  curl --retry 5 --retry-all-errors -sSfL -o /usr/local/bin/jaq \
-    "https://github.com/01mf02/jaq/releases/download/${JAQ_VERSION}/jaq-$(uname --machine)-unknown-linux-gnu"
-  echo "${JAQ_SHA256}  /usr/local/bin/jaq" | sha256sum --check --quiet
-  chmod +x /usr/local/bin/jaq
-
-  curl --retry 5 --retry-all-errors -sSfL -o /tmp/step-cli.deb \
-    "https://github.com/smallstep/cli/releases/download/v${STEP_CLI_VERSION}/step-cli_${ARCH_DPKG}.deb"
-  echo "${STEP_CLI_SHA256}  /tmp/step-cli.deb" | sha256sum --check --quiet
-  dpkg -i /tmp/step-cli.deb
-  rm /tmp/step-cli.deb
 EOF
 
 # -----------------------------------------------
@@ -134,10 +123,9 @@ RUN <<EOF
     binutils bsd-mailx
     dbconfig-no-thanks dumb-init iproute2
     libdate-manip-perl libldap-common libmail-spf-perl libnet-dns-perl
-    locales logwatch netcat-openbsd
+    logwatch netcat-openbsd
     nftables # primarily for Fail2Ban
-    swaks perl-doc # required for `swaks --help` to work
-    rsyslog supervisor
+    rsyslog supervisor swaks
     # provides the default "snakeoil" cert for Dovecot and Postfix, Debian's `dovecot-core`
     # depends on it but the Dovecot CE package does not:
     ssl-cert
@@ -188,7 +176,6 @@ RUN <<EOF
   # Postfix to run via chroot jail (DMS avoids that intentionally).
   rm /etc/rsyslog.d/postfix.conf
 
-  update-locale
   rm -rf /usr/share/doc/* /usr/share/locale/* /usr/share/man/* /var/lib/apt/lists/*
 EOF
 
@@ -253,98 +240,41 @@ SOURCES
 EOF
 
 # -----------------------------------------------
-# --- Rspamd ------------------------------------
+# --- Third-Party Software ----------------------
 # -----------------------------------------------
 
-# DMS only supports the Rspamd package built by the Rspamd project (AMD64 + ARM64),
-# as the version in Debian stable is a major version behind.
-#
-# The release is pinned: The package index of the Rspamd APT repo only lists the newest
-# release, so the `.deb` of the pinned release is downloaded from the repo's pool instead
-# and verified. The apt repo is not added, so an upgrade of the system packages never
-# replaces Rspamd. To update Rspamd, change the version and both checksums.
-#
-# https://rspamd.com/apt-stable/pool/main/r/rspamd/
-# https://rspamd.com/downloads.html#debian-and-ubuntu-linux
-# hadolint ignore=DL3015,DL4006
-RUN <<EOF
+# Each step mounts only the file it needs, otherwise an update of any download rebuilds all of them.
+
+RUN --mount=type=bind,from=downloads,source=/fail2ban.deb,target=/tmp/fail2ban.deb <<EOF
 #!/bin/bash
   set -eE -u -o pipefail
   shopt -s inherit_errexit
-
-  RSPAMD_VERSION="4.3.4-1~861c9d4~trixie"
-  RSPAMD_ARCH=$(dpkg --print-architecture)
-  case "${RSPAMD_ARCH}" in
-    ( 'amd64' ) RSPAMD_SHA256='98c38b827cf39bc9d51bd9744a79a8048d11493444cf153b6edd2564b60805bc' ;;
-    ( 'arm64' ) RSPAMD_SHA256='2ffd478f4333a2c9c0cbed4dfa334552bd99550c1afad984159b8b623b9c41ea' ;;
-    ( * )
-      echo "ERROR: Unsupported arch: '${RSPAMD_ARCH}'" >&2
-      exit 1
-      ;;
-  esac
-
-  RSPAMD_DEB="rspamd_${RSPAMD_VERSION}_${RSPAMD_ARCH}.deb"
-
-  apt-get -y update
-  curl -fsSLo "/tmp/${RSPAMD_DEB}" "https://rspamd.com/apt-stable/pool/main/r/rspamd/${RSPAMD_DEB}"
-  echo "${RSPAMD_SHA256}  /tmp/${RSPAMD_DEB}" | sha256sum --check --quiet
-  apt-get -y install "/tmp/${RSPAMD_DEB}" valkey-server
-  rm "/tmp/${RSPAMD_DEB}"
-
-  rm -rf /usr/share/doc/* /usr/share/locale/* /usr/share/man/* /var/lib/apt/lists/*
-EOF
-
-# -----------------------------------------------
-# --- Fail2Ban ----------------------------------
-# -----------------------------------------------
-
-# hadolint ignore=DL4006
-RUN <<EOF
-#!/bin/bash
-  set -eE -u -o pipefail
-  shopt -s inherit_errexit
-
-  FAIL2BAN_VERSION=1.1.1
-  # upstream1 was withdrawn (wrong install paths); use upstream2:
-  # https://github.com/fail2ban/fail2ban/issues/4222
-  FAIL2BAN_DEB_URL="https://github.com/fail2ban/fail2ban/releases/download/${FAIL2BAN_VERSION}/fail2ban_${FAIL2BAN_VERSION}-1.upstream2_all.deb"
-  FAIL2BAN_DEB_ASC_URL="${FAIL2BAN_DEB_URL}.asc"
-  FAIL2BAN_GPG_FINGERPRINT='8738 559E 26F6 71DF 9E2C  6D9E 683B F1BE BD0A 882C'
-  FAIL2BAN_GPG_PUBLIC_KEY_ID='0x683BF1BEBD0A882C'
-  FAIL2BAN_GPG_PUBLIC_KEY_SERVER='hkps://keyserver.ubuntu.com'
 
   # Dependencies (https://github.com/docker-mailserver/docker-mailserver/pull/3403#discussion_r1306581431):
   apt-get -y update
   apt-get -y install --no-install-recommends python3-pyinotify python3-dnspython python3-systemd
 
-  gpg --keyserver "${FAIL2BAN_GPG_PUBLIC_KEY_SERVER}" --recv-keys "${FAIL2BAN_GPG_PUBLIC_KEY_ID}" 2>&1
-
-  curl -fsSLo fail2ban.deb "${FAIL2BAN_DEB_URL}"
-  curl -fsSLo fail2ban.deb.asc "${FAIL2BAN_DEB_ASC_URL}"
-
-  FINGERPRINT=$(LANG=C gpg --verify fail2ban.deb.asc fail2ban.deb |& sed -n 's#Primary key fingerprint: \(.*\)#\1#p')
-
-  if [[ -z ${FINGERPRINT} ]]; then
-    echo 'ERROR: Invalid GPG signature!' >&2
-    exit 1
-  fi
-
-  if [[ ${FINGERPRINT} != "${FAIL2BAN_GPG_FINGERPRINT}" ]]; then
-    echo "ERROR: Wrong GPG fingerprint!" >&2
-    exit 1
-  fi
-
-  dpkg -i fail2ban.deb 2>&1
-  rm fail2ban.deb fail2ban.deb.asc
+  dpkg -i /tmp/fail2ban.deb 2>&1
 
   rm -rf /usr/share/doc/* /usr/share/locale/* /usr/share/man/* /var/lib/apt/lists/*
 EOF
 
-#
-# main stage adjusts the installed software for DMS and adds config and scripts
-#
+RUN --mount=type=bind,from=downloads,source=/rspamd.deb,target=/tmp/rspamd.deb <<EOF
+#!/bin/bash
+  set -eE -u -o pipefail
+  shopt -s inherit_errexit
 
-FROM stage-base AS stage-main
+  apt-get -y update
+  apt-get -y install --no-install-recommends /tmp/rspamd.deb valkey-server
+
+  rm -rf /usr/share/doc/* /usr/share/locale/* /usr/share/man/* /var/lib/apt/lists/*
+EOF
+
+COPY --link --chmod=755 --from=downloads /jaq /usr/local/bin/jaq
+
+# -----------------------------------------------
+# --- Adjustments -------------------------------
+# -----------------------------------------------
 
 # hadolint shell=/bin/sh
 
@@ -418,6 +348,9 @@ RUN <<EOF
   echo 'Reason_Message = Message {rejectdefer} due to: {spf}.' >>/etc/postfix-policyd-spf-python/policyd-spf.conf
   : >/etc/aliases
 
+  # PAM reads this file for every cron job, and logs an error when it is missing
+  : >/etc/default/locale
+
   # Fetchmail: start the daemon and provide its run directory
   sedfile -i 's/START_DAEMON=no/START_DAEMON=yes/g' /etc/default/fetchmail
   mkdir /var/run/fetchmail
@@ -464,7 +397,7 @@ RUN sedfile -i 's/time.sleep(5)/time.sleep(0.2)/' /usr/lib/python3/dist-packages
 # `rootfs/` mirrors the filesystem of the container: every file is copied to the same path it has in the image (minus the `rootfs/` prefix).
 # It is copied after the `RUN` instructions above, which only modify files shipped by the packages.
 #
-# DMS owns the complete Dovecot config (`stage-base` removed the one packaged by Debian / Dovecot CE):
+# DMS owns the complete Dovecot config (the Dovecot step above removed the one packaged by Debian / Dovecot CE):
 # - `features/` holds the optional parts that are available. Startup copies the enabled ones to `features.d/`, which is empty until then.
 # - `dovecot.conf` includes `features.d/*.conf` first and `conf.d/*.conf` afterwards, so user supplied files in `conf.d/` can override the features.
 # - `masterdb` is the (empty) passdb of Dovecot master users, it is always included by `dovecot.conf`.
@@ -484,11 +417,10 @@ EOF
 # `rootfs/usr/local/bin/` holds the commands (in `PATH`), `rootfs/usr/local/lib/dms/` holds everything they and the startup sequence `source`.
 COPY --chmod=755 rootfs/usr/local/ /usr/local/
 
-#
-# final stage focuses only on image config
-#
+# -----------------------------------------------
+# --- Image Configuration -----------------------
+# -----------------------------------------------
 
-FROM stage-main AS stage-final
 ARG DMS_RELEASE=edge
 ARG VCS_REVISION=unknown
 

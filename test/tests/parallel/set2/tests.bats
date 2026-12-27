@@ -196,6 +196,10 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test "system: /var/log/auth.log is error free" {
+  # The error is only logged when a cron job runs, so also check its cause:
+  _run_in_container test -f /etc/default/locale
+  assert_success
+
   _run_in_container grep 'Unable to open env file: /etc/default/locale' /var/log/auth.log
   assert_failure
 }
