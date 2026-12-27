@@ -34,7 +34,7 @@ Run-time specific state lives here, but so does some data you may want to keep i
 
 - The Postfix queue (eg: mail pending delivery attempt)
 - Fail2Ban blocks.
-- ClamAV signature updates.
+- The ClamAV signature database (_[downloaded on the first start][docs::env::enable-clamav]_).
 - Valkey storage for Rspamd.
 ///
 
@@ -145,6 +145,7 @@ Changes made to it inside the container, for example with `setup email add`, are
 [docs-fail2ban]: ../../config/security/fail2ban.md
 [docs-faq-spamrules]: ../../faq.md#how-can-i-manage-my-custom-spamassassin-rules
 [docs-faq-userpatches]: ../../faq.md#how-to-adjust-settings-with-the-user-patchessh-script
+[docs::env::enable-clamav]: ../environment.md#dms_enable_clamav
 [docs-override-postfix]: ./override-defaults/postfix.md
 [docs-restrict-access]: ../../config/account-management/supplementary/restrict-access.md
 [docs-app-passwords]: ../account-management/supplementary/app-passwords.md

@@ -22,7 +22,7 @@ function _setup_save_states() {
   )
 
   # Only consolidate state for services that are enabled
-  # Notably avoids copying over 200MB for the ClamAV database
+  # Notably avoids an empty directory for each disabled service
   [[ ${DMS_ENABLE_AMAVIS}       -eq 1 ]] && SERVICEDIRS+=('lib/amavis')
   [[ ${DMS_ENABLE_CLAMAV}       -eq 1 ]] && SERVICEDIRS+=('lib/clamav')
   [[ ${DMS_ENABLE_FAIL2BAN}     -eq 1 ]] && SERVICEDIRS+=('lib/fail2ban')

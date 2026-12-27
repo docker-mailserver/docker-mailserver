@@ -160,6 +160,10 @@ function __setup__security__clamav() {
   if [[ ${DMS_ENABLE_CLAMAV} -eq 1 ]]; then
     _log 'debug' 'Enabling and configuring ClamAV'
 
+    if [[ ! -d /var/mail-state ]]; then
+      _log 'warn' "ClamAV is enabled without a volume for '/var/mail-state' - every new container downloads the signature database again, which can get you rate limited"
+    fi
+
     # Run freshclam every 6 hours at a random minute and hour offset. A fixed schedule
     # (e.g. `0 */6`) makes every DMS instance query the ClamAV CDN at the same moment,
     # which gets them rate limited (HTTP 429).

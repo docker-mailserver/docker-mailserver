@@ -6,6 +6,10 @@ use strict;
 $final_spam_destiny       = D_BOUNCE;
 $final_bad_header_destiny = D_PASS;
 
+# Defer mail that could not be scanned for viruses (e.g. while the ClamAV database is downloaded),
+# instead of delivering it. Without ClamAV, this has no effect.
+$virus_scanners_failure_is_fatal = 1;
+
 # Higher log level to get expected messages at startup
 $log_level = 2;
 

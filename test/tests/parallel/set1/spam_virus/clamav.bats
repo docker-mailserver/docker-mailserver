@@ -6,6 +6,7 @@ CONTAINER_NAME='dms-test_clamav'
 
 function setup_file() {
   _init_with_defaults
+  _copy_clamav_database
 
   # Comment for maintainers about `DMS_TRUSTED_NETWORKS=subnet`:
   # https://github.com/docker-mailserver/docker-mailserver/pull/2815/files#r991087509
@@ -16,6 +17,7 @@ function setup_file() {
     --env DMS_AMAVIS_LOGLEVEL=2
     --env DMS_CLAMAV_MESSAGE_SIZE_LIMIT=30M
     --env DMS_LOG_LEVEL=trace
+    --volume "${TEST_TMP_CONFIG}/clamav:/var/lib/clamav:ro"
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -59,4 +61,14 @@ function teardown_file() { _default_teardown ; }
 @test 'rejects virus' {
   _service_log_should_contain_string 'mail' 'Blocked INFECTED'
   assert_output --partial '<virus@external.tld> -> <user1@localhost.localdomain>'
+}
+
+@test 'warns when the signature database is not stored in a volume' {
+  run docker logs "${CONTAINER_NAME}"
+  assert_success
+  assert_output --partial "ClamAV is enabled without a volume for '/var/mail-state'"
+}
+
+@test 'does not download an existing signature database' {
+  _service_log_should_not_contain_string 'mail' 'Downloading the signature database'
 }

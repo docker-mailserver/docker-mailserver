@@ -203,3 +203,22 @@ function _default_teardown() {
   local TARGET_CONTAINER_NAME=${1:-${CONTAINER_NAME}}
   docker rm -f "${TARGET_CONTAINER_NAME}"
 }
+
+# Copies the ClamAV signature database from the official image to `${TEST_TMP_CONFIG}/clamav`, because the DMS image
+# does not contain it, and downloads from the ClamAV servers are rate limited.
+#
+# Mount it with `--volume "${TEST_TMP_CONFIG}/clamav:/var/lib/clamav:ro"`, so that DMS does not download it.
+#
+# ## Attention
+#
+# Call this after `_init_with_defaults`, which sets `TEST_TMP_CONFIG`.
+function _copy_clamav_database() {
+  local DATABASE_CONTAINER
+  DATABASE_CONTAINER=$(docker create docker.io/clamav/clamav-debian:latest) || return 1
+
+  docker cp "${DATABASE_CONTAINER}:/var/lib/clamav" "${TEST_TMP_CONFIG:?}/clamav" || return 1
+  docker rm --volumes "${DATABASE_CONTAINER}"
+
+  # The user `clamav` of DMS has a different UID than the one in the official image
+  chmod 755 "${TEST_TMP_CONFIG}/clamav"
+}

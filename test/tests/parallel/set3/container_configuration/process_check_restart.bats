@@ -164,10 +164,12 @@ ENV_PROCESS_LIST=(
 # NOTE: Does not reduce test time of previous test case. Adds 10 seconds to test time.
 @test "(enabled ENV) should restart clamd when killed" {
   export CONTAINER_NAME=${CONTAINER3_NAME}
+  _init_with_defaults
   local CONTAINER_ARGS_ENV_CUSTOM=(
     --env DMS_ENABLE_CLAMAV=1
+    --volume "${TEST_TMP_CONFIG}/clamav:/var/lib/clamav:ro"
   )
-  _init_with_defaults
+  _copy_clamav_database
   _common_container_setup 'CONTAINER_ARGS_ENV_CUSTOM'
 
   _should_restart_when_killed 'clamd'

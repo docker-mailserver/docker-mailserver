@@ -8,6 +8,7 @@ CONTAINER_NAME='dms-test_rspamd-full'
 
 function setup_file() {
   _init_with_defaults
+  _copy_clamav_database
 
   # Comment for maintainers about `DMS_TRUSTED_NETWORKS=subnet`:
   # https://github.com/docker-mailserver/docker-mailserver/pull/2815/files#r991087509
@@ -30,6 +31,7 @@ function setup_file() {
     --env DMS_RSPAMD_HFILTER=1
     --env DMS_RSPAMD_HFILTER_HOSTNAME_UNKNOWN_SCORE=7
     --env DMS_SPAM_SUBJECT='[POTENTIAL SPAM] '
+    --volume "${TEST_TMP_CONFIG}/clamav:/var/lib/clamav:ro"
   )
 
   cp -R "${TEST_TMP_CONFIG}"/rspamd_full/* "${TEST_TMP_CONFIG}/"
