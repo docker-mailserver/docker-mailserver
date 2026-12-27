@@ -10,7 +10,7 @@ All notable changes to this project will be documented in this file. The format 
 
 > [!important]
 >
-> With Rspamd, DMS now defers mail while Rspamd is unavailable, or while ClamAV is unavailable and `ENABLE_CLAMAV=1` is set. Previously, it delivered this mail unchecked. If one of them stays down, DMS accepts no mail (_with ClamAV down: no mail that Rspamd has to scan_) until you fix it. The entries under "Fixed" link to the previous behavior.
+> With Rspamd, DMS now defers mail while Rspamd is unavailable, or while ClamAV is unavailable and `ENABLE_CLAMAV=1` is set. Previously, it delivered this mail unchecked. If one of them stays down, DMS accepts no mail (_with ClamAV down: no mail that Rspamd has to scan_) until you fix it. The documentation linked under "Fixed" explains how to restore the previous behavior.
 
 ### Fixed
 
