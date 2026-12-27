@@ -132,6 +132,8 @@ The proxy worker operates in [self-scan mode][rspamd-docs::proxy-self-scan-mode]
 
 DMS does not set a default password for the controller worker. You may want to do that yourself. In setups where you already have an authentication provider in front of the Rspamd webpage, you may want to [set the `secure_ip ` option to `"0.0.0.0/0"` for the controller worker](#with-the-help-of-a-custom-file) to disable password authentication inside Rspamd completely.
 
+If you open the web interface by a host name over plain HTTP, also set the `allowed_origins` option to that host name (_e.g. `set-option-for-controller allowed_origins "rspamd.example.com"`_). Otherwise Rspamd still asks the browser for a password. Your proxy must not send the `Forwarded` header to Rspamd, because Rspamd then always requires a password.
+
 ### Persistence with Valkey
 
 When Rspamd is enabled, we implicitly also start an instance of Valkey in the container:
