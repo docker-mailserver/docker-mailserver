@@ -62,11 +62,12 @@ jobs:
 
       # Used by the ClamAV tests, which copy it from the official ClamAV image when it is not cached (`_provide_clamav_database`).
       # The key is static, because the tests do not depend on recent signatures. Change it to refresh the database.
+      # `cache-poisoning`: The cache only contains test data, which is not published, and `master` cannot access caches of PRs.
       - name: Cache the ClamAV database
         if: matrix.part == 'parallel/set1'
-        uses: actions/cache@v5
+        uses: actions/cache@v5 # zizmor: ignore[cache-poisoning]
         with:
-          path: test/clamav-database
+          path: test/duplicate_configs/clamav-database
           key: clamav-database-v1
 
       # `inputs.ref` can be an older release tag that does not have all sets:

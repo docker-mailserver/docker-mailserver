@@ -210,7 +210,7 @@ function _default_teardown() {
 #
 # Mount it with `--volume "${CLAMAV_DATABASE}:/var/lib/clamav:ro"`, so that DMS does not download the database.
 function _provide_clamav_database() {
-  export CLAMAV_DATABASE="${REPOSITORY_ROOT}/test/clamav-database"
+  export CLAMAV_DATABASE="${REPOSITORY_ROOT}/test/duplicate_configs/clamav-database"
 
   # Test files run in parallel, so only one of them may create the directory (this file only serves as the lock)
   local LOCK
@@ -221,6 +221,7 @@ function _provide_clamav_database() {
     local DATABASE_CONTAINER
     DATABASE_CONTAINER=$(docker create docker.io/clamav/clamav-debian:latest)
 
+    mkdir -p "${CLAMAV_DATABASE%/*}"
     rm -rf "${CLAMAV_DATABASE}.tmp"
     docker cp "${DATABASE_CONTAINER}:/var/lib/clamav" "${CLAMAV_DATABASE}.tmp" || { docker rm --volumes "${DATABASE_CONTAINER}" ; return 1 ; }
     docker rm --volumes "${DATABASE_CONTAINER}"
