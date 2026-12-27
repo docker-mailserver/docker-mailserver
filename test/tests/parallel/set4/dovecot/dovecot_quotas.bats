@@ -376,8 +376,15 @@ function teardown_file() { _default_teardown ; }
   # An account that forwards its mail and keeps a copy is also an alias, but needs only one entry:
   _run_in_container_bash "echo 'aliasquota@otherdomain.tld aliasquota@otherdomain.tld,user1@localhost.localdomain' >>/tmp/docker-mailserver/postfix-virtual.cf"
   assert_success
+  # Several recipients, also when Postfix reads them from more than one line:
+  _run_in_container setup alias add team@otherdomain.tld aliasquota@otherdomain.tld
+  assert_success
+  _run_in_container setup alias add team@otherdomain.tld user1@localhost.localdomain
+  assert_success
+  _run_in_container_bash "printf 'group@otherdomain.tld aliasquota@otherdomain.tld,\n  user1@localhost.localdomain\n' >>/tmp/docker-mailserver/postfix-virtual.cf"
+  assert_success
 
-  _repeat_until_success_or_timeout 30 _exec_in_container grep '^office@otherdomain.tld:' /etc/dovecot/userdb
+  _repeat_until_success_or_timeout 30 _exec_in_container grep '^group@otherdomain.tld:' /etc/dovecot/userdb
   _wait_until_change_detection_event_completes
   _run_in_container grep -c '^aliasquota@otherdomain.tld:' /etc/dovecot/userdb
   assert_output '1'
@@ -393,8 +400,15 @@ function teardown_file() { _default_teardown ; }
     assert_output --partial 'action=552 5.2.2 Mailbox is full'
   done
 
+  # The quota of one account must not block the mail for the other recipients, even if the mail is larger than that quota:
+  for ALIAS in 'team' 'group'; do
+    _run_in_container_bash "printf '%s\n' 'request=smtpd_access_policy' 'protocol_state=RCPT' 'protocol_name=SMTP' 'recipient=${ALIAS}@otherdomain.tld' 'size=50000' '' | nc -q 1 127.0.0.1 65265"
+    assert_success
+    assert_output --partial 'action=DUNNO'
+  done
+
   # Cleanup
-  _run_in_container_bash "sed -i '/^aliasquota@otherdomain.tld /d' /tmp/docker-mailserver/postfix-virtual.cf"
+  _run_in_container_bash "sed -i -e '/aliasquota@otherdomain.tld/d' -e '/^  user1@/d' /tmp/docker-mailserver/postfix-virtual.cf"
   assert_success
   _run_in_container setup email del -y aliasquota@otherdomain.tld
   assert_success
