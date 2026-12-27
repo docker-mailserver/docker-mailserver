@@ -49,6 +49,9 @@ function teardown_file() { _default_teardown ; }
   mv "${TEST_TMP_CONFIG}/clamav/main.cvd" "${TEST_TMP_CONFIG}/main.cvd"
   _run_in_container_bash 'python3 -m http.server --directory /tmp/docker-mailserver/clamav 8000 &>/dev/null &'
   _wait_for_tcp_port_in_container 8000
+  # One that was already there must not stay in use either:
+  _run_in_container cp /tmp/docker-mailserver/clamav/daily.cvd /var/lib/clamav/
+  assert_success
 
   # Do not wait for the next attempt:
   _run_in_container supervisorctl restart clamav

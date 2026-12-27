@@ -22,7 +22,8 @@ function _download_database() {
   install --directory --owner=clamav --group=clamav "${DOWNLOAD_DIR}"
   rm -rf "${DOWNLOAD_DIR}"/tmp.*
   # An incomplete database (e.g. one file was deleted) must not stay in use, freshclam only downloads what is missing
-  find "${DATABASE_DIR}" -maxdepth 1 -type f \( -name 'daily.*' -o -name 'main.*' \) -exec mv --force --target-directory="${DOWNLOAD_DIR}" {} +
+  # (the trailing slash is required, because `DATABASE_DIR` is a symlink when there is a volume for `/var/mail-state`)
+  find "${DATABASE_DIR}/" -maxdepth 1 -type f \( -name 'daily.*' -o -name 'main.*' \) -exec mv --force --target-directory="${DOWNLOAD_DIR}" {} +
 
   # The exit status of freshclam is not checked, because it is also 0 when the server limits the rate of downloads.
   # freshclam then waits by itself (it stores the time in `freshclam.dat`), so a retry does not contact the server too early.
