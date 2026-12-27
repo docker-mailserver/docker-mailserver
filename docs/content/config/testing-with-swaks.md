@@ -42,7 +42,7 @@ swaks --server localhost --to john.doe@example.com \
 
 /// tip
 
-Add `--dump-mail` to print the mail instead of sending it. See `swaks --help` for all options.
+Add `--dump-mail` to print the mail instead of sending it. See the [`swaks` documentation][swaks-docs] for all options.
 ///
 
 [swaks-docs]: https://github.com/jetmore/swaks/blob/develop/doc/base.pod
