@@ -52,7 +52,7 @@ All notable changes to this project will be documented in this file. The format 
 - **ClamAV**
   - The image no longer contains the signature database, which makes it about 40 % smaller. With `DMS_ENABLE_CLAMAV=1`, DMS [downloads the database on the first start](https://docker-mailserver.github.io/docker-mailserver/edge/config/environment/#dms_enable_clamav), and defers mail that has to be scanned until this is done. If you use a volume for `/var/mail-state/` and ClamAV was already enabled, the database is already there. Without this volume, every new container downloads the database again, so add the volume. If DMS has no access to the internet, provide the database yourself ([#5052](https://github.com/docker-mailserver/docker-mailserver/pull/5052))
 - **Amavis**
-  - With `DMS_ENABLE_CLAMAV=1`, Amavis now defers mail that could not be scanned (_e.g. while the signature database is downloaded_), instead of delivering it without a virus scan. To restore the previous behavior, set `$virus_scanners_failure_is_fatal = 0;` in `amavis.cf` ([#5052](https://github.com/docker-mailserver/docker-mailserver/pull/5052))
+  - With `DMS_ENABLE_CLAMAV=1`, Amavis now defers mail that could not be scanned (_e.g. while the signature database is downloaded_), instead of delivering it without a virus scan. The mail stays in the queue of DMS, and is returned to the sender when it cannot be scanned within 5 days. To restore the previous behavior, set `$virus_scanners_failure_is_fatal = 0;` in `amavis.cf` ([#5052](https://github.com/docker-mailserver/docker-mailserver/pull/5052))
 
 ### Removed
 

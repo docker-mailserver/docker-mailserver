@@ -216,9 +216,9 @@ function _copy_clamav_database() {
   local DATABASE_CONTAINER
   DATABASE_CONTAINER=$(docker create docker.io/clamav/clamav-debian:latest) || return 1
 
-  docker cp "${DATABASE_CONTAINER}:/var/lib/clamav" "${TEST_TMP_CONFIG:?}/clamav" || return 1
+  docker cp "${DATABASE_CONTAINER}:/var/lib/clamav" "${TEST_TMP_CONFIG:?}/clamav"
   docker rm --volumes "${DATABASE_CONTAINER}"
 
   # The user `clamav` of DMS has a different UID than the one in the official image
-  chmod 755 "${TEST_TMP_CONFIG}/clamav"
+  chmod 755 "${TEST_TMP_CONFIG}/clamav" || return 1
 }

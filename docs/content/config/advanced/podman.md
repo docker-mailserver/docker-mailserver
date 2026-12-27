@@ -253,7 +253,7 @@ Rootless containers [perform a copy of the image with `chown`][caveat::podman::r
 When you specify a `UIDMap` like demonstrated in the earlier tip for the `+` syntax with `UIDMap=+0:5000`, if the `/proc/self/uid_map` shows a row with the first two columns as equivalent then no excess `chown` should be applied.
 
 - `UIDMap=+0:@%U` is equivalent from ID 2 onwards.
-- `UIDMap=+5000:@%U` is equivalent from ID 5001 onwards. This is relevant with DMS as the container UID 200 is assigned to ClamAV, the offset introduced will now incur a `chown` copy.
+- `UIDMap=+5000:@%U` is equivalent from ID 5001 onwards.
 ///
 
 ### Ports Below 1024

@@ -45,9 +45,26 @@ function teardown_file() { _default_teardown ; }
     grep -E 'status=deferred .*ALL VIRUS SCANNERS FAILED' /var/log/mail/mail.log
 }
 
-@test 'starts ClamAV once the database is downloaded to the state volume' {
+@test 'does not use an incomplete database' {
+  mv "${TEST_TMP_CONFIG}/clamav/main.cvd" "${TEST_TMP_CONFIG}/main.cvd"
   _run_in_container_bash 'python3 -m http.server --directory /tmp/docker-mailserver/clamav 8000 &>/dev/null &'
+  _wait_for_tcp_port_in_container 8000
+
   # Do not wait for the next attempt:
+  _run_in_container supervisorctl restart clamav
+  assert_success
+  _repeat_in_container_until_success_or_timeout 60 "${CONTAINER_NAME}" \
+    bash -c '[[ $(grep -c "The download of the signature database failed" /var/log/mail/mail.log) -eq 2 ]]'
+
+  _run_in_container_bash 'ls /var/lib/clamav/first-download/daily.cvd'
+  assert_success
+  # `clamscan`, which Amavis falls back to, would find a database here:
+  _run_in_container_bash 'ls /var/lib/clamav/*.cvd'
+  assert_failure
+}
+
+@test 'starts ClamAV once the database is downloaded to the state volume' {
+  mv "${TEST_TMP_CONFIG}/main.cvd" "${TEST_TMP_CONFIG}/clamav/main.cvd"
   _run_in_container supervisorctl restart clamav
   assert_success
 
@@ -56,6 +73,8 @@ function teardown_file() { _default_teardown ; }
 
   _run_in_container_bash 'ls /var/mail-state/lib-clamav/{daily,main}.cvd'
   assert_success
+  _run_in_container test -d /var/mail-state/lib-clamav/first-download
+  assert_failure
 
   # The deferred mail is delivered now:
   _run_in_container postqueue -f
@@ -69,5 +88,5 @@ function teardown_file() { _default_teardown ; }
   assert_success
 
   _run_in_container grep -c 'Downloading the signature database' /var/log/mail/mail.log
-  assert_output '2'
+  assert_output '3'
 }

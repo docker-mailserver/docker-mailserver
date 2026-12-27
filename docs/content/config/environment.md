@@ -360,7 +360,12 @@ POP3 clients [do not receive mail that was moved to the Junk folder][docs::pop3-
 
 ////// note | The signature database is downloaded on the first start
 
-The image does not contain the signature database of ClamAV (_about 110 MB_). DMS downloads it in the background on the first start, and updates it every 6 hours. Until the download is done and ClamAV has loaded the database, DMS defers mail that has to be scanned.
+The image does not contain the signature database of ClamAV (_about 110 MB_). DMS downloads it in the background on the first start, and updates it every 6 hours. Until the download is done and ClamAV has loaded the database, DMS defers mail that has to be scanned:
+
+- Rspamd answers with a temporary error, and the sending server tries again later.
+- Amavis scans mail after DMS accepted it, so the mail waits in the queue of DMS. It can take more than an hour until Postfix tries again, run `docker exec <CONTAINER NAME> postqueue -f` to deliver it right away. If the download does not succeed within 5 days, the mail is returned to the sender.
+
+The health check does not report a missing database, so check the log after the first start.
 
 - Mount a volume to [`/var/mail-state/`][docs::dms-volumes-state] to keep the database. Otherwise every new container downloads it again, and the ClamAV servers [block clients that download too often][clamav-docs::rate-limit].
 - When the download fails, DMS logs an error and tries again every 5 minutes. `/var/log/mail/freshclam.log` contains the reason.

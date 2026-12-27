@@ -49,7 +49,7 @@ function teardown_file() { _default_teardown ; }
 }
 
 @test 'freshclam cron runs every 6 hours at a randomized time' {
-  _run_in_container grep -E '^([1-9]|[1-5][0-9]) [0-5]-23/6 \* \* \* clamav /usr/bin/freshclam --quiet$' /etc/cron.d/clamav-freshclam
+  _run_in_container grep -E '^([1-9]|[1-5][0-9]) [0-5]-23/6 \* \* \* clamav \[ -d /var/lib/clamav/first-download \] \|\| /usr/bin/freshclam --quiet$' /etc/cron.d/clamav-freshclam
   assert_success
 }
 
@@ -61,12 +61,6 @@ function teardown_file() { _default_teardown ; }
 @test 'rejects virus' {
   _service_log_should_contain_string 'mail' 'Blocked INFECTED'
   assert_output --partial '<virus@external.tld> -> <user1@localhost.localdomain>'
-}
-
-@test 'warns when the signature database is not stored in a volume' {
-  run docker logs "${CONTAINER_NAME}"
-  assert_success
-  assert_output --partial "ClamAV is enabled without a volume for '/var/mail-state'"
 }
 
 @test 'does not download an existing signature database' {

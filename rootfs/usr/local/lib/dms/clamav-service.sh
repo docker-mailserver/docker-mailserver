@@ -3,22 +3,37 @@
 # Runs clamd. The image does not contain the signature database, without which clamd cannot start, so download it first.
 # Until then, mail that has to be scanned is deferred.
 
+DATABASE_DIR='/var/lib/clamav'
+# Amavis falls back to `clamscan`, which would report mail as clean with an incomplete database in `DATABASE_DIR`.
+# The cron job of freshclam (see `__setup__security__clamav`) does not run while this directory exists.
+DOWNLOAD_DIR="${DATABASE_DIR}/first-download"
+
 # `daily` and `main` are `.cvd` files, or `.cld` files once freshclam updated them incrementally
-function _database_exists() {
-  compgen -G '/var/lib/clamav/daily.c[lv]d' >/dev/null && compgen -G '/var/lib/clamav/main.c[lv]d' >/dev/null
+function _database_exists_in() {
+  compgen -G "${1:?}/daily.c[lv]d" >/dev/null && compgen -G "${1}/main.c[lv]d" >/dev/null
 }
 
-if ! _database_exists; then
+function _download_database() {
   logger --priority mail.warning --tag clamav 'Downloading the signature database, mail that has to be scanned is deferred until this is done'
+  [[ -d /var/mail-state ]] || logger --priority mail.warning --tag clamav \
+    "There is no volume for '/var/mail-state', so every new container downloads the signature database again, which can get you rate limited"
+
+  # Finished files and `freshclam.dat` are kept from an interrupted download, but freshclam leaves its temporary files behind
+  install --directory --owner=clamav --group=clamav "${DOWNLOAD_DIR}"
+  rm -rf "${DOWNLOAD_DIR}"/tmp.*
 
   # The exit status of freshclam is not checked, because it is also 0 when the server limits the rate of downloads.
   # freshclam then waits by itself (it stores the time in `freshclam.dat`), so a retry does not contact the server too early.
-  until freshclam --quiet; _database_exists; do
+  until freshclam --quiet --datadir="${DOWNLOAD_DIR}"; _database_exists_in "${DOWNLOAD_DIR}"; do
     logger --priority mail.err --tag clamav 'The download of the signature database failed, see /var/log/mail/freshclam.log - next attempt in 5 minutes'
     sleep 5m
   done
 
+  mv --force "${DOWNLOAD_DIR}"/* "${DATABASE_DIR}/"
   logger --priority mail.info --tag clamav 'Downloaded the signature database'
-fi
+}
+
+_database_exists_in "${DATABASE_DIR}" || _download_database
+rm -rf "${DOWNLOAD_DIR}"
 
 exec /usr/sbin/clamd -c /etc/clamav/clamd.conf
