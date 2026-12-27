@@ -48,12 +48,14 @@ All notable changes to this project will be documented in this file. The format 
   - Within the container, `DMS_FQDN` now resolves to the container itself, because DMS adds it to `/etc/hosts`. If you used `OVERRIDE_HOSTNAME`: DMS can no longer reach another service (_e.g. LDAP_) under the same name, and Postfix treats clients whose reverse DNS is `DMS_FQDN` as unknown ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520), [#5018](https://github.com/docker-mailserver/docker-mailserver/pull/5018))
   - DMS no longer changes the variable `HOSTNAME`, which now contains the hostname of the container. Use `DMS_FQDN` instead in `user-patches.sh` ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520), [#5018](https://github.com/docker-mailserver/docker-mailserver/pull/5018))
 - **Container Image**
-  - The `Dockerfile` is now named `Containerfile`, and `build.sh` is part of it. The content of the published images does not change. If you build the image from this repository, pass `--file Containerfile` to `docker build`, or set `dockerfile: Containerfile` under `build` in `compose.yaml`. The build argument `DMS_LOG_LEVEL` is removed ([#5034](https://github.com/docker-mailserver/docker-mailserver/pull/5034))
+  - The `Dockerfile` is now named `Containerfile`, and `build.sh` is part of it. If you build the image from this repository, pass `--file Containerfile` to `docker build`, or set `dockerfile: Containerfile` under `build` in `compose.yaml`. The build argument `DMS_LOG_LEVEL` is removed ([#5034](https://github.com/docker-mailserver/docker-mailserver/pull/5034))
 
 ### Removed
 
 - **OpenDKIM**
   - DMS no longer refuses to start when OpenDKIM keys exist, but `ENABLE_OPENDKIM` is not set. If you upgrade from v17 or earlier and use OpenDKIM, set `DMS_ENABLE_OPENDKIM=1` or [migrate your keys to Rspamd](https://docker-mailserver.github.io/docker-mailserver/edge/config/best-practices/dkim_dmarc_spf/). Otherwise outbound mail is not signed ([#4893](https://github.com/docker-mailserver/docker-mailserver/issues/4893), [#5013](https://github.com/docker-mailserver/docker-mailserver/pull/5013))
+- **Container Image**
+  - The image no longer contains the packages `step-cli` (_the `step` command_), `locales`, `libc-l10n`, `perl-doc`, `apt-transport-https` and `apt-utils`, nor the packages that Rspamd only recommends (_`libglib2.0-data`, `shared-mime-info` and `xdg-user-dirs`_). DMS does not use them. If you need one, [add it to the image](https://docker-mailserver.github.io/docker-mailserver/edge/examples/tutorials/docker-build/#extending-the-official-image) ([#5051](https://github.com/docker-mailserver/docker-mailserver/pull/5051))
 
 ### Updated
 
