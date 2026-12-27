@@ -477,7 +477,7 @@ function _send_raw_transaction_smtp() {
     receive_reply || exit 1
 
     while IFS= read -r LINE; do
-      echo \"\${LINE}\" >&3
+      printf '%s\\r\\n' \"\${LINE}\" >&3
       # After the reply 354 (to DATA), the next reply follows the line with the single dot:
       [[ \${REPLY} == 354* && \${LINE} != . ]] && continue
       receive_reply || exit 1
