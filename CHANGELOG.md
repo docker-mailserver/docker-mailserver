@@ -67,6 +67,8 @@ All notable changes to this project will be documented in this file. The format 
   - Mail is no longer accepted without any checks while Rspamd is unavailable (_e.g. because it crashed_). Postfix now defers it with `421 <DMS_FQDN> Service unavailable - try again later`. If Rspamd stays down, DMS therefore accepts no mail, including mail from your users. The documentation explains [how to restore the previous behavior](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#mode-of-operation) ([#5039](https://github.com/docker-mailserver/docker-mailserver/issues/5039), [#5040](https://github.com/docker-mailserver/docker-mailserver/pull/5040))
 - **TLS**
   - `DMS_SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - DMS no longer keeps using the outdated certificate of its FQDN when `acme.json` changes to a wildcard certificate. It also prefers a wildcard certificate to a separate certificate for the bare domain, which does not cover the FQDN ([#5016](https://github.com/docker-mailserver/docker-mailserver/pull/5016))
+- **Dovecot**
+  - `DMS_ENABLE_QUOTAS=1` - Mail that is larger than the whole quota of an account is rejected again. Since v16 (_the Dovecot 2.4 migration_), DMS accepted such mail and sent a bounce to the sender afterwards ([#PRNUMBER](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUMBER))
 - **Fetchmail**
   - Fetchmail now introduces itself to Postfix with `DMS_FQDN`, so the hostname of the container no longer has to be an FQDN (_it still uses the hostname if that contains a dot_) ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520), [#5018](https://github.com/docker-mailserver/docker-mailserver/pull/5018))
 - **Getmail**

@@ -151,6 +151,13 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'action=DUNNO'
 }
 
+# The quota is 4M. Without a response from Dovecot, Postfix would accept the mail and send a bounce later:
+@test 'should reject a message that is larger than the quota of an account' {
+  _run_in_container_bash "printf '%s\n' 'request=smtpd_access_policy' 'protocol_state=RCPT' 'protocol_name=SMTP' 'recipient=user1@localhost.localdomain' 'size=5000000' '' | nc -q 1 127.0.0.1 65265"
+  assert_success
+  assert_output --partial 'action=552 5.2.2 Mailbox is full'
+}
+
 # The enabled feature is read from `features.d/` before `conf.d/`, so the file name of a user supplied file does not matter:
 @test 'should let a user supplied config in conf.d override the quota feature' {
   _run_in_container doveconf -h quota_storage_grace
