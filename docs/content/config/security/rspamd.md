@@ -84,7 +84,7 @@ Rspamd is integrated as a milter into DMS. When enabled, Postfix's `main.cf` con
 
 //// note | Mail is deferred while Rspamd is unavailable
 
-When Postfix cannot reach Rspamd, it answers new connections with the temporary error `421 <DMS_FQDN> Service unavailable - try again later` and closes them. The sending server tries again later. Mail clients cannot send mail in this time either.
+When Postfix cannot reach Rspamd, it answers new connections with the temporary error `421 <FQDN> Service unavailable - try again later` and closes them. The sending server tries again later. Mail clients cannot send mail in this time either.
 
 /// details | Accept mail without any checks instead
     type: warning
