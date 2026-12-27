@@ -204,21 +204,31 @@ function _default_teardown() {
   docker rm -f "${TARGET_CONTAINER_NAME}"
 }
 
-# Copies the ClamAV signature database from the official image to `${TEST_TMP_CONFIG}/clamav`, because the DMS image
-# does not contain it, and downloads from the ClamAV servers are rate limited.
+# Sets `CLAMAV_DATABASE` to a directory with the ClamAV signature database, which the DMS image does not contain.
+# It is copied from the official image once and then shared by all tests (CI caches the directory, see `generic_test.yml`),
+# because downloads from the ClamAV servers are rate limited.
 #
-# Mount it with `--volume "${TEST_TMP_CONFIG}/clamav:/var/lib/clamav:ro"`, so that DMS does not download it.
-#
-# ## Attention
-#
-# Call this after `_init_with_defaults`, which sets `TEST_TMP_CONFIG`.
-function _copy_clamav_database() {
-  local DATABASE_CONTAINER
-  DATABASE_CONTAINER=$(docker create docker.io/clamav/clamav-debian:latest) || return 1
+# Mount it with `--volume "${CLAMAV_DATABASE}:/var/lib/clamav:ro"`, so that DMS does not download the database.
+function _provide_clamav_database() {
+  export CLAMAV_DATABASE="${REPOSITORY_ROOT}/test/clamav-database"
 
-  docker cp "${DATABASE_CONTAINER}:/var/lib/clamav" "${TEST_TMP_CONFIG:?}/clamav" || { docker rm --volumes "${DATABASE_CONTAINER}" ; return 1 ; }
-  docker rm --volumes "${DATABASE_CONTAINER}"
+  # Test files run in parallel, so only one of them may create the directory (this file only serves as the lock)
+  local LOCK
+  exec {LOCK}<"${REPOSITORY_ROOT}/test/helper/setup.bash"
+  flock "${LOCK}"
 
-  # The user `clamav` of DMS has a different UID than the one in the official image
-  chmod 755 "${TEST_TMP_CONFIG}/clamav"
+  if [[ ! -d ${CLAMAV_DATABASE} ]]; then
+    local DATABASE_CONTAINER
+    DATABASE_CONTAINER=$(docker create docker.io/clamav/clamav-debian:latest)
+
+    rm -rf "${CLAMAV_DATABASE}.tmp"
+    docker cp "${DATABASE_CONTAINER}:/var/lib/clamav" "${CLAMAV_DATABASE}.tmp" || { docker rm --volumes "${DATABASE_CONTAINER}" ; return 1 ; }
+    docker rm --volumes "${DATABASE_CONTAINER}"
+
+    # The user `clamav` of DMS has a different UID than the one in the official image
+    chmod 755 "${CLAMAV_DATABASE}.tmp"
+    mv "${CLAMAV_DATABASE}.tmp" "${CLAMAV_DATABASE}"
+  fi
+
+  exec {LOCK}<&-
 }

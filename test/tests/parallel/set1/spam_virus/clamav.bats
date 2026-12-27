@@ -6,7 +6,7 @@ CONTAINER_NAME='dms-test_clamav'
 
 function setup_file() {
   _init_with_defaults
-  _copy_clamav_database
+  _provide_clamav_database
 
   # Comment for maintainers about `DMS_TRUSTED_NETWORKS=subnet`:
   # https://github.com/docker-mailserver/docker-mailserver/pull/2815/files#r991087509
@@ -17,7 +17,7 @@ function setup_file() {
     --env DMS_AMAVIS_LOGLEVEL=2
     --env DMS_CLAMAV_MESSAGE_SIZE_LIMIT=30M
     --env DMS_LOG_LEVEL=trace
-    --volume "${TEST_TMP_CONFIG}/clamav:/var/lib/clamav:ro"
+    --volume "${CLAMAV_DATABASE}:/var/lib/clamav:ro"
   )
 
   _common_container_setup 'CUSTOM_SETUP_ARGUMENTS'
@@ -65,4 +65,13 @@ function teardown_file() { _default_teardown ; }
 
 @test 'does not download an existing signature database' {
   _service_log_should_not_contain_string 'mail' 'Downloading the signature database'
+}
+
+# These tests must come last, because they stop ClamAV and the container:
+@test 'should restart clamd when killed' {
+  _should_restart_when_killed 'clamd'
+}
+
+@test 'should stop cleanly' {
+  _should_stop_cleanly
 }

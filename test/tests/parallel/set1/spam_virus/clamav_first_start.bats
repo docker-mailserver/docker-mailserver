@@ -7,7 +7,9 @@ CONTAINER_NAME='dms-test_clamav-first-start'
 
 function setup_file() {
   _init_with_defaults
-  _copy_clamav_database
+  _provide_clamav_database
+  # A copy, because a test removes a file from it:
+  cp -R "${CLAMAV_DATABASE}" "${TEST_TMP_CONFIG}/clamav"
   mkdir "${TEST_TMP_CONFIG}/mail-state"
 
   # Download from a server in the container, which is not running yet, instead of the ClamAV servers:
