@@ -65,7 +65,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - **Rspamd**
   - Rspamd has been updated from 4.3.0 to 4.3.5. If you have a custom configuration for Rspamd, check the [incompatible changes](https://docs.rspamd.com/changelog/) of 4.3.1 to 4.3.5 (_e.g. some options read a time interval of `500ms` as 500 minutes before, and unknown units are now rejected_) ([#5028](https://github.com/docker-mailserver/docker-mailserver/pull/5028), [#5055](https://github.com/docker-mailserver/docker-mailserver/pull/5055))
-  - If you use the web interface or the HTTP API of Rspamd without a password (_`secure_ip`_), Rspamd 4.3.5 may ask for one, _e.g. when a browser opens the web interface by a host name over plain HTTP, or when a proxy adds the `Forwarded` header_. Check the [documentation](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#workers) for the options to set ([#5055](https://github.com/docker-mailserver/docker-mailserver/pull/5055))
+  - If you use the web interface or the HTTP API of Rspamd without a password (_`secure_ip`_), Rspamd 4.3.5 may ask for one, _e.g. when a browser opens the web interface by a host name over plain HTTP, when a proxy adds the `Forwarded` header, or when `X-Forwarded-For` contains an address that is not in `secure_ip`_. Commands of the HTTP API that change data (_e.g. `/statreset`_) now need a `POST` request if you do not send a password. Check the [documentation](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#workers) for the options to set ([#5055](https://github.com/docker-mailserver/docker-mailserver/pull/5055))
 
 ### Fixed
 
