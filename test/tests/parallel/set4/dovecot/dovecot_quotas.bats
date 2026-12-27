@@ -151,6 +151,24 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'action=DUNNO'
 }
 
+# The mail is smaller than `quota_mail_size` (2M), but larger than the quota (1M) plus its grace (10%).
+# Without a response from Dovecot, Postfix would accept the mail and send a bounce later:
+@test 'should reject a message that is larger than the quota of an account' {
+  _add_mail_account_then_wait_until_ready 'quota_user@domain.tld'
+  _run_in_container setup quota set quota_user@domain.tld 1M
+  assert_success
+  run _repeat_until_success_or_timeout 20 _exec_in_container_bash "doveadm -f flow quota get -u 'quota_user@domain.tld' | grep -o 'Type=STORAGE Value=0 Limit=1024'"
+  assert_success
+
+  _run_in_container_bash "printf '%s\n' 'request=smtpd_access_policy' 'protocol_state=RCPT' 'protocol_name=SMTP' 'recipient=quota_user@domain.tld' 'size=1500000' '' | nc -q 1 127.0.0.1 65265"
+  assert_success
+  assert_output --partial 'action=552 5.2.2 Mailbox is full'
+
+  # Cleanup
+  _run_in_container setup email del -y quota_user@domain.tld
+  assert_success
+}
+
 # The enabled feature is read from `features.d/` before `conf.d/`, so the file name of a user supplied file does not matter:
 @test 'should let a user supplied config in conf.d override the quota feature' {
   _run_in_container doveconf -h quota_storage_grace
