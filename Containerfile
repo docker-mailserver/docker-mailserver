@@ -279,7 +279,7 @@ COPY --link --chmod=755 --from=downloads /jaq /usr/local/bin/jaq
 # hadolint shell=/bin/sh
 
 # `sedfile` is used by the `RUN` instructions below
-COPY --chmod=+x rootfs/usr/local/bin/sedfile /usr/local/bin/sedfile
+COPY --chmod=755 rootfs/usr/local/bin/sedfile /usr/local/bin/sedfile
 COPY rootfs/usr/local/lib/dms/helpers/log.sh /usr/local/lib/dms/helpers/log.sh
 
 # -----------------------------------------------

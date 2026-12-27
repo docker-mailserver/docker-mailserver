@@ -77,6 +77,8 @@ All notable changes to this project will be documented in this file. The format 
   - `DMS_RELAY_USER__FILE` and `DMS_RELAY_PASSWORD__FILE` - The credentials of the default relay host are no longer lost when DMS applies a change to the relay configuration (_e.g. after `setup relay add-auth`_), which stopped DMS from logging in to this relay host until the container was recreated. With `DMS_LOG_LEVEL=debug` or `trace`, DMS now hides the values of passwords and secrets when it logs its settings ([#5047](https://github.com/docker-mailserver/docker-mailserver/pull/5047))
 - **Fetchmail**
   - Fetchmail now introduces itself to Postfix with `DMS_FQDN`, so the hostname of the container no longer has to be an FQDN (_it still uses the hostname if that contains a dot_) ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520), [#5018](https://github.com/docker-mailserver/docker-mailserver/pull/5018))
+- **Container Image**
+  - The image can now be built with Podman versions before 6.1 (_5.6 or newer is required_). The build failed with `Error parsing chmod +x`, because they only support numeric modes in `COPY --chmod` ([#PRNUM](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUM))
 
 ### Documentation
 
