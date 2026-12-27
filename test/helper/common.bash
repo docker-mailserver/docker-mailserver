@@ -450,22 +450,39 @@ function _send_raw_transaction() {
 # Our test suite relies upon `swaks` (which respects turn order) for SMTP deliveries to Postfix,
 # however `swaks` lacks support for DSN `NOTIFY` in the `RCPT TO` command.
 #
-# As a workaround `awk`` + `nc` is used to imitate an SMTP client by piping through a raw SMTP transaction,
-# To respect the stricter protocol requirements each SMTP command (line begins with uppercase word)
-# is followed by a minor delay before the next command line(s) are sent through `nc` to Postfix.
+# As a workaround a raw SMTP transaction is sent line by line from `bash`, which waits for the reply to each command.
+# A fixed delay between the commands is not enough: when the server needs longer to reply, it rejects the client.
 
-# A wrapper for netcat (`nc`).
-# Like {@link _send_raw_transaction} but avoids piping commands all at once to better respect the SMTP protocol.
+# Like {@link _send_raw_transaction} but waits for the reply to each command to respect the SMTP protocol.
 #
-# @param ${1} = the file that is given to `nc`, relative to `test/fixtures/` (see `transactions/`)
-# @param ${2} = custom parameters for `nc` [OPTIONAL] (default: 0.0.0.0 25)
+# @param ${1} = the file with the transaction, relative to `test/fixtures/` (see `transactions/`)
+# @param ${2} = host and port of the server, separated by a space [OPTIONAL] (default: 0.0.0.0 25)
 function _send_raw_transaction_smtp() {
   [[ -v CONTAINER_NAME ]] || return 1
 
   local FILE=${1:?Must provide name of template file}
-  local NC_PARAMETERS=${2:-0.0.0.0 25}
+  local SERVER=${2:-0.0.0.0 25}
 
-  _run_in_container_bash "(sleep 0.1; awk '{ print } /^[A-Z]+/ { system(\"sleep 0.1\") }' /tmp/docker-mailserver-test/${FILE}) | nc ${NC_PARAMETERS}"
+  _run_in_container_bash "
+    function receive_reply() {
+      while IFS= read -r -t ${TEST_TIMEOUT_IN_SECONDS} -u 3 REPLY; do
+        echo \"\${REPLY}\"
+        # All lines of a reply except the last one have a hyphen after the status code:
+        [[ \${REPLY} == [0-9][0-9][0-9]-* ]] || return 0
+      done
+      return 1
+    }
+
+    exec 3<>'/dev/tcp/${SERVER/ //}'
+    receive_reply || exit 1
+
+    while IFS= read -r LINE; do
+      printf '%s\\r\\n' \"\${LINE}\" >&3
+      # After the reply 354 (to DATA), the next reply follows the line with the single dot:
+      [[ \${REPLY} == 354* && \${LINE} != . ]] && continue
+      receive_reply || exit 1
+    done < '/tmp/docker-mailserver-test/${FILE}'
+  "
 }
 
 # A simple wrapper for a test that checks whether a file exists.
