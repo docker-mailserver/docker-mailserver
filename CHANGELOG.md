@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.1...HEAD)
+## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.2...HEAD)
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
 
@@ -62,15 +62,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
-- **Rspamd**
-  - Mail is no longer delivered without a virus scan while ClamAV is unavailable (_e.g. for a short time after each start_). DMS now defers it with `451 4.7.1 Virus scan failed, try again later`. If ClamAV stays down, DMS therefore accepts no mail that Rspamd has to scan. If you have your own `rules` in `rspamd/override.d/force_actions.conf`, [add the new rule to them](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#anti-virus-clamav) ([#5035](https://github.com/docker-mailserver/docker-mailserver/issues/5035), [#5038](https://github.com/docker-mailserver/docker-mailserver/pull/5038))
-  - Mail is no longer accepted without any checks while Rspamd is unavailable (_e.g. because it crashed_). Postfix now defers it with `421 <DMS_FQDN> Service unavailable - try again later`. If Rspamd stays down, DMS therefore accepts no mail, including mail from your users. The documentation explains [how to restore the previous behavior](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#mode-of-operation) ([#5039](https://github.com/docker-mailserver/docker-mailserver/issues/5039), [#5040](https://github.com/docker-mailserver/docker-mailserver/pull/5040))
 - **TLS**
   - `DMS_SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - DMS no longer keeps using the outdated certificate of its FQDN when `acme.json` changes to a wildcard certificate. It also prefers a wildcard certificate to a separate certificate for the bare domain, which does not cover the FQDN ([#5016](https://github.com/docker-mailserver/docker-mailserver/pull/5016))
 - **Fetchmail**
   - Fetchmail now introduces itself to Postfix with `DMS_FQDN`, so the hostname of the container no longer has to be an FQDN (_it still uses the hostname if that contains a dot_) ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520), [#5018](https://github.com/docker-mailserver/docker-mailserver/pull/5018))
-- **Getmail**
-  - `setup debug getmail` no longer reports `_append_final_newline_if_missing: command not found` when `getmail/getmailrc_general.cf` exists (_regression in v18.1.1_). If this file has no final newline, the command also replaced the configs in `/etc/getmailrc.d/` with invalid ones, which Getmail then used ([#5044](https://github.com/docker-mailserver/docker-mailserver/pull/5044))
 
 ### Documentation
 
@@ -85,6 +80,20 @@ All notable changes to this project will be documented in this file. The format 
   - Added an example that combines OAuth2 with `DMS_ACCOUNT_PROVISIONER=LDAP`, so that DMS knows the users of an identity provider and accepts mail for them before their first login ([#4090](https://github.com/docker-mailserver/docker-mailserver/issues/4090), [#5033](https://github.com/docker-mailserver/docker-mailserver/pull/5033))
 - **Rspamd**
   - Added a section about [using an external ClamAV](https://docker-mailserver.github.io/docker-mailserver/edge/config/security/rspamd/#external-clamav), e.g. the official image in a separate container ([#5036](https://github.com/docker-mailserver/docker-mailserver/pull/5036))
+
+## [v18.1.2](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.2)
+
+> [!important]
+>
+> With Rspamd, DMS now defers mail while Rspamd is unavailable, or while ClamAV is unavailable and `ENABLE_CLAMAV=1` is set. Previously, it delivered this mail unchecked. If one of them stays down, DMS accepts no mail (_with ClamAV down: no mail that Rspamd has to scan_) until you fix it. The documentation linked under "Fixed" explains how to restore the previous behavior.
+
+### Fixed
+
+- **Rspamd**
+  - Mail is no longer delivered without a virus scan while ClamAV is unavailable (_e.g. for a short time after each start_). DMS now defers it with `451 4.7.1 Virus scan failed, try again later`. If you have your own `rules` in `rspamd/override.d/force_actions.conf`, [add the new rule to them](https://docker-mailserver.github.io/docker-mailserver/v18.1/config/security/rspamd/#anti-virus-clamav) ([#5035](https://github.com/docker-mailserver/docker-mailserver/issues/5035), [#5038](https://github.com/docker-mailserver/docker-mailserver/pull/5038))
+  - Mail is no longer accepted without any checks while Rspamd is unavailable (_e.g. because it crashed_). Postfix now defers it with `421 <FQDN> Service unavailable - try again later`, including mail from your users. The documentation explains [how to restore the previous behavior](https://docker-mailserver.github.io/docker-mailserver/v18.1/config/security/rspamd/#mode-of-operation) ([#5039](https://github.com/docker-mailserver/docker-mailserver/issues/5039), [#5040](https://github.com/docker-mailserver/docker-mailserver/pull/5040))
+- **Getmail**
+  - `setup debug getmail` no longer reports `_append_final_newline_if_missing: command not found` when `getmail/getmailrc_general.cf` exists (_regression in v18.1.1_). If this file has no final newline, the command also replaced the configs in `/etc/getmailrc.d/` with invalid ones, which Getmail then used ([#5044](https://github.com/docker-mailserver/docker-mailserver/pull/5044))
 
 ## [v18.1.1](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.1)
 
