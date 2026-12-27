@@ -3302,7 +3302,7 @@ machinectl<span class="w"> </span>-q<span class="w"> </span>shell<span class="w"
 <p>When you specify a <code>UIDMap</code> like demonstrated in the earlier tip for the <code>+</code> syntax with <code>UIDMap=+0:5000</code>, if the <code>/proc/self/uid_map</code> shows a row with the first two columns as equivalent then no excess <code>chown</code> should be applied.</p>
 <ul>
 <li><code>UIDMap=+0:@%U</code> is equivalent from ID 2 onwards.</li>
-<li><code>UIDMap=+5000:@%U</code> is equivalent from ID 5001 onwards. This is relevant with DMS as the container UID 200 is assigned to ClamAV, the offset introduced will now incur a <code>chown</code> copy of 230MB.</li>
+<li><code>UIDMap=+5000:@%U</code> is equivalent from ID 5001 onwards.</li>
 </ul>
 </details>
 <h3 id="ports-below-1024">Ports Below 1024</h3>

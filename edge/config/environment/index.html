@@ -6936,6 +6936,28 @@
 <li><strong>0</strong> (default) =&gt; ClamAV is disabled</li>
 <li>1 =&gt; ClamAV is enabled</li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">The signature database is downloaded on the first start</p>
+<p>The image does not contain the signature database of ClamAV (<em>about 110 MB</em>). DMS downloads it in the background on the first start, and updates it every 6 hours. Until the download is done and ClamAV has loaded the database, DMS defers mail that has to be scanned:</p>
+<ul>
+<li>Rspamd answers with a temporary error, and the sending server tries again later.</li>
+<li>Amavis scans mail after DMS accepted it, so the mail waits in the queue of DMS. It can take more than an hour until Postfix tries again, run <code>docker exec &lt;CONTAINER NAME&gt; postqueue -f</code> to deliver it right away. If the download does not succeed within 5 days, the mail is returned to the sender.</li>
+</ul>
+<p>The health check does not report a missing database, so check the log after the first start.</p>
+<ul>
+<li>Mount a volume to <a href=".././advanced/optional-config/#volumes-state"><code>/var/mail-state/</code></a> to keep the database. Otherwise every new container downloads it again, and the ClamAV servers <a href="https://docs.clamav.net/faq/faq-freshclam.html">block clients that download too often</a>.</li>
+<li>When the download fails, DMS logs an error and tries again every 5 minutes. <code>/var/log/mail/freshclam.log</code> contains the reason.</li>
+</ul>
+<details>
+<summary>Without access to the internet</summary>
+<p>Either copy <code>main.cvd</code>, <code>daily.cvd</code> and <code>bytecode.cvd</code> to <code>docker-data/dms/mail-state/lib-clamav/</code> before the first start, or run a <a href="https://docs.clamav.net/appendix/CvdPrivateMirror.html">private mirror</a> and configure it in <a href=".././advanced/override-defaults/user-patches/"><code>user-patches.sh</code></a>:</p>
+<div class="highlight"><span class="filename">docker-data/dms/config/user-patches.sh</span><pre><span></span><code><span class="ch">#!/bin/bash</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s1">'PrivateMirror http://clamav-mirror.example.com'</span><span class="w"> </span>&gt;&gt;/etc/clamav/freshclam.conf
+</code></pre></div>
+<p>The database files are also part of the official ClamAV image: <code>docker run --rm --entrypoint tar docker.io/clamav/clamav-debian:latest -C /var/lib/clamav -c main.cvd daily.cvd bytecode.cvd &gt;clamav-database.tar</code></p>
+</details>
+</div>
 <h5 id="dms_enable_fail2ban">DMS_ENABLE_FAIL2BAN</h5>
 <ul>
 <li><strong>0</strong> (default) =&gt; fail2ban service disabled</li>
