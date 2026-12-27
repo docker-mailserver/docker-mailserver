@@ -3065,7 +3065,7 @@ docker<span class="w"> </span>build<span class="w"> </span>--file<span class="w"
 </code></pre></div>
 <h3 id="containerfile">Containerfile</h3>
 <p>Docker only finds a file named <code>Dockerfile</code> by itself, so <code>--file</code> is required. With Compose, set <code>dockerfile: Containerfile</code> under <code>build</code>. Podman finds the <code>Containerfile</code> without the option.</p>
-<p>With Podman, version 5 or newer is required, because older versions do not support all heredocs (<code>RUN &lt;&lt;EOF</code>) that the <code>Containerfile</code> uses. Buildah and Podman cannot build the image with <code>--isolation chroot</code>.</p>
+<p>With Podman, version 5.6 or newer is required (<em>with Buildah, 1.41 or newer</em>), because older versions do not support <code>COPY --link</code>, which the <code>Containerfile</code> uses. Buildah and Podman cannot build the image with <code>--isolation chroot</code>.</p>
 <h3 id="about-docker">About Docker</h3>
 <h4 id="minimum-supported-version">Minimum supported version</h4>
 <p>We make use of build features that require a recent version of Docker. v23.0 or newer is advised, but earlier releases may work.</p>
