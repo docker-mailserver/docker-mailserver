@@ -69,6 +69,8 @@ All notable changes to this project will be documented in this file. The format 
   - `DMS_SSL_TYPE=letsencrypt` with an `acme.json` of Traefik - DMS no longer keeps using the outdated certificate of its FQDN when `acme.json` changes to a wildcard certificate. It also prefers a wildcard certificate to a separate certificate for the bare domain, which does not cover the FQDN ([#5016](https://github.com/docker-mailserver/docker-mailserver/pull/5016))
 - **Fetchmail**
   - Fetchmail now introduces itself to Postfix with `DMS_FQDN`, so the hostname of the container no longer has to be an FQDN (_it still uses the hostname if that contains a dot_) ([#3520](https://github.com/docker-mailserver/docker-mailserver/issues/3520), [#5018](https://github.com/docker-mailserver/docker-mailserver/pull/5018))
+- **Getmail**
+  - `setup debug getmail` no longer reports `_append_final_newline_if_missing: command not found` when `getmail/getmailrc_general.cf` exists (_regression in v18.1.1_). If this file has no final newline, the command also replaced the configs in `/etc/getmailrc.d/` with invalid ones, which Getmail then used ([#PRNUMBER](https://github.com/docker-mailserver/docker-mailserver/pull/PRNUMBER))
 
 ### Documentation
 
