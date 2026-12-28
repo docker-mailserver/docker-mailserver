@@ -450,6 +450,7 @@ function teardown_file() { _default_teardown ; }
     printf '\t%s\n' 'user2@otherdomain.tld target2@continued-2.test'
     echo 'below@lines.test'
     echo '  user2@otherdomain.tld'
+    echo 'empty@lines.test'
   } >>"${DATABASE_VIRTUAL}"
   _wait_until_change_detection_event_completes
 
@@ -488,6 +489,12 @@ function teardown_file() { _default_teardown ; }
   __aliases
   assert_line --index 1 'lines@lines.test target1@continued-1.test, user2@otherdomain.tld'
   assert_line --index 2 'below@lines.test user2@otherdomain.tld,target1@continued-1.test'
+
+  # The first recipient of an alias that has none yet:
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add empty@lines.test user1@localhost.localdomain
+  assert_success
+  run grep '^empty@' "${DATABASE_VIRTUAL}"
+  assert_output 'empty@lines.test user1@localhost.localdomain'
 
   _run_in_container_bash 'cd /tmp/docker-mailserver && cat postfix-virtual.bak >postfix-virtual.cf && rm postfix-virtual.bak'
   assert_success

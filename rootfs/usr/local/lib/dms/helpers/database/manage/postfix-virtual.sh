@@ -29,7 +29,9 @@ function _manage_virtual_aliases() {
   # next line, then Postfix adds the recipients of the remaining lines to the alias above:
   _create_lock
   if grep --quiet --no-messages '^[[:blank:]]\+[^#[:space:]]' "${DATABASE_VIRTUAL}"; then
-    _join_continued_lines -i "${DATABASE_VIRTUAL}"
+    local ENTRIES
+    ENTRIES=$(_join_continued_lines "${DATABASE_VIRTUAL}") || _exit_with_error "Could not read '${DATABASE_VIRTUAL}'"
+    echo "${ENTRIES}" >"${DATABASE_VIRTUAL}"
   fi
 
   case "${ACTION}" in
