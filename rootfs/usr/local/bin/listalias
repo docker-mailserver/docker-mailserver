@@ -14,7 +14,7 @@ function _list_entries() {
 
   while read -r LINE; do
     echo -e "* ${LINE}\n"
-  done < <(_get_valid_lines_from_file "${DATABASE}")
+  done < <(_get_valid_lines_from_file "${DATABASE}" | _join_continued_lines)
 }
 
 _main

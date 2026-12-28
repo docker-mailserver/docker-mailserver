@@ -206,6 +206,8 @@ function _db_has_entry_with_key() {
   K_DELIMITER=$(__db_get_delimiter_for "${DATABASE}")
   # Due to usage in regex pattern, KEY needs to be escaped:
   KEY_LOOKUP="$(_escape "${KEY}")${K_DELIMITER}"
+  # The recipients of an alias may all be on the next lines:
+  [[ ${DATABASE} == "${DATABASE_VIRTUAL}" ]] && KEY_LOOKUP="$(_escape "${KEY}")\(\s\|$\)"
 
   # NOTE:
   # --quiet --no-messages, only return a status code of success/failure.

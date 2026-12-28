@@ -126,6 +126,10 @@ alias1@example.com hello@example.com
 
 # Alias forwards to an external email address:
 alias2@example.com external-account@gmail.com
+
+# Several recipients, an entry continues on the next line if that starts with white-space:
+alias3@example.com hello@example.com,
+  external-account@gmail.com
 ```
 ///
 

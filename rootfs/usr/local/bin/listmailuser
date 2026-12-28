@@ -102,11 +102,10 @@ function _alias_list_for_account() {
     --extended-regexp
     # An alias (not a comment), optionally other recipients, and the account as a whole recipient:
     -e "^[^#[:space:]]\S*\s(.*[[:space:],])?${ACCOUNT_PATTERN}([[:space:],]|$)"
-    "${DATABASE_VIRTUAL}"
   )
 
-  if grep --quiet --no-messages "${GREP_OPTIONS[@]}"; then
-    grep "${GREP_OPTIONS[@]}" | awk '{print $1;}' | sed ':a;N;$!ba;s/\n/, /g'
+  if [[ -f ${DATABASE_VIRTUAL} ]]; then
+    _join_continued_lines "${DATABASE_VIRTUAL}" | grep "${GREP_OPTIONS[@]}" | awk '{print $1;}' | sed ':a;N;$!ba;s/\n/, /g'
   fi
 }
 

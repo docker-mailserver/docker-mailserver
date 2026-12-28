@@ -66,7 +66,8 @@ function _vhost_collect_postfix_domains() {
       # The '@' is optional for an alias key (eg: "user1     other@domain.tld"),
       # but cut with -f2 would output the same value as it would -f1 when '@' is missing.
       [[ ${UNAME} != "${DOMAIN}" ]] && echo "${DOMAIN}" >>"${TMP_VHOST}"
-    done < <(_get_valid_lines_from_file "${DATABASE_VIRTUAL}")
+    # A continued line starts with a recipient, whose domain is not managed by DMS:
+    done < <(_get_valid_lines_from_file "${DATABASE_VIRTUAL}" | _join_continued_lines)
   fi
 
   _vhost_ldap_support

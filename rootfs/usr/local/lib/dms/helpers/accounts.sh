@@ -153,8 +153,7 @@ function _create_dovecot_alias_dummy_accounts() {
       else
         echo "${DOVECOT_USERDB_LINE}" >>"${DOVECOT_USERDB_FILE}"
       fi
-    # Postfix continues an entry on the next line if that starts with whitespace, join these to get all recipients:
-    done < <(_get_valid_lines_from_file "${DATABASE_VIRTUAL}" | sed -z -E 's|\n[[:space:]]+| |g')
+    done < <(_get_valid_lines_from_file "${DATABASE_VIRTUAL}" | _join_continued_lines)
   fi
 }
 

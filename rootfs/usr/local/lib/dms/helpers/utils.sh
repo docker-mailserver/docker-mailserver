@@ -88,6 +88,15 @@ function _append_final_newline_if_missing() {
   fi
 }
 
+# Postfix continues an entry of a lookup table on the next line, if that line starts with white-space. Comments and
+# empty lines in between do not end the entry. This joins such entries into a single line.
+#
+# @param ${@} = file (default is stdin), and further options for `sed` (e.g. `-i`)
+function _join_continued_lines() {
+  sed -z -E "${@}" \
+    -e ':a; s/(^|\n)([^#[:space:]][^\n]*)((\n[[:blank:]]*(#[^\n]*)?)*)\n[[:blank:]]+([^#[:space:]][^\n]*)/\1\2 \6\3/g; ta'
+}
+
 # Provide the name of an environment variable to this function
 # and it will return its value stored in /etc/dms-settings
 function _get_dms_env_value() {

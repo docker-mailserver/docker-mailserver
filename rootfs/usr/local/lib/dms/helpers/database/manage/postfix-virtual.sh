@@ -25,10 +25,16 @@ function _manage_virtual_aliases() {
   local RECIPIENTS ADDRESS
   IFS=$', \t' read -r -a RECIPIENTS <<< "${RECIPIENT}"
 
+  # `_db_operation` changes single lines. It would e.g. remove only the first line of an entry that continues on the
+  # next line, then Postfix adds the recipients of the remaining lines to the alias above:
+  _create_lock
+  if grep --quiet --no-messages '^[[:blank:]]\+[^#[:space:]]' "${DATABASE_VIRTUAL}"; then
+    _join_continued_lines -i "${DATABASE_VIRTUAL}"
+  fi
+
   case "${ACTION}" in
     # Associate RECIPIENT to MAIL_ALIAS:
     ( 'update' )
-      _create_lock
       if _db_has_entry_with_key "${MAIL_ALIAS}" "${DATABASE_ACCOUNTS}"; then
         _exit_with_error "'${MAIL_ALIAS}' is already defined as an account"
       fi
