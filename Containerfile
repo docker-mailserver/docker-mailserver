@@ -32,14 +32,14 @@ ARG DOVECOT_COMMUNITY_REPO=0
 FROM scratch AS downloads-amd64
 ADD --checksum=sha256:df94e0ce3658897a5677958417347e1109f91f72b9f75b8fe8f028a70c90b766 \
   https://github.com/01mf02/jaq/releases/download/v3.1.2/jaq-x86_64-unknown-linux-gnu /jaq
-ADD --checksum=sha256:98c38b827cf39bc9d51bd9744a79a8048d11493444cf153b6edd2564b60805bc \
-  https://rspamd.com/apt-stable/pool/main/r/rspamd/rspamd_4.3.4-1~861c9d4~trixie_amd64.deb /rspamd.deb
+ADD --checksum=sha256:af5005fcd9f2c80093e182c89b2438fe2944e872438709abb6c32082c1119608 \
+  https://rspamd.com/apt-stable/pool/main/r/rspamd/rspamd_4.3.5-1~177a18a~trixie_amd64.deb /rspamd.deb
 
 FROM scratch AS downloads-arm64
 ADD --checksum=sha256:1aa1b9c0a3b73f016f6a8d407fa21a89174d01a8e4b9df449eaad49603426734 \
   https://github.com/01mf02/jaq/releases/download/v3.1.2/jaq-aarch64-unknown-linux-gnu /jaq
-ADD --checksum=sha256:2ffd478f4333a2c9c0cbed4dfa334552bd99550c1afad984159b8b623b9c41ea \
-  https://rspamd.com/apt-stable/pool/main/r/rspamd/rspamd_4.3.4-1~861c9d4~trixie_arm64.deb /rspamd.deb
+ADD --checksum=sha256:4684dc95d238d7da16b34127bf76008da121cd92a0ec14f91097228e9cacbb49 \
+  https://rspamd.com/apt-stable/pool/main/r/rspamd/rspamd_4.3.5-1~177a18a~trixie_arm64.deb /rspamd.deb
 
 # hadolint ignore=DL3006
 FROM downloads-${TARGETARCH} AS downloads
@@ -250,11 +250,9 @@ RUN --mount=type=bind,from=downloads,source=/fail2ban.deb,target=/tmp/fail2ban.d
   set -eE -u -o pipefail
   shopt -s inherit_errexit
 
-  # Dependencies (https://github.com/docker-mailserver/docker-mailserver/pull/3403#discussion_r1306581431):
+  # Optional dependencies (https://github.com/docker-mailserver/docker-mailserver/pull/3403#discussion_r1306581431):
   apt-get -y update
-  apt-get -y install --no-install-recommends python3-pyinotify python3-dnspython python3-systemd
-
-  dpkg -i /tmp/fail2ban.deb 2>&1
+  apt-get -y install --no-install-recommends /tmp/fail2ban.deb python3-pyinotify python3-dnspython
 
   rm -rf /usr/share/doc/* /usr/share/locale/* /usr/share/man/* /var/lib/apt/lists/*
 EOF
