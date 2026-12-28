@@ -250,11 +250,9 @@ RUN --mount=type=bind,from=downloads,source=/fail2ban.deb,target=/tmp/fail2ban.d
   set -eE -u -o pipefail
   shopt -s inherit_errexit
 
-  # Dependencies (https://github.com/docker-mailserver/docker-mailserver/pull/3403#discussion_r1306581431):
+  # Optional dependencies (https://github.com/docker-mailserver/docker-mailserver/pull/3403#discussion_r1306581431):
   apt-get -y update
-  apt-get -y install --no-install-recommends python3-pyinotify python3-dnspython python3-systemd
-
-  dpkg -i /tmp/fail2ban.deb 2>&1
+  apt-get -y install --no-install-recommends /tmp/fail2ban.deb python3-pyinotify python3-dnspython
 
   rm -rf /usr/share/doc/* /usr/share/locale/* /usr/share/man/* /var/lib/apt/lists/*
 EOF
