@@ -179,22 +179,21 @@ function _postfix_dovecot_changes() {
 }
 
 function _ssl_changes() {
-  local REGEX_NEVER_MATCH='(?\!)'
-
   # _setup_ssl is required for:
   # manual - copy to internal DMS_TLS_PATH (/etc/dms/tls) that Postfix and Dovecot are configured to use.
   # acme.json - presently uses /etc/letsencrypt/live/<FQDN> instead of DMS_TLS_PATH,
   # path may change requiring Postfix/Dovecot config update.
   if [[ ${DMS_SSL_TYPE} == 'manual' ]]; then
     # only run the SSL setup again if certificates have really changed.
-    if [[ ${CHANGED} =~ ${DMS_SSL_CERT_PATH:-${REGEX_NEVER_MATCH}} ]]     \
-    || [[ ${CHANGED} =~ ${DMS_SSL_KEY_PATH:-${REGEX_NEVER_MATCH}} ]]      \
-    || [[ ${CHANGED} =~ ${DMS_SSL_ALT_CERT_PATH:-${REGEX_NEVER_MATCH}} ]] \
-    || [[ ${CHANGED} =~ ${DMS_SSL_ALT_KEY_PATH:-${REGEX_NEVER_MATCH}} ]]
-    then
-      _log 'debug' 'Manual certificates have changed - extracting certificates'
-      _setup_ssl
-    fi
+    # The paths are compared as they are, not as a regex: they may contain e.g. `*` (`/certs/*.example.com/fullchain.pem`).
+    local FILE
+    for FILE in "${DMS_SSL_CERT_PATH:-}" "${DMS_SSL_KEY_PATH:-}" "${DMS_SSL_ALT_CERT_PATH:-}" "${DMS_SSL_ALT_KEY_PATH:-}"; do
+      if [[ -n ${FILE} ]] && grep --quiet --line-regexp --fixed-strings -- "${FILE}" <<< "${CHANGED}"; then
+        _log 'debug' 'Manual certificates have changed - extracting certificates'
+        _setup_ssl
+        break
+      fi
+    done
   # `acme.json` is only relevant to Traefik, and is where it stores the certificates it manages.
   # When a change is detected it's assumed to be a possible cert renewal that needs to be
   # extracted for `docker-mailserver` services to adjust to.
