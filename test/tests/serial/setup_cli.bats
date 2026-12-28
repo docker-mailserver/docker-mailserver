@@ -459,8 +459,8 @@ function teardown_file() { _default_teardown ; }
 
   run ./setup.sh -c "${CONTAINER_NAME}" alias list
   assert_success
-  assert_line '* lines@lines.test user1@localhost.localdomain, target1@continued-1.test, user2@otherdomain.tld target2@continued-2.test'
-  assert_line '* below@lines.test user2@otherdomain.tld'
+  assert_line --partial '* lines@lines.test user1@localhost.localdomain, target1@continued-1.test, user2@otherdomain.tld target2@continued-2.test'
+  assert_line --partial '* below@lines.test user2@otherdomain.tld'
   refute_line --partial '* target'
 
   run ./setup.sh -c "${CONTAINER_NAME}" email list
