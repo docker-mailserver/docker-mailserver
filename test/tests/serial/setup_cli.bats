@@ -437,6 +437,70 @@ function teardown_file() { _default_teardown ; }
   assert_output 'local@example.com bb'
 }
 
+# Postfix continues an entry on the next line, if that starts with white-space (also after a comment):
+@test "alias entries that continue on the next line" {
+  local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
+  cp "${DATABASE_VIRTUAL}" "${TEST_TMP_CONFIG}/postfix-virtual.bak"
+  __aliases() { run grep -E '^(above|lines|below)@' "${DATABASE_VIRTUAL}" ; }
+  {
+    echo 'above@lines.test user1@localhost.localdomain'
+    echo 'lines@lines.test user1@localhost.localdomain,'
+    echo '  target1@continued-1.test,'
+    echo '# Comment'
+    printf '\t%s\n' 'user2@otherdomain.tld target2@continued-2.test'
+    echo 'below@lines.test'
+    echo '  user2@otherdomain.tld'
+    echo 'empty@lines.test'
+  } >>"${DATABASE_VIRTUAL}"
+  _wait_until_change_detection_event_completes
+
+  # DMS only manages the domain of the aliases, not those of the recipients:
+  _run_in_container grep -E 'lines|continued' /etc/postfix/vhost
+  assert_output 'lines.test'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias list
+  assert_success
+  assert_line --partial '* lines@lines.test user1@localhost.localdomain, target1@continued-1.test, user2@otherdomain.tld target2@continued-2.test'
+  assert_line --partial '* below@lines.test user2@otherdomain.tld'
+  refute_line --partial '* target'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email list
+  assert_success
+  assert_line --regexp 'aliases -> .*lines@lines.test, below@lines.test'
+
+  run ./setup.sh -c "${CONTAINER_NAME}" email add below@lines.test test_password
+  assert_failure
+  assert_output --partial "'below@lines.test' is already defined as an alias"
+
+  # The recipients on the next lines stay with their alias:
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del lines@lines.test user1@localhost.localdomain
+  assert_success
+  __aliases
+  assert_line --index 0 'above@lines.test user1@localhost.localdomain'
+  assert_line --index 1 'lines@lines.test target1@continued-1.test, user2@otherdomain.tld target2@continued-2.test'
+  assert_line --index 2 'below@lines.test user2@otherdomain.tld'
+  run grep '^# Comment$' "${DATABASE_VIRTUAL}"
+  assert_success
+
+  run ./setup.sh -c "${CONTAINER_NAME}" alias del lines@lines.test target2@continued-2.test
+  assert_success
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add below@lines.test target1@continued-1.test
+  assert_success
+  __aliases
+  assert_line --index 1 'lines@lines.test target1@continued-1.test, user2@otherdomain.tld'
+  assert_line --index 2 'below@lines.test user2@otherdomain.tld,target1@continued-1.test'
+
+  # The first recipient of an alias that has none yet:
+  run ./setup.sh -c "${CONTAINER_NAME}" alias add empty@lines.test user1@localhost.localdomain
+  assert_success
+  run grep '^empty@' "${DATABASE_VIRTUAL}"
+  assert_output 'empty@lines.test user1@localhost.localdomain'
+
+  _run_in_container_bash 'cd /tmp/docker-mailserver && cat postfix-virtual.bak >postfix-virtual.cf && rm postfix-virtual.bak'
+  assert_success
+  _wait_until_change_detection_event_completes
+}
+
 @test "alias add + del (addresses in a different case)" {
   local DATABASE_VIRTUAL="${TEST_TMP_CONFIG}/postfix-virtual.cf"
   ./setup.sh -c "${CONTAINER_NAME}" alias add case@example.com target1@forward.com

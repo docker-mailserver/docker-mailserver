@@ -73,7 +73,11 @@ function _db_operation() {
       ( 'append' )
         __db_list_already_contains_value && return 1
 
-        sedfile --strict -i "/^${KEY_LOOKUP}/Is/$/${V_DELIMITER}$(_escape_for_sed "${VALUE}")/" "${DATABASE}"
+        # The first expression is for a KEY without any value, where the line may end right after the KEY:
+        sedfile --strict -i \
+          -e "s/^\($(_escape "${KEY}")\)\s*$/\1 $(_escape_for_sed "${VALUE}")/I;t" \
+          -e "/^${KEY_LOOKUP}/Is/$/${V_DELIMITER}$(_escape_for_sed "${VALUE}")/" \
+          "${DATABASE}"
         ;;
 
       ( 'replace' )
@@ -206,6 +210,8 @@ function _db_has_entry_with_key() {
   K_DELIMITER=$(__db_get_delimiter_for "${DATABASE}")
   # Due to usage in regex pattern, KEY needs to be escaped:
   KEY_LOOKUP="$(_escape "${KEY}")${K_DELIMITER}"
+  # The recipients of an alias may all be on the next lines:
+  [[ ${DATABASE} == "${DATABASE_VIRTUAL}" ]] && KEY_LOOKUP="$(_escape "${KEY}")\(\s\|$\)"
 
   # NOTE:
   # --quiet --no-messages, only return a status code of success/failure.
