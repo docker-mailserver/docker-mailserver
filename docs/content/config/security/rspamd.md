@@ -130,7 +130,9 @@ Even the calculation of the score with the individual symbols has been presented
 
 The proxy worker operates in [self-scan mode][rspamd-docs::proxy-self-scan-mode]. This simplifies the setup as we do not require a normal worker. You can easily change this though by [overriding the configuration by DMS](#providing-custom-settings-overriding-settings).
 
-DMS does not set a default password for the controller worker. You may want to do that yourself. In setups where you already have an authentication provider in front of the Rspamd webpage, you may want to [set the `secure_ip ` option to `"0.0.0.0/0"` for the controller worker](#with-the-help-of-a-custom-file) to disable password authentication inside Rspamd completely.
+DMS does not set a default password for the controller worker. You may want to do that yourself. In setups where you already have an authentication provider in front of the Rspamd webpage, you may want to [set the `secure_ip` option to `"0.0.0.0/0, ::/0"` for the controller worker](#with-the-help-of-a-custom-file) to disable password authentication inside Rspamd completely.
+
+If you open the web interface by a host name over plain HTTP, also set the `allowed_origins` option to that host name (_e.g. `set-option-for-controller allowed_origins "rspamd.example.com"`_). Your proxy must then pass on the original `Host` header (_nginx: `proxy_set_header Host $http_host;`_). Otherwise Rspamd still asks the browser for a password. With HTTP and HTTPS, your proxy must not send the `Forwarded` header to Rspamd, because Rspamd then always requires a password.
 
 ### Persistence with Valkey
 
@@ -459,7 +461,7 @@ An example is the `statistics` module, which has config to import a separate fil
 # If you're confident you've properly secured access to the rspamd web service/API (Default port: 11334)
 # with your own auth layer (eg: reverse-proxy) you can bypass rspamd requiring credentials:
 # https://docs.rspamd.com/workers/controller/#controller-configuration
-set-option-for-controller secure_ip "0.0.0.0/0"
+set-option-for-controller secure_ip "0.0.0.0/0, ::/0"
 
 # Some settings aren't documented well, you may find them in snippets or Rspamds default config files:
 # https://docs.rspamd.com/workers/rspamd_proxy/
