@@ -3578,7 +3578,8 @@
 <p>Even the calculation of the score with the individual symbols has been presented to you in a simplified manner. But with the knowledge from above, you're equipped to read on and use Rspamd confidently. Keep on reading to understand the integration even better - you will want to know about your anti-spam software, not only to keep the bad e-mail out, but also to make sure the good e-mail arrive properly!</p>
 <h3 id="workers">Workers</h3>
 <p>The proxy worker operates in <a href="https://docs.rspamd.com/workers/rspamd_proxy/#self-scan-mode">self-scan mode</a>. This simplifies the setup as we do not require a normal worker. You can easily change this though by <a href="#providing-custom-settings-overriding-settings">overriding the configuration by DMS</a>.</p>
-<p>DMS does not set a default password for the controller worker. You may want to do that yourself. In setups where you already have an authentication provider in front of the Rspamd webpage, you may want to <a href="#with-the-help-of-a-custom-file">set the <code>secure_ip</code> option to <code>"0.0.0.0/0"</code> for the controller worker</a> to disable password authentication inside Rspamd completely.</p>
+<p>DMS does not set a default password for the controller worker. You may want to do that yourself. In setups where you already have an authentication provider in front of the Rspamd webpage, you may want to <a href="#with-the-help-of-a-custom-file">set the <code>secure_ip</code> option to <code>"0.0.0.0/0, ::/0"</code> for the controller worker</a> to disable password authentication inside Rspamd completely.</p>
+<p>If you open the web interface by a host name over plain HTTP, also set the <code>allowed_origins</code> option to that host name (<em>e.g. <code>set-option-for-controller allowed_origins "rspamd.example.com"</code></em>). Your proxy must then pass on the original <code>Host</code> header (<em>nginx: <code>proxy_set_header Host $http_host;</code></em>). Otherwise Rspamd still asks the browser for a password. With HTTP and HTTPS, your proxy must not send the <code>Forwarded</code> header to Rspamd, because Rspamd then always requires a password.</p>
 <h3 id="persistence-with-valkey">Persistence with Valkey</h3>
 <p>When Rspamd is enabled, we implicitly also start an instance of Valkey in the container:</p>
 <ul>
@@ -3839,7 +3840,7 @@ add-line &lt;FILENAME&gt; &lt;CONTENT&gt;
 <div class="highlight"><span class="filename">rspamd/custom-commands.conf</span><pre><span></span><code><span class="c1"># If you're confident you've properly secured access to the rspamd web service/API (Default port: 11334)</span>
 <span class="c1"># with your own auth layer (eg: reverse-proxy) you can bypass rspamd requiring credentials:</span>
 <span class="c1"># https://docs.rspamd.com/workers/controller/#controller-configuration</span>
-<span class="na">set-option-for-controller secure_ip "0.0.0.0/0"</span>
+<span class="na">set-option-for-controller secure_ip "0.0.0.0/0,</span><span class="w"> </span><span class="o">:</span><span class="s">:/0"</span>
 
 <span class="c1"># Some settings aren't documented well, you may find them in snippets or Rspamds default config files:</span>
 <span class="c1"># https://docs.rspamd.com/workers/rspamd_proxy/</span>
