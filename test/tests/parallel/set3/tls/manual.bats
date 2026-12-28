@@ -11,9 +11,9 @@ function setup_file() {
   export FALLBACK_KEY='/etc/dms/tls/fallback_key'
   export FALLBACK_CERT='/etc/dms/tls/fallback_cert'
 
-  # Volume mounted certs:
-  export DMS_SSL_KEY_PATH='/config/ssl/key.ecdsa.pem'
-  export DMS_SSL_CERT_PATH='/config/ssl/cert.ecdsa.pem'
+  # Volume mounted certs (`*` is a common name for the directory of a wildcard cert, and has a meaning in a regex):
+  export DMS_SSL_KEY_PATH='/config/*.example.test/key.ecdsa.pem'
+  export DMS_SSL_CERT_PATH='/config/*.example.test/cert.ecdsa.pem'
   export DMS_SSL_ALT_KEY_PATH='/config/ssl/key.rsa.pem'
   export DMS_SSL_ALT_CERT_PATH='/config/ssl/cert.rsa.pem'
 
@@ -21,6 +21,7 @@ function setup_file() {
 
   local CUSTOM_SETUP_ARGUMENTS=(
     --volume "${PWD}/test/fixtures/tls/${TEST_DOMAIN}/with_ca/ecdsa/:/config/ssl/:ro"
+    --volume "${PWD}/test/fixtures/tls/${TEST_DOMAIN}/with_ca/ecdsa/:/config/*.example.test/:ro"
     --env DMS_LOG_LEVEL='trace'
     --env DMS_SSL_TYPE='manual'
     --env DMS_TLS_LEVEL='modern'
@@ -149,6 +150,8 @@ function teardown_file() { _default_teardown ; }
 
   # Read from the start of the log, so that lines written before `tail` attaches are not missed:
   run timeout 15 docker exec "${CONTAINER_NAME}" bash -c "tail -n +1 -F /var/log/supervisor/changedetector.log | sed -n '/Manual certificates have changed/,/Completed handling of detected change/ { /Completed handling of detected change/ q }'"
+  assert_success
+  _run_in_container cmp "${PRIMARY_KEY}" "${DMS_SSL_KEY_PATH}"
   assert_success
 
   sed -i '/someThingsChangedHere/d' "$(pwd)/test/fixtures/tls/${TEST_DOMAIN}/with_ca/ecdsa/key.ecdsa.pem"
