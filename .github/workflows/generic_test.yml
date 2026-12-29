@@ -65,7 +65,7 @@ jobs:
       # `cache-poisoning`: The cache only contains test data, which is not published, and `master` cannot access caches of PRs.
       - name: Cache the ClamAV database
         if: matrix.part == 'parallel/set1'
-        uses: actions/cache@v5 # zizmor: ignore[cache-poisoning]
+        uses: actions/cache@v6 # zizmor: ignore[cache-poisoning]
         with:
           path: test/duplicate_configs/clamav-database
           key: clamav-database-v1
