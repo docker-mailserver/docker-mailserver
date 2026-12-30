@@ -86,7 +86,7 @@ All notable changes to this project will be documented in this file. The format 
 - **DKIM**
   - `setup config dkim` now creates keys for Rspamd (_the default_) when it runs in a container that did not start DMS (_e.g. `docker run --rm <IMAGE> setup config dkim`, or `setup.sh` while DMS is not running_). It created keys for OpenDKIM, which DMS ignores by default, so outgoing mail was not signed. Provide the domain with the `domain` option, one per call. To create OpenDKIM keys this way, set `DMS_ENABLE_RSPAMD=0` and `DMS_ENABLE_OPENDKIM=1` ([#5061](https://github.com/docker-mailserver/docker-mailserver/issues/5061), [#5062](https://github.com/docker-mailserver/docker-mailserver/pull/5062))
   - `setup config dkim` with Rspamd now fails when the private key cannot be written. It reported success and showed a DNS record before. It also rejects a list of domains, for which it created a single unusable key ([#5062](https://github.com/docker-mailserver/docker-mailserver/pull/5062))
-  - `setup config dkim --force` with Rspamd now keeps the existing key when it cannot create the new one. It deleted the existing key first, and outgoing mail was no longer signed (PRLINK)
+  - `setup config dkim --force` with Rspamd now keeps the existing key when it cannot create the new one. It deleted the existing key first, and outgoing mail was no longer signed ([#5063](https://github.com/docker-mailserver/docker-mailserver/pull/5063))
 - **Container Image**
   - The image can now be built with Podman versions before 6.0.2 (_5.6 or newer is required_). The build failed with `Error parsing chmod +x`, because they only support numeric modes in `COPY --chmod` ([#5054](https://github.com/docker-mailserver/docker-mailserver/pull/5054))
 
