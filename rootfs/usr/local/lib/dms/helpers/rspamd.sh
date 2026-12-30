@@ -55,9 +55,8 @@ function __do_as_rspamd_user() {
   su _rspamd -s /bin/bash -c "${*} 2>${__RSPAMD_ERR_LOG_FILE:-/dev/null}"
 }
 
-# Create a temporary log file (with `mktemp`) that one can filter to search
-# for error messages. This is required as `rspamadm` sometimes prints an error
-# but does not exit with an error.
+# Create a temporary log file (with `mktemp`) for the error messages of commands
+# that run as the Rspamd user.
 #
 # The file created is managed in the ENV `__RSPAMD_ERR_LOG_FILE`. This ENV is
 # meant for internal usage; do not use it on your scripts. The log file is cleaned

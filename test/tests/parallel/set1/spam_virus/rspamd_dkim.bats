@@ -86,13 +86,36 @@ function teardown_file() { _default_teardown ; }
   # Root creates the directories, but `_rspamd` cannot access the parent directory:
   _run_in_container_bash "mkdir -p /tmp/docker-mailserver/rspamd && chmod 0700 /tmp/docker-mailserver/rspamd"
   __create_key
+  # Before the assertions, for the tests that follow if one of them fails:
+  _exec_in_container chmod 0755 /tmp/docker-mailserver/rspamd
   assert_failure
   assert_output --partial 'Permission denied'
   assert_output --partial 'Creating keys failed'
 
-  _run_in_container_bash "chmod 0755 /tmp/docker-mailserver/rspamd"
   __create_key
   assert_success
+}
+
+@test "a failed attempt with '--force' keeps the existing key" {
+  local CHECKSUMS_COMMAND='sha256sum /tmp/docker-mailserver/rspamd/dkim/*'
+
+  __create_key
+  assert_success
+  local INITIAL_CHECKSUMS=$(_exec_in_container_bash "${CHECKSUMS_COMMAND}")
+
+  # `rspamadm` cannot create a key of this size:
+  __create_key 'rsa' 'mail' "${DOMAIN_NAME}" '7' '--force'
+  assert_failure
+  assert_output --partial 'Creating keys failed'
+  # The glob also covers files that are left over:
+  _run_in_container_bash "${CHECKSUMS_COMMAND}"
+  assert_output "${INITIAL_CHECKSUMS}"
+
+  __create_key 'rsa' 'mail' "${DOMAIN_NAME}" '2048' '--force'
+  assert_success
+  _run_in_container_bash "${CHECKSUMS_COMMAND}"
+  _should_output_number_of_lines 3
+  refute_output "${INITIAL_CHECKSUMS}"
 }
 
 @test 'more than one domain is rejected' {
