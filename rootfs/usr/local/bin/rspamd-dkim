@@ -8,8 +8,9 @@ _trap_err_signal
 set -u -eE -o pipefail
 shopt -s inherit_errexit
 
+# The file does not exist when DMS was not started (e.g. `docker run --rm <IMAGE> setup config dkim`):
 # shellcheck source=/dev/null
-source /etc/dms-settings
+[[ ! -f /etc/dms-settings ]] || source /etc/dms-settings
 
 function __usage() {
   _log 'trace' 'Showing usage message now'
@@ -153,6 +154,10 @@ function _preflight_checks() {
     _exit_with_error "Chosen keytype does not accept the 'keysize' argument"
   fi
 
+  # `DMS_FQDN` is only guaranteed to be set when DMS was started:
+  [[ -n ${DOMAIN} ]] || _exit_with_error "No domain to create a key for - use the 'domain' option or set 'DMS_FQDN'"
+  [[ ${DOMAIN} != *[,[:space:]]* ]] || _exit_with_error "Only one domain can be given at a time: '${DOMAIN}'"
+
   if [[ ! -d /tmp/docker-mailserver ]]; then
     _log 'warn' "The directory '/tmp/docker-mailserver' does not seem to be mounted by a volume - the Rspamd (DKIM) configuration will not be persisted"
   fi
@@ -161,6 +166,8 @@ function _preflight_checks() {
 
   mkdir -p "${RSPAMD_DMS_DKIM_D}" "${RSPAMD_DMS_OVERRIDE_D}"
   chown _rspamd:_rspamd "${RSPAMD_DMS_DKIM_D}"
+  # A regular startup does this too, `_rspamd` cannot access the directory of the keys otherwise:
+  chmod +x /tmp/docker-mailserver
 
   SELECTOR_MAP_FILE="${RSPAMD_DMS_D}/dkim_selectors.map"
 }
@@ -202,13 +209,14 @@ function _create_keys() {
       "${KEYTYPE_OPTIONS[@]}"     \
       -k "${PRIVATE_KEY_FILE}"    \
       >"${PUBLIC_KEY_FILE}"       \
-    && ! __filter_rspamd_err_log 'Permission denied' # we also need to check the log for error messages
+    && [[ -s ${PRIVATE_KEY_FILE} ]] # `rspamadm` also succeeds when it cannot write the key
   then
     _log 'info' 'Successfully created DKIM keys'
     _log 'debug' "Public key written to '${PUBLIC_KEY_FILE}'"
     _log 'debug' "Private key written to '${PRIVATE_KEY_FILE}'"
   else
     __print_rspamd_err_log
+    rm -f "${PUBLIC_KEY_FILE}" # would block the next attempt
     _exit_with_error 'Creating keys failed'
   fi
 }
@@ -350,7 +358,8 @@ function _transform_public_key_file_to_dns_record_contents() {
 
 function _final_steps() {
   # Request Rspamd to reload it's config immediately (instead of waiting on change detection):
-  _reload_rspamd
+  # Without the socket, DMS was not started and there is no Rspamd to reload.
+  [[ ! -S /dev/shm/supervisor.sock ]] || _reload_rspamd
   _log 'trace' 'Finished DKIM key creation'
 }
 
