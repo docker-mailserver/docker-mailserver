@@ -3115,6 +3115,10 @@
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>&lt;CONTAINER<span class="w"> </span>NAME&gt;<span class="w"> </span>setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> </span><span class="nb">help</span>
 </code></pre></div>
 <p>As described by the help output, you may need to use the <code>domain</code> option explicitly when you're using LDAP or Rspamd.</p>
+<p>You can also create keys before you start DMS, in a temporary container with your config volume. Run it once for each domain:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-v<span class="w"> </span>&lt;CONFIG<span class="w"> </span>DIRECTORY&gt;:/tmp/docker-mailserver<span class="w"> </span>&lt;IMAGE&gt;<span class="w"> </span>setup<span class="w"> </span>config<span class="w"> </span>dkim<span class="w"> </span>domain<span class="w"> </span>example.com
+</code></pre></div>
+<p>This creates keys for Rspamd. For OpenDKIM, add <code>--env ENABLE_RSPAMD=0 --env ENABLE_OPENDKIM=1</code>.</p>
 </div>
 <details class="info">
 <summary>Changing the key size</summary>
