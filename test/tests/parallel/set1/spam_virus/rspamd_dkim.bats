@@ -57,6 +57,25 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'rspamd-dkim - Configure DKIM (DomainKeys Identified Mail)'
 }
 
+# https://github.com/docker-mailserver/docker-mailserver/issues/5061
+@test 'keys can be created in a container that did not start DMS' {
+  run docker run --rm "${IMAGE_NAME:?}" bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
+  assert_success
+  assert_line "/tmp/docker-mailserver/rspamd/dkim/${DOMAIN_NAME}-mail.private"
+  assert_line "${SIGNING_CONF_FILE}"
+  refute_output --partial '/tmp/docker-mailserver/opendkim'
+
+  run docker run --rm "${IMAGE_NAME}" setup config dkim
+  assert_failure
+  assert_output --partial 'No domain to create a key for'
+
+  run docker run --rm --env DMS_ENABLE_RSPAMD=0 --env DMS_ENABLE_OPENDKIM=1 "${IMAGE_NAME}" \
+    bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
+  assert_success
+  assert_line "/tmp/docker-mailserver/opendkim/keys/${DOMAIN_NAME}/mail.private"
+  refute_output --partial '/tmp/docker-mailserver/rspamd'
+}
+
 @test 'default signing config is created if it does not exist and not overwritten' {
   # Required pre-condition: no default configuration is present
   __remove_signing_config_file

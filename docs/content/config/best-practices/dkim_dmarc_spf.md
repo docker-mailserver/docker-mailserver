@@ -77,6 +77,8 @@ docker exec -it <CONTAINER NAME> setup config dkim help
 ```
 
 As described by the help output, you may need to use the `domain` option explicitly when you're using LDAP or Rspamd.
+
+You can also run the command in a temporary container with your config volume (_`docker run --rm`_), before you start DMS. This creates keys for Rspamd, unless you add `--env DMS_ENABLE_RSPAMD=0 --env DMS_ENABLE_OPENDKIM=1` for OpenDKIM.
 ///
 
 //// details | Changing the key size
