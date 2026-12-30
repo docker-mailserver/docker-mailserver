@@ -75,7 +75,7 @@ function _parse_arguments() {
   KEYTYPE='rsa'
   KEYSIZE='2048'
   SELECTOR='mail'
-  DOMAIN=${DOMAINNAME}
+  DOMAIN=''
 
   _log 'trace' "Options given to this script: '${*}'"
 
@@ -145,6 +145,12 @@ function _parse_arguments() {
 
     shift 2
   done
+
+  # Not needed with the 'domain' option, and fails if the container has no valid hostname:
+  if [[ -z ${DOMAIN} ]]; then
+    _obtain_hostname_and_domainname
+    DOMAIN=${DOMAINNAME}
+  fi
 
   return 0
 }
@@ -365,7 +371,6 @@ function _final_steps() {
   _log 'trace' 'Finished DKIM key creation'
 }
 
-_obtain_hostname_and_domainname
 _require_n_parameters_or_print_usage 0 "${@}"
 _parse_arguments "${@}"
 _preflight_checks

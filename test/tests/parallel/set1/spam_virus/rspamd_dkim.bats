@@ -59,7 +59,8 @@ function teardown_file() { _default_teardown ; }
 
 # https://github.com/docker-mailserver/docker-mailserver/issues/5061
 @test 'keys can be created in a container that did not start DMS' {
-  run docker run --rm "${IMAGE_NAME:?}" bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
+  # Without a network, `hostname -f` fails. The hostname is not needed when a domain is given:
+  run docker run --rm --network none "${IMAGE_NAME:?}" bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
   assert_success
   assert_line "/tmp/docker-mailserver/rspamd/dkim/${DOMAIN_NAME}-mail.private"
   assert_line "${SIGNING_CONF_FILE}"
