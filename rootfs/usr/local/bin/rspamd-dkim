@@ -193,30 +193,32 @@ function _create_keys() {
       exit 1
     else
       _log 'info' "Overwriting existing files as the '--force' option was supplied"
-      [[ -f ${PUBLIC_KEY_FILE} ]] && rm "${PUBLIC_KEY_FILE}"
-      [[ -f ${PUBLIC_KEY_DNS_FILE} ]] && rm "${PUBLIC_KEY_DNS_FILE}"
-      [[ -f ${PRIVATE_KEY_FILE} ]] && rm "${PRIVATE_KEY_FILE}"
     fi
   fi
 
   __create_rspamd_err_log
 
+  # Existing files are only replaced once the new key is complete. A file left over by an aborted
+  # attempt must not be mistaken for the new key:
+  rm -f "${PRIVATE_KEY_FILE}.new"
   # shellcheck disable=SC2310
-  if __do_as_rspamd_user rspamadm \
-      dkim_keygen                 \
-      -s "${SELECTOR}"            \
-      -d "${DOMAIN}"              \
-      "${KEYTYPE_OPTIONS[@]}"     \
-      -k "${PRIVATE_KEY_FILE}"    \
-      >"${PUBLIC_KEY_FILE}"       \
-    && [[ -s ${PRIVATE_KEY_FILE} ]] # `rspamadm` also succeeds when it cannot write the key
+  if __do_as_rspamd_user rspamadm  \
+      dkim_keygen                  \
+      -s "${SELECTOR}"             \
+      -d "${DOMAIN}"               \
+      "${KEYTYPE_OPTIONS[@]}"      \
+      -k "${PRIVATE_KEY_FILE}.new" \
+      >"${PUBLIC_KEY_FILE}.new"    \
+    && [[ -s ${PRIVATE_KEY_FILE}.new ]] # `rspamadm` also succeeds when it cannot write the key
   then
+    mv -f "${PRIVATE_KEY_FILE}.new" "${PRIVATE_KEY_FILE}"
+    mv -f "${PUBLIC_KEY_FILE}.new" "${PUBLIC_KEY_FILE}"
     _log 'info' 'Successfully created DKIM keys'
     _log 'debug' "Public key written to '${PUBLIC_KEY_FILE}'"
     _log 'debug' "Private key written to '${PRIVATE_KEY_FILE}'"
   else
     __print_rspamd_err_log
-    rm -f "${PUBLIC_KEY_FILE}" # would block the next attempt
+    rm -f "${PRIVATE_KEY_FILE}.new" "${PUBLIC_KEY_FILE}.new"
     _exit_with_error 'Creating keys failed'
   fi
 }
