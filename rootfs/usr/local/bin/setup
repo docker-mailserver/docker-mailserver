@@ -82,8 +82,8 @@ ${ORANGE}EXAMPLES${RESET}
         Add the email account ${LWHITE}test@example.com${RESET}. You will be prompted
         to input a password afterwards since no password was supplied.
 
-    ${LWHITE}setup config dkim keysize 2048 domain 'example.com,not-example.com'${RESET}
-        Creates keys of length 2048 for the domains in comma-separated list.
+    ${LWHITE}setup config dkim keysize 2048 domain example.com${RESET}
+        Creates a key of length 2048 for the given domain.
         This is necessary when using LDAP as the required domains cannot be inferred.
 
     ${LWHITE}setup config dkim help${RESET}

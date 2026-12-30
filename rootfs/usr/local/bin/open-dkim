@@ -4,8 +4,10 @@
 source /usr/local/lib/dms/helpers/index.sh
 
 # The file does not exist when DMS was not started (e.g. `docker run --rm <IMAGE> setup config dkim`):
-# shellcheck source=/dev/null
-[[ ! -f /etc/dms-settings ]] || source /etc/dms-settings
+if [[ -f /etc/dms-settings ]]; then
+  DMS_ENABLE_RSPAMD=$(_get_dms_env_value 'DMS_ENABLE_RSPAMD')
+  DMS_ENABLE_OPENDKIM=$(_get_dms_env_value 'DMS_ENABLE_OPENDKIM')
+fi
 
 # The fallback values are the defaults in `variables-stack.sh`:
 if [[ ${DMS_ENABLE_RSPAMD:-1} -eq 1 ]]; then

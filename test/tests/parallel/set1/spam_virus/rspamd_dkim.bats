@@ -69,11 +69,36 @@ function teardown_file() { _default_teardown ; }
   assert_failure
   assert_output --partial 'No domain to create a key for'
 
+  # The config directory is not accessible for `_rspamd` at first:
+  run docker run --rm --tmpfs /tmp/docker-mailserver:mode=0700 "${IMAGE_NAME}" \
+    bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
+  assert_success
+  assert_line "/tmp/docker-mailserver/rspamd/dkim/${DOMAIN_NAME}-mail.private"
+
   run docker run --rm --env DMS_ENABLE_RSPAMD=0 --env DMS_ENABLE_OPENDKIM=1 "${IMAGE_NAME}" \
     bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
   assert_success
   assert_line "/tmp/docker-mailserver/opendkim/keys/${DOMAIN_NAME}/mail.private"
   refute_output --partial '/tmp/docker-mailserver/rspamd'
+}
+
+@test 'a key that cannot be written is an error and does not block the next attempt' {
+  # Root creates the directories, but `_rspamd` cannot access the parent directory:
+  _run_in_container_bash "mkdir -p /tmp/docker-mailserver/rspamd && chmod 0700 /tmp/docker-mailserver/rspamd"
+  __create_key
+  assert_failure
+  assert_output --partial 'Permission denied'
+  assert_output --partial 'Creating keys failed'
+
+  _run_in_container_bash "chmod 0755 /tmp/docker-mailserver/rspamd"
+  __create_key
+  assert_success
+}
+
+@test 'more than one domain is rejected' {
+  __create_key 'rsa' 'mail' 'a.test,b.test'
+  assert_failure
+  assert_output --partial 'Only one domain can be given at a time'
 }
 
 @test 'default signing config is created if it does not exist and not overwritten' {
