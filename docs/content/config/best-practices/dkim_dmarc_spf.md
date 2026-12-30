@@ -77,6 +77,14 @@ docker exec -it <CONTAINER NAME> setup config dkim help
 ```
 
 As described by the help output, you may need to use the `domain` option explicitly when you're using LDAP or Rspamd.
+
+You can also create keys before you start DMS, in a temporary container with your config volume. Run it once for each domain:
+
+```bash
+docker run --rm -v <CONFIG DIRECTORY>:/tmp/docker-mailserver <IMAGE> setup config dkim domain example.com
+```
+
+This creates keys for Rspamd. For OpenDKIM, add `--env ENABLE_RSPAMD=0 --env ENABLE_OPENDKIM=1`.
 ///
 
 //// details | Changing the key size

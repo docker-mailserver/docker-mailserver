@@ -3,8 +3,15 @@
 # shellcheck source=../lib/dms/helpers/index.sh
 source /usr/local/lib/dms/helpers/index.sh
 
-if [[ -f /etc/dms-settings ]] && [[ $(_get_dms_env_value 'ENABLE_RSPAMD') -eq 1 ]]; then
-  if [[ $(_get_dms_env_value 'ENABLE_OPENDKIM') -eq 1 ]]; then
+# The file does not exist when DMS was not started (e.g. `docker run --rm <IMAGE> setup config dkim`):
+if [[ -f /etc/dms-settings ]]; then
+  ENABLE_RSPAMD=$(_get_dms_env_value 'ENABLE_RSPAMD')
+  ENABLE_OPENDKIM=$(_get_dms_env_value 'ENABLE_OPENDKIM')
+fi
+
+# The fallback values are the defaults in `variables-stack.sh`:
+if [[ ${ENABLE_RSPAMD:-1} -eq 1 ]]; then
+  if [[ ${ENABLE_OPENDKIM:-0} -eq 1 ]]; then
     _log 'warn' "Conflicting DKIM support, both Rspamd and OpenDKIM enabled - OpenDKIM will manage DKIM keys"
   else
     /usr/local/bin/rspamd-dkim "${@}"
