@@ -2,9 +2,18 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.2...HEAD)
+## [Unreleased](https://github.com/docker-mailserver/docker-mailserver/compare/v18.1.3...HEAD)
 
 > **Note**: Changes and additions listed here are contained in the `:edge` image tag. These changes may not be as stable as released changes.
+
+## [v18.1.3](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.3)
+
+### Fixed
+
+- **DKIM**
+  - `setup config dkim` now creates keys for Rspamd (_the default_) when it runs in a container that did not start DMS (_e.g. `docker run --rm <IMAGE> setup config dkim`, or `setup.sh` while DMS is not running_). It created keys for OpenDKIM. DMS then refused to start with the message `OpenDKIM keys exist`, or did not sign outgoing mail if `ENABLE_OPENDKIM=0` was set (_as in `mailserver.env`_). If you have never used OpenDKIM and only have keys from this bug, delete the directory `opendkim/` in your config volume. Provide the domain with the `domain` option, one per call. To create OpenDKIM keys this way, set `ENABLE_RSPAMD=0` and `ENABLE_OPENDKIM=1` ([#5061](https://github.com/docker-mailserver/docker-mailserver/issues/5061), [#5062](https://github.com/docker-mailserver/docker-mailserver/pull/5062))
+  - `setup config dkim` with Rspamd now fails when the private key cannot be written. It reported success and showed a DNS record before. It also rejects a list of domains, for which it created a single unusable key ([#5062](https://github.com/docker-mailserver/docker-mailserver/pull/5062))
+  - `setup config dkim --force` with Rspamd now keeps the existing key when it cannot create the new one. It deleted the existing key first, and outgoing mail was no longer signed ([#5063](https://github.com/docker-mailserver/docker-mailserver/pull/5063))
 
 ## [v18.1.2](https://github.com/docker-mailserver/docker-mailserver/releases/tag/v18.1.2)
 

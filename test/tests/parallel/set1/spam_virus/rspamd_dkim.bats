@@ -57,6 +57,74 @@ function teardown_file() { _default_teardown ; }
   assert_output --partial 'rspamd-dkim - Configure DKIM (DomainKeys Identified Mail)'
 }
 
+# https://github.com/docker-mailserver/docker-mailserver/issues/5061
+@test 'keys can be created in a container that did not start DMS' {
+  # Without a network, `hostname -f` fails. The hostname is not needed when a domain is given:
+  run docker run --rm --network none "${IMAGE_NAME:?}" bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
+  assert_success
+  assert_line "/tmp/docker-mailserver/rspamd/dkim/${DOMAIN_NAME}-mail.private"
+  assert_line "${SIGNING_CONF_FILE}"
+  refute_output --partial '/tmp/docker-mailserver/opendkim'
+
+  run docker run --rm "${IMAGE_NAME}" setup config dkim
+  assert_failure
+  assert_output --partial 'No domain to create a key for'
+
+  # The config directory is not accessible for `_rspamd` at first:
+  run docker run --rm --tmpfs /tmp/docker-mailserver:mode=0700 "${IMAGE_NAME}" \
+    bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
+  assert_success
+  assert_line "/tmp/docker-mailserver/rspamd/dkim/${DOMAIN_NAME}-mail.private"
+
+  run docker run --rm --env ENABLE_RSPAMD=0 --env ENABLE_OPENDKIM=1 "${IMAGE_NAME}" \
+    bash -c "setup config dkim domain ${DOMAIN_NAME} && find /tmp/docker-mailserver -type f"
+  assert_success
+  assert_line "/tmp/docker-mailserver/opendkim/keys/${DOMAIN_NAME}/mail.private"
+  refute_output --partial '/tmp/docker-mailserver/rspamd'
+}
+
+@test 'a key that cannot be written is an error and does not block the next attempt' {
+  # Root creates the directories, but `_rspamd` cannot access the parent directory:
+  _run_in_container_bash "mkdir -p /tmp/docker-mailserver/rspamd && chmod 0700 /tmp/docker-mailserver/rspamd"
+  __create_key
+  # Before the assertions, for the tests that follow if one of them fails:
+  _exec_in_container chmod 0755 /tmp/docker-mailserver/rspamd
+  assert_failure
+  assert_output --partial 'Permission denied'
+  assert_output --partial 'Creating keys failed'
+
+  __create_key
+  assert_success
+}
+
+@test "a failed attempt with '--force' keeps the existing key" {
+  local CHECKSUMS_COMMAND='sha256sum /tmp/docker-mailserver/rspamd/dkim/*'
+
+  __create_key
+  assert_success
+  local INITIAL_CHECKSUMS=$(_exec_in_container_bash "${CHECKSUMS_COMMAND}")
+
+  # `rspamadm` cannot create a key of this size:
+  __create_key 'rsa' 'mail' "${DOMAIN_NAME}" '7' '--force'
+  assert_failure
+  assert_output --partial 'Creating keys failed'
+  # The glob also covers files that are left over:
+  _run_in_container_bash "${CHECKSUMS_COMMAND}"
+  assert_output "${INITIAL_CHECKSUMS}"
+
+  __create_key 'rsa' 'mail' "${DOMAIN_NAME}" '2048' '--force'
+  assert_success
+  _run_in_container_bash "${CHECKSUMS_COMMAND}"
+  _should_output_number_of_lines 3
+  refute_output "${INITIAL_CHECKSUMS}"
+}
+
+@test 'more than one domain is rejected' {
+  __create_key 'rsa' 'mail' 'a.test,b.test'
+  assert_failure
+  assert_output --partial 'Only one domain can be given at a time'
+}
+
 @test 'default signing config is created if it does not exist and not overwritten' {
   # Required pre-condition: no default configuration is present
   __remove_signing_config_file

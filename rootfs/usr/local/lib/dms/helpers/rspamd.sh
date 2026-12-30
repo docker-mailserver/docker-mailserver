@@ -55,9 +55,8 @@ function __do_as_rspamd_user() {
   su _rspamd -s /bin/bash -c "${*} 2>${__RSPAMD_ERR_LOG_FILE:-/dev/null}"
 }
 
-# Create a temporary log file (with `mktemp`) that one can filter to search
-# for error messages. This is required as `rspamadm` sometimes prints an error
-# but does not exit with an error.
+# Create a temporary log file (with `mktemp`) for the error messages of commands
+# that run as the Rspamd user.
 #
 # The file created is managed in the ENV `__RSPAMD_ERR_LOG_FILE`. This ENV is
 # meant for internal usage; do not use it on your scripts. The log file is cleaned
@@ -71,23 +70,7 @@ function __create_rspamd_err_log() {
 # Print the Rspamd temporary error log. This will succeed only when the log has been
 # created before.
 function __print_rspamd_err_log() {
-  [[ -v __RSPAMD_ERR_LOG_FILE ]] && __do_as_rspamd_user cat "${__RSPAMD_ERR_LOG_FILE}"
-}
-
-# Print the Rspamd temporary error log. We use `grep` but with "fixed strings", which
-# means the message you provide is evaluated as-is, not as a regular expression. This
-# will succeed only when the log has been created before.
-#
-# @param ${1} = message to filter by
-function __filter_rspamd_err_log() {
-  if [[ -v __RSPAMD_ERR_LOG_FILE ]]; then
-    __do_as_rspamd_user grep \
-      --quiet \
-      --ignore-case \
-      --fixed-strings \
-      "${1:?A message for filtering is required}" \
-      "${__RSPAMD_ERR_LOG_FILE}"
-  fi
+  [[ -v __RSPAMD_ERR_LOG_FILE ]] && cat "${__RSPAMD_ERR_LOG_FILE}"
 }
 
 # Calling this function brings common Rspamd-related environment variables

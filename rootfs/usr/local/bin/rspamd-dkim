@@ -8,8 +8,9 @@ _trap_err_signal
 set -u -eE -o pipefail
 shopt -s inherit_errexit
 
+# The file does not exist when DMS was not started (e.g. `docker run --rm <IMAGE> setup config dkim`):
 # shellcheck source=/dev/null
-source /etc/dms-settings
+[[ ! -f /etc/dms-settings ]] || source /etc/dms-settings
 
 function __usage() {
   _log 'trace' 'Showing usage message now'
@@ -74,7 +75,7 @@ function _parse_arguments() {
   KEYTYPE='rsa'
   KEYSIZE='2048'
   SELECTOR='mail'
-  DOMAIN=${DOMAINNAME}
+  DOMAIN=''
 
   _log 'trace' "Options given to this script: '${*}'"
 
@@ -145,6 +146,12 @@ function _parse_arguments() {
     shift 2
   done
 
+  # Not needed with the 'domain' option, and fails if the container has no valid hostname:
+  if [[ -z ${DOMAIN} ]]; then
+    _obtain_hostname_and_domainname
+    DOMAIN=${DOMAINNAME}
+  fi
+
   return 0
 }
 
@@ -152,6 +159,10 @@ function _preflight_checks() {
   if [[ ${KEYTYPE} == 'ed25519' ]] && [[ ${KEYSIZE} -ne 2048 ]]; then
     _exit_with_error "Chosen keytype does not accept the 'keysize' argument"
   fi
+
+  # The hostname is only guaranteed to be an FQDN when DMS was started, otherwise it may be the ID of the container:
+  [[ ${DOMAIN} == *.* ]] || _exit_with_error "No domain to create a key for ('${DOMAIN}' is not one) - use the 'domain' option or set the hostname to an FQDN"
+  [[ ${DOMAIN} != *[,[:space:]]* ]] || _exit_with_error "Only one domain can be given at a time: '${DOMAIN}'"
 
   if [[ ! -d /tmp/docker-mailserver ]]; then
     _log 'warn' "The directory '/tmp/docker-mailserver' does not seem to be mounted by a volume - the Rspamd (DKIM) configuration will not be persisted"
@@ -161,6 +172,8 @@ function _preflight_checks() {
 
   mkdir -p "${RSPAMD_DMS_DKIM_D}" "${RSPAMD_DMS_OVERRIDE_D}"
   chown _rspamd:_rspamd "${RSPAMD_DMS_DKIM_D}"
+  # A regular startup does this too, `_rspamd` cannot access the directory of the keys otherwise:
+  chmod +x /tmp/docker-mailserver
 
   SELECTOR_MAP_FILE="${RSPAMD_DMS_D}/dkim_selectors.map"
 }
@@ -186,29 +199,32 @@ function _create_keys() {
       exit 1
     else
       _log 'info' "Overwriting existing files as the '--force' option was supplied"
-      [[ -f ${PUBLIC_KEY_FILE} ]] && rm "${PUBLIC_KEY_FILE}"
-      [[ -f ${PUBLIC_KEY_DNS_FILE} ]] && rm "${PUBLIC_KEY_DNS_FILE}"
-      [[ -f ${PRIVATE_KEY_FILE} ]] && rm "${PRIVATE_KEY_FILE}"
     fi
   fi
 
   __create_rspamd_err_log
 
+  # Existing files are only replaced once the new key is complete. A file left over by an aborted
+  # attempt must not be mistaken for the new key:
+  rm -f "${PRIVATE_KEY_FILE}.new"
   # shellcheck disable=SC2310
-  if __do_as_rspamd_user rspamadm \
-      dkim_keygen                 \
-      -s "${SELECTOR}"            \
-      -d "${DOMAIN}"              \
-      "${KEYTYPE_OPTIONS[@]}"     \
-      -k "${PRIVATE_KEY_FILE}"    \
-      >"${PUBLIC_KEY_FILE}"       \
-    && ! __filter_rspamd_err_log 'Permission denied' # we also need to check the log for error messages
+  if __do_as_rspamd_user rspamadm  \
+      dkim_keygen                  \
+      -s "${SELECTOR}"             \
+      -d "${DOMAIN}"               \
+      "${KEYTYPE_OPTIONS[@]}"      \
+      -k "${PRIVATE_KEY_FILE}.new" \
+      >"${PUBLIC_KEY_FILE}.new"    \
+    && [[ -s ${PRIVATE_KEY_FILE}.new ]] # `rspamadm` also succeeds when it cannot write the key
   then
+    mv -f "${PRIVATE_KEY_FILE}.new" "${PRIVATE_KEY_FILE}"
+    mv -f "${PUBLIC_KEY_FILE}.new" "${PUBLIC_KEY_FILE}"
     _log 'info' 'Successfully created DKIM keys'
     _log 'debug' "Public key written to '${PUBLIC_KEY_FILE}'"
     _log 'debug' "Private key written to '${PRIVATE_KEY_FILE}'"
   else
     __print_rspamd_err_log
+    rm -f "${PRIVATE_KEY_FILE}.new" "${PUBLIC_KEY_FILE}.new"
     _exit_with_error 'Creating keys failed'
   fi
 }
@@ -350,11 +366,11 @@ function _transform_public_key_file_to_dns_record_contents() {
 
 function _final_steps() {
   # Request Rspamd to reload it's config immediately (instead of waiting on change detection):
-  _reload_rspamd
+  # Without the socket, DMS was not started and there is no Rspamd to reload.
+  [[ ! -S /dev/shm/supervisor.sock ]] || _reload_rspamd
   _log 'trace' 'Finished DKIM key creation'
 }
 
-_obtain_hostname_and_domainname
 _require_n_parameters_or_print_usage 0 "${@}"
 _parse_arguments "${@}"
 _preflight_checks
