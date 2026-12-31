@@ -88,6 +88,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Documentation
 
+- **Auto-discovery**
+  - Added [Wdes Mail AutoDiscover-AutoConfig](https://github.com/wdes/mail-autodiscover-autoconfig) with a Docker Compose example ([#2885](https://github.com/docker-mailserver/docker-mailserver/issues/2885), [#5066](https://github.com/docker-mailserver/docker-mailserver/pull/5066))
 - **Logging**
   - The debugging page now explains how to [forward the logs](https://docker-mailserver.github.io/docker-mailserver/edge/config/debugging/#forward-logs), including the one of Rspamd, to another service with rsyslog ([#4718](https://github.com/docker-mailserver/docker-mailserver/issues/4718), [#5031](https://github.com/docker-mailserver/docker-mailserver/pull/5031))
 - **Dovecot**
